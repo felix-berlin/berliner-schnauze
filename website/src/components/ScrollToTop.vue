@@ -44,6 +44,11 @@ const isFooterVisible = ref(false);
 
 const scrollToTop = () => {
   window.scrollTo({ behavior: "smooth", top: 0 });
+  // A virtualized list (virtua on /wort) re-measures rows while the smooth scroll passes them; the shifted offsets
+  // stop it short. Finish with an instant jump when the scroll ends anywhere but the top.
+  window.addEventListener("scrollend", () => window.scrollY > 0 && window.scrollTo(0, 0), {
+    once: true,
+  });
   trackEvent("Scroll to Top", "Clicked", "Scroll to Top Button");
 };
 

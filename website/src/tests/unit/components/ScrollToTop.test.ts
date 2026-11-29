@@ -108,4 +108,23 @@ describe("ScrollToTop.vue", () => {
       top: 0,
     });
   });
+
+  it("jumps to the top when the smooth scroll ended short, and leaves a finished one alone", async () => {
+    const { wrapper, callback } = await mountAndGetObserverCallback();
+    callback([{ isIntersecting: false }]);
+    await wrapper.vm.$nextTick();
+    const scrollTo = vi.fn();
+    window.scrollTo = scrollTo;
+
+    await wrapper.find("button").trigger("click");
+    vi.spyOn(window, "scrollY", "get").mockReturnValue(300);
+    window.dispatchEvent(new Event("scrollend"));
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+
+    scrollTo.mockClear();
+    await wrapper.find("button").trigger("click");
+    vi.spyOn(window, "scrollY", "get").mockReturnValue(0);
+    window.dispatchEvent(new Event("scrollend"));
+    expect(scrollTo).toHaveBeenCalledTimes(1); // only the smooth call of the click
+  });
 });
