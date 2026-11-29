@@ -40,11 +40,15 @@ const deferred = <T>() => {
 };
 
 type Props = InstanceType<typeof SearchApp>["$props"];
-const mountApp = (props: Partial<Props> = {}) =>
-  mount(SearchApp, {
+const mounted: { unmount: () => void }[] = [];
+const mountApp = (props: Partial<Props> = {}) => {
+  const w = mount(SearchApp, {
     attachTo: document.body,
     props: { meta, result: result(["Aalwurm", "Abendbrot"]), state: state(), ...props } as Props,
   });
+  mounted.push(w);
+  return w;
+};
 
 const field = (w: ReturnType<typeof mountApp>) => w.get('input[role="combobox"]');
 const ready = () => {
@@ -60,6 +64,8 @@ beforeEach(() => {
   history.replaceState(null, "", "/wort");
 });
 afterEach(() => {
+  // A leftover instance keeps its debounce and router listeners and would write its query into a later test's url.
+  mounted.splice(0).forEach((w) => w.unmount());
   vi.useRealTimers();
   vi.restoreAllMocks();
   document.body.innerHTML = "";

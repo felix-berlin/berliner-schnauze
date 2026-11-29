@@ -2,8 +2,8 @@ import type { SearchState } from "@lib/search/state";
 
 import { EMPTY_STATE } from "@lib/search/state";
 import { parseState, toParams } from "@lib/search/url";
-import { useDebounceFn, useEventListener } from "@vueuse/core";
-import { ref, type Ref } from "vue";
+import { useEventListener } from "@vueuse/core";
+import { onScopeDispose, ref, type Ref } from "vue";
 
 type Known = Parameters<typeof parseState>[1];
 
@@ -33,11 +33,17 @@ export function useSearchState(
       history.pushState({ ...rest, index: index + 1, scrollX: 0, scrollY: 0 }, "", url);
     } else history.replaceState(history.state, "", url);
   };
-  const replaceSoon = useDebounceFn(() => write(false), 150);
+  // A pending write dies with the island: after a navigation it would overwrite the new page's url.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const replaceSoon = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => write(false), 150);
+  };
+  onScopeDispose(() => clearTimeout(timer));
 
   const set = (patch: Partial<SearchState>) => {
     state.value = { ...state.value, ...patch };
-    if (Object.keys(patch).every((k) => k === "q")) void replaceSoon();
+    if (Object.keys(patch).every((k) => k === "q")) replaceSoon();
     else write(true);
   };
 

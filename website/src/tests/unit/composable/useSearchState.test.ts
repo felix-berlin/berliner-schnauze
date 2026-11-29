@@ -1,0 +1,35 @@
+import { useSearchState } from "@composables/useSearchState";
+import { EMPTY_STATE } from "@lib/search/state";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { effectScope } from "vue";
+
+const known = { content: [], pos: [] } as unknown as Parameters<typeof useSearchState>[1];
+
+afterEach(() => {
+  vi.useRealTimers();
+  history.replaceState(null, "", "/wort");
+});
+
+describe("useSearchState", () => {
+  it("replaces the url 150 ms after typing", () => {
+    vi.useFakeTimers();
+    const scope = effectScope();
+    const { set } = scope.run(() => useSearchState(EMPTY_STATE, known))!;
+    set({ q: "aal" });
+    expect(location.search).toBe("");
+    vi.advanceTimersByTime(150);
+    expect(location.search).toBe("?q=aal");
+    scope.stop();
+  });
+
+  it("a write still pending when the island goes away never touches the url", () => {
+    vi.useFakeTimers();
+    const scope = effectScope();
+    const { set } = scope.run(() => useSearchState(EMPTY_STATE, known))!;
+    set({ q: "aal" });
+    scope.stop();
+    history.replaceState(null, "", "/wort/anmachen"); // the navigation that took the page away
+    vi.advanceTimersByTime(300);
+    expect(location.pathname).toBe("/wort/anmachen");
+  });
+});
