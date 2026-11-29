@@ -32,4 +32,18 @@ describe("useSearchState", () => {
     vi.advanceTimersByTime(300);
     expect(location.pathname).toBe("/wort/anmachen");
   });
+
+  it("flush writes a pending url at once, so a navigation within 150 ms keeps ?q= in the old entry", () => {
+    vi.useFakeTimers();
+    const scope = effectScope();
+    const { flush, set } = scope.run(() => useSearchState(EMPTY_STATE, known))!;
+    set({ q: "aal" });
+    flush();
+    expect(location.search).toBe("?q=aal");
+    history.pushState(null, "", "/wort/aal"); // the navigation
+    scope.stop();
+    vi.advanceTimersByTime(300);
+    expect(location.pathname).toBe("/wort/aal");
+    expect(location.search).toBe("");
+  });
 });

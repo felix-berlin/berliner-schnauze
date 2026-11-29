@@ -179,7 +179,7 @@ const ANNOUNCE_THROTTLE = 500; // SPEC §12
 
 const formatCount = (n: number) => n.toLocaleString("de");
 
-const { reset, set, state } = useSearchState(props.state, {
+const { flush, reset, set, state } = useSearchState(props.state, {
   areas: props.meta.areas.map((a) => a.key),
   pos: props.meta.pos,
   themes: props.meta.themes.map((t) => t.slug),
@@ -345,6 +345,7 @@ function onKeydown(e: KeyboardEvent) {
       const picked = aiHits.value[aiActive.value];
       if (picked) {
         e.preventDefault();
+        flush();
         void navigate(`/wort/${picked.slug}`);
         return;
       }
@@ -354,6 +355,7 @@ function onKeydown(e: KeyboardEvent) {
         return;
       }
       e.preventDefault();
+      flush();
       void navigate(`/wort/${row.hit.entry.slug}`);
       return;
     }

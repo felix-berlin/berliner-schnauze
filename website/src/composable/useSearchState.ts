@@ -20,7 +20,12 @@ export const searchUrl = (s: SearchState): string => {
 export function useSearchState(
   initial: SearchState,
   known: Known,
-): { state: Ref<SearchState>; set(patch: Partial<SearchState>): void; reset(): void } {
+): {
+  state: Ref<SearchState>;
+  set(patch: Partial<SearchState>): void;
+  reset(): void;
+  flush(): void;
+} {
   const state = ref<SearchState>({ ...initial });
 
   const write = (push: boolean) => {
@@ -37,9 +42,19 @@ export function useSearchState(
   let timer: ReturnType<typeof setTimeout> | undefined;
   const replaceSoon = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => write(false), 150);
+    timer = setTimeout(() => {
+      timer = undefined;
+      write(false);
+    }, 150);
   };
   onScopeDispose(() => clearTimeout(timer));
+  /** Writes a pending query url now: call right before navigating away so the old history entry keeps ?q=. */
+  const flush = () => {
+    if (timer === undefined) return;
+    clearTimeout(timer);
+    timer = undefined;
+    write(false);
+  };
 
   const set = (patch: Partial<SearchState>) => {
     state.value = { ...state.value, ...patch };
@@ -58,5 +73,5 @@ export function useSearchState(
     state.value = parseState(new URLSearchParams(location.search), known);
   });
 
-  return { reset, set, state };
+  return { flush, reset, set, state };
 }
