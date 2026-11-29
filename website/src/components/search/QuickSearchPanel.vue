@@ -112,10 +112,10 @@
 </template>
 
 <script setup lang="ts">
-import type { Availability } from "@lib/search/semantic";
 import type { SearchState } from "@lib/search/state";
 
 import BerlinerBaer from "@components/kalle/BerlinerBaer.vue";
+import { useAiAvailability } from "@composables/useAiAvailability";
 import { useSearchHistory } from "@composables/useSearchHistory";
 import { useSearchIndex } from "@composables/useSearchIndex";
 import { searchUrl } from "@composables/useSearchState";
@@ -137,13 +137,12 @@ import { type SearchContext } from "@lib/search/run";
 import { EMPTY_STATE } from "@lib/search/state";
 import { MAX_QUERY } from "@lib/search/url";
 import { reportError } from "@utils/reportError.ts";
-import { useEventListener, useThrottleFn } from "@vueuse/core";
+import { useThrottleFn } from "@vueuse/core";
 import { navigate } from "astro:transitions/client";
 import {
   computed,
   defineAsyncComponent,
   nextTick,
-  onMounted,
   ref,
   shallowRef,
   useTemplateRef,
@@ -196,27 +195,12 @@ const model = shallowRef<QuickModel>();
 const active = ref(-1);
 /* Meaning search (SPEC §21.4): only where Chrome's on-device model exists. `LanguageModel` is checked before
    anything of it is imported, so other browsers load no KI chunk and render no KI component. */
-const ai = ref<Exclude<Availability, "unavailable">>();
 const ki = useTemplateRef<InstanceType<typeof QuickSearchKiType>>("ki");
-let detectId = 0;
-/** The newest probe wins. A failed probe keeps the last known state: only a definitive „unavailable“ clears it. */
-async function detect() {
-  if (!("LanguageModel" in self)) return;
-  const id = ++detectId;
-  try {
-    const { detectAvailability } = await import("@lib/search/semantic");
-    const a = await detectAvailability();
-    if (id !== detectId) return;
-    ai.value = a === "unavailable" ? undefined : a;
-    // A „download?“ confirm from before a bfcache restore or another tab's download is stale once the model is there.
-    if (a === "available" && ki.value?.mode === "laden") ki.value.cancel();
-  } catch (error) {
-    if (navigator.onLine) reportError(error); // offline is expected, not a bug
-  }
-}
-onMounted(detect);
-// Back from bfcache the dialog is restored as it was: the model may be downloaded (or gone) by now.
-useEventListener("pageshow", (e: PageTransitionEvent) => e.persisted && void detect());
+const { ai, detect } = useAiAvailability({
+  guard: true,
+  // A „download?“ confirm from before a bfcache restore or another tab's download is stale once the model is there.
+  onAvailable: () => ki.value?.mode === "laden" && ki.value.cancel(),
+});
 /** The typed text, not the debounced query: Shift+Enter right after typing searches what is typed. */
 const kiState = computed<SearchState>(() => ({ ...EMPTY_STATE, q: input.value.trim() }));
 const PHASES = {

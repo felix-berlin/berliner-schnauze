@@ -128,8 +128,8 @@
 
 <script setup lang="ts">
 import type { SearchResult } from "@lib/search/run";
-import type { Availability } from "@lib/search/semantic";
 
+import { useAiAvailability } from "@composables/useAiAvailability";
 import { useSearchIndex } from "@composables/useSearchIndex";
 import { useSearchState } from "@composables/useSearchState";
 import { useSearchTracking } from "@composables/useSearchTracking";
@@ -378,7 +378,8 @@ function onKeydown(e: KeyboardEvent) {
 }
 
 /* Meaning search (SPEC §8): only where Chrome's on-device model exists; the module is loaded after mount. */
-const ai = ref<Exclude<Availability, "unavailable">>();
+// Back from bfcache the base was destroyed on pagehide and the model may be downloaded by now (the composable re-probes).
+const { ai } = useAiAvailability();
 const semantic = useTemplateRef<InstanceType<typeof SemanticBlock>>("semantic");
 const aiHits = computed(() => semantic.value?.hits ?? []);
 const aiActive = ref(-1);
@@ -386,19 +387,6 @@ watch(aiHits, () => {
   if (aiActive.value >= 0) activeId.value = undefined;
   aiActive.value = -1;
 });
-async function detectAi() {
-  try {
-    const { detectAvailability } = await import("@lib/search/semantic");
-    const a = await detectAvailability();
-    ai.value = a === "unavailable" ? undefined : a;
-  } catch (error) {
-    if (navigator.onLine) reportError(error); // keeps the last known state
-  }
-}
-onMounted(detectAi);
-// Back from bfcache: the base was destroyed on pagehide and the model may be downloaded by now.
-useEventListener("pageshow", (e: PageTransitionEvent) => e.persisted && void detectAi());
-
 /** A trigger right after typing: the debounced query is set first, so the block searches what is typed. */
 async function startAi() {
   const q = input.value.trim();
