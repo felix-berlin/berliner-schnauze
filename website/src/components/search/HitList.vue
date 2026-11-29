@@ -66,26 +66,42 @@ const emit = defineEmits<{ top: [index: number] }>();
 
 const virtualizer = useTemplateRef("virtualizer");
 
+const keyOf = (row: ListRow) =>
+  row.kind === "letter"
+    ? `l-${row.letter}`
+    : row.kind === "divider"
+      ? `d-${row.label}`
+      : row.hit.entry.slug;
+
 /**
- * A new result set gets a fresh virtualizer. virtua caches row sizes and offsets by index; when the rows behind the
- * indexes change (keys stay, order differs) WebKit kept the old offsets until its late ResizeObserver callback, so a
- * row sat 800px below its place (and axe, not seeing it on screen, found no link text).
+ * A new result set remounts the virtualizer only when a row key at an index both sets share changes: virtua caches
+ * row sizes and offsets by index, and WebKit kept the old offsets until its late ResizeObserver callback, so a row
+ * sat 800px below its place (and axe, not seeing it on screen, found no link text). A set that only appends or
+ * truncates keeps its sizes valid.
  */
 const generation = ref(0);
 watch(
   () => props.rows,
-  () => generation.value++,
+  (next, prev) => {
+    const n = Math.min(prev.length, next.length);
+    for (let i = 0; i < n; i++) {
+      if (keyOf(prev[i]!) !== keyOf(next[i]!)) {
+        generation.value++;
+        return;
+      }
+    }
+  },
 );
 
+/** virtua sizes unmeasured rows with this (default 40). A row is 80-90px on desktop, so the 40px default left the
+ * list and the row offsets far off for the frame(s) before the ResizeObserver measured a fresh result (WebKit
+ * delivers it late), and a jump to the top landed short. */
+const ROW_ESTIMATE = 84;
 /**
  * Until mount (server HTML, before hydration, without JS) virtua renders its rows in flow but sizes the root
  * from its 40px estimate with `contain: size`, so the real rows spilled over the footer. A fallthrough style
  * wins over the root's own: let the rows give the height until virtua measures them.
  */
-/** virtua sizes unmeasured rows with this (default 40). A row is 80-90px on desktop, so the 40px default left the
- * list and the row offsets far off for the frame(s) before the ResizeObserver measured a fresh result (WebKit
- * delivers it late), and a jump to the top landed short. */
-const ROW_ESTIMATE = 84;
 const SERVER_FLOW = { contain: "none", height: "auto" };
 const mounted = useMounted();
 
