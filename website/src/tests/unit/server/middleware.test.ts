@@ -24,6 +24,14 @@ beforeEach(() => {
 });
 
 describe("middleware", () => {
+  it("301-redirects the old /suche to /wort and keeps the query", async () => {
+    const next = vi.fn();
+    const res = await run(next, "/suche?q=aal&pos=verb");
+    expect(res.status).toBe(301);
+    expect(res.headers.get("Location")).toBe("/wort?q=aal&pos=verb");
+    expect(next).not.toHaveBeenCalled();
+  });
+
   it("passes a successful response through without looking up redirects", async () => {
     const res = await run(async () => new Response("ok"), "/wort/alt");
     expect(await res.text()).toBe("ok");

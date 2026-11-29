@@ -342,6 +342,26 @@ describe("QuickSearchPanel: typing (SPEC §21.2, §23)", () => {
     expect(w.text()).not.toContain("Nach Bedeutung"); // KI rows are Task 18
   });
 
+  it("nothing found: offers the suggestions as „Meinste“ links", async () => {
+    mocks.runSearch.mockResolvedValue(result([], { suggestions: [ENTRIES[0]!, ENTRIES[1]!] }));
+    const w = mountPanel();
+    await settle();
+    await type(w, "quarkwolk");
+
+    const links = w.findAll(".maybe a");
+    expect(links.map((a) => a.attributes("href"))).toEqual([
+      "/wort/quarkwolke",
+      "/wort/zwiebelturm",
+    ]);
+  });
+
+  it("the esc button closes the dialog", async () => {
+    const w = mountPanel();
+    await settle();
+    await w.get("button.esc").trigger("click");
+    expect(w.emitted("close")).toHaveLength(1);
+  });
+
   it("skeleton only after 300 ms while the index loads", async () => {
     mocks.getWordDb.mockReturnValue(new Promise(() => {}));
     const w = mountPanel();

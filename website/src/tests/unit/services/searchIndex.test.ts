@@ -23,6 +23,12 @@ describe("fetchSearchIndex", () => {
     expect(fetchMock.mock.calls[0]![0]).toBe(SEARCH_INDEX_URL);
   });
 
+  it("rejects with the status when the fetch is not ok", async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(new Response("x", { status: 503 })));
+    const { fetchSearchIndex } = await import("@services/searchIndex.ts");
+    await expect(fetchSearchIndex()).rejects.toThrow("failed: 503");
+  });
+
   it("refetches an old-shape index past the caches", async () => {
     fetchMock.mockImplementationOnce(() => reply(old)).mockImplementationOnce(() => reply(current));
     const { SEARCH_INDEX_URL, fetchSearchIndex } = await import("@services/searchIndex.ts");

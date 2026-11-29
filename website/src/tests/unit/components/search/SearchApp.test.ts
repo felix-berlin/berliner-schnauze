@@ -255,6 +255,31 @@ describe("SearchApp", () => {
     expect(w.text()).toContain("Aalwurm");
   });
 
+  it("a run that takes over 300 ms shows the skeleton, and it goes when the run ends", async () => {
+    vi.useFakeTimers();
+    ready();
+    const run = deferred<ReturnType<typeof result>>();
+    mocks.runSearch.mockReturnValue(run.promise);
+    const w = mountApp();
+    await vi.advanceTimersByTimeAsync(0);
+    await field(w).setValue("quark");
+    await vi.advanceTimersByTimeAsync(200);
+    expect(w.find(".c-hit-skeleton").exists()).toBe(false);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(w.find(".c-hit-skeleton").exists()).toBe(true);
+    run.resolve(result(["Quarkwolke"], { total: 1 }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(w.find(".c-hit-skeleton").exists()).toBe(false);
+  });
+
+  it("Back and Forward re-read the url, including a Bezirk, into the field", async () => {
+    const w = mountApp();
+    history.replaceState(null, "", "/wort?q=anmachen&bezirk=pankow");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await nextTick();
+    expect((field(w).element as HTMLInputElement).value).toBe("anmachen");
+  });
+
   it("a failing search run ends the wait and shows the alert strip", async () => {
     ready();
     mocks.runSearch
@@ -371,6 +396,16 @@ describe("SearchApp", () => {
       await flushPromises();
       expect(w.find(KI).exists()).toBe(false);
       expect(w.find(".c-semantic-search").exists()).toBe(false);
+    });
+
+    it("focusing the KI button warms the model before the click", async () => {
+      const create = vi.fn(async () => ({ clone: vi.fn(), destroy: vi.fn() }));
+      vi.stubGlobal("LanguageModel", { availability: async () => "available", create });
+      const w = mountApp({ state: state({ q: "aal" }) });
+      await vi.waitFor(() => expect(w.find(KI).exists()).toBe(true));
+      create.mockClear();
+      await w.get(KI).trigger("pointerenter");
+      expect(create).toHaveBeenCalledOnce();
     });
 
     it("available: KI button, offer and Shift+Enter starts the meaning search", async () => {

@@ -75,6 +75,29 @@ describe("SemanticSearch", () => {
     expect(button(w, "Ja").attributes("aria-pressed")).toBe("true");
   });
 
+  it("tracks the same feedback answer only once", async () => {
+    model(async () => answer("quarkwolke"));
+    const w = mountBlock();
+    await start(w);
+    await button(w, "Ja").trigger("click");
+    await button(w, "Ja").trigger("click");
+    expect(mocks.trackEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it("still answers when sessionStorage is blocked", async () => {
+    model(async () => answer("quarkwolke"));
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    const w = mountBlock();
+    await start(w);
+    vi.restoreAllMocks();
+    expect(w.text()).toContain("Passt vielleicht");
+  });
+
   it("downloadable shows the laden state", async () => {
     const { create } = model(async () => answer("quarkwolke"));
     const w = mountBlock({ availability: "downloadable" });

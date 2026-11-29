@@ -46,4 +46,27 @@ describe("useSearchState", () => {
     expect(location.pathname).toBe("/wort/aal");
     expect(location.search).toBe("");
   });
+
+  it("does not touch the history when the state already matches the url", () => {
+    vi.useFakeTimers();
+    history.replaceState(null, "", "/wort?q=aal");
+    const spy = vi.spyOn(history, "replaceState");
+    const scope = effectScope();
+    const { set } = scope.run(() => useSearchState(EMPTY_STATE, known))!;
+    set({ q: "aal" });
+    vi.advanceTimersByTime(150);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+    scope.stop();
+  });
+
+  it("follows Back and Forward: popstate re-reads the url into the state", () => {
+    const scope = effectScope();
+    const parsable = { areas: [], pos: [], themes: [] } as unknown as typeof known;
+    const { state } = scope.run(() => useSearchState(EMPTY_STATE, parsable))!;
+    history.replaceState(null, "", "/wort?q=anmachen");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(state.value.q).toBe("anmachen");
+    scope.stop();
+  });
 });
