@@ -14,6 +14,9 @@
     --_meta: 0.9375rem; // SPEC §22: article and meanings 15px
     --_head-bottom: 0.375rem; // SPEC §21: group head 12px 20px 6px, no token step
     --_track: 1.5px; // SPEC §22 label tracking
+    --_bar-width: 7.5rem; // SPEC §21.4: progress 120px
+    --_bar: 0.25rem; // SPEC §21.4: 4px
+    --_wander: 1.4s; // as the page block, no duration token
     --_edge: inset 3px 0 0 var(--color-accent-active); // SPEC §22 active row
 
     display: block;
@@ -30,6 +33,13 @@
     letter-spacing: var(--_track);
     text-transform: uppercase;
     color: var(--color-warm-quiet);
+  }
+
+  // Group head note („Chrome-KI, lokal in deinem Browser“, SPEC §21.2): regular, not uppercase.
+  .note {
+    font-weight: var(--font-weight-regular);
+    letter-spacing: normal;
+    text-transform: none;
   }
 
   .clear {
@@ -189,6 +199,31 @@
     }
   }
 
+  // KI row while it runs (SPEC §21.4): 120 × 4px bar; unknown share = a 38 % piece that wanders (like the page).
+  .bar {
+    flex: none;
+    inline-size: var(--_bar-width);
+    block-size: var(--_bar);
+    border-radius: var(--radius-pill);
+    background: var(--color-warm-card3);
+    overflow: hidden;
+
+    i {
+      display: block;
+      block-size: 100%;
+      border-radius: var(--radius-pill);
+      background: var(--color-accent-active);
+    }
+
+    &[data-state="wait"] i {
+      inline-size: 38%;
+
+      @include butler-mx.feature("motion") {
+        animation: quick-search-list-wander var(--_wander) ease-in-out infinite;
+      }
+    }
+  }
+
   .remove {
     display: grid;
     flex: none;
@@ -279,6 +314,16 @@
       inline-size: var(--size-tap-target);
       block-size: var(--size-tap-target);
       opacity: 1;
+    }
+  }
+
+  @keyframes quick-search-list-wander {
+    from {
+      translate: -100% 0;
+    }
+
+    to {
+      translate: 263% 0; // 38 % piece: 100 % / 0.38 leaves the bar
     }
   }
 }

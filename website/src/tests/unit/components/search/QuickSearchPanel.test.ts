@@ -10,13 +10,23 @@ const mocks = vi.hoisted(() => ({
   getWordDb: vi.fn(),
   navigate: vi.fn(),
   runSearch: vi.fn(),
+  semanticCandidates: vi.fn(),
+  semanticLoaded: vi.fn(),
   setMatomoSearch: vi.fn(),
   toggleVoice: vi.fn(),
 }));
 
 vi.mock("@services/wordSearchDb", () => ({ FULL_TEXT: {}, getWordDb: mocks.getWordDb }));
 vi.mock("@services/searchIndex.ts", () => ({ fetchSearchIndex: mocks.fetchSearchIndex }));
-vi.mock("@lib/search/run", () => ({ runSearch: mocks.runSearch }));
+vi.mock("@lib/search/run", () => ({
+  runSearch: mocks.runSearch,
+  semanticCandidates: mocks.semanticCandidates,
+}));
+// Counts the first load of the KI module: it must not happen without LanguageModel.
+vi.mock("@lib/search/semantic", async (original) => {
+  mocks.semanticLoaded();
+  return original();
+});
 vi.mock("astro:transitions/client", () => ({ navigate: mocks.navigate }));
 vi.mock("@utils/reportError.ts", () => ({ reportError: vi.fn() }));
 vi.mock("@utils/analytics", () => ({ setMatomoSearch: mocks.setMatomoSearch }));
@@ -76,10 +86,12 @@ const type = async (w: W, q: string) => {
 beforeEach(() => {
   vi.useFakeTimers();
   localStorage.clear();
+  sessionStorage.clear(); // the KI answer cache
   resetQuickContext();
   stubFetch();
   mocks.getWordDb.mockResolvedValue({ db: {}, size: 1 });
   mocks.fetchSearchIndex.mockResolvedValue(ENTRIES);
+  mocks.semanticCandidates.mockResolvedValue(ENTRIES);
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -367,5 +379,178 @@ describe("QuickSearchPanel: typing (SPEC §21.2, §23)", () => {
     const desk = mountPanel();
     expect(field(desk).attributes("placeholder")).toBe("Such ’n Wort oder wat et bedeutet");
     expect(desk.findAll("button").some((b) => b.text() === "esc Schließen")).toBe(true);
+  });
+});
+
+describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
+  const Q = "kleines Gebäck zum Kaffee";
+  const deferred = <T>() => {
+    let resolve!: (v: T) => void;
+    let reject!: (e: unknown) => void;
+    const promise = new Promise<T>((res, rej) => ((resolve = res), (reject = rej)));
+    return { promise, reject, resolve };
+  };
+  /** A fake Prompt API on globalThis; `prompt` answers with the given implementation. */
+  function model(prompt: () => Promise<string>, availability = "available") {
+    const monitor = new EventTarget();
+    const clone = { destroy: vi.fn(), prompt: vi.fn(prompt) };
+    const base = { clone: vi.fn(async () => clone), destroy: vi.fn() };
+    const create = vi.fn(async (o: { monitor?: (m: EventTarget) => void }) => {
+      o.monitor?.(monitor);
+      return base;
+    });
+    vi.stubGlobal("LanguageModel", { availability: vi.fn(async () => availability), create });
+    return { create, monitor };
+  }
+  const answer = (...slugs: string[]) => JSON.stringify({ slugs });
+  const groups = (w: W) => w.findAll('[role="group"]').map((g) => g.attributes("aria-label"));
+  const texts = (w: W) => options(w).map((o) => o.text());
+  const hitsFor = () =>
+    mocks.runSearch.mockResolvedValue(
+      result([], { rows: [{ hit: hit("Quarkwolke", 3), kind: "hit" }], total: 1 }),
+    );
+  const open = async (q = Q) => {
+    hitsFor();
+    const w = mountPanel();
+    await settle();
+    await type(w, q);
+    return w;
+  };
+
+  it("without LanguageModel: no KI row, group or component, and its module is never loaded", async () => {
+    const w = await open();
+    expect(w.text()).not.toContain("Nach Bedeutung");
+    expect(w.find("span[hidden]").exists()).toBe(false);
+    expect(mocks.semanticLoaded).not.toHaveBeenCalled();
+    // Shift+Enter does nothing
+    const before = texts(w);
+    key(w, "Enter", { shiftKey: true });
+    await settle();
+    expect(texts(w)).toEqual(before);
+    expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+
+  it("offers the row from 3 words, preselected; Enter runs; the answer becomes the group on top", async () => {
+    const answered = deferred<string>();
+    model(() => answered.promise);
+    const w = await open();
+
+    expect(groups(w)[0]).toBe("Klingt nach ’ner Beschreibung");
+    expect(options(w)[0]!.text()).toContain(`Nach Bedeutung suchen: „${Q}“`);
+    expect(options(w)[0]!.attributes("aria-selected")).toBe("true");
+
+    key(w, "Enter");
+    await settle();
+    expect(options(w)[0]!.text()).toContain("Ick such nach Bedeutung …");
+    expect(options(w)[0]!.text()).toContain(`Chrome-KI vergleicht „${Q}“ mit den Bedeutungen`);
+    expect(w.find(".bar").exists()).toBe(true);
+
+    answered.resolve(answer("zwiebelturm", "unbekannt", "kringelkram", "pfannenwender"));
+    await settle();
+    expect(groups(w)[0]).toBe("Nach Bedeutung");
+    expect(w.text()).toContain("Chrome-KI, lokal in deinem Browser");
+    const kiRows = options(w).filter((o) => o.attributes("id")!.includes("-ki-"));
+    expect(kiRows.map((o) => o.text())).toEqual([
+      expect.stringContaining("Zwiebelturm"),
+      expect.stringContaining("Kringelkram"),
+      expect.stringContaining("Pfannenwender"),
+    ]); // unknown slug dropped, at most 3
+    expect(texts(w).some((t) => t.includes("Nach Bedeutung suchen"))).toBe(false);
+    expect(kiRows[0]!.attributes("aria-selected")).toBe("true");
+    expect(w.text()).not.toContain("Warum");
+  });
+
+  it("Shift+Enter starts the search under 3 words, also right after typing", async () => {
+    const { create } = model(async () => answer("kringelkram"));
+    hitsFor();
+    const w = mountPanel();
+    await settle();
+    await field(w).setValue("backwerk"); // inside the debounce
+    key(w, "Shift", { shiftKey: true });
+    const e = key(w, "Enter", { shiftKey: true });
+    await settle();
+    expect(e.defaultPrevented).toBe(true);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(mocks.semanticCandidates).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({ q: "backwerk" }),
+    );
+    expect(groups(w)[0]).toBe("Nach Bedeutung");
+  });
+
+  it("drops an answer for an older query and for a closed dialog", async () => {
+    const first = deferred<string>();
+    model(() => first.promise);
+    const w = await open();
+    key(w, "Enter");
+    await settle();
+    expect(options(w)[0]!.text()).toContain("Ick such nach Bedeutung …");
+
+    await type(w, `${Q} jetzt`); // a newer query
+    first.resolve(answer("zwiebelturm"));
+    await settle();
+    expect(groups(w)).not.toContain("Nach Bedeutung");
+    expect(options(w)[0]!.text()).toContain(`Nach Bedeutung suchen: „${Q} jetzt“`);
+
+    const second = deferred<string>();
+    model(() => second.promise);
+    await w.setProps({ open: false });
+    await w.setProps({ open: true });
+    await settle();
+    await type(w, Q);
+    key(w, "Enter");
+    await settle();
+    await w.setProps({ open: false }); // closed while it runs
+    second.resolve(answer("zwiebelturm"));
+    await settle();
+    await w.setProps({ open: true });
+    await settle();
+    await type(w, Q);
+    expect(groups(w)).not.toContain("Nach Bedeutung");
+  });
+
+  it("create rejects: one error row, Enter tries again", async () => {
+    const { create } = model(async () => answer("zwiebelturm"));
+    // the offer pre-warms the base once (swallowed), the click then fails
+    create
+      .mockRejectedValueOnce(new Error("no model"))
+      .mockRejectedValueOnce(new Error("no model"));
+    const w = await open();
+    key(w, "Enter");
+    await settle();
+    expect(options(w)[0]!.text()).toContain("Hat nich jeklappt. Nochmal versuchen");
+    await settle(600); // the announcements are throttled
+    expect(w.get('[aria-live="polite"]').text()).toBe("Hat nich jeklappt");
+    key(w, "Enter");
+    await settle();
+    expect(groups(w)[0]).toBe("Nach Bedeutung");
+  });
+
+  it("download needed: asks first, Enter loads and names the share", async () => {
+    const answered = deferred<string>();
+    const { monitor } = model(() => answered.promise, "downloadable");
+    const w = await open();
+    key(w, "Enter");
+    await settle();
+    expect(options(w)[0]!.text()).toContain("Einmal dit KI-Modell laden?");
+    key(w, "Enter");
+    await settle();
+    expect(options(w)[0]!.text()).toContain("Ick such nach Bedeutung …");
+    monitor.dispatchEvent(Object.assign(new Event("downloadprogress"), { loaded: 0.4 }));
+    await settle();
+    expect(options(w)[0]!.text()).toContain("Chrome lädt einmalig sein KI-Modell … 40 %");
+    answered.resolve(answer("zwiebelturm"));
+    await settle();
+    expect(groups(w)[0]).toBe("Nach Bedeutung");
+  });
+
+  it("keeps the listbox semantics: rows are options in groups, activedescendant follows", async () => {
+    model(async () => answer("zwiebelturm"));
+    const w = await open();
+    key(w, "Enter");
+    await settle();
+    expect(w.findAll('[role="listbox"] [role="option"]').length).toBe(options(w).length);
+    expect(field(w).attributes("aria-activedescendant")).toBe(options(w)[0]!.attributes("id"));
   });
 });

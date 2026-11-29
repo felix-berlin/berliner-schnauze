@@ -21,7 +21,8 @@
             class="head"
             aria-hidden="true"
           >
-            {{ group.label }}
+            <span>{{ group.label }}</span>
+            <span v-if="group.note" class="note">{{ group.note }}</span>
           </div>
           <div
             v-for="option in group.options"
@@ -103,8 +104,21 @@
               </span>
               <span class="label">
                 <b>{{ option.kind === "history" ? option.term : option.title }}</b>
-                <small v-if="option.kind === 'action'">{{ option.sub }}</small>
+                <small v-if="option.kind === 'action' && option.sub">{{ option.sub }}</small>
               </span>
+              <!-- Decoration: the row's own text and the live region carry the state (SPEC §21.4). -->
+              <span
+                v-if="option.kind === 'action' && option.phase === 'running'"
+                class="bar"
+                aria-hidden="true"
+                :data-state="option.progress == null ? 'wait' : undefined"
+                ><i
+                  :style="
+                    option.progress == null
+                      ? undefined
+                      : { inlineSize: `${option.progress * 100}%` }
+                  "
+              /></span>
               <!-- Pointer only, no control inside the option (SPEC §22, §24): Entf removes the active entry. -->
               <span
                 v-if="option.kind === 'history'"

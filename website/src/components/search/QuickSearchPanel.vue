@@ -40,27 +40,27 @@
       >
         <div v-for="n in 4" :key="n" class="bone"><i /><i /></div>
       </div>
-      <div v-if="!skeleton && model?.mode === 'none'" class="none">
+      <div v-if="!skeleton && view?.mode === 'none'" class="none">
         <BerlinerBaer mood="blank" :size="84" />
         <div>
-          <h2>Nüscht jefunden für „{{ model.q }}“</h2>
+          <h2>Nüscht jefunden für „{{ view.q }}“</h2>
           <p>Weder im Wort noch in den Bedeutungen.</p>
-          <p v-if="model.meinste.length" class="maybe">
+          <p v-if="view.meinste.length" class="maybe">
             <span class="label">Meinste</span>
-            <a v-for="s in model.meinste" :key="s.slug" :href="`/wort/${s.slug}`">
+            <a v-for="s in view.meinste" :key="s.slug" :href="`/wort/${s.slug}`">
               {{ s.wordProperties.berlinerisch }}
             </a>
           </p>
         </div>
       </div>
       <QuickSearchList
-        v-if="model && !skeleton"
+        v-if="view && !skeleton"
         :id="LIST_ID"
-        :model
+        :model="view"
         :active-id="activeId"
         :ctx
         :mobile="!wide"
-        @pick="(o) => act(optionIntent(o, model!.q))"
+        @pick="(o) => act(optionIntent(o, view!.q))"
         @remove="history.remove"
         @clear-history="history.clear"
       />
@@ -95,11 +95,14 @@
     </div>
 
     <p class="u-sr-only" aria-live="polite">{{ announced }}</p>
+    <!-- Only with Chrome's LanguageModel (detected in onMounted): no KI component, no KI chunk without it. -->
+    <QuickSearchKi v-if="ai" ref="ki" :availability="ai" :state="kiState" :find="findCandidates" />
   </div>
 </template>
 
 <script setup lang="ts">
-import type { SearchContext } from "@lib/search/run";
+import type { Availability } from "@lib/search/semantic";
+import type { SearchState } from "@lib/search/state";
 
 import BerlinerBaer from "@components/kalle/BerlinerBaer.vue";
 import { useSearchHistory } from "@composables/useSearchHistory";
@@ -108,14 +111,17 @@ import { searchUrl } from "@composables/useSearchState";
 import { useSearchTracking } from "@composables/useSearchTracking";
 import {
   activeDescendant,
+  type KiState,
   keyIntent,
   moveActive,
   optionIntent,
   quickModel,
   type QuickIntent,
   type QuickModel,
+  withKi,
 } from "@lib/search/quick";
 import { quickContext } from "@lib/search/quickContext";
+import { type SearchContext, semanticCandidates } from "@lib/search/run";
 import { EMPTY_STATE } from "@lib/search/state";
 import { MAX_QUERY } from "@lib/search/url";
 import { reportError } from "@utils/reportError.ts";
@@ -125,11 +131,14 @@ import {
   computed,
   defineAsyncComponent,
   nextTick,
+  onMounted,
   ref,
   shallowRef,
   useTemplateRef,
   watch,
 } from "vue";
+
+import type QuickSearchKiType from "./QuickSearchKi.vue";
 
 import QuickSearchList from "./QuickSearchList.vue";
 import SearchLoadState from "./SearchLoadState.vue";
@@ -143,6 +152,8 @@ const TYPE_DEBOUNCE = 120; // SPEC §21.2
 const SKELETON_AFTER = 300; // SPEC §21.5
 const ANNOUNCE_EVERY = 500; // SPEC §24
 
+// Lazy: it pulls in the KI module, which only Chrome with `LanguageModel` may load.
+const QuickSearchKi = defineAsyncComponent(() => import("./QuickSearchKi.vue"));
 const IconSearch = defineAsyncComponent(() => import("virtual:icons/lucide/search"));
 const IconX = defineAsyncComponent(() => import("virtual:icons/lucide/x"));
 const IconShuffle = defineAsyncComponent(() => import("virtual:icons/lucide/shuffle"));
@@ -164,12 +175,31 @@ const history = useSearchHistory();
 const ctx = shallowRef<SearchContext>({ trendRanks: new Map() });
 const model = shallowRef<QuickModel>();
 const active = ref(-1);
+/* Meaning search (SPEC §21.4): only where Chrome's on-device model exists. `LanguageModel` is checked before
+   anything of it is imported, so other browsers load no KI chunk and render no KI component. */
+const ai = ref<Exclude<Availability, "unavailable">>();
+const ki = useTemplateRef<InstanceType<typeof QuickSearchKiType>>("ki");
+onMounted(async () => {
+  if (!("LanguageModel" in self)) return;
+  const { detectAvailability } = await import("@lib/search/semantic");
+  const a = await detectAvailability();
+  ai.value = a === "unavailable" ? undefined : a;
+});
+/** The typed text, not the debounced query: Shift+Enter right after typing searches what is typed. */
+const kiState = computed<SearchState>(() => ({ ...EMPTY_STATE, q: input.value.trim() }));
+const PHASES = { fehler: "error", fertig: "done", laden: "download", laeuft: "running" } as const;
+const kiView = computed((): KiState | undefined => {
+  const k = ki.value;
+  const phase = k && PHASES[k.mode as keyof typeof PHASES];
+  return phase ? { hits: k.hits, phase, progress: k.progress, q: kiState.value.q } : undefined;
+});
+const view = computed(() => model.value && withKi(model.value, kiView.value));
 const activeId = computed(() =>
-  model.value ? activeDescendant(model.value, active.value) : undefined,
+  view.value ? activeDescendant(view.value, active.value) : undefined,
 );
 const randomHref = ref("/wort");
 
-const { index, load, loadError, online } = useSearchIndex(() => {
+const { index, load, loadError, online, settled } = useSearchIndex(() => {
   pickRandom();
   void run();
 });
@@ -187,7 +217,7 @@ async function run(q = query.value): Promise<QuickModel | undefined> {
   try {
     const next = await quickModel(idx.db, idx.entries, q, ctx.value, {
       history: history.recent.value,
-      ki: false, // TODO(schnellsuche): KI rows and Shift+Enter come with Task 18 (SemanticSearch row variant).
+      ki: !!ai.value,
     });
     if (id !== runId) return;
     model.value = next;
@@ -204,7 +234,30 @@ async function run(q = query.value): Promise<QuickModel | undefined> {
     loadError.value = true;
   }
 }
-watch([query, ctx, history.recent], () => void run());
+watch([query, ctx, history.recent, ai], () => void run());
+
+/** Waits for the index while it loads; without one (failed, offline) the KI row shows its error state. */
+async function findCandidates(s: SearchState) {
+  if (!index.value) await settled();
+  if (!index.value) throw new Error("search index unavailable for the meaning search");
+  return semanticCandidates(index.value.db, index.value.entries, s);
+}
+
+// A finished answer puts its first word under the cursor (board: ki-fertig) and is announced.
+const KI_ANNOUNCE = {
+  done: "Treffer nach Bedeutung",
+  error: "Hat nich jeklappt",
+  running: "Ick such nach Bedeutung",
+};
+watch(
+  () => kiView.value?.phase,
+  (phase) => {
+    if (!phase || phase === "download") return;
+    if (phase === "done") active.value = 0;
+    const n = kiView.value!.hits.length;
+    void announce(phase === "done" ? `${Math.min(n, 3)} ${KI_ANNOUNCE.done}` : KI_ANNOUNCE[phase]);
+  },
+);
 
 /* Skeleton (SPEC §21.5): only after 300 ms without an answer, and never over old hits. */
 const waiting = computed(
@@ -237,7 +290,7 @@ function pickRandom() {
 watch(
   () => props.open,
   (open) => {
-    if (!open) return;
+    if (!open) return void ki.value?.cancel(); // a closed dialog drops a running or finished answer
     // SPEC §19: empty field on every open.
     input.value = "";
     active.value = model.value?.mode === "idle" ? -1 : active.value;
@@ -255,11 +308,11 @@ watch(activeId, async (id) => {
   document.getElementById(id)?.scrollIntoView?.({ block: "nearest" });
 });
 
-const footMode = computed(() => model.value?.mode ?? (input.value.trim() ? "hits" : "idle"));
+const footMode = computed(() => view.value?.mode ?? (input.value.trim() ? "hits" : "idle"));
 const fullHref = computed(() =>
   footMode.value === "hits" ? searchUrl({ ...EMPTY_STATE, q: input.value.trim() }) : "/wort",
 );
-const onHistory = computed(() => model.value?.options[active.value]?.kind === "history");
+const onHistory = computed(() => view.value?.options[active.value]?.kind === "history");
 
 function clear() {
   input.value = "";
@@ -278,7 +331,11 @@ function act(intent: QuickIntent) {
       active.value = -1;
       return;
     case "ki":
-      return; // Task 18
+      // Running: nothing (the row is the progress). Asked for the download: Enter confirms it.
+      if (ki.value?.mode === "laeuft") return;
+      if (ki.value?.mode === "laden") void ki.value.run();
+      else ki.value?.start();
+      return;
     default:
       history.save(model.value?.q ?? "");
       emit("close");
@@ -295,7 +352,7 @@ async function onKeydown(e: KeyboardEvent) {
     }
     return;
   }
-  let m = model.value;
+  let m = view.value;
   if (e.target !== field.value || !m) return;
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
     e.preventDefault();
@@ -307,7 +364,8 @@ async function onKeydown(e: KeyboardEvent) {
   const stale = key === "Enter" && m.q !== typed; // inside the debounce the model still answers the old input
   if (stale) {
     e.preventDefault();
-    m = await run(typed);
+    const fresh = await run(typed);
+    m = fresh && withKi(fresh, kiView.value);
     if (!m || input.value.trim() !== typed) return;
   }
   const intent = keyIntent(m, stale ? m.active : active.value, { ctrlKey, key, metaKey, shiftKey });
