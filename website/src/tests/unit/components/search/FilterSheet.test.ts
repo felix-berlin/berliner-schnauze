@@ -4,6 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { meta, result, state } from "./fixtures";
 
+// Capture the callback so a test can fire the resize the opener's width drops to 0 on.
+const resize = vi.hoisted(() => ({ cb: undefined as undefined | ((e: unknown[]) => void) }));
+vi.mock("@vueuse/core", async (orig) => ({
+  ...(await orig<typeof import("@vueuse/core")>()),
+  useResizeObserver: (_: unknown, cb: (e: unknown[]) => void) => (resize.cb = cb),
+}));
+
 const facets = result([]).facets;
 
 // jsdom has no modal dialog: open/close toggle the attribute like a browser.
@@ -100,5 +107,105 @@ describe("FilterSheet", () => {
     expect(dialog.attributes("open")).toBeDefined();
     await pull(200);
     expect(dialog.attributes("open")).toBeUndefined();
+  });
+
+  it("a single value names itself in the summary, whatever field it comes from", () => {
+    const summaryOf = (patch: Parameters<typeof state>[0], title: string) => {
+      const w = mountSheet(state({ q: "aal", ...patch }));
+      return w
+        .findAll("summary")
+        .find((x) => x.text().startsWith(title))!
+        .get("[data-summary]")
+        .text();
+    };
+    expect(summaryOf({ where: "ost" }, "Gebrauch")).toBe("Eher Ost");
+    expect(summaryOf({ age: "u30" }, "Gebrauch")).toBe("unter 30");
+    expect(summaryOf({ area: "mitte" }, "Gebrauch")).toBe("mitte");
+    expect(summaryOf({ syllables: 4 }, "Wortform")).toBe("4+");
+    expect(summaryOf({ length: "kurz" }, "Wortform")).toBe("kurz");
+    // A one-value group without a single-choice name falls back to a count.
+    expect(summaryOf({ pos: ["Verb"] }, "Wortart")).toBe("1 gewählt");
+  });
+
+  it("names a known area by its label", () => {
+    const w = mount(FilterSheet, {
+      attachTo: document.body,
+      props: {
+        facets,
+        meta: { ...meta, areas: [{ key: "mitte", name: "Mitte" }] },
+        state: state({ area: "mitte", q: "aal" }),
+        total: 3,
+      },
+    });
+    const g = w.findAll("summary").find((x) => x.text().startsWith("Gebrauch"))!;
+    expect(g.get("[data-summary]").text()).toBe("Mitte");
+  });
+
+  it("the close button closes; a cancelled drag resets without closing", async () => {
+    const w = mountSheet();
+    const dialog = w.get("dialog");
+    await w.get('button[aria-haspopup="dialog"]').trigger("click");
+    const grip = w.get("[data-grip]");
+    // A move without a preceding press is ignored.
+    await grip.trigger("pointermove", { clientY: 500, pointerId: 1 });
+    expect(dialog.attributes("style")).toBeUndefined();
+    await grip.trigger("pointerdown", { clientY: 100, pointerId: 1 });
+    await grip.trigger("pointermove", { clientY: 300, pointerId: 1 });
+    expect(dialog.attributes("style")).toContain("translate: 0px 200px");
+    await grip.trigger("pointercancel", { pointerId: 1 });
+    expect(dialog.attributes("open")).toBeDefined();
+    expect(dialog.attributes("style")).toBeUndefined();
+
+    await w.get('button[aria-label="Filter schließen"]').trigger("click");
+    expect(dialog.attributes("open")).toBeUndefined();
+  });
+
+  it("a click on the backdrop closes (Safari), a click inside the box does not", async () => {
+    const w = mountSheet();
+    const dialog = w.get("dialog");
+    const rect = { bottom: 400, left: 0, right: 300, top: 100 } as DOMRect;
+    dialog.element.getBoundingClientRect = () => rect;
+    await w.get('button[aria-haspopup="dialog"]').trigger("click");
+
+    // On a child: not the backdrop.
+    await w.get(".title").trigger("click", { clientX: 10, clientY: 10 });
+    expect(dialog.attributes("open")).toBeDefined();
+    // On the dialog itself but inside its box.
+    await dialog.trigger("click", { clientX: 10, clientY: 200 });
+    expect(dialog.attributes("open")).toBeDefined();
+    // Outside on each side.
+    for (const at of [
+      { clientX: 10, clientY: 50 },
+      { clientX: 10, clientY: 450 },
+      { clientX: 350, clientY: 200 },
+      { clientX: -5, clientY: 200 },
+    ]) {
+      await w.get('button[aria-haspopup="dialog"]').trigger("click");
+      await dialog.trigger("click", at);
+      expect(dialog.attributes("open")).toBeUndefined();
+    }
+  });
+
+  it("closes and says so when the opener disappears (phone turned to landscape)", async () => {
+    const w = mountSheet();
+    const dialog = w.get("dialog");
+    const gone = [{ contentRect: { width: 0 } }];
+    // Closed sheet: nothing to do.
+    resize.cb!(gone);
+    expect(w.emitted("hidden")).toBeUndefined();
+
+    await w.get('button[aria-haspopup="dialog"]').trigger("click");
+    resize.cb!([{ contentRect: { width: 120 } }]);
+    resize.cb!([]);
+    expect(dialog.attributes("open")).toBeDefined();
+    resize.cb!(gone);
+    expect(dialog.attributes("open")).toBeUndefined();
+    expect(w.emitted("hidden")).toHaveLength(1);
+  });
+
+  it("focus() moves focus to the opener", () => {
+    const w = mountSheet();
+    (w.vm as unknown as { focus: () => void }).focus();
+    expect(document.activeElement).toBe(w.get('button[aria-haspopup="dialog"]').element);
   });
 });

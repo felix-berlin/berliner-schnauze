@@ -1,12 +1,12 @@
 import HitRow from "@components/search/HitRow.vue";
-import { toggleVoice } from "@composables/useVoicePlayer.ts";
+import { isVoicePlaying, toggleVoice } from "@composables/useVoicePlayer.ts";
 import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 
 import { hit } from "./fixtures";
 
 vi.mock("@composables/useVoicePlayer.ts", () => ({
-  isVoicePlaying: () => false,
+  isVoicePlaying: vi.fn(() => false),
   newVoiceKey: () => "voice-1",
   toggleVoice: vi.fn(),
 }));
@@ -106,5 +106,30 @@ describe("HitRow", () => {
     expect(w.text()).toContain("Wort des Tages");
     expect(w.text()).toContain("Gerade beliebt");
     expect(row({ trendRank: 11 }).text()).not.toContain("Gerade beliebt");
+  });
+
+  it("shows the stop icon while this row's audio plays", async () => {
+    vi.mocked(isVoicePlaying).mockReturnValueOnce(true);
+    const w = row({ hit: hit("Quarkwolke", 0, { audio: "https://example.test/a.mp3" }) });
+    await vi.waitFor(() =>
+      expect(w.find('[data-play="audio"] [data-testid="icon-lucide-square"]').exists()).toBe(true),
+    );
+  });
+
+  it("badges: word of the day, and trend only inside the top 10", () => {
+    const badges = (props: Partial<Props>) => row(props).findAll(".badge").length;
+    expect(badges({ wotd: true })).toBe(1);
+    expect(badges({ trendRank: 10 })).toBe(1);
+    expect(badges({ trendRank: 11 })).toBe(0);
+    expect(badges({})).toBe(0);
+  });
+
+  it("names the first word type", () => {
+    expect(row().get(".pos").text()).toBe("Substantiv");
+    expect(
+      row({ hit: hit("Quarkwolke", 0, { berlinerischWordTypes: [] }) })
+        .find(".pos")
+        .exists(),
+    ).toBe(false);
   });
 });

@@ -246,4 +246,52 @@ describe("SemanticSearch", () => {
     model(async () => answer("quarkwolke"));
     expect(mountBlock({ state: state({ q: "zwei Worte" }) }).text()).not.toContain("Dit klingt");
   });
+
+  it("the offer's own button starts the search", async () => {
+    model(async () => answer("quarkwolke"));
+    const w = mountBlock();
+    await button(w, "Nach Bedeutung suchen").trigger("click");
+    await flushPromises();
+    expect(w.text()).toContain("Passt vielleicht");
+  });
+
+  describe("focus when the focused button vanishes", () => {
+    const hanging = () => {
+      const m = model(() => new Promise<string>(() => {}));
+      return m;
+    };
+
+    it("goes to the status line while the search runs", async () => {
+      hanging();
+      const w = mountBlock({ availability: "downloadable" });
+      await start(w);
+      const load = button(w, "Modell laden und suchen");
+      (load.element as HTMLElement).focus();
+      await load.trigger("click");
+      await flushPromises();
+      expect(document.activeElement).toBe(w.get(".status").element);
+    });
+
+    it("is handed back to the field (refocus) when nothing in the block can take it", async () => {
+      hanging();
+      const w = mountBlock();
+      await button(w, "Nach Bedeutung suchen").trigger("click");
+      await flushPromises();
+      const abort = button(w, "Abbrechen");
+      (abort.element as HTMLElement).focus();
+      await abort.trigger("click");
+      await flushPromises();
+      expect(w.emitted("refocus")).toHaveLength(1);
+    });
+
+    it("does nothing when the focus was outside the block", async () => {
+      hanging();
+      const w = mountBlock();
+      await button(w, "Nach Bedeutung suchen").trigger("click");
+      await flushPromises();
+      await button(w, "Abbrechen").trigger("click");
+      await flushPromises();
+      expect(w.emitted("refocus")).toBeUndefined();
+    });
+  });
 });

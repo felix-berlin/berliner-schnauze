@@ -482,6 +482,72 @@ describe("QuickSearchPanel: errors and announcements", () => {
   });
 });
 
+describe("QuickSearchPanel: races and key targets", () => {
+  const one = (name: string) =>
+    result([], { rows: [{ hit: hit(name, 1), kind: "hit" }], total: 1 });
+  const deferred = <T>() => {
+    let resolve!: (v: T) => void;
+    let reject!: (e: unknown) => void;
+    const promise = new Promise<T>((res, rej) => ((resolve = res), (reject = rej)));
+    return { promise, reject, resolve };
+  };
+
+  it("an older answer that arrives late is dropped", async () => {
+    const old = deferred<ReturnType<typeof one>>();
+    const w = mountPanel();
+    await settle();
+    mocks.runSearch.mockReturnValueOnce(old.promise).mockResolvedValue(one("Pfannenwender"));
+    await type(w, "zw");
+    await type(w, "pfann");
+    old.resolve(one("Quarkwolke"));
+    await settle();
+    expect(options(w)[0]!.text()).toContain("Pfannenwender");
+    expect(w.text()).not.toContain("Quarkwolke");
+  });
+
+  it("an older failure that arrives late shows no error", async () => {
+    const old = deferred<ReturnType<typeof one>>();
+    const w = mountPanel();
+    await settle();
+    mocks.runSearch.mockReturnValueOnce(old.promise).mockResolvedValue(one("Pfannenwender"));
+    await type(w, "zw");
+    await type(w, "pfann");
+    old.reject(new Error("late"));
+    await settle();
+    expect(reportError).not.toHaveBeenCalled();
+    expect(w.find(".c-search-load-state").exists()).toBe(false);
+  });
+
+  it("keys pressed on anything but the field are not the list's business", async () => {
+    mocks.runSearch.mockResolvedValue(one("Quarkwolke"));
+    const w = mountPanel();
+    await settle();
+    await type(w, "quark");
+    const before = field(w).attributes("aria-activedescendant");
+    const e = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "ArrowDown" });
+    w.get("button.clear").element.dispatchEvent(e);
+    await flushPromises();
+    expect(e.defaultPrevented).toBe(false);
+    expect(field(w).attributes("aria-activedescendant")).toBe(before);
+  });
+
+  it("Enter inside the debounce does nothing when the input changed again while it searched", async () => {
+    mocks.runSearch.mockResolvedValue(one("Quarkwolke"));
+    const w = mountPanel();
+    await settle();
+    await type(w, "quark");
+    const slow = deferred<ReturnType<typeof one>>();
+    mocks.runSearch.mockReturnValueOnce(slow.promise);
+    await field(w).setValue("pfann");
+    key(w, "Enter");
+    await flushPromises();
+    await field(w).setValue("zwie");
+    slow.resolve(one("Pfannenwender"));
+    await flushPromises();
+    expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+});
+
 describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
   const Q = "kleines Gebäck zum Kaffee";
   const deferred = <T>() => {
@@ -662,6 +728,18 @@ describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
     expect(w.find(".ki-none").exists()).toBe(false);
     await settle(600);
     expect(w.get('[aria-live="polite"]').text()).toBe("Nüscht Passendet jefunden");
+  });
+
+  it("Enter on a running KI row does nothing, the search is not started twice", async () => {
+    const hanging = vi.fn(() => new Promise<string>(() => {}));
+    model(hanging);
+    const w = await open();
+    key(w, "Enter");
+    await vi.waitFor(() => expect(hanging).toHaveBeenCalledTimes(1));
+    key(w, "Enter");
+    await settle();
+    expect(hanging).toHaveBeenCalledTimes(1);
+    expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
   it("an empty answer keeps the cursor where it was", async () => {

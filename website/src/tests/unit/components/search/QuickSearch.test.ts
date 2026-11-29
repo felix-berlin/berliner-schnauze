@@ -169,4 +169,51 @@ describe("QuickSearch dialog shell (SPEC §19, §20)", () => {
     document.dispatchEvent(new Event("astro:before-swap"));
     expect(dialog(w).open).toBe(false);
   });
+
+  it("follows the page after a client-side navigation: no button on the start page", async () => {
+    const w = mountIsland();
+    const load = async (path: string) => {
+      history.replaceState(null, "", path);
+      document.dispatchEvent(new Event("astro:page-load"));
+      await flushPromises();
+    };
+    await load("/");
+    expect(w.find('button[aria-label="Suche aktivieren"]').exists()).toBe(false);
+    await load("/wort");
+    expect(w.find('button[aria-label="Suche aktivieren"]').exists()).toBe(true);
+    await load("/index.html");
+    expect(w.find('button[aria-label="Suche aktivieren"]').exists()).toBe(false);
+    history.replaceState(null, "", "/");
+  });
+
+  it("ignores a held key and opening twice", async () => {
+    const w = mountIsland();
+    expect(press({ key: "/", repeat: true }).defaultPrevented).toBe(false);
+    expect(dialog(w).open).toBe(false);
+    await trigger(w).trigger("click");
+    await trigger(w).trigger("click");
+    expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledTimes(1);
+  });
+
+  it("Tab leaves the focus alone in the middle of the dialog; other keys are not trapped", async () => {
+    const w = mountIsland();
+    await trigger(w).trigger("click");
+    await flushPromises();
+    const input = w.get(".box input").element as HTMLInputElement;
+    const esc = w.get(".box button").element as HTMLButtonElement;
+    esc.focus();
+    expect(press({ key: "Tab" }, esc).defaultPrevented).toBe(false);
+    expect(press({ key: "Tab", shiftKey: true }, esc).defaultPrevented).toBe(false);
+    input.focus();
+    expect(press({ key: "ArrowDown" }, input).defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("closing without an opener element focuses the trigger", async () => {
+    const w = mountIsland();
+    (document.activeElement as HTMLElement | null)?.blur();
+    press({ key: "/" });
+    dialog(w).close();
+    expect(document.activeElement).toBe(trigger(w).element);
+  });
 });

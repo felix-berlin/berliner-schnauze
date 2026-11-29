@@ -57,6 +57,30 @@ describe("FilterBar", () => {
     expect(wortart.attributes("aria-expanded")).toBe("false");
   });
 
+  it("a late close of the previous popover does not collapse the one just opened", async () => {
+    const w = mountBar();
+    const toggle = (name: string, newState: "open" | "closed") =>
+      w
+        .get(`dialog#${chip(w, name).attributes("popovertarget")}`)
+        .element.dispatchEvent(new ToggleEvent("toggle", { newState }));
+    toggle("Wortart", "open");
+    toggle("Thema", "open");
+    await flushPromises();
+    toggle("Wortart", "closed"); // light dismiss of the first fires after the second one opened
+    await flushPromises();
+    expect(chip(w, "Thema").attributes("aria-expanded")).toBe("true");
+    expect(chip(w, "Wortart").attributes("aria-expanded")).toBe("false");
+    toggle("Thema", "closed");
+    await flushPromises();
+    expect(chip(w, "Thema").attributes("aria-expanded")).toBe("false");
+  });
+
+  it("focus() lands on the first chip", () => {
+    const w = mountBar();
+    (w.vm as unknown as { focus: () => void }).focus();
+    expect(document.activeElement).toBe(w.get("[data-chip]").element);
+  });
+
   it("Nur Berolinismen has aria-pressed", async () => {
     const w = mountBar(state({ berolinismus: true }));
     const toggle = w.findAll("button").find((b) => b.text() === "Nur Berolinismen")!;

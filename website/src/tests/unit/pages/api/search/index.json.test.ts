@@ -70,6 +70,22 @@ describe("makeOramaSearchIndex — word properties", () => {
     expect(result.wordComponents).toContain("erpinsel");
   });
 
+  it("falls back to the headword itself when a word has no derived fields yet", () => {
+    const e = makeOramaSearchIndex(
+      makeWord({ berlinerisch: "Quarkwolke", derived: { nlpTags: [] } }),
+    );
+    expect(e.wordComponents).toEqual([]);
+    expect(e.wordGroup).toBe("");
+    expect(e.berlinerischWordTypes).toEqual([]);
+    expect(e.wordProperties).toMatchObject({
+      characterLength: 10,
+      consonantsCount: 0,
+      syllablesCount: 0,
+      vowelsCount: 0,
+    });
+    expect(e.form).toEqual({ length: 10, soundex: expect.any(String), syllables: 0 });
+  });
+
   it("handles an empty headword", () => {
     const result = makeOramaSearchIndex(makeWord({ berlinerisch: "" }));
     expect(result.wordProperties.syllablesCount).toBe(0);

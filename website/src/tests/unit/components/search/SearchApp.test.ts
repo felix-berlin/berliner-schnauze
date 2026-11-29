@@ -498,4 +498,166 @@ describe("SearchApp", () => {
       expect(w.get("#ki-treffer").attributes("role")).toBe("listbox");
     });
   });
+
+  describe("list keyboard and register", () => {
+    it("ArrowUp from nothing selects the last hit, and the list wraps in both directions", async () => {
+      const w = mountApp();
+      const input = field(w);
+      const press = async (key: string) => {
+        await input.trigger("keydown", { key });
+        await flushPromises();
+        return input.attributes("aria-activedescendant");
+      };
+      expect(await press("ArrowUp")).toBe("treffer-abendbrot");
+      expect(await press("ArrowDown")).toBe("treffer-aalwurm");
+      expect(await press("ArrowUp")).toBe("treffer-abendbrot");
+    });
+
+    it("arrows do nothing without rows; a new answer drops the active option", async () => {
+      const empty = mountApp({ result: result([], { total: 0 }) });
+      await field(empty).trigger("keydown", { key: "ArrowDown" });
+      expect(field(empty).attributes("aria-activedescendant")).toBeUndefined();
+
+      ready();
+      mocks.runSearch.mockResolvedValue(result(["Quarkwolke"]));
+      const w = mountApp();
+      await flushPromises();
+      await field(w).trigger("keydown", { key: "ArrowDown" });
+      await flushPromises();
+      expect(field(w).attributes("aria-activedescendant")).toBe("treffer-quarkwolke");
+      await field(w).setValue("quark");
+      await vi.waitFor(() => expect(field(w).attributes("aria-activedescendant")).toBeUndefined());
+    });
+
+    it("Shift+Enter without the meaning search does nothing", async () => {
+      const w = mountApp();
+      (field(w).element as HTMLInputElement).focus();
+      await field(w).trigger("keydown", { key: "Enter", shiftKey: true });
+      expect(document.activeElement).toBe(field(w).element);
+      expect(mocks.navigate).not.toHaveBeenCalled();
+    });
+
+    it("slash is left alone inside a field and when held down", () => {
+      const w = mountApp();
+      const other = document.createElement("textarea");
+      document.body.append(other);
+      const press = (target: EventTarget, init: KeyboardEventInit = {}) => {
+        const e = new KeyboardEvent("keydown", {
+          bubbles: true,
+          cancelable: true,
+          key: "/",
+          ...init,
+        });
+        target.dispatchEvent(e);
+        return e.defaultPrevented;
+      };
+      expect(press(other)).toBe(false);
+      expect(press(document.body, { repeat: true })).toBe(false);
+      expect(press(document.body)).toBe(true);
+      expect(document.activeElement).toBe(field(w).element);
+    });
+
+    it("the register jumps to a letter's heading row, and the heading in view is current", async () => {
+      const r = result(["Aalwurm", "Bammel"]);
+      r.rows = [
+        { count: 1, kind: "letter", letter: "A" },
+        r.rows[0]!,
+        { count: 1, kind: "letter", letter: "B" },
+        r.rows[1]!,
+      ];
+      r.facets.letters = { A: 1, B: 1 };
+      const w = mountApp({ result: r });
+      await w.get('a[href="/wort?buchstabe=b"]').trigger("click");
+      expect(mocks.scrollToIndex).toHaveBeenCalledWith(2, { align: "start" });
+
+      const list = w.findComponent({ name: "HitList" });
+      const current = () =>
+        w
+          .findAll("nav a[aria-current]")
+          .map((a) => a.text())
+          .join();
+      expect(current()).toContain("A");
+      list.vm.$emit("top", 3);
+      await nextTick();
+      expect(current()).toContain("B");
+      // Above the first heading the letter filter, if any, stays current.
+      list.vm.$emit("top", 0);
+      await nextTick();
+      expect(current()).toContain("A");
+    });
+
+    it("the form submits to the server only while there is no index", () => {
+      const w = mountApp();
+      const submit = () => {
+        const e = new Event("submit", { bubbles: true, cancelable: true });
+        w.get("form").element.dispatchEvent(e);
+        return e.defaultPrevented;
+      };
+      expect(submit()).toBe(false);
+    });
+
+    it("the form's submit stays on the page once the index is there", async () => {
+      ready();
+      mocks.runSearch.mockResolvedValue(result(["Aalwurm"]));
+      const w = mountApp();
+      await flushPromises();
+      const e = new Event("submit", { bubbles: true, cancelable: true });
+      w.get("form").element.dispatchEvent(e);
+      expect(e.defaultPrevented).toBe(true);
+    });
+
+    it("the answer is announced once, after a change, with the count", async () => {
+      vi.useFakeTimers();
+      ready();
+      mocks.runSearch.mockResolvedValue(result(["Quarkwolke"], { total: 1234 }));
+      const w = mountApp({ trend: ["aalwurm"] });
+      await vi.advanceTimersByTimeAsync(0);
+      await field(w).setValue("quark");
+      await vi.advanceTimersByTimeAsync(800);
+      expect(w.get('[aria-live="polite"].u-sr-only').text()).toBe("1.234 Treffer");
+
+      mocks.runSearch.mockResolvedValue(result([], { total: 0 }));
+      await field(w).setValue("zzz");
+      await vi.advanceTimersByTimeAsync(1200);
+      expect(w.get('[aria-live="polite"].u-sr-only').text()).toBe("Keene Treffer");
+    });
+  });
+
+  describe("meaning search detection", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("reports a failing availability check only while online", async () => {
+      const availability = vi.fn().mockRejectedValue(new Error("boom"));
+      vi.stubGlobal("LanguageModel", { availability });
+      const online = vi.spyOn(navigator, "onLine", "get");
+      const reported = vi.mocked((await import("@utils/reportError.ts")).reportError);
+      reported.mockClear();
+
+      online.mockReturnValue(false);
+      mountApp();
+      await flushPromises();
+      expect(reported).not.toHaveBeenCalled();
+
+      online.mockReturnValue(true);
+      mountApp();
+      await flushPromises();
+      expect(reported).toHaveBeenCalledTimes(1);
+    });
+
+    it("detects again when the page comes back from the bfcache, not on a fresh pageshow", async () => {
+      const availability = vi.fn(async () => "available");
+      vi.stubGlobal("LanguageModel", { availability });
+      mountApp();
+      await flushPromises();
+      const calls = availability.mock.calls.length;
+      const show = (persisted: boolean) =>
+        window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
+      show(false);
+      await flushPromises();
+      expect(availability).toHaveBeenCalledTimes(calls);
+      show(true);
+      await flushPromises();
+      expect(availability).toHaveBeenCalledTimes(calls + 1);
+    });
+  });
 });
