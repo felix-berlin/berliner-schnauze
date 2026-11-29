@@ -414,6 +414,9 @@ describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
     const w = mountPanel();
     await settle();
     await type(w, q);
+    // The KI module loads on a real dynamic import: under load it takes longer than a flush.
+    if ("LanguageModel" in globalThis)
+      await vi.waitFor(() => expect(groups(w)[0]).toBe("Klingt nach ’ner Beschreibung"));
     return w;
   };
 
