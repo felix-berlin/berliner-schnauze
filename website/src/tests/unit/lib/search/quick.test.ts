@@ -4,6 +4,7 @@ import {
   moveActive,
   quickModel,
   type QuickModel,
+  withKi,
 } from "@lib/search/quick";
 import { buildWordDb } from "@services/wordSearchDb";
 import { describe, expect, it } from "vitest";
@@ -206,5 +207,83 @@ describe("keyboard", () => {
     expect(keyIntent(m, 0, { key: "Enter" })).toEqual({ term: "quark", type: "fill" });
     expect(keyIntent(m, 0, { key: "Delete" })).toEqual({ term: "quark", type: "remove-history" });
     expect(keyIntent(m, 1, { key: "Delete" })).toBeNull();
+  });
+});
+
+describe("withKi (SPEC §21.4)", () => {
+  const q = "kleines brötchen krusteling";
+  const hits = [entries[1]!, entries[2]!, entries[3]!, entries[4]!];
+  const state = (phase: "download" | "running" | "error" | "done", more = {}) => ({
+    hits,
+    phase,
+    progress: null,
+    q,
+    ...more,
+  });
+  const kiRows = (m: QuickModel) =>
+    m.options.flatMap((o) => (o.kind === "action" && o.action === "ki" ? [o] : []));
+
+  it("leaves the model alone without a state, in the offer phase, for another query and when idle", async () => {
+    const m = await model(q, { ki: true });
+    expect(withKi(m, undefined)).toBe(m);
+    expect(withKi(m, { ...state("running"), q: "anderes" })).toBe(m);
+    const idle = await model("", { ki: true });
+    expect(withKi(idle, state("done"))).toBe(idle);
+  });
+
+  it("running: the KI row in its group says so and carries the progress", async () => {
+    const m = withKi(await model(q, { ki: true }), state("running", { progress: 0.4 }));
+    expect(kiRows(m)).toEqual([
+      expect.objectContaining({
+        phase: "running",
+        progress: 0.4,
+        title: "Ick such nach Bedeutung …",
+      }),
+    ]);
+    expect(m.groups[0]!.label).toBe("Klingt nach ’ner Beschreibung");
+    expect(m.options[0]).toBe(kiRows(m)[0]);
+  });
+
+  it("download: asks first, then names the download share", async () => {
+    const base = await model(q, { ki: true });
+    expect(kiRows(withKi(base, state("download")))[0]).toMatchObject({
+      phase: "download",
+      title: "Einmal dit KI-Modell laden?",
+    });
+    expect(kiRows(withKi(base, state("running", { progress: 0.38 })))[0]!.sub).toBe(
+      "Chrome lädt einmalig sein KI-Modell … 38 %",
+    );
+  });
+
+  it("error: one retry row, Enter starts again", async () => {
+    const m = withKi(await model("brötchen", { ki: true }), state("error", { q: "brötchen" }));
+    expect(kiRows(m)).toEqual([
+      expect.objectContaining({ phase: "error", title: "Hat nich jeklappt. Nochmal versuchen" }),
+    ]);
+    expect(keyIntent(m, m.options.indexOf(kiRows(m)[0]!), { key: "Enter" })).toEqual({
+      type: "ki",
+    });
+  });
+
+  it("done: „Nach Bedeutung“ with at most 3 words on top, no KI row, first row active, no reasons", async () => {
+    const m = withKi(await model(q, { ki: true }), state("done"));
+    expect(m.groups[0]).toMatchObject({
+      label: "Nach Bedeutung",
+      note: "Chrome-KI, lokal in deinem Browser",
+    });
+    expect(m.groups[0]!.options.map((o) => o.kind === "word" && o.hit.entry.slug)).toEqual(
+      hits.slice(0, 3).map((e) => e.slug),
+    );
+    expect(kiRows(m)).toHaveLength(0);
+    expect(m.active).toBe(0);
+    expect(new Set(m.options.map((o) => o.id)).size).toBe(m.options.length);
+  });
+
+  it("done without keyword hits: the nothing-found state gives way to the KI group", async () => {
+    const none = await model("völlig unbekannt hier", { ki: true });
+    expect(none.mode).toBe("none");
+    const m = withKi(none, state("done", { q: none.q }));
+    expect(m.mode).toBe("hits");
+    expect(m.groups[0]!.label).toBe("Nach Bedeutung");
   });
 });

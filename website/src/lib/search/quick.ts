@@ -26,15 +26,27 @@ const KI_SUB_NONE =
 export type QuickOption =
   | { kind: "history"; id: string; term: string }
   | { kind: "word"; id: string; hit: RankedHit }
-  | { kind: "action"; id: string; action: "ki" | "all" | "suggest"; title: string; sub: string };
+  | {
+      kind: "action";
+      id: string;
+      action: "ki" | "all" | "suggest";
+      title: string;
+      sub: string;
+      /** The KI row while it is not the plain offer (`withKi`); `progress` 0..1, null = unknown. */
+      phase?: "download" | "running" | "error";
+      progress?: number | null;
+    };
 
 export type QuickGroup = {
+  /** Right in the group head. */
+  note?: string;
   /** Absent: the actions after the divider line. */
   label?:
     | "Zuletzt jesucht"
     | "Heute"
     | "Gerade beliebt"
     | "Klingt nach ’ner Beschreibung"
+    | "Nach Bedeutung"
     | "Im Wort"
     | "In der Bedeutung";
   options: QuickOption[];
@@ -67,6 +79,9 @@ const kiAction = (q: string, sub: string): QuickOption => ({
   sub,
   title: `Nach Bedeutung suchen: „${q}“`,
 });
+
+/** SPEC §21.2: up to 3 KI hits. */
+export const KI_MAX = 3;
 
 const finish = (m: Omit<QuickModel, "options" | "active">): QuickModel => {
   const groups = m.groups.filter((g) => g.options.length);
@@ -177,6 +192,68 @@ export async function quickModel(
     meinste: [],
     mode: "hits",
   });
+}
+
+export type KiState = {
+  phase: "download" | "running" | "error" | "done";
+  q: string;
+  hits: SearchEntry[];
+  /** Model download share 0..1, null while unknown. */
+  progress: number | null;
+};
+
+/**
+ * Lays the meaning search (SPEC §21.4) over a model: the KI row turns into its running, download or error
+ * row, and a finished answer becomes the „Nach Bedeutung“ group on top (the KI row goes). A state of another
+ * query, or the offer itself, changes nothing.
+ */
+export function withKi(m: QuickModel, ki: KiState | undefined): QuickModel {
+  if (!ki || ki.q !== m.q || m.mode === "idle") return m;
+  const isKi = (o: QuickOption) => o.kind === "action" && o.action === "ki";
+  if (ki.phase === "done") {
+    if (!ki.hits.length) return m;
+    return finish({
+      ...m,
+      groups: [
+        {
+          // TODO(schnellsuche): the dialog board shows a reason line under each word; the search page decided against „Warum“, so the dialog follows the page.
+          label: "Nach Bedeutung",
+          note: "Chrome-KI, lokal in deinem Browser",
+          options: ki.hits.slice(0, KI_MAX).map((e) => word("ki", e, 3)),
+        },
+        ...m.groups.map((g) => ({ ...g, options: g.options.filter((o) => !isKi(o)) })),
+      ],
+      mode: "hits",
+    });
+  }
+  const pct = ki.progress === null ? undefined : Math.round(ki.progress * 100);
+  const row = (o: QuickOption): QuickOption => {
+    if (o.kind !== "action" || o.action !== "ki") return o;
+    switch (ki.phase) {
+      case "download":
+        return {
+          ...o,
+          phase: "download",
+          sub: "Chrome braucht dafür einmalig sein eingebautes KI-Modell (mehrere GB, kommt von Google).",
+          title: "Einmal dit KI-Modell laden?",
+        };
+      case "error":
+        return { ...o, phase: "error", sub: "", title: "Hat nich jeklappt. Nochmal versuchen" };
+      default:
+        return {
+          ...o,
+          phase: "running",
+          progress: ki.progress,
+          sub:
+            pct === undefined
+              ? `Chrome-KI vergleicht „${m.q}“ mit den Bedeutungen`
+              : `Chrome lädt einmalig sein KI-Modell … ${pct} %`,
+          title: "Ick such nach Bedeutung …",
+        };
+    }
+  };
+  const groups = m.groups.map((g) => ({ ...g, options: g.options.map(row) }));
+  return { ...m, groups, options: groups.flatMap((g) => g.options) };
 }
 
 /** ↑/↓ with wrap-around; from „nothing active“ ↓ picks the first row, ↑ the last. */
