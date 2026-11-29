@@ -28,7 +28,7 @@ const headerLinks = mainMenuItems.filter((item) => ['/wort', '/magazin'].include
       </nav>
       <span class='divider' aria-hidden='true'></span>
 
-      {!isIndex && <QuickSearch client:idle />}
+      <QuickSearch client:idle hideTrigger={isIndex} />
 
       <MainMenu client:load menuItems={mainMenuItems} />
     </div>

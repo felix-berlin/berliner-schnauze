@@ -1,6 +1,7 @@
 <template>
   <!-- TODO(schnellsuche): SPEC §26.2 open: on phones the header button opens the full-screen dialog (as in the mock), not the search page. -->
   <button
+    v-if="!onIndex"
     ref="trigger"
     class="c-searchbar c-button c-header-control"
     type="button"
@@ -32,7 +33,7 @@
 <script setup lang="ts">
 import { trackEvent } from "@utils/analytics";
 import { isEditableTarget } from "@utils/helpers.ts";
-import { defaultDocument, useEventListener, useMediaQuery } from "@vueuse/core";
+import { defaultDocument, useEventListener, useMediaQuery, useScrollLock } from "@vueuse/core";
 import { defineAsyncComponent, ref, useTemplateRef } from "vue";
 
 /** Header quick search: trigger, the global keys and the dialog shell (SPEC §19, §20, §27). */
@@ -41,12 +42,20 @@ const QuickSearchPanel = defineAsyncComponent(
 );
 const IconSearch = defineAsyncComponent(() => import("virtual:icons/lucide/search"));
 
+/** hideTrigger: the start page has its own big field, so only the button goes there; the keys still open the dialog. */
+const props = defineProps<{ hideTrigger?: boolean }>();
+const onIndex = ref(props.hideTrigger); // the header is persisted: follow the page after a client-side navigation
+useEventListener(defaultDocument, "astro:page-load", () => {
+  onIndex.value = /^\/(index(\.html)?)?$/.test(location.pathname);
+});
+
 const dialog = useTemplateRef<HTMLDialogElement>("dialog");
 const trigger = useTemplateRef<HTMLButtonElement>("trigger");
 const wide = useMediaQuery("(min-width: 808px)"); // SPEC §20: full screen below 808px
 const loaded = ref(false); // the panel (index, search core) loads on the first open only
 const isOpen = ref(false);
 const pressedOutside = ref(false);
+const scrollLocked = useScrollLock(defaultDocument?.documentElement); // SPEC §19: the page does not scroll; <html> because a navigation swaps <body>; released on unmount
 let opener: HTMLElement | null = null;
 
 function open() {
@@ -56,6 +65,7 @@ function open() {
   opener = at instanceof HTMLElement && at !== document.body ? at : trigger.value;
   loaded.value = true;
   isOpen.value = true;
+  scrollLocked.value = true;
   d.showModal();
 }
 
@@ -63,7 +73,8 @@ const close = () => dialog.value?.close();
 
 function onClose() {
   isOpen.value = false;
-  opener?.focus();
+  scrollLocked.value = false;
+  opener?.focus({ preventScroll: true }); // a scrolled page must not jump to the (off-screen) button
   opener = null;
 }
 
@@ -86,8 +97,12 @@ function trapTab(e: KeyboardEvent) {
 // One global listener on window (SSR-safe default target; the header is persisted). Pages with their own big field (/wort, start page) take "/"
 // in a window capture listener and stop it, so it never reaches this one.
 useEventListener("keydown", (e: KeyboardEvent) => {
-  if (e.repeat || dialog.value?.open) return;
+  if (e.repeat) return;
   const ctrlK = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k";
+  if (dialog.value?.open) {
+    if (ctrlK) e.preventDefault(); // keep the browser's own Ctrl+K (address bar search) out while open
+    return;
+  }
   if (!ctrlK && (e.key !== "/" || isEditableTarget(e.target))) return;
   e.preventDefault();
   open();

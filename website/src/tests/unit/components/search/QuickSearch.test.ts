@@ -84,6 +84,35 @@ describe("QuickSearch dialog shell (SPEC §19, §20)", () => {
     w.unmount();
   });
 
+  it("Ctrl/⌘+K is swallowed while the dialog is open", async () => {
+    const w = mountIsland();
+    press({ key: "/" });
+    expect(dialog(w).open).toBe(true);
+    expect(press({ ctrlKey: true, key: "k" }).defaultPrevented).toBe(true);
+    expect(press({ key: "x" }).defaultPrevented).toBe(false);
+    w.unmount();
+  });
+
+  it("locks the body scroll while open and releases it on close and unmount", async () => {
+    const w = mountIsland();
+    await trigger(w).trigger("click");
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    dialog(w).close();
+    expect(document.documentElement.style.overflow).not.toBe("hidden");
+    await trigger(w).trigger("click");
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    w.unmount();
+    expect(document.documentElement.style.overflow).not.toBe("hidden");
+  });
+
+  it("hideTrigger drops only the button; the keys still open the dialog", () => {
+    const w = mount(QuickSearch, { attachTo: document.body, props: { hideTrigger: true } });
+    expect(w.find('button[aria-label="Suche aktivieren"]').exists()).toBe(false);
+    press({ ctrlKey: true, key: "k" });
+    expect(dialog(w).open).toBe(true);
+    w.unmount();
+  });
+
   it("a page that takes / for its own field (the search page) keeps the dialog closed", () => {
     const w = mountIsland();
     // SearchApp/HomeSearch: window capture listener that stops the event.
