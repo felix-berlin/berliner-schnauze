@@ -99,7 +99,7 @@ test.describe("/wort search page", () => {
 
     test("lists hits for ?q= and links the register", async ({ page }) => {
       await page.goto("/wort?q=anmach");
-      await expect(page.locator("#treffer a[href=\"/wort/anmachen\"]")).toBeVisible();
+      await expect(page.locator('#treffer a[href="/wort/anmachen"]')).toBeVisible();
       await expect(page.getByRole("search")).toBeVisible();
       await page.goto("/wort");
       await expect(page.locator('a[href="/wort?buchstabe=a"]')).toHaveCount(1);

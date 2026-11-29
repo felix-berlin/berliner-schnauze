@@ -111,7 +111,6 @@ const percent = computed(() => Math.round((share.value?.say ?? 0) * 100));
 
 const voiceKey = newVoiceKey();
 const playing = computed(() => isVoicePlaying(voiceKey));
-
 </script>
 
 <style lang="scss">

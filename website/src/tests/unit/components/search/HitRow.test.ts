@@ -1,8 +1,7 @@
 import HitRow from "@components/search/HitRow.vue";
+import { toggleVoice } from "@composables/useVoicePlayer.ts";
 import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
-
-import { toggleVoice } from "@composables/useVoicePlayer.ts";
 
 import { hit } from "./fixtures";
 
