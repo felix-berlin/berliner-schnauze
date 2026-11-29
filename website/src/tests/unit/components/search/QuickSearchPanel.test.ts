@@ -473,6 +473,27 @@ describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
+  it("re-detects the model when the persisted dialog opens while it was not available", async () => {
+    model(async () => answer("kringelkram"), "downloadable");
+    const w = await open();
+    await vi.waitFor(() => expect(w.find("span[hidden]").exists()).toBe(true));
+    key(w, "Enter");
+    await settle();
+    expect(w.text()).toContain("Einmal dit KI-Modell laden?");
+
+    // The download finished while the dialog stayed mounted but closed.
+    vi.mocked(LanguageModel.availability).mockResolvedValue("available");
+    await w.setProps({ open: false });
+    await w.setProps({ open: true });
+    await type(w, Q);
+    await vi.waitFor(() => expect(w.find("span[hidden]").exists()).toBe(true));
+    key(w, "Enter");
+    await settle();
+    // Available now: Enter runs the search instead of asking for the download again.
+    await vi.waitFor(() => expect(groups(w)[0]).toBe("Nach Bedeutung"));
+    expect(w.text()).not.toContain("Einmal dit KI-Modell laden?");
+  });
+
   it("offers the row from 3 words, preselected; Enter runs; the answer becomes the group on top", async () => {
     const answered = deferred<string>();
     model(() => answered.promise);
