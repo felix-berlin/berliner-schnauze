@@ -161,6 +161,7 @@ describe("QuickSearchPanel: empty state (SPEC §21.1)", () => {
     await settle();
     expect(localStorage.getItem(HISTORY_KEY)).toBeNull();
     expect(w.find('[aria-label="Zuletzt jesucht"]').exists()).toBe(false);
+    expect(document.activeElement).toBe(field(w).element);
   });
 
   it("a failed context request is not cached: the next open asks again", async () => {
@@ -367,6 +368,45 @@ describe("QuickSearchPanel: typing (SPEC §21.2, §23)", () => {
     expect(w.text()).not.toContain("Quarkwolke");
   });
 
+  it("reopening resets the debounce: old hits never flash for a new first keystroke", async () => {
+    twoHits();
+    const w = mountPanel();
+    await settle();
+    await type(w, "quark");
+    await w.setProps({ open: false });
+    await w.setProps({ open: true });
+    await field(w).setValue("q"); // inside the debounce window: the old "quark" must not come back
+    await vi.advanceTimersByTimeAsync(60);
+    expect(w.text()).not.toContain("Quarkwolke");
+  });
+
+  it("a repeated search of the same query is tracked again", async () => {
+    twoHits();
+    const w = mountPanel();
+    await settle();
+    await type(w, "quark");
+    await vi.advanceTimersByTimeAsync(6000);
+    await field(w).setValue("");
+    await settle();
+    await type(w, "quark");
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(mocks.setMatomoSearch).toHaveBeenCalledTimes(2);
+  });
+
+  it("a failed index shows only the error strip: no old rows, no aria-controls", async () => {
+    twoHits();
+    const w = mountPanel();
+    await settle();
+    await type(w, "quark");
+    expect(field(w).attributes("aria-controls")).toBe("schnellsuche-liste");
+    mocks.runSearch.mockRejectedValue(new Error("boom"));
+    await type(w, "quarkw");
+    expect(options(w)).toHaveLength(0);
+    expect(w.find(".none").exists()).toBe(false);
+    expect(field(w).attributes("aria-controls")).toBeUndefined();
+    expect(field(w).attributes("aria-activedescendant")).toBeUndefined();
+  });
+
   it("mobile: Abbrechen instead of esc, short placeholder", async () => {
     const w = mountPanel({ wide: false });
     await settle();
@@ -442,15 +482,18 @@ describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
     expect(options(w)[0]!.text()).toContain(`Nach Bedeutung suchen: „${Q}“`);
     expect(options(w)[0]!.attributes("aria-selected")).toBe("true");
 
+    // Enter reaches the KI component through a template ref: wait until its lazy chunk is mounted.
+    await vi.waitFor(() => expect(w.find("span[hidden]").exists()).toBe(true));
     key(w, "Enter");
     await settle();
-    expect(options(w)[0]!.text()).toContain("Ick such nach Bedeutung …");
+    // The lazy KI chunk may still be loading under parallel load: wait for the state instead of a fixed flush.
+    await vi.waitFor(() => expect(options(w)[0]!.text()).toContain("Ick such nach Bedeutung …"));
     expect(options(w)[0]!.text()).toContain(`Chrome-KI vergleicht „${Q}“ mit den Bedeutungen`);
     expect(w.find(".bar").exists()).toBe(true);
 
     answered.resolve(answer("zwiebelturm", "unbekannt", "kringelkram", "pfannenwender"));
     await settle();
-    expect(groups(w)[0]).toBe("Nach Bedeutung");
+    await vi.waitFor(() => expect(groups(w)[0]).toBe("Nach Bedeutung"));
     expect(w.text()).toContain("Chrome-KI, lokal in deinem Browser");
     const kiRows = options(w).filter((o) => o.attributes("id")!.includes("-ki-"));
     expect(kiRows.map((o) => o.text())).toEqual([

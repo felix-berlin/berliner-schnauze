@@ -9,9 +9,9 @@
         role="combobox"
         aria-label="Wort oder Bedeutung suchen"
         aria-expanded="true"
-        :aria-controls="LIST_ID"
+        :aria-controls="listShown ? LIST_ID : undefined"
         aria-autocomplete="list"
-        :aria-activedescendant="activeId"
+        :aria-activedescendant="listShown ? activeId : undefined"
         :placeholder="wide ? 'Such ’n Wort oder wat et bedeutet' : 'Wort oder Bedeutung'"
         :maxlength="MAX_QUERY"
         autocomplete="off"
@@ -40,7 +40,7 @@
       >
         <div v-for="n in 4" :key="n" class="bone"><i /><i /></div>
       </div>
-      <div v-if="!skeleton && view?.mode === 'none'" class="none">
+      <div v-if="!skeleton && !loadError && view?.mode === 'none'" class="none">
         <BerlinerBaer mood="blank" :size="84" />
         <div>
           <h2>Nüscht jefunden für „{{ view.q }}“</h2>
@@ -54,7 +54,7 @@
         </div>
       </div>
       <QuickSearchList
-        v-if="view && !skeleton"
+        v-if="view && listShown"
         :id="LIST_ID"
         :model="view"
         :active-id="activeId"
@@ -62,7 +62,7 @@
         :mobile="!wide"
         @pick="(o) => act(optionIntent(o, view!.q))"
         @remove="history.remove"
-        @clear-history="history.clear"
+        @clear-history="clearHistory"
       />
     </div>
 
@@ -125,7 +125,7 @@ import { type SearchContext, semanticCandidates } from "@lib/search/run";
 import { EMPTY_STATE } from "@lib/search/state";
 import { MAX_QUERY } from "@lib/search/url";
 import { reportError } from "@utils/reportError.ts";
-import { refDebounced, useThrottleFn } from "@vueuse/core";
+import { useThrottleFn } from "@vueuse/core";
 import { navigate } from "astro:transitions/client";
 import {
   computed,
@@ -167,7 +167,14 @@ const modKey = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Strg";
 
 const field = useTemplateRef("field");
 const input = ref("");
-const debounced = refDebounced(input, TYPE_DEBOUNCE);
+const debounced = ref("");
+let typeTimer: ReturnType<typeof setTimeout> | undefined;
+// Own debounce (not refDebounced): an empty field resets it at once, so old results never flash after clear/reopen.
+watch(input, (v) => {
+  clearTimeout(typeTimer);
+  if (!v) debounced.value = "";
+  else typeTimer = setTimeout(() => (debounced.value = v), TYPE_DEBOUNCE);
+});
 // Clearing is instant (Esc, X, reopen): the empty state needs no debounce.
 const query = computed(() => (input.value.trim() ? debounced.value.trim() : ""));
 
@@ -179,12 +186,13 @@ const active = ref(-1);
    anything of it is imported, so other browsers load no KI chunk and render no KI component. */
 const ai = ref<Exclude<Availability, "unavailable">>();
 const ki = useTemplateRef<InstanceType<typeof QuickSearchKiType>>("ki");
-onMounted(async () => {
+async function detect() {
   if (!("LanguageModel" in self)) return;
   const { detectAvailability } = await import("@lib/search/semantic");
   const a = await detectAvailability();
   ai.value = a === "unavailable" ? undefined : a;
-});
+}
+onMounted(detect);
 /** The typed text, not the debounced query: Shift+Enter right after typing searches what is typed. */
 const kiState = computed<SearchState>(() => ({ ...EMPTY_STATE, q: input.value.trim() }));
 const PHASES = { fehler: "error", fertig: "done", laden: "download", laeuft: "running" } as const;
@@ -222,8 +230,8 @@ async function run(q = query.value): Promise<QuickModel | undefined> {
     if (id !== runId) return;
     model.value = next;
     active.value = next.active;
+    track(q, next.total); // before the empty early return: the tracker ignores "" and resets its repeat guard
     if (!q) return next;
-    track(q, next.total);
     void announce(
       next.mode === "none" ? "Keene Treffer" : `${next.total.toLocaleString("de")} Treffer`,
     );
@@ -245,7 +253,7 @@ async function findCandidates(s: SearchState) {
 
 // A finished answer puts its first word under the cursor (board: ki-fertig) and is announced.
 const KI_ANNOUNCE = {
-  done: "Treffer nach Bedeutung",
+  done: "Wörter nach Bedeutung jefunden",
   error: "Hat nich jeklappt",
   running: "Ick such nach Bedeutung",
 };
@@ -281,6 +289,8 @@ const skeleton = computed(
     (!model.value || (model.value.mode === "idle" && !!input.value.trim())),
 );
 
+const listShown = computed(() => !!view.value && !skeleton.value && !loadError.value);
+
 function pickRandom() {
   const entries = index.value?.entries;
   const pick = entries?.[Math.floor(Math.random() * entries.length)];
@@ -296,6 +306,7 @@ watch(
     active.value = model.value?.mode === "idle" ? -1 : active.value;
     pickRandom();
     if (!index.value) void load();
+    if (ai.value !== "available") void detect(); // the persisted dialog outlives a finished model download
     void quickContext().then((c) => (ctx.value = c));
     void nextTick(() => field.value?.focus());
   },
@@ -316,6 +327,11 @@ const onHistory = computed(() => view.value?.options[active.value]?.kind === "hi
 
 function clear() {
   input.value = "";
+  field.value?.focus();
+}
+
+function clearHistory() {
+  history.clear();
   field.value?.focus();
 }
 
