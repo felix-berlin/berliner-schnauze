@@ -79,6 +79,30 @@ const open = async (page: Page, baseURL: string, path: string, theme: "light" | 
   );
   // Pulse counts feed the trend box and badge: a baseline run must not change them.
   await page.route("**/api/word-pulse", (route) => route.abort());
+  // The leaderboard lists every BON round of the database, and bon-game.spec.ts plays rounds into it: a fixed list keeps
+  // the baseline independent of spec order. Names are invented; "Wann" is relative to now, so the days are too.
+  await page.route("**/api/bon/leaderboard**", (route) =>
+    route.fulfill({
+      json: {
+        entries: [
+          [1, "Testerin", 2400, 96, 21, 0],
+          [2, "Kalle", 2150, 90, 17, 1],
+          [3, "Mietzi", 1900, 85, 12, 3],
+          [4, "Atze", 1500, 78, 9, 5],
+          [5, "Dette", 1100, 70, 6, 12],
+        ].map(([rank, name, score, accuracy, bestStreak, daysAgo]) => ({
+          accuracy,
+          bestStreak,
+          finishedAt: new Date(Date.now() - Number(daysAgo) * 86_400_000).toISOString(),
+          id: rank,
+          name,
+          rank,
+          score,
+        })),
+        total: 5,
+      },
+    }),
+  );
   // SetColorMode reads this key before first paint; storing the same value keeps it from fighting the toggle.
   await page.addInitScript(
     (dark) => localStorage.setItem("darkMode", String(dark)),
