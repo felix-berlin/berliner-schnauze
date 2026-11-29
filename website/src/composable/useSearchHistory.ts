@@ -26,7 +26,7 @@ function write(list: string[]) {
 }
 
 /**
- * Quick search history, local to the browser only (SPEC §26.1). Newest first, deduped case-insensitively.
+ * Quick search history, local to the browser only (SPEC „Entscheidungen“ §26.1). Newest first, deduped case-insensitively.
  * `save` runs only when the caller decides (Task 17: on picking a hit).
  */
 export function useSearchHistory() {

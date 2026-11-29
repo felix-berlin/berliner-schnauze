@@ -23,4 +23,4 @@ Baue die Suchseite von berliner-schnauze.wtf (Repo `felix-berlin/berliner-schnau
 - Orange nur nach SPEC §4. Kein Text unter 13px.
 - Die KI-Suche startet nur nach einem Klick oder `Shift+Enter`, nie automatisch.
 - Keine echten Namen oder Texte aus der Produktions-Datenbank in Tests oder Fixtures. Die Dev-Datenbank ist ein Produktions-Backup.
-- Offene Punkte (SPEC §16 und §26) nicht selbst entscheiden: frag mich oder setz `TODO(suche):` bzw. `TODO(schnellsuche):`.
+- Offene Punkte (SPEC §16; §26 ist entschieden, siehe „Entscheidungen §26“) nicht selbst entscheiden: frag mich oder setz `TODO(suche):` bzw. `TODO(schnellsuche):`.

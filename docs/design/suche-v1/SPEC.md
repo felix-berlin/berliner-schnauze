@@ -92,7 +92,7 @@ Dazu kommen ein paar Stöbernde. Daraus folgt:
 
 | | Mobil (< 808px), Mock 390 | Desktop (≥ 1000px), Mock 1280 |
 |---|---|---|
-| Container | Padding `24px 16px 64px` | `max-width: 1208px` inkl. 24px Padding, oben 40px, unten 80px |
+| Container | Padding `24px 16px 64px` | `max-width: 1208px` inkl. 24px Padding, oben 40px, unten 80px. **Umgesetzt abweichend:** oben 24px, unten 64px (die Mobil-Werte gelten auch am Desktop), seitlich der Seitenrand von 20px statt 24px, Inhalt höchstens 1160px |
 | h1 | Fira 800, 28px, Versalien, `--color-ink-strong` | Fira 800, 32px |
 | Unterzeile | 15px `--t3`, direkt unter h1 (Abstand 6px) | 16px |
 | Suchfeld | 56px hoch, Schrift 18px, Icon links 16px | 64px hoch, Schrift 22px, Icon links 20px; Text ab 56px |
@@ -108,7 +108,7 @@ Desktop-Layout als Basis, angepasst für Touch (Klasse `.s1--t` im Mock):
 
 | Element | Tablet |
 |---|---|
-| Container | Padding oben `32px`, unten `72px` (umgesetzt). Seitlich bleibt der Seitenrand von 20px (Inhaltsbreite 794px statt 786px): die Container-Queries messen die Content-Box, 24px Padding würden die Tablet-Grenze bei 808px Viewport unter 48rem drücken |
+| Container | Padding oben `32px`, unten `72px`, seitlich 24px vom Viewportrand (umgesetzt: Seitenrand 20px + 4px Innenabstand), also Inhaltsbreite 786px bei 834px Viewport. Das Padding sitzt im inneren Teil `.inner`; der äußere Container (Seitenrand abgezogen, bei 808px Viewport 768px = 48rem) trägt die Container-Queries, so bleibt 808px Tablet |
 | Suchfeld | wie Desktop, 64px, mit Text „Nach Bedeutung“ am KI-Knopf; **ohne** `/`-Kürzel |
 | Tastenkürzel in der Meta-Zeile | entfallen |
 | **Sortierung** | wandert in die Meta-Zeile rechts neben die Trefferzahl (Pille 44px, ohne Text „Sortieren“). Grund: Filter-Chips und Sortierung passen bei 786px nicht in eine Zeile |
@@ -182,12 +182,12 @@ Palette v13 wie in Startseite v20 §4 und Wortseite v18 §4. Hier verwendet:
 [Bedeutung 1] • [Bedeutung 2]
 ```
 
-- Die **ganze Zeile** ist klickbar und öffnet `/wort/{slug}`. Das Wort ist der eigentliche Link (`<a>`), der Play-Button liegt darüber und öffnet nicht.
+- Die **ganze Zeile** ist klickbar und öffnet `/wort/{slug}`. Die Zeile selbst ist der Link: `<a role="option" tabindex="-1">` (der Fokus bleibt im Suchfeld, Enter öffnet die aktive Zeile). Der Play-Kreis liegt darin, spielt nur und öffnet nicht.
 - **Markierung** des Suchbegriffs im Wort und in den Bedeutungen. Groß- und Kleinschreibung egal; ab 3 Zeichen; mehrere Suchwörter einzeln.
 - **Badges** nach der Wortart: `Wort des Tages` (Vollfläche `--orange-600`, Kalender-Icon) und `Gerade beliebt` (orange 16 %, Pfeil-Icon). Mobil umbrechend unter dem Wort.
 - **jesagt** (rechts, Desktop): Label `jesagt`, Balken 64 × 6px (`--card3` / `--d-bl`), Prozent 13px 700 `tabular-nums`. `title`: `Anteil „Sag ick selbst“ in der Umfrage`. **Unter 10 Stimmen:** `zu wenig Stimmen` (13px `--t3`) statt Balken.
 - **Mobil:** `jesagt 63 %` als Text oben rechts, darunter der Play-Button. Kein Balken, keine Hinweiszeile. Unter 10 Stimmen steht nichts.
-- **Play:** Kreis 36px (mobil 36px sichtbar, 44px Tippfläche), Rand `--line`; Hover `--orange-600` mit weißem Icon. Nur wenn Audio vorhanden; sonst bleibt der Platz leer, damit die Prozentspalte bündig bleibt. Es spielt immer nur eine Datei; ein zweiter Klick stoppt.
+- **Play:** Kreis 36px (mobil 36px sichtbar, 44px Tippfläche), Rand `--line`; Hover `--orange-600` mit weißem Icon. Nur wenn Audio vorhanden; sonst bleibt der Platz leer, damit die Prozentspalte bündig bleibt. Es spielt immer nur eine Datei; ein zweiter Klick stoppt. Der Kreis ist ein `<span aria-hidden="true">` nur für den Zeiger (in einer Option darf nichts Interaktives stecken); den zugänglichen Player hat die Wortseite.
 - **Hover:** Grund `--card2`.
 - **Aktive Zeile** (Tastatur): `--card2` + `box-shadow: inset 3px 0 0 var(--orange-500)`, `aria-selected="true"`.
 
@@ -388,7 +388,7 @@ Block: `--card2`, Rand 1px `--line`, Radius 4, Padding `20px 24px` (mobil 16), �
 - **Ansagen** (`aria-live="polite"`, gedrosselt 500ms): `{n} Treffer`, `Keene Treffer`, KI: `Ick such nach Bedeutung`, `5 Wörter nach Bedeutung jefunden`.
 - **Markierung:** `<mark>` reicht; kein zusätzlicher Text.
 - **Bedeutungs-Trenner** liest der Screenreader als „;“.
-- **Play-Button:** `aria-label="{Wort} anhören"`, beim Abspielen `aria-pressed="true"`.
+- **Play in der Liste:** `<span aria-hidden="true">`, nur für den Zeiger; kein Button, kein `tabindex`, kein `aria-label`/`aria-pressed`. Die Zeile ist selbst `<a role="option" tabindex="-1">`. Hörbar per Tastatur und Screenreader nur auf der Wortseite (dort der zugängliche Player).
 - **jesagt-Balken:** `aria-hidden`. Der Text „jesagt 63 %“ ist lesbar.
 - **Popover:** Fokus auf den ersten Eintrag, Tab bleibt im Popover, Esc schließt und gibt den Fokus an den Chip zurück.
 - **Sheet:** Fokusfalle, Fokus auf den Titel. Beim Schließen zurück auf den Filter-Button.
@@ -561,7 +561,7 @@ Die Zustände einzeln liegen unter `assets/schnellsuche/zustaende/*.jpg`. Die Se
 
 | Gruppe | Inhalt | Regeln |
 |---|---|---|
-| **Zuletzt jesucht** | bis zu **3** Suchbegriffe, Uhr-Icon; rechts im Kopf Textlink `Verlauf löschen` | nur lokal (`localStorage`), siehe Offene Punkte §26.1. Klick setzt den Begriff ins Feld |
+| **Zuletzt jesucht** | bis zu **3** Suchbegriffe, Uhr-Icon; rechts im Kopf Textlink `Verlauf löschen` | nur lokal (`localStorage`), siehe Entscheidungen §26.1. Klick setzt den Begriff ins Feld |
 | **Heute** | Wort des Tages als Wortzeile | immer |
 | **Gerade beliebt** | 3 Wortzeilen aus der Trend-Liste | immer |
 | Fuß | links die Links `Zufälliges Wort` · `Wort vorschlagen` (Icon 16px), rechts `Alle Wörter A–Z →` (zur Suchseite) | Desktop und mobil |
@@ -591,6 +591,7 @@ Gruppen ohne Treffer entfallen. Die erste Zeile der ersten Gruppe ist vorausgew�
 - Aktionen:
   - `Nach Bedeutung suchen: „{q}“`, Unterzeile `Vielleicht passt een Wort, ooch ohne Stichwort. Chrome-KI, lokal in deinem Browser.` (nur mit Chrome-KI)
   - `Wort vorschlagen: „{q}“`, Unterzeile `Wenn’s dit Wort jibt, prüf ick’s und nehm’s uff.`
+- **Bedeutungssuche fertig ohne Treffer** (`kiNone`): statt der Überschrift steht `Nüscht Passendet jefunden` mit `Ooch nach Bedeutung passt keen Wort so richtig. Magste et anders beschreiben?`. Die Meinste-Pillen und „Wort vorschlagen“ bleiben.
 
 ### 21.4 KI-Suche im Dialog
 
@@ -598,7 +599,8 @@ Es ist dieselbe Komponente wie auf der Suchseite (§8), nur als Zeile:
 - **läuft:** Die KI-Zeile heißt `Ick such nach Bedeutung …`, Unterzeile `Chrome-KI vergleicht „{q}“ mit den Bedeutungen`, rechts ein Fortschrittsbalken 120 × 4px.
 - **Modell-Download nötig:** dieselbe Rückfrage wie §8.3 „laden“, als Unterzeile `Chrome lädt einmalig sein KI-Modell … {p} %`.
 - **fertig:** Die Gruppe „Nach Bedeutung“ steht oben, die KI-Zeile verschwindet.
-- **Fehler** (nicht im Mock): Zeile `Hat nich jeklappt. Nochmal versuchen`.
+- **Fehler** (nicht im Mock): Zeile `Hat nich jeklappt. Nochmal versuchen`. Das gilt auch, wenn der Wörter-Index leer oder nicht geladen ist (es gibt dann keine Kandidaten): nie als „Nüscht Passendet“.
+- **fertig ohne Treffer** (nicht im Mock, `kiNone`): Gibt es Stichworttreffer, steht darunter über der Liste ein Streifen `.ki-none` (`Nüscht Passendet jefunden.` + `Ooch nach Bedeutung passt keen Wort so richtig. Magste et anders beschreiben?`); ohne Stichworttreffer übernimmt der Block aus §21.3. Die KI-Zeile bleibt als Wiederholen erhalten und heißt `Nochmal nach Bedeutung suchen` (ohne Unterzeile; Enter fragt die KI erneut, eine leere Antwort wird nicht zwischengespeichert). Angesagt wird `Nüscht Passendet jefunden` genau einmal, über die Live-Region (der Streifen ist kein `role="status"`). Der Cursor bleibt dabei, wo er war.
 - Ohne Chrome-KI gibt es weder Zeile noch Gruppe.
 - `Shift` + `Enter` im Feld startet die Bedeutungssuche jederzeit.
 
@@ -611,7 +613,7 @@ Es ist dieselbe Komponente wie auf der Suchseite (§8), nur als Zeile:
 | Typ | Aufbau |
 |---|---|
 | **Wortzeile** | Kachel 32px links · **Wort** (Berlin 700, 18px, Treffer markiert) + `, {Artikel}` (15px `--t3`) + Status-Icons · Bedeutungen in **einer** Zeile (15px `--t3`, Treffer markiert, mit „…“ abgeschnitten) |
-| Kachel links | Wort mit Audio: **Play-Knopf** (32px, `--card2`, Hover `--orange-600` mit weißem Icon, `aria-label="{Wort} anhören"`, `tabindex="-1"`). Ohne Audio: leere Fläche gleicher Breite, damit alles bündig bleibt |
+| Kachel links | Wort mit Audio: **Play-Kreis** (32px, `--card2`, Hover `--orange-600` mit weißem Icon; `<span aria-hidden="true">` mit `title="{Wort} anhören"`, nur für den Zeiger, kein Button). Ohne Audio: leere Fläche gleicher Breite, damit alles bündig bleibt |
 | Status-Icons | Wort des Tages: Kreis 22px `--orange-600` mit weißem Kalender. Gerade beliebt: Kreis 22px orange 16 % mit Pfeil. Je mit `title` und `aria-label` |
 | **Aktionszeile** | Icon-Kachel 32px (`--card2`, Icon `--t3`; KI-Funke orange) · Titel 16px 700 · Unterzeile 13px `--t3` |
 | **Verlaufszeile** | Uhr-Kachel · Begriff 16px 700 · rechts × (32px, mobil 44px) **nur für die Maus** (`tabindex="-1"`, `aria-hidden`). Mobil immer sichtbar, Desktop nur bei Hover oder aktiver Zeile |
@@ -644,8 +646,8 @@ Es ist dieselbe Komponente wie auf der Suchseite (§8), nur als Zeile:
   - Die Liste ist `role="listbox"`.
   - Gruppen sind `role="group"` mit dem Gruppentitel als `aria-label`.
   - Zeilen sind `role="option"` mit `aria-selected`.
-  - **Keine fokussierbaren Elemente in Optionen:** × und Play haben `tabindex="-1"`. Ihre Funktion gibt es per Taste (`Entf`) bzw. auf der Wortseite.
-- **Ansagen** (`aria-live="polite"`, 500ms gedrosselt): `{n} Treffer`, `Keene Treffer`, `Ick such nach Bedeutung`, `{n} Wörter nach Bedeutung jefunden`.
+  - **Keine fokussierbaren oder interaktiven Elemente in Optionen:** Play ist ein `aria-hidden`-`<span>` nur für den Zeiger (kein Button, kein `tabindex`/`aria-label`/`aria-pressed`), × hat `tabindex="-1"` und `aria-hidden`. Ihre Funktion gibt es per Taste (`Entf`) bzw. auf der Wortseite (dort der Player).
+- **Ansagen** (`aria-live="polite"`, 500ms gedrosselt): `{n} Treffer`, `Keene Treffer`, `Ick such nach Bedeutung`, `{n} Wörter nach Bedeutung jefunden`, `Nüscht Passendet jefunden`, `Hat nich jeklappt`, `Wörter werden noch jeladen …` (Enter, solange der Index lädt). Derselbe Text wird erneut angesagt: die Region wird vorher geleert. Genau eine Stelle sagt an (die Live-Region, kein zusätzliches `role="status"`).
 - **Kontrast** (gemessen):
   - Bedeutungen und Artikel: Light 5,93 : 1, Dark 4,76 : 1
   - Gruppenköpfe und Fuß: Light 6,62 : 1, Dark 5,69 : 1
@@ -679,7 +681,7 @@ Alle drei Punkte sind entschieden (Stand 29. November 2026):
 | `QuickSearchList.vue` | Gruppen und Zeilen (§22), Tastaturnavigation |
 | `useSearch()` | gemeinsam mit der Suchseite: API, Debounce, Abbruch alter Anfragen |
 | `SemanticSearch` | aus Teil A §14, als Zeilen-Variante |
-| `useSearchHistory()` | `localStorage`, Höchstzahl laut §26.1, mit try/catch für den privaten Modus |
+| `useSearchHistory()` | `localStorage`, Höchstzahl laut Entscheidungen §26.1, mit try/catch für den privaten Modus |
 
 **Tests:**
 - Öffnen über `/` und `Strg`/`⌘`+`K`; nicht in Eingabefeldern; auf `/suche` kein Dialog.
