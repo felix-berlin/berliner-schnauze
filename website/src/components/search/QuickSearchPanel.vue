@@ -43,8 +43,14 @@
       <div v-if="!skeleton && !loadError && view?.mode === 'none'" class="none">
         <BerlinerBaer mood="blank" :size="84" />
         <div>
-          <h2>Nüscht jefunden für „{{ view.q }}“</h2>
-          <p>Weder im Wort noch in den Bedeutungen.</p>
+          <template v-if="view.kiNone">
+            <h2>Nüscht Passendet jefunden</h2>
+            <p>Ooch nach Bedeutung passt keen Wort so richtig. Magste et anders beschreiben?</p>
+          </template>
+          <template v-else>
+            <h2>Nüscht jefunden für „{{ view.q }}“</h2>
+            <p>Weder im Wort noch in den Bedeutungen.</p>
+          </template>
           <p v-if="view.meinste.length" class="maybe">
             <span class="label">Meinste</span>
             <a v-for="s in view.meinste" :key="s.slug" :href="`/wort/${s.slug}`">
@@ -53,6 +59,11 @@
           </p>
         </div>
       </div>
+      <!-- The meaning search found nothing next to keyword hits (without hits the block above says it). -->
+      <p v-if="listShown && view?.kiNone && view.mode === 'hits'" class="ki-none" role="status">
+        <b>Nüscht Passendet jefunden.</b> Ooch nach Bedeutung passt keen Wort so richtig. Magste et
+        anders beschreiben?
+      </p>
       <QuickSearchList
         v-if="view && listShown"
         :id="LIST_ID"
@@ -125,7 +136,7 @@ import { type SearchContext, semanticCandidates } from "@lib/search/run";
 import { EMPTY_STATE } from "@lib/search/state";
 import { MAX_QUERY } from "@lib/search/url";
 import { reportError } from "@utils/reportError.ts";
-import { useThrottleFn } from "@vueuse/core";
+import { useEventListener, useThrottleFn } from "@vueuse/core";
 import { navigate } from "astro:transitions/client";
 import {
   computed,
@@ -193,9 +204,17 @@ async function detect() {
   ai.value = a === "unavailable" ? undefined : a;
 }
 onMounted(detect);
+// Back from bfcache the dialog is restored as it was: the model may be downloaded (or gone) by now.
+useEventListener("pageshow", (e: PageTransitionEvent) => e.persisted && void detect());
 /** The typed text, not the debounced query: Shift+Enter right after typing searches what is typed. */
 const kiState = computed<SearchState>(() => ({ ...EMPTY_STATE, q: input.value.trim() }));
-const PHASES = { fehler: "error", fertig: "done", laden: "download", laeuft: "running" } as const;
+const PHASES = {
+  fehler: "error",
+  fertig: "done",
+  laden: "download",
+  laeuft: "running",
+  leer: "done", // an answer without a word: withKi turns it into „Nüscht Passendet jefunden“
+} as const;
 const kiView = computed((): KiState | undefined => {
   const k = ki.value;
   const phase = k && PHASES[k.mode as keyof typeof PHASES];
@@ -263,7 +282,13 @@ watch(
     if (!phase || phase === "download") return;
     if (phase === "done") active.value = 0;
     const n = kiView.value!.hits.length;
-    void announce(phase === "done" ? `${Math.min(n, 3)} ${KI_ANNOUNCE.done}` : KI_ANNOUNCE[phase]);
+    void announce(
+      phase !== "done"
+        ? KI_ANNOUNCE[phase]
+        : n
+          ? `${Math.min(n, 3)} ${KI_ANNOUNCE.done}`
+          : "Nüscht Passendet jefunden",
+    );
   },
 );
 

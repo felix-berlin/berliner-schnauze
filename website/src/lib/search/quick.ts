@@ -64,6 +64,8 @@ export type QuickModel = {
   total: number;
   /** „Meinste“ pills in the nothing-found state. */
   meinste: SearchEntry[];
+  /** The meaning search finished without a word: the panel shows „Nüscht Passendet jefunden“ like the search page. */
+  kiNone?: boolean;
 };
 
 const word = (group: string, entry: SearchEntry, tier: RankedHit["tier"] = 0): QuickOption => ({
@@ -96,7 +98,6 @@ const finish = (m: Omit<QuickModel, "options" | "active">): QuickModel => {
 function idle(entries: SearchEntry[], ctx: SearchContext, history: string[], ki: boolean) {
   const bySlug = new Map(entries.map((e) => [e.slug, e]));
   const wotd = ctx.wotd ? bySlug.get(ctx.wotd) : undefined;
-  // TODO(schnellsuche): SPEC §26.3 open: only „Gerade beliebt“ or mixed with „Im Aufwind“.
   const trend = [...ctx.trendRanks]
     .sort((a, b) => a[1] - b[1])
     .flatMap(([slug]) => bySlug.get(slug) ?? [])
@@ -211,12 +212,17 @@ export function withKi(m: QuickModel, ki: KiState | undefined): QuickModel {
   if (!ki || ki.q !== m.q || m.mode === "idle") return m;
   const isKi = (o: QuickOption) => o.kind === "action" && o.action === "ki";
   if (ki.phase === "done") {
-    if (!ki.hits.length) return m;
+    if (!ki.hits.length) {
+      const groups = m.groups.map((g) => ({
+        ...g,
+        options: g.options.filter((o) => !isKi(o)),
+      }));
+      return { ...finish({ ...m, groups }), kiNone: true };
+    }
     return finish({
       ...m,
       groups: [
         {
-          // TODO(schnellsuche): the dialog board shows a reason line under each word; the search page decided against „Warum“, so the dialog follows the page.
           label: "Nach Bedeutung",
           note: "Chrome-KI, lokal in deinem Browser",
           options: ki.hits.slice(0, KI_MAX).map((e) => word("ki", e, 3)),

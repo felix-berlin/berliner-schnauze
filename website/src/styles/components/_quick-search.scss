@@ -258,6 +258,17 @@
     padding: var(--space-4);
   }
 
+  .ki-none {
+    margin: 0;
+    padding: var(--space-3) var(--space-6);
+    font-size: var(--_meta);
+    color: var(--color-warm-quiet);
+
+    b {
+      color: var(--color-text-strong);
+    }
+  }
+
   .maybe {
     display: flex;
     flex-wrap: wrap;

@@ -494,6 +494,31 @@ describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
     expect(w.text()).not.toContain("Einmal dit KI-Modell laden?");
   });
 
+  it("re-detects the model on pageshow from the bfcache, not on a plain pageshow", async () => {
+    model(async () => answer("kringelkram"), "downloadable");
+    const w = await open();
+    await vi.waitFor(() => expect(w.find("span[hidden]").exists()).toBe(true));
+    const show = (persisted: boolean) =>
+      window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
+    vi.mocked(LanguageModel.availability).mockClear();
+    show(false);
+    await settle();
+    expect(LanguageModel.availability).not.toHaveBeenCalled();
+    show(true);
+    await settle();
+    expect(LanguageModel.availability).toHaveBeenCalled(); // earlier tests leave panels mounted: no exact count
+  });
+
+  it("an answer without a word shows „Nüscht Passendet jefunden“, not the offer row again", async () => {
+    model(async () => answer());
+    const w = await open();
+    key(w, "Enter");
+    await vi.waitFor(() => expect(w.text()).toContain("Nüscht Passendet jefunden"));
+    expect(w.text()).toContain("Ooch nach Bedeutung passt keen Wort so richtig");
+    expect(texts(w).some((t) => t.includes("Nach Bedeutung suchen"))).toBe(false);
+    expect(groups(w)).not.toContain("Nach Bedeutung");
+  });
+
   it("offers the row from 3 words, preselected; Enter runs; the answer becomes the group on top", async () => {
     const answered = deferred<string>();
     model(() => answered.promise);
