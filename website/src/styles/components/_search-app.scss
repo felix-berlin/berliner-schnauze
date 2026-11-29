@@ -136,6 +136,20 @@
     display: none;
   }
 
+  // Tablet (SPEC §3.1, 808–999px viewport): padding 32px top, 72px bottom; desktop keeps the base padding. The 24px
+  // inline value is not applied: the container queries below measure the content box, so extra inline padding
+  // would push the 808px viewport (768px) under 48rem.
+  @include mx.breakpoint("word") {
+    :scope {
+      padding-block: var(--space-8) 4.5rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §3.1 72px, no token
+    }
+  }
+  @include mx.breakpoint("desktop") {
+    :scope {
+      padding-block: var(--space-6) var(--space-16);
+    }
+  }
+
   // Desktop and tablet (SPEC §3, from 808px viewport: 808 minus the 2 × 20px page gutter = 48rem).
   @container search-app (inline-size >= 48rem) {
     .filters {
