@@ -73,7 +73,8 @@ const virtualizer = useTemplateRef("virtualizer");
  * but the top. The same function is added each time, so a second click does not stack listeners.
  */
 const finishAtTop = () => window.scrollY > 0 && window.scrollTo(0, 0);
-useEventListener(window, SCROLL_TO_TOP_EVENT, () =>
+// No explicit `window` target: this setup also runs on the server, where only VueUse's default target is safe.
+useEventListener(SCROLL_TO_TOP_EVENT, () =>
   window.addEventListener("scrollend", finishAtTop, { once: true }),
 );
 onBeforeUnmount(() => window.removeEventListener("scrollend", finishAtTop));
