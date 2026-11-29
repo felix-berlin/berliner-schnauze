@@ -47,7 +47,7 @@ import type { SearchState } from "@lib/search/state";
 import type { ListRow } from "@lib/search/types";
 
 import { SCROLL_TO_TOP_EVENT } from "@utils/scrollToTop";
-import { useEventListener, useMounted } from "@vueuse/core";
+import { defaultWindow, useEventListener, useMounted } from "@vueuse/core";
 import { WindowVirtualizer } from "virtua/vue";
 import { onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
 
@@ -73,8 +73,8 @@ const virtualizer = useTemplateRef("virtualizer");
  * but the top. The same function is added each time, so a second click does not stack listeners.
  */
 const finishAtTop = () => window.scrollY > 0 && window.scrollTo(0, 0);
-// No explicit `window` target: this setup also runs on the server, where only VueUse's default target is safe.
-useEventListener(SCROLL_TO_TOP_EVENT, () =>
+// `defaultWindow` is undefined on the server (this setup runs there too), where VueUse adds no listener.
+useEventListener(defaultWindow, SCROLL_TO_TOP_EVENT, () =>
   window.addEventListener("scrollend", finishAtTop, { once: true }),
 );
 onBeforeUnmount(() => window.removeEventListener("scrollend", finishAtTop));
