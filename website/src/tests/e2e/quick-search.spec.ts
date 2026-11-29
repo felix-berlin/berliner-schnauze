@@ -230,6 +230,11 @@ test.describe("quick search, desktop", () => {
     await expect(field(page)).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(dialog(page)).toBeHidden();
+    // WebKit drops the focus from the closed dialog's field a beat after the dialog is hidden; a "/" before that
+    // still targets an editable element, which the hero handler rightly ignores.
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.closest("dialog") ?? null))
+      .toBeNull();
     await page.keyboard.press("/");
     await expect(dialog(page)).toBeHidden();
     await expect(page.getByRole("main").getByRole("combobox").first()).toBeFocused();
