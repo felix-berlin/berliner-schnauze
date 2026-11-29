@@ -20,10 +20,10 @@ Tasks 1-19 (Suchseite `/wort`, Filter, Mobile-Sheet, KI, Tablet 808-999, Schnell
 
 ## Offen für morgen (Technik)
 
-- Chromium-Gesamtlauf: 4 BON-Rangliste-Screenshots rot, nicht untersucht (vermutlich BON-Einträge anderer Specs).
+- ERLEDIGT: Chromium-Gesamtlauf, 4 BON-Rangliste-Screenshots rot. Ursache: `bon-game.spec.ts` spielt Runden in die gemeinsame E2E-DB, die Rangliste änderte Zeilen und Seitenhöhe (nicht dieser Branch). Der Visual-Baseline-Test liefert jetzt eine feste Liste (Route-Stub), vier Baselines neu erzeugt.
 - Nicht getestet: echtes Chrome-`LanguageModel`, echtes Safari (nur Playwright-WebKit), Escape-`preventDefault` in Firefox/Safari, Fokus nach Treffer-Navigation.
-- Docker-Smoke nicht gelaufen (Build-Form laut Task 19 unverändert).
-- Minor 4 (KI-Verfügbarkeit neu erkennen) hat keinen Test.
+- ERLEDIGT: Docker-Smoke gelaufen, bestanden (alle Routen, Header, Redirects).
+- ERLEDIGT: Minor 4 (KI-Verfügbarkeit beim Öffnen neu erkennen) hat einen Test in `QuickSearchPanel.test.ts` (rot ohne den Re-Detect).
 - Nach Fix-Runde 2 kein weiterer Review.
 - Baselines: kein 390-Dark für den Dialog; Abweichungen zu den Boards in `task-19-report.md`.
 - Danach: Merge-Entscheidung.
