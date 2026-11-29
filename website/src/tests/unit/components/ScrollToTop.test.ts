@@ -1,4 +1,5 @@
 import ScrollToTop from "@components/ScrollToTop.vue";
+import { SCROLL_TO_TOP_EVENT } from "@utils/scrollToTop";
 import { mount } from "@vue/test-utils";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
@@ -109,22 +110,19 @@ describe("ScrollToTop.vue", () => {
     });
   });
 
-  it("jumps to the top when the smooth scroll ended short, and leaves a finished one alone", async () => {
+  it("announces the start of the smooth scroll to lists that need a fix-up", async () => {
     const { wrapper, callback } = await mountAndGetObserverCallback();
     callback([{ isIntersecting: false }]);
     await wrapper.vm.$nextTick();
-    const scrollTo = vi.fn();
-    window.scrollTo = scrollTo;
+    window.scrollTo = vi.fn();
+    const started = vi.fn();
+    window.addEventListener(SCROLL_TO_TOP_EVENT, started);
 
     await wrapper.find("button").trigger("click");
-    vi.spyOn(window, "scrollY", "get").mockReturnValue(300);
+    window.removeEventListener(SCROLL_TO_TOP_EVENT, started);
+    expect(started).toHaveBeenCalledTimes(1);
+    expect(window.scrollTo).toHaveBeenCalledTimes(1); // no scrollend fix-up on pages without a virtual list
     window.dispatchEvent(new Event("scrollend"));
-    expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
-
-    scrollTo.mockClear();
-    await wrapper.find("button").trigger("click");
-    vi.spyOn(window, "scrollY", "get").mockReturnValue(0);
-    window.dispatchEvent(new Event("scrollend"));
-    expect(scrollTo).toHaveBeenCalledTimes(1); // only the smooth call of the click
+    expect(window.scrollTo).toHaveBeenCalledTimes(1);
   });
 });

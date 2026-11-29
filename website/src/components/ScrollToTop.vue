@@ -21,6 +21,7 @@
 
 <script setup lang="ts">
 import { trackEvent } from "@utils/analytics";
+import { SCROLL_TO_TOP_EVENT } from "@utils/scrollToTop";
 import { useIntersectionObserver } from "@vueuse/core";
 import ChevronUp from "virtual:icons/lucide/chevron-up";
 import { onMounted, ref } from "vue";
@@ -44,11 +45,7 @@ const isFooterVisible = ref(false);
 
 const scrollToTop = () => {
   window.scrollTo({ behavior: "smooth", top: 0 });
-  // A virtualized list (virtua on /wort) re-measures rows while the smooth scroll passes them; the shifted offsets
-  // stop it short. Finish with an instant jump when the scroll ends anywhere but the top.
-  window.addEventListener("scrollend", () => window.scrollY > 0 && window.scrollTo(0, 0), {
-    once: true,
-  });
+  window.dispatchEvent(new Event(SCROLL_TO_TOP_EVENT));
   trackEvent("Scroll to Top", "Clicked", "Scroll to Top Button");
 };
 
