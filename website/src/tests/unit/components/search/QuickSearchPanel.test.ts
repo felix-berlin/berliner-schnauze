@@ -600,7 +600,10 @@ describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
     await type(w, q);
     // The KI module loads on a real dynamic import: under load it takes longer than a flush.
     if ("LanguageModel" in globalThis)
-      await vi.waitFor(() => expect(groups(w)[0]).toBe("Klingt nach ’ner Beschreibung"));
+      await vi.waitFor(() => {
+        expect(groups(w)[0]).toBe("Klingt nach ’ner Beschreibung");
+        expect(w.find("span[hidden]").exists()).toBe(true); // the KI component itself is lazy too
+      });
     return w;
   };
 
@@ -816,6 +819,8 @@ describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
     hitsFor();
     const w = mountPanel();
     await settle();
+    // The KI component mounts after a lazy import; Shift+Enter before that finds no `ki` ref and does nothing.
+    await vi.waitFor(() => expect(w.find("span[hidden]").exists()).toBe(true));
     await field(w).setValue("backwerk"); // inside the debounce
     key(w, "Shift", { shiftKey: true });
     const e = key(w, "Enter", { shiftKey: true });

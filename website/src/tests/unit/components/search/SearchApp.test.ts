@@ -402,8 +402,13 @@ describe("SearchApp", () => {
       const create = vi.fn(async () => ({ clone: vi.fn(), destroy: vi.fn() }));
       vi.stubGlobal("LanguageModel", { availability: async () => "available", create });
       const w = mountApp({ state: state({ q: "aal" }) });
-      await vi.waitFor(() => expect(w.find(KI).exists()).toBe(true));
-      create.mockClear();
+      // SemanticSearch is an async component: until its chunk has loaded the `semantic` ref is empty and the
+      // warm handler is a no-op. A one-word query is no offer, so nothing else warms the model.
+      await vi.waitFor(() => {
+        expect(w.find(KI).exists()).toBe(true);
+        expect(w.find(".c-semantic-search").exists()).toBe(true);
+      });
+      expect(create).not.toHaveBeenCalled();
       await w.get(KI).trigger("pointerenter");
       expect(create).toHaveBeenCalledOnce();
     });
@@ -667,16 +672,22 @@ describe("SearchApp", () => {
       const online = vi.spyOn(navigator, "onLine", "get");
       const reported = vi.mocked((await import("@utils/reportError.ts")).reportError);
       reported.mockClear();
+      // The mock is shared: count only this test's error, a late rejection of an earlier test may land here too.
+      const boom = () => reported.mock.calls.filter(([e]) => (e as Error)?.message === "boom");
 
       online.mockReturnValue(false);
       mountApp();
-      await flushPromises();
-      expect(reported).not.toHaveBeenCalled();
+      // The probe runs after a lazy import: wait for the call, so its rejection is handled while still offline.
+      await vi.waitFor(() => expect(availability).toHaveBeenCalled());
+      await flushPromises(); // after the import only microtasks are left
+      const probes = availability.mock.calls.length; // one detection may probe more than once
+      expect(boom()).toHaveLength(0);
 
       online.mockReturnValue(true);
       mountApp();
+      await vi.waitFor(() => expect(availability.mock.calls.length).toBeGreaterThan(probes));
       await flushPromises();
-      expect(reported).toHaveBeenCalledTimes(1);
+      expect(boom()).toHaveLength(1);
     });
 
     it("detects again when the page comes back from the bfcache, not on a fresh pageshow", async () => {
