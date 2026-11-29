@@ -1,119 +1,128 @@
 <template>
   <section class="c-search-app">
-    <header class="head">
-      <h1>Wörter suchen</h1>
-      <p>
-        {{ formatCount(meta.totalWords) }} Wörter und Redewendungen. Such uff Berlinerisch oder
-        Hochdeutsch.
-      </p>
-    </header>
+    <div class="inner">
+      <header class="head">
+        <h1>Wörter suchen</h1>
+        <p>
+          {{ formatCount(meta.totalWords) }} Wörter und Redewendungen. Such uff Berlinerisch oder
+          Hochdeutsch.
+        </p>
+      </header>
 
-    <form role="search" method="get" action="/wort" @submit="onSubmit">
-      <SearchField
-        ref="field"
-        v-model="input"
-        :active-id="activeId"
-        :expanded="!skeleton && rows.length > 0"
-        :ai="!!ai"
-        :ai-pressed="semantic?.pressed"
-        :ai-list="aiHits.length > 0"
-        @keydown="onKeydown"
-        @ai="startAi"
-        @ai-warm="semantic?.warm()"
-      />
-      <input v-for="[key, value] in kept" :key="key" type="hidden" :name="key" :value="value" />
-    </form>
+      <form role="search" method="get" action="/wort" @submit="onSubmit">
+        <SearchField
+          ref="field"
+          v-model="input"
+          :active-id="activeId"
+          :expanded="!skeleton && rows.length > 0"
+          :ai="!!ai"
+          :ai-pressed="semantic?.pressed"
+          :ai-list="aiHits.length > 0"
+          @keydown="onKeydown"
+          @ai="startAi"
+          @ai-warm="semantic?.warm()"
+        />
+        <input v-for="[key, value] in kept" :key="key" type="hidden" :name="key" :value="value" />
+      </form>
 
-    <div class="meta">
-      <p data-meta>
-        <template v-if="skeleton">Suche läuft …</template>
-        <template v-else-if="result.total === 0 && byFilters"
-          >Keene Treffer mit diesen Filtern</template
-        >
-        <template v-else-if="result.total === 0">Keene Treffer für „<b>{{ shown.q }}</b>“</template>
-        <template v-else-if="shown.q">
-          <b>{{ formatCount(result.total) }}</b> Treffer für „{{ shown.q }}“
-        </template>
-        <template v-else><b>{{ formatCount(result.total) }}</b> Wörter</template>
-      </p>
-      <p class="keys" aria-hidden="true">
-        <span><kbd>↑</kbd><kbd>↓</kbd> navigieren</span>
-        <span><kbd>↵</kbd> öffnen</span>
-        <span v-if="ai"><kbd>Shift</kbd><kbd>↵</kbd> nach Bedeutung</span>
-      </p>
-      <!-- Tablet (808–999px, SPEC §3.1) only: the chips and the sort no longer fit in one row. -->
-      <div class="tsort"><SortSelect :state="state" compact @update="set" /></div>
-    </div>
-    <p class="u-sr-only" aria-live="polite">{{ announcement }}</p>
-
-    <!-- Mobile (< 808px): filter button + sheet and the sort pill; tablet and desktop: the filter bar. -->
-    <div class="mobile">
-      <FilterSheet
-        ref="sheet"
-        :state="state"
-        :facets="result.facets"
-        :total="result.total"
-        :meta="meta"
-        @update="set"
-        @reset="reset"
-        @hidden="focusFilters"
-      />
-      <SortSelect :state="state" compact @update="set" />
-    </div>
-    <div class="filters">
-      <FilterBar
-        ref="bar"
-        :state="state"
-        :facets="result.facets"
-        :total="result.total"
-        :meta="meta"
-        @update="set"
-      />
-    </div>
-    <ActiveFilters :state="state" :meta="meta" @update="set" @reset="resetFilters" />
-
-    <SearchLoadState v-if="loadError" :online="online" @retry="load" />
-
-    <SemanticSearch
-      v-if="ai"
-      ref="semantic"
-      :availability="ai"
-      :state="state"
-      :find="findCandidates"
-      :trend-ranks="ctx.trendRanks"
-      :wotd="wotd"
-      :active-slug="aiActive >= 0 ? aiHits[aiActive]?.slug : undefined"
-      @refocus="field?.focusAi()"
-    />
-
-    <HitSkeleton v-if="skeleton" />
-    <SearchEmpty
-      v-else-if="result.total === 0"
-      :q="shown.q"
-      :by-filters="byFilters"
-      :suggestions="result.suggestions"
-      :ai="!!ai"
-      @reset="resetFilters"
-      @ai="startAi"
-    />
-    <template v-else>
-      <AlphabetRegister v-if="!shown.q" :letters="letters" :current="currentLetter" @jump="jump" />
-      <div v-else class="section">
-        <h2>Treffer</h2>
-        <small v-if="result.note">{{ result.note }}</small>
+      <div class="meta">
+        <p data-meta>
+          <template v-if="skeleton">Suche läuft …</template>
+          <template v-else-if="result.total === 0 && byFilters"
+            >Keene Treffer mit diesen Filtern</template
+          >
+          <template v-else-if="result.total === 0"
+            >Keene Treffer für „<b>{{ shown.q }}</b>“</template
+          >
+          <template v-else-if="shown.q">
+            <b>{{ formatCount(result.total) }}</b> Treffer für „{{ shown.q }}“
+          </template>
+          <template v-else><b>{{ formatCount(result.total) }}</b> Wörter</template>
+        </p>
+        <p class="keys" aria-hidden="true">
+          <span><kbd>↑</kbd><kbd>↓</kbd> navigieren</span>
+          <span><kbd>↵</kbd> öffnen</span>
+          <span v-if="ai"><kbd>Shift</kbd><kbd>↵</kbd> nach Bedeutung</span>
+        </p>
+        <!-- Tablet (808–999px, SPEC §3.1) only: the chips and the sort no longer fit in one row. -->
+        <div class="tsort"><SortSelect :state="state" compact @update="set" /></div>
       </div>
-      <HitList
-        ref="list"
-        :rows="rows"
-        :q="shown.q"
-        :active-index="activeIndex"
-        :wotd="wotd"
+      <p class="u-sr-only" aria-live="polite">{{ announcement }}</p>
+
+      <!-- Mobile (< 808px): filter button + sheet and the sort pill; tablet and desktop: the filter bar. -->
+      <div class="mobile">
+        <FilterSheet
+          ref="sheet"
+          :state="state"
+          :facets="result.facets"
+          :total="result.total"
+          :meta="meta"
+          @update="set"
+          @reset="reset"
+          @hidden="focusFilters"
+        />
+        <SortSelect :state="state" compact @update="set" />
+      </div>
+      <div class="filters">
+        <FilterBar
+          ref="bar"
+          :state="state"
+          :facets="result.facets"
+          :total="result.total"
+          :meta="meta"
+          @update="set"
+        />
+      </div>
+      <ActiveFilters :state="state" :meta="meta" @update="set" @reset="resetFilters" />
+
+      <SearchLoadState v-if="loadError" :online="online" @retry="load" />
+
+      <SemanticSearch
+        v-if="ai"
+        ref="semantic"
+        :availability="ai"
+        :state="state"
+        :find="findCandidates"
         :trend-ranks="ctx.trendRanks"
-        :scope="shown"
-        :ssr-count="ssrCount"
-        @top="topIndex = $event"
+        :wotd="wotd"
+        :active-slug="aiActive >= 0 ? aiHits[aiActive]?.slug : undefined"
+        @refocus="field?.focusAi()"
       />
-    </template>
+
+      <HitSkeleton v-if="skeleton" />
+      <SearchEmpty
+        v-else-if="result.total === 0"
+        :q="shown.q"
+        :by-filters="byFilters"
+        :suggestions="result.suggestions"
+        :ai="!!ai"
+        @reset="resetFilters"
+        @ai="startAi"
+      />
+      <template v-else>
+        <AlphabetRegister
+          v-if="!shown.q"
+          :letters="letters"
+          :current="currentLetter"
+          @jump="jump"
+        />
+        <div v-else class="section">
+          <h2>Treffer</h2>
+          <small v-if="result.note">{{ result.note }}</small>
+        </div>
+        <HitList
+          ref="list"
+          :rows="rows"
+          :q="shown.q"
+          :active-index="activeIndex"
+          :wotd="wotd"
+          :trend-ranks="ctx.trendRanks"
+          :scope="shown"
+          :ssr-count="ssrCount"
+          @top="topIndex = $event"
+        />
+      </template>
+    </div>
   </section>
 </template>
 
