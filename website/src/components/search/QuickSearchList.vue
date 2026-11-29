@@ -6,7 +6,8 @@
       <span aria-hidden="true">Zuletzt jesucht</span>
       <button type="button" class="clear" @click="emit('clearHistory')">Verlauf löschen</button>
     </div>
-    <div :id="id" role="listbox" aria-label="Vorschläge">
+    <!-- mousedown.prevent: a click on a row must not steal the focus from the field (pointerdown's default does not stop the focus move). -->
+    <div :id="id" role="listbox" aria-label="Vorschläge" @mousedown.prevent>
       <template v-for="group in model.groups" :key="group.label ?? 'aktionen'">
         <div v-if="!group.label" class="sep" role="presentation" />
         <!-- The unlabeled action group is no group for screen readers: its options sit in the listbox. -->

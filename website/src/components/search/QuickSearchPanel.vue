@@ -180,11 +180,10 @@ const announce = useThrottleFn((text: string) => (announced.value = text), ANNOU
 
 /* A newer run wins. */
 let runId = 0;
-async function run() {
+async function run(q = query.value): Promise<QuickModel | undefined> {
   const id = ++runId;
   const idx = index.value;
   if (!idx) return; // loading: the index runs it once it is there
-  const q = query.value;
   try {
     const next = await quickModel(idx.db, idx.entries, q, ctx.value, {
       history: history.recent.value,
@@ -193,18 +192,19 @@ async function run() {
     if (id !== runId) return;
     model.value = next;
     active.value = next.active;
-    if (!q) return;
+    if (!q) return next;
     track(q, next.total);
     void announce(
       next.mode === "none" ? "Keene Treffer" : `${next.total.toLocaleString("de")} Treffer`,
     );
+    return next;
   } catch (error) {
     if (id !== runId) return;
     reportError(error);
     loadError.value = true;
   }
 }
-watch([query, ctx, history.recent], run);
+watch([query, ctx, history.recent], () => void run());
 
 /* Skeleton (SPEC §21.5): only after 300 ms without an answer, and never over old hits. */
 const waiting = computed(
@@ -286,7 +286,7 @@ function act(intent: QuickIntent) {
   }
 }
 
-function onKeydown(e: KeyboardEvent) {
+async function onKeydown(e: KeyboardEvent) {
   if (e.key === "Escape") {
     // SPEC §23: the first Esc clears the field, the next one is the dialog's close request.
     if (input.value) {
@@ -295,14 +295,22 @@ function onKeydown(e: KeyboardEvent) {
     }
     return;
   }
-  const m = model.value;
+  let m = model.value;
   if (e.target !== field.value || !m) return;
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
     e.preventDefault();
     active.value = moveActive(active.value, e.key === "ArrowDown" ? 1 : -1, m.options.length);
     return;
   }
-  const intent = keyIntent(m, active.value, e);
+  const { ctrlKey, key, metaKey, shiftKey } = e; // read before the await: the event is recycled afterwards
+  const typed = input.value.trim();
+  const stale = key === "Enter" && m.q !== typed; // inside the debounce the model still answers the old input
+  if (stale) {
+    e.preventDefault();
+    m = await run(typed);
+    if (!m || input.value.trim() !== typed) return;
+  }
+  const intent = keyIntent(m, stale ? m.active : active.value, { ctrlKey, key, metaKey, shiftKey });
   if (!intent) return;
   e.preventDefault();
   act(intent);

@@ -151,6 +151,21 @@ describe("QuickSearchPanel: empty state (SPEC §21.1)", () => {
     expect(w.find('[aria-label="Zuletzt jesucht"]').exists()).toBe(false);
   });
 
+  it("a failed context request is not cached: the next open asks again", async () => {
+    stubFetch({ fail: true });
+    const w = mountPanel();
+    await settle();
+    expect(w.findAll('[role="group"]')).toHaveLength(0);
+    stubFetch();
+    await w.setProps({ open: false });
+    await w.setProps({ open: true });
+    await settle();
+    expect(w.findAll('[role="group"]').map((g) => g.attributes("aria-label"))).toEqual([
+      "Heute",
+      "Gerade beliebt",
+    ]);
+  });
+
   it("failed wotd/trend requests just drop their groups", async () => {
     stubFetch({ fail: true });
     const w = mountPanel();
@@ -225,6 +240,43 @@ describe("QuickSearchPanel: typing (SPEC §21.2, §23)", () => {
     expect(mocks.navigate).toHaveBeenCalledWith("/wort/zwiebelturm");
     expect(w.emitted("close")).toHaveLength(1);
     expect(JSON.parse(localStorage.getItem(HISTORY_KEY)!)).toEqual(["quark"]);
+  });
+
+  it("Enter inside the debounce acts on the current input, not the previous model", async () => {
+    twoHits();
+    const w = mountPanel();
+    await settle();
+    await type(w, "quark");
+    mocks.runSearch.mockResolvedValue(
+      result([], { rows: [{ hit: hit("Pfannenwender", 1), kind: "hit" }], total: 1 }),
+    );
+    await field(w).setValue("pfann"); // no settle: the 120 ms debounce is still pending
+    key(w, "Enter");
+    await flushPromises();
+    expect(mocks.navigate).toHaveBeenCalledTimes(1);
+    expect(mocks.navigate).toHaveBeenCalledWith("/wort/pfannenwender");
+    expect(JSON.parse(localStorage.getItem(HISTORY_KEY)!)).toEqual(["pfann"]);
+  });
+
+  it("Ctrl/⌘+Enter inside the debounce goes to the search page with the current input", async () => {
+    twoHits();
+    const w = mountPanel();
+    await settle();
+    await type(w, "quark");
+    await field(w).setValue("zwie");
+    key(w, "Enter", { ctrlKey: true });
+    await flushPromises();
+    expect(mocks.navigate).toHaveBeenCalledWith("/wort?q=zwie");
+  });
+
+  it("a click on the list does not take the focus from the field", async () => {
+    twoHits();
+    const w = mountPanel();
+    await settle();
+    await type(w, "quark");
+    const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    options(w)[0]!.element.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
   });
 
   it("Ctrl/⌘+Enter and the „Alle … Treffer“ row go to the search page with q", async () => {
