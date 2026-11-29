@@ -100,7 +100,9 @@ test.describe("quick search, desktop", () => {
 
   test("empty state: no row active, ↓ picks the first, Entf removes the history entry", async ({
     page,
+    isMobile,
   }) => {
+    test.skip(isMobile, "needs a hardware keyboard (the Entf hint stays hidden on touch)");
     await visit(page, "/wort/anmachen", ["anmachen", "wa"]);
     await openDialog(page);
     const history = dialog(page).getByRole("group", { name: "Zuletzt jesucht" });
@@ -198,7 +200,9 @@ test.describe("quick search, desktop", () => {
 
   test("the scrim closes on a click; the page behind is locked and keeps its scroll position", async ({
     page,
+    isMobile,
   }) => {
+    test.skip(isMobile, "needs a mouse wheel (not supported in mobile WebKit)");
     await visit(page);
     await page.evaluate(() => scrollTo({ behavior: "instant", top: 300 }));
     // Guard against a vacuous check: without the lock this page really scrolls.
