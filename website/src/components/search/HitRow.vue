@@ -1,20 +1,22 @@
 <template>
-  <div
+  <a
     :id="id"
+    :href="href"
     role="option"
+    tabindex="-1"
     :aria-selected="active ? 'true' : 'false'"
     class="c-hit-row"
-    @click="open"
   >
+    <!-- The link is the option itself: an option has presentational children, so a link or button inside it is
+         nested-interactive. tabindex -1: the combobox keeps the focus, Enter opens the active row (SPEC §12). -->
     <div class="inner">
       <p class="head">
         <span class="lemma">
-          <!-- No tab stop inside the option: keyboard opens via the active option + Enter (SPEC §12). -->
-          <a class="word" :href="href" tabindex="-1"
+          <span class="word"
             ><template v-for="(p, i) in highlightParts(word, q)" :key="i"
               ><mark v-if="p.mark">{{ p.text }}</mark
               ><template v-else>{{ p.text }}</template></template
-            ></a
+            ></span
           >
           <span v-if="entry.article" class="article">, {{ entry.article }}</span>
         </span>
@@ -47,25 +49,22 @@
           <b>{{ percent }} %</b>
         </span>
         <span v-else class="few">zu wenig Stimmen</span>
-        <!-- Pointer shortcut only; the word page keeps the accessible player.
-             TODO(suche): APG combobox with grid popup would make play keyboard-reachable. -->
-        <button
+        <!-- Pointer shortcut only (a span, not a button: no interactive content inside an option); the word page
+             keeps the accessible player. TODO(suche): APG combobox with grid popup would make play keyboard-reachable. -->
+        <span
           v-if="entry.audio"
-          type="button"
           class="play"
-          tabindex="-1"
+          data-play="audio"
           aria-hidden="true"
-          :aria-label="`${word} anhören`"
-          :aria-pressed="playing ? 'true' : 'false'"
-          @click.stop="toggleVoice(voiceKey, entry.audio)"
+          @click.prevent.stop="toggleVoice(voiceKey, entry.audio)"
         >
           <IconSquare v-if="playing" aria-hidden="true" />
           <IconPlay v-else aria-hidden="true" />
-        </button>
+        </span>
         <span v-else class="play" data-play="empty" aria-hidden="true" />
       </div>
     </div>
-  </div>
+  </a>
 </template>
 
 <script setup lang="ts">
@@ -75,7 +74,6 @@ import type { RankedHit } from "@lib/search/types";
 import { isVoicePlaying, newVoiceKey, toggleVoice } from "@composables/useVoicePlayer.ts";
 import { highlightParts } from "@lib/search/highlight";
 import { usageFor } from "@lib/search/usage";
-import { navigate } from "astro:transitions/client";
 import { computed, defineAsyncComponent } from "vue";
 
 /** SPEC §6.1: the top 10 of the trend list get the badge. */
@@ -114,11 +112,6 @@ const percent = computed(() => Math.round((share.value?.say ?? 0) * 100));
 const voiceKey = newVoiceKey();
 const playing = computed(() => isVoicePlaying(voiceKey));
 
-// The whole row opens the word (SPEC §6.1); the link and the play button handle their own clicks.
-const open = (e: MouseEvent) => {
-  if (e.target instanceof Element && e.target.closest("a, button")) return;
-  void navigate(href.value);
-};
 </script>
 
 <style lang="scss">

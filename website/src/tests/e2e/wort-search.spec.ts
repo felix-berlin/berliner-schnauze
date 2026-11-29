@@ -49,18 +49,8 @@ const listAndFooter = (page: Page) =>
   });
 
 const axe = async (page: Page) => {
-  const all = await new AxeBuilder({ page })
-    .include("main")
-    .disableRules(["nested-interactive"])
-    .analyze();
-  // nested-interactive runs on its own pass that skips only the hit rows: SPEC §6.1 puts the word link and the play
-  // button inside each option (both tabindex -1, play aria-hidden); axe flags that. TODO(suche): APG grid combobox.
-  const nested = await new AxeBuilder({ page })
-    .include("main")
-    .exclude('#treffer [role="option"]')
-    .withRules(["nested-interactive"])
-    .analyze();
-  return [...all.violations, ...nested.violations].map(
+  const { violations } = await new AxeBuilder({ page }).include("main").analyze();
+  return violations.map(
     (v) =>
       `${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} (${n.failureSummary})`).join(" | ")}`,
   );
@@ -109,7 +99,7 @@ test.describe("/wort search page", () => {
 
     test("lists hits for ?q= and links the register", async ({ page }) => {
       await page.goto("/wort?q=anmach");
-      await expect(page.getByRole("link", { name: /anmachen/i }).first()).toBeVisible();
+      await expect(page.locator("#treffer a[href=\"/wort/anmachen\"]")).toBeVisible();
       await expect(page.getByRole("search")).toBeVisible();
       await page.goto("/wort");
       await expect(page.locator('a[href="/wort?buchstabe=a"]')).toHaveCount(1);
@@ -265,7 +255,7 @@ test.describe("/wort search page", () => {
       await expect(page).toHaveURL(/\/wort\?q=anmach&thema=alltag-wohnen$/);
       await page.keyboard.press("Escape");
 
-      await page.locator("#treffer [role=option] a").first().click();
+      await page.locator("#treffer a[role=option]").first().click();
       await expect(page).toHaveURL(/\/wort\/[^?]+$/);
       await page.goBack();
       await expect(page).toHaveURL(/\/wort\?q=anmach&thema=alltag-wohnen$/);
@@ -566,8 +556,8 @@ test.describe("/wort search page", () => {
       await openSearch(page, "/wort?q=anmach");
       await page.getByRole("main").getByRole("button", { exact: true, name: "Filter" }).click();
       await expect(page.getByRole("dialog", { name: "Filter" })).toBeVisible();
-      // The pointer would rest on an accordion row, whose hover dims it (opacity 0.8): axe checks the resting colours.
-      await page.mouse.move(0, 0);
+      // Hover on an accordion row keeps the full text contrast (dashed underline, no opacity).
+      await page.getByRole("dialog", { name: "Filter" }).locator("summary").first().hover();
       expect(await axe(page)).toEqual([]);
     });
   });

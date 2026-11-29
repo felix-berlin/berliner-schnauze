@@ -2,6 +2,8 @@ import HitRow from "@components/search/HitRow.vue";
 import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 
+import { toggleVoice } from "@composables/useVoicePlayer.ts";
+
 import { hit } from "./fixtures";
 
 vi.mock("@composables/useVoicePlayer.ts", () => ({
@@ -34,7 +36,11 @@ describe("HitRow", () => {
     const w = row({ active: true });
     expect(w.attributes("role")).toBe("option");
     expect(w.attributes("aria-selected")).toBe("true");
-    expect(w.get("a").attributes("href")).toBe("/wort/quarkwolke");
+    expect(w.element.tagName).toBe("A");
+    expect(w.attributes("href")).toBe("/wort/quarkwolke");
+    expect(w.attributes("tabindex")).toBe("-1");
+    // nothing interactive inside an option (axe nested-interactive)
+    expect(w.element.querySelector("a, button, [tabindex]")).toBeNull();
     expect(w.text()).toContain("Quarkwolke, die");
   });
 
@@ -57,14 +63,17 @@ describe("HitRow", () => {
 
   it("has no play button without audio, but keeps the slot", () => {
     const w = row();
-    expect(w.find("button").exists()).toBe(false);
+    expect(w.find('[data-play="audio"]').exists()).toBe(false);
     expect(w.find('[data-play="empty"]').exists()).toBe(true);
   });
 
-  it("names the play button {Wort} anhören", () => {
+  it("plays by pointer without following the link; hidden from the accessibility tree", async () => {
     const w = row({ hit: hit("Quarkwolke", 0, { audio: "https://example.test/a.mp3" }) });
-    expect(w.get("button").attributes("aria-label")).toBe("Quarkwolke anhören");
-    expect(w.get("button").attributes("aria-pressed")).toBe("false");
+    const play = w.get('[data-play="audio"]');
+    expect(play.attributes("aria-hidden")).toBe("true");
+    expect(play.element.tagName).toBe("SPAN");
+    await play.trigger("click");
+    expect(toggleVoice).toHaveBeenCalledWith("voice-1", "https://example.test/a.mp3");
   });
 
   it("shows jesagt from 10 votes, zu wenig Stimmen below", () => {
