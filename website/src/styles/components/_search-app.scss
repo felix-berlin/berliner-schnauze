@@ -167,8 +167,10 @@
 
     // SPEC §3.1: padding 32px top, 72px bottom, 24px from the viewport edge (the page gutter already takes 20px).
     .inner {
+      --_gutter: var(--page-gutter, 0px); // raw length: the fallback when no .u-max-body-width wraps the page
+
       padding-block: var(--space-8) 4.5rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §3.1 72px, no token
-      padding-inline: calc(var(--space-6) - 1.25rem); // stylelint-disable-line declaration-property-value-disallowed-list -- the 20px page gutter (.u-max-body-width)
+      padding-inline: calc(var(--space-6) - var(--_gutter));
     }
   }
 
