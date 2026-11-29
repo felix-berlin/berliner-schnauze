@@ -49,5 +49,5 @@ export function useSearchIndex(onReady: () => void) {
     return semanticCandidates(index.value.db, index.value.entries, s);
   }
 
-  return { findCandidates, index, load, loadError, online, ready, settled };
+  return { findCandidates, index, load, loadError, online, ready };
 }
