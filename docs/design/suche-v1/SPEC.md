@@ -108,11 +108,11 @@ Desktop-Layout als Basis, angepasst für Touch (Klasse `.s1--t` im Mock):
 
 | Element | Tablet |
 |---|---|
-| Container | Padding `32px 24px 72px`, Inhaltsbreite 786px |
+| Container | Padding oben `32px`, unten `72px` (umgesetzt). Seitlich bleibt der Seitenrand von 20px (Inhaltsbreite 794px statt 786px): die Container-Queries messen die Content-Box, 24px Padding würden die Tablet-Grenze bei 808px Viewport unter 48rem drücken |
 | Suchfeld | wie Desktop, 64px, mit Text „Nach Bedeutung“ am KI-Knopf; **ohne** `/`-Kürzel |
 | Tastenkürzel in der Meta-Zeile | entfallen |
 | **Sortierung** | wandert in die Meta-Zeile rechts neben die Trefferzahl (Pille 44px, ohne Text „Sortieren“). Grund: Filter-Chips und Sortierung passen bei 786px nicht in eine Zeile |
-| Filter-Chips | **44px** hoch, Padding `0 10px 0 13px`, alle 7 in einer Zeile |
+| Filter-Chips | **44px** hoch, Padding `0 10px 0 13px`, alle 7 in einer Zeile. Entschieden: Bei einem aktiven Filter (fetter Chip mit Zähler) darf „Nur Berolinismen“ in eine zweite Zeile umbrechen (bei 834px geprüft, nichts anderes bricht) |
 | Popover | 360px breit; Optionen und Checkbox-Zeilen 44px |
 | Aktive Filter | Pillen 36px, „Alles zurücksetzen“ 44px Tippfläche |
 | Register „Springen zu“ | horizontal scrollbar, Felder mindestens 44px breit (29 × 26px wären zu klein zum Tippen) |
