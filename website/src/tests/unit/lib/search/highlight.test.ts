@@ -36,4 +36,23 @@ describe("highlightParts", () => {
     expect(parts.map((p) => p.text).join("")).toBe("Abbeißen, aber Bröt-chen");
     expect(parts.filter((p) => p.mark).map((p) => p.text)).toEqual(["Abbeißen", "Bröt"]);
   });
+
+  it("handles capitals, ẞ and an overlap inside a widened ß", () => {
+    expect(highlightParts("STRASSE", "straße")).toEqual([{ mark: true, text: "STRASSE" }]);
+    expect(highlightParts("Straße", "STRASSE")).toEqual([{ mark: true, text: "Straße" }]);
+    expect(marked("Straẞe", "strasse")).toEqual(["Straẞe"]);
+    // „stras“ ends inside the ß, „sse“ starts inside it: one mark over the whole letter, no doubled text
+    const parts = highlightParts("Straße", "stras sse");
+    expect(parts).toEqual([
+      { mark: true, text: "Straß" },
+      { mark: false, text: "e" },
+    ]);
+    expect(parts.map((p) => p.text).join("")).toBe("Straße");
+  });
+
+  it("keeps the offsets right after an İ, whose lowercase has two code units", () => {
+    const parts = highlightParts("İstanbul", "stan");
+    expect(parts.map((p) => p.text).join("")).toBe("İstanbul");
+    expect(parts.filter((p) => p.mark).map((p) => p.text)).toEqual(["stan"]);
+  });
 });

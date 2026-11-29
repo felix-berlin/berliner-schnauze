@@ -66,12 +66,17 @@ describe("HitRow", () => {
     expect(w.find('[data-play="empty"]').exists()).toBe(true);
   });
 
-  it("plays by pointer without following the link; hidden from the accessibility tree", async () => {
+  it("plays by pointer without following the link; hidden from the accessibility tree", () => {
     const w = row({ hit: hit("Quarkwolke", 0, { audio: "https://example.test/a.mp3" }) });
     const play = w.get('[data-play="audio"]');
     expect(play.attributes("aria-hidden")).toBe("true");
     expect(play.element.tagName).toBe("SPAN");
-    await play.trigger("click");
+    const parent = vi.fn();
+    w.element.addEventListener("click", parent);
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    play.element.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true); // the link is not followed
+    expect(parent).not.toHaveBeenCalled(); // and the click does not bubble to the row
     expect(toggleVoice).toHaveBeenCalledWith("voice-1", "https://example.test/a.mp3");
   });
 

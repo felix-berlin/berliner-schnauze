@@ -4,11 +4,12 @@ import { terms } from "./query";
 
 const MIN_TERM = 3;
 
-/** ß and ss match each other, like `tierOf` in rank.ts (SPEC §13). */
+/** ß and ss match each other, like `tierOf` in rank.ts (SPEC §13, Index: normalization treats ß like ss). */
 const fold = (text: string) => text.replaceAll("ß", "ss");
 
 /**
- * Marks every query term of at least 3 letters, case-insensitively and ß = ss; longer terms win on overlap.
+ * Marks every query term of at least 3 letters, case-insensitively and ß = ss. Terms are tried longest first, so
+ * at the same start the longest wins; a match that starts inside an earlier one is dropped (the earlier start wins).
  * Matches run on a lowercased, folded copy; `from` maps each of its units back to the source character, so a
  * mark covers a whole „ß“ even when the match ends in the middle of its „ss“.
  */
