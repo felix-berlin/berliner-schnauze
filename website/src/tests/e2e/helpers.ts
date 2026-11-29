@@ -16,3 +16,19 @@ export const dismissToasts = async (page: Page): Promise<void> => {
     { noWaitAfter: true, times: 20 },
   );
 };
+
+/** Chrome's Prompt API, mocked: the model is there and picks the first two candidates. */
+export const mockLanguageModel = () => {
+  const w = window as unknown as { LanguageModel: unknown; aiPrompts: number };
+  w.aiPrompts = 0;
+  const session = {
+    clone: async () => session,
+    destroy() {},
+    prompt: async (text: string) => {
+      w.aiPrompts++;
+      const candidates = JSON.parse(text.split("als JSON: ")[1]!) as { slug: string }[];
+      return JSON.stringify({ slugs: candidates.slice(0, 2).map((c) => c.slug) });
+    },
+  };
+  w.LanguageModel = { availability: async () => "available", create: async () => session };
+};

@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
+import { mockLanguageModel } from "./helpers";
+
 const field = (page: Page) =>
   page.getByRole("main").getByRole("combobox", { name: "Wort oder Bedeutung suchen" });
 const meta = (page: Page) => page.locator("[data-meta]");
@@ -19,22 +21,6 @@ async function openSearch(page: Page, path = "/wort") {
   await page.goto(path);
   await expect(page.locator("astro-island[ssr]:has(.c-search-app)")).toHaveCount(0);
 }
-
-/** Chrome's Prompt API, mocked: the model is there and picks the first two candidates. */
-const mockLanguageModel = () => {
-  const w = window as unknown as { LanguageModel: unknown; aiPrompts: number };
-  w.aiPrompts = 0;
-  const session = {
-    clone: async () => session,
-    destroy() {},
-    prompt: async (text: string) => {
-      w.aiPrompts++;
-      const candidates = JSON.parse(text.split("als JSON: ")[1]!) as { slug: string }[];
-      return JSON.stringify({ slugs: candidates.slice(0, 2).map((c) => c.slug) });
-    },
-  };
-  w.LanguageModel = { availability: async () => "available", create: async () => session };
-};
 
 /** Every visible element with its own text, computed font-size below 13px (global constraint). */
 const smallText = (page: Page) =>

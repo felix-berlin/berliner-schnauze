@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
+import { mockLanguageModel } from "./helpers";
+
 // Quick search dialog (docs/design/suche-v1/SPEC.md §18–§27), against the seed:e2e words only.
 test.use({ serviceWorkers: "block" });
 
@@ -283,5 +285,73 @@ test.describe("quick search, mobile 390", () => {
     await dialog(page).getByRole("button", { name: "Abbrechen" }).click();
     await expect(dialog(page)).toBeHidden();
     await expect(trigger(page)).toBeFocused();
+  });
+});
+
+// Meaning search rows (SPEC §21.2, §21.4). LanguageModel exists in Chrome only: the mock runs everywhere, the
+// no-LanguageModel path is checked in every browser.
+test.describe("quick search, meaning search", () => {
+  test.use({ viewport: { height: 900, width: 1280 } });
+  const KI = "sich jemandem nähern";
+
+  test("without LanguageModel: no KI row or group, no KI code requested, Shift+Enter does nothing", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => delete (window as { LanguageModel?: unknown }).LanguageModel);
+    const requested: string[] = [];
+    page.on("request", (r) => /semantic|QuickSearchKi/i.test(r.url()) && requested.push(r.url()));
+    await visit(page);
+    await openDialog(page);
+    await search(page, KI);
+    await expect(dialog(page).getByRole("group", { name: "Nach Bedeutung" })).toHaveCount(0);
+    await expect(dialog(page).getByRole("option", { name: /Nach Bedeutung suchen/ })).toHaveCount(
+      0,
+    );
+    await field(page).press("Shift+Enter");
+    await expect(dialog(page).getByRole("group", { name: "Nach Bedeutung" })).toHaveCount(0);
+    expect(requested).toEqual([]);
+  });
+
+  test("with the mock: offer row from 3 words, Enter, group on top, Shift+Enter, axe, 13px", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "LanguageModel is mocked in the chromium run only");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(mockLanguageModel);
+    await visit(page);
+    await openDialog(page);
+
+    await search(page, "anmachen"); // under 3 words the row sits with the actions
+    const row = dialog(page).getByRole("option", { name: /Nach Bedeutung suchen: „anmachen“/ });
+    await expect(row).toBeVisible();
+    await expect(row).toHaveAttribute("aria-selected", "false");
+
+    await search(page, KI);
+    const offer = dialog(page).getByRole("option", { name: /Nach Bedeutung suchen/ });
+    await expect(offer).toHaveAttribute("aria-selected", "true"); // preselected
+    expect(await axe(page)).toEqual([]);
+    await field(page).press("Enter");
+
+    const group = dialog(page).getByRole("group", { name: "Nach Bedeutung" });
+    await expect(group.getByRole("option")).toHaveCount(2);
+    await expect(group.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
+    await expect(dialog(page).getByText("Chrome-KI, lokal in deinem Browser")).toBeVisible();
+    await expect(offer).toHaveCount(0); // the KI row is gone
+    expect(await axe(page)).toEqual([]);
+    expect(await smallText(page)).toEqual([]);
+
+    // A new query drops the answer; Shift+Enter searches again, also under 3 words.
+    await search(page, "anmachen");
+    await expect(group).toHaveCount(0);
+    await field(page).press("Shift+Enter");
+    await expect(group.getByRole("option").first()).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { aiPrompts: number }).aiPrompts)).toBe(
+      2,
+    );
+
+    // Enter on a KI hit opens the word.
+    await field(page).press("Enter");
+    await expect(page).toHaveURL(/\/wort\/[^/?]+$/);
   });
 });
