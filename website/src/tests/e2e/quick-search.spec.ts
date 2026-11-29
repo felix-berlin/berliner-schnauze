@@ -182,15 +182,57 @@ test.describe("quick search, desktop", () => {
     await expect(trigger(page)).toBeFocused();
   });
 
-  test("the scrim closes on a click and does not scroll the page", async ({ page }) => {
+  test("the scrim closes on a click; the page behind is locked and keeps its scroll position", async ({
+    page,
+  }) => {
     await visit(page);
-    await openDialog(page);
+    await page.evaluate(() => scrollTo({ behavior: "instant", top: 300 }));
+    // Guard against a vacuous check: without the lock this page really scrolls.
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight > innerHeight + 600),
+    ).toBe(true);
     const before = await page.evaluate(() => scrollY);
+    expect(before).toBeGreaterThan(0);
+    // The header button is out of view down here (and a click would scroll it back): open with the key.
+    await page.keyboard.press("Control+k");
+    await expect(field(page)).toBeFocused();
+    await expect
+      .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overflow))
+      .toBe("hidden");
     await page.mouse.move(100, 700);
     await page.mouse.wheel(0, 600);
+    await page.keyboard.press("Space");
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(before);
     await page.mouse.click(100, 700);
     await expect(dialog(page)).toBeHidden();
+    await expect
+      .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overflow))
+      .not.toBe("hidden");
+    await page.mouse.wheel(0, 200);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before);
+  });
+
+  test("a click on a row keeps the focus in the field", async ({ page }) => {
+    await visit(page);
+    await openDialog(page);
+    await search(page, "anmach");
+    await dialog(page).getByRole("option").first().dispatchEvent("mousedown");
+    await expect(field(page)).toBeFocused();
+  });
+
+  test("start page: no header button, Ctrl+K opens the dialog, / stays with the hero field", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.locator("astro-island[ssr]:has(.c-quick-search)")).toHaveCount(0);
+    await expect(trigger(page)).toHaveCount(0);
+    await page.keyboard.press("Control+k");
+    await expect(field(page)).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toBeHidden();
+    await page.keyboard.press("/");
+    await expect(dialog(page)).toBeHidden();
+    await expect(page.getByRole("main").getByRole("combobox").first()).toBeFocused();
   });
 
   test("axe and font sizes: empty, typing, nothing found", async ({ page }) => {

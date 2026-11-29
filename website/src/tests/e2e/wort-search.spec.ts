@@ -459,7 +459,7 @@ test.describe("/wort search page", () => {
       const [s, m, b] = await Promise.all([sort, meta(page), bar].map((l) => l.boundingBox()));
       expect(Math.abs(s!.y + s!.height / 2 - (m!.y + m!.height / 2))).toBeLessThan(4);
       expect(s!.y + s!.height).toBeLessThanOrEqual(b!.y);
-      expect(s!.height).toBe(44);
+      expect(s!.height).toBeCloseTo(44, 0); // Firefox lays out subpixels
       // No „Sortieren“ text beside it: only the 1px screen-reader copy.
       const text = page
         .getByRole("main")
@@ -509,7 +509,7 @@ test.describe("/wort search page", () => {
         .click();
       const popover = page.getByRole("dialog", { name: "Inhalt" });
       await expect(popover).toBeVisible();
-      expect((await popover.boundingBox())!.width).toBe(360);
+      expect((await popover.boundingBox())!.width).toBeCloseTo(360, 0);
       for (const box of await popover.getByRole("checkbox").all())
         expect((await box.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(await smallTargets(page)).toEqual([]); // with „Fertig“
