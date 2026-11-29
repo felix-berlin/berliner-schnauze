@@ -103,7 +103,7 @@ export function useSemanticSearch(props: {
         ranking.value = true;
         slugs = await rankCandidates(session!, s.q, candidates, ctl.signal);
         if (id !== runId) return;
-        storage.set(CACHE + key, JSON.stringify(slugs)); // only real answers: no candidates may be a cold index
+        if (slugs.length) storage.set(CACHE + key, JSON.stringify(slugs)); // an empty answer is not kept: the retry asks again
       }
       const bySlug = new Map(candidates.map((e) => [e.slug, e]));
       hits.value = slugs.flatMap((slug) => bySlug.get(slug) ?? []);

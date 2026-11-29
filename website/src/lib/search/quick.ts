@@ -213,9 +213,12 @@ export function withKi(m: QuickModel, ki: KiState | undefined): QuickModel {
   const isKi = (o: QuickOption) => o.kind === "action" && o.action === "ki";
   if (ki.phase === "done") {
     if (!ki.hits.length) {
+      // The KI row stays as the retry (Enter / click), not as the offer again.
       const groups = m.groups.map((g) => ({
         ...g,
-        options: g.options.filter((o) => !isKi(o)),
+        options: g.options.map((o) =>
+          isKi(o) ? { ...o, sub: "", title: "Nochmal nach Bedeutung suchen" } : o,
+        ),
       }));
       return { ...finish({ ...m, groups }), kiNone: true };
     }

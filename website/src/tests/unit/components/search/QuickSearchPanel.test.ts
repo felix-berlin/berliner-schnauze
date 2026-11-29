@@ -1,5 +1,6 @@
 import QuickSearchPanel from "@components/search/QuickSearchPanel.vue";
 import { resetQuickContext } from "@lib/search/quickContext";
+import { reportError } from "@utils/reportError.ts";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -64,8 +65,15 @@ function stubFetch({ fail = false } = {}) {
   );
 }
 
-const mountPanel = (props: { open?: boolean; wide?: boolean } = {}) =>
-  mount(QuickSearchPanel, { attachTo: document.body, props: { open: true, wide: true, ...props } });
+const mounted: { unmount: () => void }[] = [];
+const mountPanel = (props: { open?: boolean; wide?: boolean } = {}) => {
+  const w = mount(QuickSearchPanel, {
+    attachTo: document.body,
+    props: { open: true, wide: true, ...props },
+  });
+  mounted.push(w); // unmounted in afterEach: a left-over panel would still listen to pageshow
+  return w;
+};
 type W = ReturnType<typeof mountPanel>;
 const field = (w: W) => w.get('input[role="combobox"]');
 const options = (w: W) => w.findAll('[role="option"]');
@@ -94,6 +102,7 @@ beforeEach(() => {
   mocks.semanticCandidates.mockResolvedValue(ENTRIES);
 });
 afterEach(() => {
+  mounted.splice(0).forEach((w) => w.unmount());
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
@@ -422,6 +431,57 @@ describe("QuickSearchPanel: typing (SPEC §21.2, §23)", () => {
   });
 });
 
+describe("QuickSearchPanel: errors and announcements", () => {
+  const twoRows = () =>
+    mocks.runSearch.mockResolvedValue(
+      result([], { rows: [{ hit: hit("Quarkwolke", 1), kind: "hit" }], total: 1 }),
+    );
+
+  it("a successful run clears a failed one; the retry does not reload the index", async () => {
+    twoRows();
+    const w = mountPanel();
+    await settle();
+    await type(w, "quark");
+    mocks.runSearch.mockRejectedValueOnce(new Error("boom"));
+    await type(w, "quarkw");
+    expect(w.find(".c-search-load-state").exists()).toBe(true);
+    const loads = mocks.fetchSearchIndex.mock.calls.length;
+
+    await w.get(".c-search-load-state .retry").trigger("click");
+    await settle();
+    expect(w.find(".c-search-load-state").exists()).toBe(false);
+    expect(options(w)).toHaveLength(2); // the hit and „Alle Treffer“
+    expect(mocks.fetchSearchIndex).toHaveBeenCalledTimes(loads);
+  });
+
+  it("announces the same text again after a new search", async () => {
+    mocks.runSearch.mockResolvedValue(result([]));
+    const w = mountPanel();
+    await settle();
+    await type(w, "xyzzy");
+    await settle(600);
+    const region = w.get('[aria-live="polite"]').element;
+    expect(region.textContent).toBe("Keene Treffer");
+    const changes: MutationRecord[] = [];
+    const observer = new MutationObserver((list) => changes.push(...list));
+    observer.observe(region, { characterData: true, childList: true, subtree: true });
+    await type(w, "xyzzyy");
+    await settle(600);
+    observer.disconnect();
+    expect(region.textContent).toBe("Keene Treffer");
+    expect(changes.length).toBeGreaterThanOrEqual(2); // cleared, then set again
+  });
+
+  it("Enter while the index still loads says so instead of doing nothing", async () => {
+    mocks.getWordDb.mockReturnValue(new Promise(() => {}));
+    const w = mountPanel();
+    await field(w).setValue("quark");
+    key(w, "Enter");
+    await settle();
+    expect(w.get('[aria-live="polite"]').text()).toBe("Wörter werden noch jeladen …");
+  });
+});
+
 describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
   const Q = "kleines Gebäck zum Kaffee";
   const deferred = <T>() => {
@@ -498,15 +558,74 @@ describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
     model(async () => answer("kringelkram"), "downloadable");
     const w = await open();
     await vi.waitFor(() => expect(w.find("span[hidden]").exists()).toBe(true));
+    key(w, "Enter");
+    await settle();
+    expect(w.text()).toContain("Einmal dit KI-Modell laden?");
     const show = (persisted: boolean) =>
       window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
+
+    // The download finished while the page sat in the bfcache.
     vi.mocked(LanguageModel.availability).mockClear();
+    vi.mocked(LanguageModel.availability).mockResolvedValue("available");
     show(false);
     await settle();
     expect(LanguageModel.availability).not.toHaveBeenCalled();
+    expect(w.text()).toContain("Einmal dit KI-Modell laden?");
+
     show(true);
     await settle();
-    expect(LanguageModel.availability).toHaveBeenCalled(); // earlier tests leave panels mounted: no exact count
+    expect(LanguageModel.availability).toHaveBeenCalled();
+    // The stale confirm is gone: the offer row is back and Enter searches without asking again.
+    expect(w.text()).not.toContain("Einmal dit KI-Modell laden?");
+    expect(options(w)[0]!.text()).toContain(`Nach Bedeutung suchen: „${Q}“`);
+    key(w, "Enter");
+    await settle();
+    await vi.waitFor(() => expect(groups(w)[0]).toBe("Nach Bedeutung"));
+  });
+
+  it("the newest availability probe wins over a slower older one", async () => {
+    model(async () => answer("kringelkram"));
+    const w = await open();
+    await vi.waitFor(() => expect(w.find("span[hidden]").exists()).toBe(true));
+    const slow = deferred<string>();
+    vi.mocked(LanguageModel.availability)
+      .mockImplementationOnce(() => slow.promise as never)
+      .mockImplementationOnce(async () => "available");
+    const show = () =>
+      window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    show();
+    show();
+    await settle();
+    slow.resolve("downloadable"); // the older probe answers last and must not win
+    await settle();
+    key(w, "Enter");
+    await settle();
+    await vi.waitFor(() => expect(groups(w)[0]).toBe("Nach Bedeutung"));
+    expect(w.text()).not.toContain("Einmal dit KI-Modell laden?");
+  });
+
+  it("a failed probe keeps the KI row and is reported only online", async () => {
+    model(async () => answer("kringelkram"));
+    const w = await open();
+    await vi.waitFor(() => expect(w.find("span[hidden]").exists()).toBe(true));
+    key(w, "Enter"); // a running answer must survive the failed probe
+    await settle();
+    await vi.waitFor(() => expect(groups(w)[0]).toBe("Nach Bedeutung"));
+
+    vi.mocked(LanguageModel.availability).mockRejectedValue(new Error("probe broke"));
+    const show = () =>
+      window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    show();
+    await settle();
+    expect(reportError).toHaveBeenCalledTimes(1);
+    expect(groups(w)[0]).toBe("Nach Bedeutung");
+    expect(w.find("span[hidden]").exists()).toBe(true);
+
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    show();
+    await settle();
+    expect(reportError).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
   });
 
   it("an answer without a word shows „Nüscht Passendet jefunden“, not the offer row again", async () => {
@@ -517,6 +636,56 @@ describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
     expect(w.text()).toContain("Ooch nach Bedeutung passt keen Wort so richtig");
     expect(texts(w).some((t) => t.includes("Nach Bedeutung suchen"))).toBe(false);
     expect(groups(w)).not.toContain("Nach Bedeutung");
+    // Keyword hits are there: the strip says it (one announcer only: the live region, not a role="status")
+    expect(w.find(".ki-none").exists()).toBe(true);
+    expect(w.find('.ki-none[role="status"]').exists()).toBe(false);
+    await settle(600);
+    expect(w.get('[aria-live="polite"]').text()).toBe("Nüscht Passendet jefunden");
+    // The row stays as the visible retry, which asks again (an empty answer is not cached)
+    expect(options(w)[0]!.text()).toContain("Nochmal nach Bedeutung suchen");
+    key(w, "Enter");
+    await settle();
+    await vi.waitFor(() => expect(w.find(".ki-none").exists()).toBe(true));
+  });
+
+  it("an answer without a word and without keyword hits: the nothing-found block says it", async () => {
+    model(async () => answer());
+    mocks.runSearch.mockResolvedValue(result([]));
+    const w = mountPanel();
+    await settle();
+    await type(w, Q);
+    await vi.waitFor(() => expect(w.find("span[hidden]").exists()).toBe(true));
+    expect(w.get("h2").text()).toBe(`Nüscht jefunden für „${Q}“`);
+    key(w, "Enter");
+    await settle();
+    await vi.waitFor(() => expect(w.get("h2").text()).toBe("Nüscht Passendet jefunden"));
+    expect(w.find(".ki-none").exists()).toBe(false);
+    await settle(600);
+    expect(w.get('[aria-live="polite"]').text()).toBe("Nüscht Passendet jefunden");
+  });
+
+  it("an empty answer keeps the cursor where it was", async () => {
+    model(async () => answer());
+    const w = await open();
+    key(w, "ArrowDown"); // onto the first word row
+    await flushPromises();
+    const id = options(w)[1]!.attributes("id");
+    key(w, "Enter", { shiftKey: true });
+    await settle();
+    await vi.waitFor(() => expect(w.find(".ki-none").exists()).toBe(true));
+    expect(field(w).attributes("aria-activedescendant")).toBe(id);
+  });
+
+  it("no candidates from an empty index is an error row (retryable), not „Nüscht Passendet“", async () => {
+    model(async () => answer("kringelkram"));
+    mocks.fetchSearchIndex.mockResolvedValue([]);
+    const w = await open();
+    key(w, "Enter");
+    await settle();
+    await vi.waitFor(() =>
+      expect(options(w)[0]!.text()).toContain("Hat nich jeklappt. Nochmal versuchen"),
+    );
+    expect(w.find(".ki-none").exists()).toBe(false);
   });
 
   it("offers the row from 3 words, preselected; Enter runs; the answer becomes the group on top", async () => {

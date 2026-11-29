@@ -46,6 +46,20 @@ describe("detectAvailability", () => {
     expect(availability.mock.calls[1]![0]).not.toHaveProperty("samplingMode");
   });
 
+  it("lets an unexpected failure through instead of calling the model unavailable", async () => {
+    const boom = new Error("browser broke");
+    vi.stubGlobal("LanguageModel", {
+      availability: vi.fn().mockRejectedValue(boom),
+      create: vi.fn(),
+    });
+    await expect(detectAvailability()).rejects.toBe(boom);
+    vi.stubGlobal("LanguageModel", {
+      availability: vi.fn().mockRejectedValueOnce(new TypeError("x")).mockRejectedValueOnce(boom),
+      create: vi.fn(),
+    });
+    await expect(detectAvailability()).rejects.toBe(boom);
+  });
+
   it("creates the base with the probed sampling mode and a German system prompt", async () => {
     const create = vi.fn(async () => ({}));
     vi.stubGlobal("LanguageModel", { availability: vi.fn(async () => "available"), create });

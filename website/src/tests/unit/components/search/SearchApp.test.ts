@@ -53,7 +53,7 @@ const mountApp = (props: Partial<Props> = {}) => {
 const field = (w: ReturnType<typeof mountApp>) => w.get('input[role="combobox"]');
 const ready = () => {
   mocks.getWordDb.mockResolvedValue({ db: {}, size: 1 });
-  mocks.fetchSearchIndex.mockResolvedValue([]);
+  mocks.fetchSearchIndex.mockResolvedValue([entry("Quarkwolke")]); // an empty index counts as a cold one for the KI
 };
 const metaLine = (w: ReturnType<typeof mountApp>) =>
   w.get("[data-meta]").text().replace(/\s+/g, " ");

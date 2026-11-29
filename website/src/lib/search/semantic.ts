@@ -41,20 +41,20 @@ const SYSTEM =
 /** Set by the availability probe: Chrome builds without `samplingMode` reject or report it unavailable. */
 let sampling = false;
 
+/** Rejects on an unexpected failure: callers keep their last known state and report it. */
 export async function detectAvailability(): Promise<Availability> {
   if (!("LanguageModel" in self)) return "unavailable";
   try {
     const a = await LanguageModel.availability({ ...LANGUAGES, samplingMode: "most-predictable" });
     sampling = a !== "unavailable";
     if (sampling) return a;
-  } catch {
+  } catch (error) {
+    // Only an unknown samplingMode is expected here; anything else surfaces from the probe below or here.
+    if (!(error instanceof TypeError || (error as Error | undefined)?.name === "NotSupportedError"))
+      throw error;
     sampling = false; // samplingMode unknown: Chrome's default sampling
   }
-  try {
-    return await LanguageModel.availability(LANGUAGES);
-  } catch {
-    return "unavailable";
-  }
+  return LanguageModel.availability(LANGUAGES);
 }
 
 /** The base session: system prompt only, cloned per request. `monitor` gets the download share 0..1. */

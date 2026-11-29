@@ -279,15 +279,15 @@ describe("withKi (SPEC §21.4)", () => {
     expect(new Set(m.options.map((o) => o.id)).size).toBe(m.options.length);
   });
 
-  it("done with no KI hits: no offer row again, kiNone set", async () => {
+  it("done with no KI hits: the row becomes the retry, not the offer again; kiNone set", async () => {
     const m = withKi(await model(q, { ki: true }), state("done", { hits: [] }));
     expect(m.kiNone).toBe(true);
-    expect(kiRows(m)).toHaveLength(0);
+    expect(kiRows(m)).toMatchObject([{ sub: "", title: "Nochmal nach Bedeutung suchen" }]);
     expect(m.mode).toBe("hits");
     const none = await model("völlig unbekannt hier", { ki: true });
     const n = withKi(none, state("done", { hits: [], q: none.q }));
     expect(n).toMatchObject({ kiNone: true, mode: "none" });
-    expect(kiRows(n)).toHaveLength(0);
+    expect(kiRows(n)).toMatchObject([{ title: "Nochmal nach Bedeutung suchen" }]);
   });
 
   it("done without keyword hits: the nothing-found state gives way to the KI group", async () => {

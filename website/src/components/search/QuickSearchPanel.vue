@@ -30,7 +30,7 @@
     </div>
 
     <div class="body">
-      <SearchLoadState v-if="loadError" :online="online" @retry="load" />
+      <SearchLoadState v-if="failed" :online="online" @retry="retry" />
       <div
         v-else-if="skeleton"
         class="skeleton"
@@ -40,7 +40,7 @@
       >
         <div v-for="n in 4" :key="n" class="bone"><i /><i /></div>
       </div>
-      <div v-if="!skeleton && !loadError && view?.mode === 'none'" class="none">
+      <div v-if="!skeleton && !failed && view?.mode === 'none'" class="none">
         <BerlinerBaer mood="blank" :size="84" />
         <div>
           <template v-if="view.kiNone">
@@ -60,7 +60,8 @@
         </div>
       </div>
       <!-- The meaning search found nothing next to keyword hits (without hits the block above says it). -->
-      <p v-if="listShown && view?.kiNone && view.mode === 'hits'" class="ki-none" role="status">
+      <!-- Not a role="status": the live region below announces it once (SPEC §24). -->
+      <p v-if="listShown && view?.kiNone && view.mode === 'hits'" class="ki-none">
         <b>Nüscht Passendet jefunden.</b> Ooch nach Bedeutung passt keen Wort so richtig. Magste et
         anders beschreiben?
       </p>
@@ -197,11 +198,21 @@ const active = ref(-1);
    anything of it is imported, so other browsers load no KI chunk and render no KI component. */
 const ai = ref<Exclude<Availability, "unavailable">>();
 const ki = useTemplateRef<InstanceType<typeof QuickSearchKiType>>("ki");
+let detectId = 0;
+/** The newest probe wins. A failed probe keeps the last known state: only a definitive „unavailable“ clears it. */
 async function detect() {
   if (!("LanguageModel" in self)) return;
-  const { detectAvailability } = await import("@lib/search/semantic");
-  const a = await detectAvailability();
-  ai.value = a === "unavailable" ? undefined : a;
+  const id = ++detectId;
+  try {
+    const { detectAvailability } = await import("@lib/search/semantic");
+    const a = await detectAvailability();
+    if (id !== detectId) return;
+    ai.value = a === "unavailable" ? undefined : a;
+    // A „download?“ confirm from before a bfcache restore or another tab's download is stale once the model is there.
+    if (a === "available" && ki.value?.mode === "laden") ki.value.cancel();
+  } catch (error) {
+    if (navigator.onLine) reportError(error); // offline is expected, not a bug
+  }
 }
 onMounted(detect);
 // Back from bfcache the dialog is restored as it was: the model may be downloaded (or gone) by now.
@@ -233,7 +244,21 @@ const { index, load, loadError, online, settled } = useSearchIndex(() => {
 const track = useSearchTracking();
 
 const announced = ref("");
-const announce = useThrottleFn((text: string) => (announced.value = text), ANNOUNCE_EVERY, true);
+// Cleared first: a screen reader ignores the same text set twice in a row.
+const announce = useThrottleFn(
+  async (text: string) => {
+    announced.value = "";
+    await nextTick();
+    announced.value = text;
+  },
+  ANNOUNCE_EVERY,
+  true,
+);
+
+/** A failed `quickModel` (not the index load): cleared by the next successful run. */
+const runError = ref(false);
+const failed = computed(() => loadError.value || runError.value);
+const retry = () => (loadError.value ? void load() : void run());
 
 /* A newer run wins. */
 let runId = 0;
@@ -247,6 +272,7 @@ async function run(q = query.value): Promise<QuickModel | undefined> {
       ki: !!ai.value,
     });
     if (id !== runId) return;
+    runError.value = false;
     model.value = next;
     active.value = next.active;
     track(q, next.total); // before the empty early return: the tracker ignores "" and resets its repeat guard
@@ -258,7 +284,7 @@ async function run(q = query.value): Promise<QuickModel | undefined> {
   } catch (error) {
     if (id !== runId) return;
     reportError(error);
-    loadError.value = true;
+    runError.value = true;
   }
 }
 watch([query, ctx, history.recent, ai], () => void run());
@@ -266,7 +292,9 @@ watch([query, ctx, history.recent, ai], () => void run());
 /** Waits for the index while it loads; without one (failed, offline) the KI row shows its error state. */
 async function findCandidates(s: SearchState) {
   if (!index.value) await settled();
-  if (!index.value) throw new Error("search index unavailable for the meaning search");
+  // An empty index is a cold one, not „no candidates“: the row shows its error state (retryable).
+  if (!index.value?.entries.length)
+    throw new Error("search index unavailable for the meaning search");
   return semanticCandidates(index.value.db, index.value.entries, s);
 }
 
@@ -280,8 +308,8 @@ watch(
   () => kiView.value?.phase,
   (phase) => {
     if (!phase || phase === "download") return;
-    if (phase === "done") active.value = 0;
     const n = kiView.value!.hits.length;
+    if (phase === "done" && n) active.value = 0;
     void announce(
       phase !== "done"
         ? KI_ANNOUNCE[phase]
@@ -314,7 +342,7 @@ const skeleton = computed(
     (!model.value || (model.value.mode === "idle" && !!input.value.trim())),
 );
 
-const listShown = computed(() => !!view.value && !skeleton.value && !loadError.value);
+const listShown = computed(() => !!view.value && !skeleton.value && !failed.value);
 
 function pickRandom() {
   const entries = index.value?.entries;
@@ -378,6 +406,7 @@ function act(intent: QuickIntent) {
       else ki.value?.start();
       return;
     default:
+      // „Meinste“ pills and footer links are plain links and deliberately not saved (SPEC §26.1).
       history.save(model.value?.q ?? "");
       emit("close");
       void navigate(intent.href);
@@ -394,7 +423,13 @@ async function onKeydown(e: KeyboardEvent) {
     return;
   }
   let m = view.value;
-  if (e.target !== field.value || !m) return;
+  if (e.target !== field.value) return;
+  if (!m) {
+    // Still loading (a failure shows its own strip): say that the Enter was not lost.
+    if (e.key === "Enter" && input.value.trim() && !failed.value)
+      void announce("Wörter werden noch jeladen …");
+    return;
+  }
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
     e.preventDefault();
     active.value = moveActive(active.value, e.key === "ArrowDown" ? 1 : -1, m.options.length);

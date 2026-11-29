@@ -387,9 +387,13 @@ watch(aiHits, () => {
   aiActive.value = -1;
 });
 async function detectAi() {
-  const { detectAvailability } = await import("@lib/search/semantic");
-  const a = await detectAvailability();
-  ai.value = a === "unavailable" ? undefined : a;
+  try {
+    const { detectAvailability } = await import("@lib/search/semantic");
+    const a = await detectAvailability();
+    ai.value = a === "unavailable" ? undefined : a;
+  } catch (error) {
+    if (navigator.onLine) reportError(error); // keeps the last known state
+  }
 }
 onMounted(detectAi);
 // Back from bfcache: the base was destroyed on pagehide and the model may be downloaded by now.
@@ -398,7 +402,9 @@ useEventListener("pageshow", (e: PageTransitionEvent) => e.persisted && void det
 /** Waits for the index while it loads; without one (failed, offline) the block shows its error state. */
 async function findCandidates(s: SearchState) {
   if (!index.value) await settled();
-  if (!index.value) throw new Error("search index unavailable for the meaning search");
+  // An empty index is a cold one, not „no candidates“: the block shows its error state (retryable).
+  if (!index.value?.entries.length)
+    throw new Error("search index unavailable for the meaning search");
   return semanticCandidates(index.value.db, index.value.entries, s);
 }
 
