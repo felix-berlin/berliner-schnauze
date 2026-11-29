@@ -149,6 +149,18 @@ test.describe("quick search, desktop", () => {
     await expect(page).toHaveURL(/\/wort\?q=anmach$/);
   });
 
+  test("a term only in the meaning: group „In der Bedeutung“, no „Im Wort“", async ({ page }) => {
+    await visit(page);
+    await openDialog(page);
+    await search(page, "forsch");
+    const meaning = dialog(page).getByRole("group", { name: "In der Bedeutung" });
+    await expect(meaning.getByRole("option").first()).toBeVisible();
+    await expect(dialog(page).getByRole("group", { name: "Im Wort" })).toHaveCount(0);
+    await expect(
+      dialog(page).getByRole("option", { name: /Treffer auf der Suchseite ansehen/ }),
+    ).toBeVisible();
+  });
+
   test("Enter opens the word and puts the query into the history", async ({ page }) => {
     await visit(page, "/wort/wa");
     await openDialog(page);
@@ -353,5 +365,82 @@ test.describe("quick search, meaning search", () => {
     // Enter on a KI hit opens the word.
     await field(page).press("Enter");
     await expect(page).toHaveURL(/\/wort\/[^/?]+$/);
+  });
+});
+
+// KI row states that the plain mock never reaches: download offer, running with progress, error (SPEC §21.4).
+test.describe("quick search, meaning search states", () => {
+  test.use({ viewport: { height: 900, width: 1280 } });
+  test.skip(
+    ({ browserName }) => browserName !== "chromium",
+    "LanguageModel is mocked in chromium only",
+  );
+
+  /** A LanguageModel whose download waits for `window.releaseKi()` and whose prompt can fail. */
+  const mockStates = ({ availability, fail }: { availability: string; fail: boolean }) => {
+    const w = window as unknown as { LanguageModel: unknown; releaseKi: () => void };
+    const session = {
+      clone: async () => session,
+      destroy() {},
+      prompt: async (text: string) => {
+        if (fail) throw new Error("model gone");
+        const candidates = JSON.parse(text.split("als JSON: ")[1]!) as { slug: string }[];
+        return JSON.stringify({ slugs: candidates.slice(0, 2).map((c) => c.slug) });
+      },
+    };
+    w.LanguageModel = {
+      availability: async () => availability,
+      create: async (o: { monitor?: (m: EventTarget) => void }) => {
+        if (availability === "downloadable") {
+          const target = new EventTarget();
+          o.monitor?.(target);
+          target.dispatchEvent(Object.assign(new Event("downloadprogress"), { loaded: 0.4 }));
+          await new Promise<void>((r) => (w.releaseKi = r));
+        }
+        return session;
+      },
+    };
+  };
+  const KI = "sich jemandem nähern";
+  const ki = (page: Page) =>
+    dialog(page).getByRole("option", { name: /Nach Bedeutung suchen|KI-Modell|Ick such|jeklappt/ });
+
+  test("offer, download question, running with progress, done: axe and 13px", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(mockStates, { availability: "downloadable", fail: false });
+    await visit(page);
+    await openDialog(page);
+    await search(page, KI);
+    await expect(ki(page)).toContainText("Nach Bedeutung suchen");
+    expect(await axe(page)).toEqual([]);
+    expect(await smallText(page)).toEqual([]);
+
+    await field(page).press("Enter");
+    await expect(ki(page)).toContainText("Einmal dit KI-Modell laden?");
+    expect(await axe(page)).toEqual([]);
+    expect(await smallText(page)).toEqual([]);
+
+    await field(page).press("Enter");
+    await expect(ki(page)).toContainText("Chrome lädt einmalig sein KI-Modell … 40 %");
+    expect(await axe(page)).toEqual([]);
+    expect(await smallText(page)).toEqual([]);
+
+    await page.evaluate(() => (window as unknown as { releaseKi: () => void }).releaseKi());
+    await expect(dialog(page).getByRole("group", { name: "Nach Bedeutung" })).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+  });
+
+  test("a failing model shows the error row, which is accessible and retries", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(mockStates, { availability: "available", fail: true });
+    await visit(page);
+    await openDialog(page);
+    await search(page, KI);
+    await field(page).press("Enter");
+    await expect(ki(page)).toContainText("Hat nich jeklappt. Nochmal versuchen");
+    expect(await axe(page)).toEqual([]);
+    expect(await smallText(page)).toEqual([]);
+    await field(page).press("Enter");
+    await expect(ki(page)).toContainText("Hat nich jeklappt");
   });
 });
