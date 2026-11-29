@@ -5,6 +5,8 @@
     v-slot="{ item: row, index }"
     :data="rows"
     :ssr-count="ssrCount"
+    :key="generation"
+    :item-size="ROW_ESTIMATE"
     :style="mounted ? undefined : SERVER_FLOW"
     class="c-hit-list"
     role="listbox"
@@ -46,11 +48,11 @@ import type { ListRow } from "@lib/search/types";
 
 import { useMounted } from "@vueuse/core";
 import { WindowVirtualizer } from "virtua/vue";
-import { useTemplateRef } from "vue";
+import { ref, useTemplateRef, watch } from "vue";
 
 import HitRow from "./HitRow.vue";
 
-defineProps<{
+const props = defineProps<{
   rows: ListRow[];
   q: string;
   activeIndex: number;
@@ -65,10 +67,25 @@ const emit = defineEmits<{ top: [index: number] }>();
 const virtualizer = useTemplateRef("virtualizer");
 
 /**
+ * A new result set gets a fresh virtualizer. virtua caches row sizes and offsets by index; when the rows behind the
+ * indexes change (keys stay, order differs) WebKit kept the old offsets until its late ResizeObserver callback, so a
+ * row sat 800px below its place (and axe, not seeing it on screen, found no link text).
+ */
+const generation = ref(0);
+watch(
+  () => props.rows,
+  () => generation.value++,
+);
+
+/**
  * Until mount (server HTML, before hydration, without JS) virtua renders its rows in flow but sizes the root
  * from its 40px estimate with `contain: size`, so the real rows spilled over the footer. A fallthrough style
  * wins over the root's own: let the rows give the height until virtua measures them.
  */
+/** virtua sizes unmeasured rows with this (default 40). A row is 80-90px on desktop, so the 40px default left the
+ * list and the row offsets far off for the frame(s) before the ResizeObserver measured a fresh result (WebKit
+ * delivers it late), and a jump to the top landed short. */
+const ROW_ESTIMATE = 84;
 const SERVER_FLOW = { contain: "none", height: "auto" };
 const mounted = useMounted();
 

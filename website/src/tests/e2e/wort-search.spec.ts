@@ -254,6 +254,7 @@ test.describe("/wort search page", () => {
         .click();
       await expect(page).toHaveURL(/\/wort\?q=anmach&thema=alltag-wohnen$/);
       await page.keyboard.press("Escape");
+      await expect(meta(page)).not.toHaveText("Suche läuft …");
 
       await page.locator("#treffer a[role=option]").first().click();
       await expect(page).toHaveURL(/\/wort\/[^?]+$/);
