@@ -109,12 +109,7 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-const deferred = <T>() => {
-  let resolve!: (v: T) => void;
-  let reject!: (e: unknown) => void;
-  const promise = new Promise<T>((res, rej) => ((resolve = res), (reject = rej)));
-  return { promise, reject, resolve };
-};
+const deferred = <T>() => Promise.withResolvers<T>();
 /** A page restored from the bfcache has `persisted` set. */
 const pageshow = (persisted = true) =>
   window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
