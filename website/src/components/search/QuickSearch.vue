@@ -1,5 +1,4 @@
 <template>
-  <!-- TODO(schnellsuche): SPEC §26.2 open: on phones the header button opens the full-screen dialog (as in the mock), not the search page. -->
   <button
     v-if="!onIndex"
     ref="trigger"

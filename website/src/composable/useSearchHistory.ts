@@ -3,7 +3,6 @@ import { computed, ref } from "vue";
 const KEY = "schnellsuche-verlauf";
 /** „Zuletzt jesucht“ shows this many (SPEC §21.1). */
 export const HISTORY_SHOWN = 3;
-// TODO(schnellsuche): SPEC §26.1 open: how many entries to keep (3 are shown) and whether searches without a picked hit count.
 export const HISTORY_MAX = 10;
 
 const same = (a: string, b: string) => a.toLocaleLowerCase("de") === b.toLocaleLowerCase("de");

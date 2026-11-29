@@ -663,14 +663,13 @@ Es ist dieselbe Komponente wie auf der Suchseite (§8), nur als Zeile:
 | KI-Balken | läuft | wandert | 1400ms endlos |
 | Skeleton | Laden | Shimmer | 1400ms linear |
 
-## 26. Offene Punkte Schnellsuche (`TODO(schnellsuche):`)
+## 26. Entscheidungen Schnellsuche (vorher offene Punkte, `TODO(schnellsuche):`)
 
-1. **Verlauf:**
-   - Nur lokal im Browser? Das ist der Vorschlag: kein Server, keine Personendaten.
-   - Wie viele Einträge werden gespeichert? Gezeigt werden 3.
-   - Werden auch Suchen gespeichert, bei denen niemand auf einen Treffer klickt?
-2. **Mobil:** Öffnet die Header-Suche auf dem Handy die Vollbild-Schnellsuche (wie im Mock) oder direkt die Suchseite?
-3. **„Gerade beliebt“ im leeren Zustand:** nur 3 Wörter aus „Gerade beliebt“ oder gemischt mit „Im Aufwind“?
+Alle drei Punkte sind entschieden (Stand 29. November 2026):
+
+1. **Verlauf:** nur lokal im Browser, kein Server. Es werden höchstens 10 Einträge gespeichert, gezeigt werden 3. Gespeichert wird, wenn ein Treffer gewählt wird, bei `Strg`/`⌘`+`Enter` („Alle Treffer“) und bei „Wort vorschlagen“; **nicht** bei den „Meinste“-Pillen und den Footer-Links.
+2. **Mobil:** Der Header-Knopf öffnet auf dem Handy (unter 808px) die Vollbild-Schnellsuche (wie im Mock), nicht die Suchseite.
+3. **„Gerade beliebt“ im leeren Zustand:** nur 3 Wörter aus „Gerade beliebt“, nicht gemischt mit „Im Aufwind“.
 
 ## 27. Komponenten und Tests (Schnellsuche)
 
