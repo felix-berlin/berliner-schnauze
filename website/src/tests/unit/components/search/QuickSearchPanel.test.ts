@@ -109,6 +109,16 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
+const deferred = <T>() => {
+  let resolve!: (v: T) => void;
+  let reject!: (e: unknown) => void;
+  const promise = new Promise<T>((res, rej) => ((resolve = res), (reject = rej)));
+  return { promise, reject, resolve };
+};
+/** A page restored from the bfcache has `persisted` set. */
+const pageshow = (persisted = true) =>
+  window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
+
 describe("QuickSearchPanel: empty state (SPEC §21.1)", () => {
   it("shows history, Heute and Gerade beliebt; no row active until ↓", async () => {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(["quark", "kram", "turm", "wender"]));
@@ -505,12 +515,6 @@ describe("QuickSearchPanel: errors and announcements", () => {
 describe("QuickSearchPanel: races and key targets", () => {
   const one = (name: string) =>
     result([], { rows: [{ hit: hit(name, 1), kind: "hit" }], total: 1 });
-  const deferred = <T>() => {
-    let resolve!: (v: T) => void;
-    let reject!: (e: unknown) => void;
-    const promise = new Promise<T>((res, rej) => ((resolve = res), (reject = rej)));
-    return { promise, reject, resolve };
-  };
 
   it("an older answer that arrives late is dropped", async () => {
     const old = deferred<ReturnType<typeof one>>();
@@ -570,12 +574,6 @@ describe("QuickSearchPanel: races and key targets", () => {
 
 describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
   const Q = "kleines Gebäck zum Kaffee";
-  const deferred = <T>() => {
-    let resolve!: (v: T) => void;
-    let reject!: (e: unknown) => void;
-    const promise = new Promise<T>((res, rej) => ((resolve = res), (reject = rej)));
-    return { promise, reject, resolve };
-  };
   /** A fake Prompt API on globalThis; `prompt` answers with the given implementation. */
   function model(prompt: () => Promise<string>, availability = "available") {
     const monitor = new EventTarget();
@@ -647,18 +645,16 @@ describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
     key(w, "Enter");
     await settle();
     expect(w.text()).toContain("Einmal dit KI-Modell laden?");
-    const show = (persisted: boolean) =>
-      window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
 
     // The download finished while the page sat in the bfcache.
     vi.mocked(LanguageModel.availability).mockClear();
     vi.mocked(LanguageModel.availability).mockResolvedValue("available");
-    show(false);
+    pageshow(false);
     await settle();
     expect(LanguageModel.availability).not.toHaveBeenCalled();
     expect(w.text()).toContain("Einmal dit KI-Modell laden?");
 
-    show(true);
+    pageshow(true);
     await settle();
     expect(LanguageModel.availability).toHaveBeenCalled();
     // The stale confirm is gone: the offer row is back and Enter searches without asking again.
@@ -677,10 +673,8 @@ describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
     vi.mocked(LanguageModel.availability)
       .mockImplementationOnce(() => slow.promise as never)
       .mockImplementationOnce(async () => "available");
-    const show = () =>
-      window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
-    show();
-    show();
+    pageshow();
+    pageshow();
     await settle();
     slow.resolve("downloadable"); // the older probe answers last and must not win
     await settle();
@@ -699,16 +693,14 @@ describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
     await vi.waitFor(() => expect(groups(w)[0]).toBe("Nach Bedeutung"));
 
     vi.mocked(LanguageModel.availability).mockRejectedValue(new Error("probe broke"));
-    const show = () =>
-      window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
-    show();
+    pageshow();
     await settle();
     expect(reportError).toHaveBeenCalledTimes(1);
     expect(groups(w)[0]).toBe("Nach Bedeutung");
     expect(w.find("span[hidden]").exists()).toBe(true);
 
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-    show();
+    pageshow();
     await settle();
     expect(reportError).toHaveBeenCalledTimes(1);
     vi.restoreAllMocks();

@@ -110,13 +110,12 @@ describe("ActiveFilters", () => {
     expect(document.activeElement).toBe(w.findAll("[data-pill]")[0]!.element);
   });
 
-  it("hands focus to the reset link when the only pill is gone", async () => {
+  it("hands focus to the pill that is left when the first of two groups is removed", async () => {
     const w = mountPills(state({ letter: "A", pos: ["Verb"] }));
     const click = w.findAll("[data-pill]")[0]!.trigger("click");
     await w.setProps({ state: state({ pos: ["Verb"] }) });
     await click;
     await flushPromises();
-    await w.setProps({ state: state({ pos: ["Verb"] }) });
     expect(document.activeElement).toBe(w.findAll("[data-pill]")[0]!.element);
   });
 });
