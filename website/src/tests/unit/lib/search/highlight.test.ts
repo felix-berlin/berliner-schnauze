@@ -55,4 +55,24 @@ describe("highlightParts", () => {
     expect(parts.map((p) => p.text).join("")).toBe("İstanbul");
     expect(parts.filter((p) => p.mark).map((p) => p.text)).toEqual(["stan"]);
   });
+
+  it("returns the right result after the query changes (compiled regex cache)", () => {
+    expect(marked("Schrippe, Brötchen", "schrip")).toEqual(["Schrip"]);
+    expect(marked("Schrippe, Brötchen", "schrip")).toEqual(["Schrip"]);
+    expect(marked("Schrippe, Brötchen", "bröt")).toEqual(["Bröt"]);
+    expect(marked("Schrippe, Brötchen", "ab")).toEqual([]);
+    expect(marked("Schrippe, Brötchen", "schrip")).toEqual(["Schrip"]);
+  });
+
+  it("marks the same in the fast path and in the ß slow path", () => {
+    // a trailing „ß“ or „İ“ forces the slow folding loop; the marks over the shared prefix must not change
+    for (const [text, q] of [
+      ["Schrippe und Brötchen", "schrip bröt"],
+      ["Große Äpfel, ÄPFEL, äpfel", "äpfel"],
+      ["Mit Ähnlichkeit", "ähn"],
+    ] as const) {
+      expect(marked(`${text} ß`, q)).toEqual(marked(text, q));
+      expect(marked(`${text} İ`, q)).toEqual(marked(text, q));
+    }
+  });
 });

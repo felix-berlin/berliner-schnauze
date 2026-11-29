@@ -8,7 +8,7 @@ type HitDoc = { slug: string; wordProperties: { berlinerisch: string; translatio
 export type HomeHit = { lemma: string; meaning: string; slug: string };
 export type TextPart = { mark: boolean; text: string };
 
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const contains = (text: string, q: string) =>
   text.toLocaleLowerCase("de").includes(q.toLocaleLowerCase("de"));
 

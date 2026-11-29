@@ -1,6 +1,6 @@
 import type { ListRow, RankedHit, SearchEntry, Tier } from "./types";
 
-import { normalize, soundex, terms } from "./query";
+import { fold, normalize, soundex, terms } from "./query";
 
 /** Fuzzy (sounds-like) hits only show when there are fewer real hits than this. */
 export const FUZZY_BELOW = 5;
@@ -10,9 +10,6 @@ const coversTerm = (text: string, qTerms: string[]) => {
   const parts = terms(text);
   return qTerms.every((t) => parts.some((part) => part.startsWith(t)));
 };
-
-/** ß and ss match each other: "abbeissen" finds "abbeißen" (SPEC §13). Soundex keeps the unfolded text. */
-const fold = (text: string) => text.replaceAll("ß", "ss");
 
 /** `q` must be normalized. null = no match. */
 export function tierOf(
