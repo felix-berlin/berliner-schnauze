@@ -7,7 +7,9 @@
 // data-variant="mobile" (< 808px): full screen, no scrim.
 @include mx.component("quick-search") {
   :scope {
-    --_blur: 3px; // SPEC §20: 2px dark / 4px light; a blur cannot follow light-dark(), the middle for both
+    --_pad-top: 0.375rem; // SPEC §20: list padding 6px, no token step
+    --_pad-bottom: 0.625rem; // SPEC §20: 10px, no token step
+    --_foot: 0.625rem; // SPEC §20: foot padding 10px, no token step
     --_top: 4.5rem; // SPEC §20: 72px above the dialog
     --_width: 45rem; // SPEC §20: 720px
     --_gap: 3rem; // SPEC §20: 100% - 48px
@@ -24,7 +26,7 @@
     --_title: 1.375rem; // SPEC §21.3 h2 22px
     --_meta: 0.9375rem; // SPEC §21.3 15px
 
-    inline-size: 100%; // the page keeps its scrollbar (no body lock), the dialog stops beside it
+    inline-size: 100%;
     max-inline-size: none;
     block-size: 100dvh;
     max-block-size: none;
@@ -32,7 +34,12 @@
     padding: 0;
     border: 0;
     background: var(--color-surface-scrim);
-    backdrop-filter: blur(var(--_blur));
+    // SPEC §20: 4px light / 2px dark. light-dark() with lengths is not Baseline and cannot sit behind var() (no
+    // parse-time fallback), so the literal pair is the enhancement over the 3px line before it.
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- blur has no token, see above
+    backdrop-filter: blur(3px);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- blur has no token, see above
+    backdrop-filter: blur(light-dark(4px, 2px));
     color: var(--color-text-body);
     overflow: hidden;
     overscroll-behavior: contain; // with overflow: hidden, wheel and touch never reach the page behind
@@ -50,7 +57,7 @@
     inline-size: min(var(--_width), 100% - var(--_gap));
     max-block-size: calc(100dvh - var(--_rest));
     margin: var(--_top) auto 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: var(--color-warm-sheet);
     box-shadow: var(--shadow-dialog);
     overflow: hidden;
@@ -181,7 +188,7 @@
   .body {
     flex: 1;
     min-block-size: 0;
-    padding: var(--space-1) 0 var(--space-2);
+    padding: var(--_pad-top) 0 var(--_pad-bottom);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -289,7 +296,7 @@
     flex: none;
     align-items: center;
     gap: var(--space-4);
-    padding: var(--space-2) var(--space-4) var(--space-2) var(--space-5);
+    padding: var(--_foot) var(--space-4) var(--_foot) var(--space-5);
     border-block-start: 1px solid var(--color-warm-line);
     font-size: var(--font-size-label);
     color: var(--color-warm-quiet);
@@ -298,7 +305,7 @@
   :scope[data-variant="mobile"] .foot {
     justify-content: space-between;
     gap: var(--space-3);
-    padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom));
+    padding: var(--_foot) var(--space-4) calc(var(--_foot) + env(safe-area-inset-bottom));
   }
 
   .links {

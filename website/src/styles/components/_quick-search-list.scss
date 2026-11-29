@@ -12,6 +12,7 @@
     --_row: 3rem; // SPEC §22: desktop min 48px
     --_word: 1.125rem; // SPEC §22: word 18px
     --_meta: 0.9375rem; // SPEC §22: article and meanings 15px
+    --_head-bottom: 0.375rem; // SPEC §21: group head 12px 20px 6px, no token step
     --_track: 1.5px; // SPEC §22 label tracking
     --_edge: inset 3px 0 0 var(--color-accent-active); // SPEC §22 active row
 
@@ -23,7 +24,7 @@
     align-items: baseline;
     justify-content: space-between;
     gap: var(--space-3);
-    padding: var(--space-3) var(--space-5) var(--space-2);
+    padding: var(--space-3) var(--space-5) var(--_head-bottom);
     font-size: var(--font-size-label);
     font-weight: var(--font-weight-bold);
     letter-spacing: var(--_track);
@@ -247,7 +248,7 @@
     --_row: 3.25rem; // SPEC §22: mobile min 52px
 
     .head {
-      padding: var(--space-3) var(--space-4) var(--space-2);
+      padding: var(--space-3) var(--space-4) var(--_head-bottom);
     }
 
     .row {
