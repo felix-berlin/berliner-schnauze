@@ -133,7 +133,7 @@ import type { Availability } from "@lib/search/semantic";
 import { useSearchIndex } from "@composables/useSearchIndex";
 import { useSearchState } from "@composables/useSearchState";
 import { useSearchTracking } from "@composables/useSearchTracking";
-import { runSearch, semanticCandidates } from "@lib/search/run";
+import { runSearch } from "@lib/search/run";
 import { isFiltered, type SearchState } from "@lib/search/state";
 import { toParams } from "@lib/search/url";
 import { isEditableTarget } from "@utils/helpers.ts";
@@ -242,7 +242,7 @@ watch(
 );
 
 /* Index: loaded once per page; until it is there the server rows stand, no skeleton. */
-const { index, load, loadError, online, ready, settled } = useSearchIndex(() => void run());
+const { findCandidates, index, load, loadError, online, ready } = useSearchIndex(() => void run());
 onMounted(load);
 const track = useSearchTracking();
 
@@ -398,15 +398,6 @@ async function detectAi() {
 onMounted(detectAi);
 // Back from bfcache: the base was destroyed on pagehide and the model may be downloaded by now.
 useEventListener("pageshow", (e: PageTransitionEvent) => e.persisted && void detectAi());
-
-/** Waits for the index while it loads; without one (failed, offline) the block shows its error state. */
-async function findCandidates(s: SearchState) {
-  if (!index.value) await settled();
-  // An empty index is a cold one, not „no candidates“: the block shows its error state (retryable).
-  if (!index.value?.entries.length)
-    throw new Error("search index unavailable for the meaning search");
-  return semanticCandidates(index.value.db, index.value.entries, s);
-}
 
 /** A trigger right after typing: the debounced query is set first, so the block searches what is typed. */
 async function startAi() {

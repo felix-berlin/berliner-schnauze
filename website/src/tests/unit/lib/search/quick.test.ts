@@ -213,7 +213,7 @@ describe("keyboard", () => {
 describe("withKi (SPEC §21.4)", () => {
   const q = "kleines brötchen krusteling";
   const hits = [entries[1]!, entries[2]!, entries[3]!, entries[4]!];
-  const state = (phase: "download" | "running" | "error" | "done", more = {}) => ({
+  const state = (phase: "download" | "running" | "error" | "done" | "none", more = {}) => ({
     hits,
     phase,
     progress: null,
@@ -280,12 +280,12 @@ describe("withKi (SPEC §21.4)", () => {
   });
 
   it("done with no KI hits: the row becomes the retry, not the offer again; kiNone set", async () => {
-    const m = withKi(await model(q, { ki: true }), state("done", { hits: [] }));
+    const m = withKi(await model(q, { ki: true }), state("none", { hits: [] }));
     expect(m.kiNone).toBe(true);
     expect(kiRows(m)).toMatchObject([{ sub: "", title: "Nochmal nach Bedeutung suchen" }]);
     expect(m.mode).toBe("hits");
     const none = await model("völlig unbekannt hier", { ki: true });
-    const n = withKi(none, state("done", { hits: [], q: none.q }));
+    const n = withKi(none, state("none", { hits: [], q: none.q }));
     expect(n).toMatchObject({ kiNone: true, mode: "none" });
     expect(kiRows(n)).toMatchObject([{ title: "Nochmal nach Bedeutung suchen" }]);
   });

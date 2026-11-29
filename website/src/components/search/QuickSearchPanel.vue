@@ -44,8 +44,8 @@
         <BerlinerBaer mood="blank" :size="84" />
         <div>
           <template v-if="view.kiNone">
-            <h2>Nüscht Passendet jefunden</h2>
-            <p>Ooch nach Bedeutung passt keen Wort so richtig. Magste et anders beschreiben?</p>
+            <h2>{{ KI_NONE.title }}</h2>
+            <p>{{ KI_NONE.text }}</p>
           </template>
           <template v-else>
             <h2>Nüscht jefunden für „{{ view.q }}“</h2>
@@ -62,8 +62,7 @@
       <!-- The meaning search found nothing next to keyword hits (without hits the block above says it). -->
       <!-- Not a role="status": the live region below announces it once (SPEC §24). -->
       <p v-if="listShown && view?.kiNone && view.mode === 'hits'" class="ki-none">
-        <b>Nüscht Passendet jefunden.</b> Ooch nach Bedeutung passt keen Wort so richtig. Magste et
-        anders beschreiben?
+        <b>{{ KI_NONE.title }}.</b> {{ KI_NONE.text }}
       </p>
       <QuickSearchList
         v-if="view && listShown"
@@ -121,6 +120,7 @@ import { useSearchHistory } from "@composables/useSearchHistory";
 import { useSearchIndex } from "@composables/useSearchIndex";
 import { searchUrl } from "@composables/useSearchState";
 import { useSearchTracking } from "@composables/useSearchTracking";
+import { KI_NONE } from "@lib/search/kiCopy";
 import {
   activeDescendant,
   type KiState,
@@ -133,7 +133,7 @@ import {
   withKi,
 } from "@lib/search/quick";
 import { quickContext } from "@lib/search/quickContext";
-import { type SearchContext, semanticCandidates } from "@lib/search/run";
+import { type SearchContext } from "@lib/search/run";
 import { EMPTY_STATE } from "@lib/search/state";
 import { MAX_QUERY } from "@lib/search/url";
 import { reportError } from "@utils/reportError.ts";
@@ -224,7 +224,7 @@ const PHASES = {
   fertig: "done",
   laden: "download",
   laeuft: "running",
-  leer: "done", // an answer without a word: withKi turns it into „Nüscht Passendet jefunden“
+  leer: "none", // an answer without a word: withKi turns it into „Nüscht Passendet jefunden“
 } as const;
 const kiView = computed((): KiState | undefined => {
   const k = ki.value;
@@ -237,7 +237,7 @@ const activeId = computed(() =>
 );
 const randomHref = ref("/wort");
 
-const { index, load, loadError, online, settled } = useSearchIndex(() => {
+const { findCandidates, index, load, loadError, online } = useSearchIndex(() => {
   pickRandom();
   void run();
 });
@@ -289,33 +289,22 @@ async function run(q = query.value): Promise<QuickModel | undefined> {
 }
 watch([query, ctx, history.recent, ai], () => void run());
 
-/** Waits for the index while it loads; without one (failed, offline) the KI row shows its error state. */
-async function findCandidates(s: SearchState) {
-  if (!index.value) await settled();
-  // An empty index is a cold one, not „no candidates“: the row shows its error state (retryable).
-  if (!index.value?.entries.length)
-    throw new Error("search index unavailable for the meaning search");
-  return semanticCandidates(index.value.db, index.value.entries, s);
-}
-
 // A finished answer puts its first word under the cursor (board: ki-fertig) and is announced.
 const KI_ANNOUNCE = {
   done: "Wörter nach Bedeutung jefunden",
   error: "Hat nich jeklappt",
+  none: KI_NONE.title,
   running: "Ick such nach Bedeutung",
 };
 watch(
   () => kiView.value?.phase,
   (phase) => {
     if (!phase || phase === "download") return;
-    const n = kiView.value!.hits.length;
-    if (phase === "done" && n) active.value = 0;
+    if (phase === "done") active.value = 0;
     void announce(
-      phase !== "done"
-        ? KI_ANNOUNCE[phase]
-        : n
-          ? `${Math.min(n, 3)} ${KI_ANNOUNCE.done}`
-          : "Nüscht Passendet jefunden",
+      phase === "done"
+        ? `${Math.min(kiView.value!.hits.length, 3)} ${KI_ANNOUNCE.done}`
+        : KI_ANNOUNCE[phase],
     );
   },
 );

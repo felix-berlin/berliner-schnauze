@@ -196,7 +196,7 @@ export async function quickModel(
 }
 
 export type KiState = {
-  phase: "download" | "running" | "error" | "done";
+  phase: "download" | "running" | "error" | "done" | "none";
   q: string;
   hits: SearchEntry[];
   /** Model download share 0..1, null while unknown. */
@@ -211,17 +211,17 @@ export type KiState = {
 export function withKi(m: QuickModel, ki: KiState | undefined): QuickModel {
   if (!ki || ki.q !== m.q || m.mode === "idle") return m;
   const isKi = (o: QuickOption) => o.kind === "action" && o.action === "ki";
+  if (ki.phase === "none") {
+    // The KI row stays as the retry (Enter / click), not as the offer again.
+    const groups = m.groups.map((g) => ({
+      ...g,
+      options: g.options.map((o) =>
+        isKi(o) ? { ...o, sub: "", title: "Nochmal nach Bedeutung suchen" } : o,
+      ),
+    }));
+    return { ...finish({ ...m, groups }), kiNone: true };
+  }
   if (ki.phase === "done") {
-    if (!ki.hits.length) {
-      // The KI row stays as the retry (Enter / click), not as the offer again.
-      const groups = m.groups.map((g) => ({
-        ...g,
-        options: g.options.map((o) =>
-          isKi(o) ? { ...o, sub: "", title: "Nochmal nach Bedeutung suchen" } : o,
-        ),
-      }));
-      return { ...finish({ ...m, groups }), kiNone: true };
-    }
     return finish({
       ...m,
       groups: [

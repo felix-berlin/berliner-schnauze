@@ -1,6 +1,8 @@
+import type { SearchState } from "@lib/search/state";
 import type { SearchEntry } from "@lib/search/types";
 import type { WordDb } from "@services/wordSearchDb";
 
+import { semanticCandidates } from "@lib/search/run";
 import { fetchSearchIndex } from "@services/searchIndex.ts";
 import { getWordDb } from "@services/wordSearchDb";
 import { reportError } from "@utils/reportError.ts";
@@ -38,5 +40,14 @@ export function useSearchIndex(onReady: () => void) {
   /** Waits for a load in flight; never rejects. */
   const settled = () => loading?.catch(() => {});
 
-  return { index, load, loadError, online, ready, settled };
+  /** Candidates for the meaning search; waits for the index while it loads. */
+  async function findCandidates(s: SearchState) {
+    if (!index.value) await settled();
+    // An empty index is a cold one, not „no candidates“: the meaning search shows its error state (retryable).
+    if (!index.value?.entries.length)
+      throw new Error("search index unavailable for the meaning search");
+    return semanticCandidates(index.value.db, index.value.entries, s);
+  }
+
+  return { findCandidates, index, load, loadError, online, ready, settled };
 }

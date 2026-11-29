@@ -79,6 +79,7 @@ import type { SearchState } from "@lib/search/state";
 import type { SearchEntry } from "@lib/search/types";
 
 import { useSemanticSearch } from "@composables/useSemanticSearch";
+import { KI_NONE } from "@lib/search/kiCopy";
 import { type Availability } from "@lib/search/semantic";
 import { computed, defineAsyncComponent, nextTick, useTemplateRef, watch } from "vue";
 
@@ -135,10 +136,7 @@ const copy = computed((): [string, string] => {
         "Die Chrome-KI hat jerade keene Antwort jegeben. Die Stichworttreffer unten sind trotzdem da.",
       ];
     default:
-      return [
-        "Nüscht Passendet jefunden",
-        "Ooch nach Bedeutung passt keen Wort so richtig. Magste et anders beschreiben?",
-      ];
+      return [KI_NONE.title, KI_NONE.text];
   }
 });
 
