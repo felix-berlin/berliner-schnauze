@@ -1,6 +1,6 @@
 {
   "name": "payload-app",
-  "version": "5.2.0",
+  "version": "5.2.1",
   "private": true,
   "type": "module",
   "exports": {
@@ -74,7 +74,7 @@
   },
   "devDependencies": {
     "@types/jsdom": "30.0.0",
-    "@types/node": "26.6.7",
+    "@types/node": "26.6.11",
     "@types/nodemailer": "8.0.2",
     "@types/react": "19.3.2",
     "@types/react-dom": "19.3.0",
