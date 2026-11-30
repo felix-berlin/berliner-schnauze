@@ -4,19 +4,15 @@ import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { markRaw, ref } from "vue";
 
-const { mockResetModal, mockSetElement, mockPreventScroll } = vi.hoisted(() => ({
-  mockPreventScroll: vi.fn(),
+const { mockResetModal, mockSetElement } = vi.hoisted(() => ({
   mockResetModal: vi.fn(),
   mockSetElement: vi.fn(),
 }));
-
-let capturedMutationCallback: ((mutations: MutationRecord[]) => void) | null = null;
 
 vi.mock("@stores/modal.ts", () => ({
   $element: { set: mockSetElement },
   $props: {},
   $view: {},
-  preventScroll: mockPreventScroll,
   resetModal: mockResetModal,
 }));
 
@@ -24,22 +20,11 @@ vi.mock("@nanostores/vue", () => ({
   useStore: vi.fn(),
 }));
 
-vi.mock("@vueuse/core", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@vueuse/core")>();
-  return {
-    ...actual,
-    useMutationObserver: vi.fn((_, cb: (mutations: MutationRecord[]) => void) => {
-      capturedMutationCallback = cb;
-    }),
-  };
-});
-
 const mockView = ref<Record<string, unknown>>({});
 const mockProps = ref({
   ariaLabel: "",
   class: "",
   closeOnClickOutside: true,
-  disableScroll: true,
   position: "center",
   showCloseButton: true,
   uid: undefined as string | undefined,
@@ -51,13 +36,11 @@ function setupUseStore(view = mockView, props = mockProps) {
 }
 
 beforeEach(() => {
-  capturedMutationCallback = null;
   mockView.value = {};
   mockProps.value = {
     ariaLabel: "",
     class: "",
     closeOnClickOutside: true,
-    disableScroll: true,
     position: "center",
     showCloseButton: true,
     uid: undefined,
@@ -65,7 +48,6 @@ beforeEach(() => {
   };
   mockResetModal.mockClear();
   mockSetElement.mockClear();
-  mockPreventScroll.mockClear();
   setupUseStore();
 });
 
@@ -115,21 +97,6 @@ describe("Modal.vue", () => {
     setupUseStore();
     const wrapper = mount(Modal);
     expect(wrapper.find("dialog").attributes("closedby")).toBe("closerequest");
-  });
-
-  it("MutationObserver callback calls preventScroll(true) when disableScroll and dialog opens", () => {
-    mount(Modal);
-    const fakeDialog = Object.assign(document.createElement("dialog"), { open: true });
-    capturedMutationCallback?.([{ target: fakeDialog } as unknown as MutationRecord]);
-    expect(mockPreventScroll).toHaveBeenCalledWith(true);
-  });
-
-  it("MutationObserver callback does not call preventScroll when dialog closes", () => {
-    mount(Modal);
-    const fakeDialog = Object.assign(document.createElement("dialog"), { open: false });
-    capturedMutationCallback?.([{ target: fakeDialog } as unknown as MutationRecord]);
-    capturedMutationCallback?.([]);
-    expect(mockPreventScroll).not.toHaveBeenCalled();
   });
 
   it("registers the dialog element via $element.set on mount", () => {

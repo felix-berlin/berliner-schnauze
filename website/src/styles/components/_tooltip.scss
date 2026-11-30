@@ -4,6 +4,8 @@
 // Tooltip panel: a manual popover placed with CSS Anchor Positioning (position-anchor set inline per
 // instance by TooltipPopover.vue and the v-tooltip directive). Variants = placement: top, top-start,
 // top-end, bottom, bottom-start, bottom-end, left, right. Part: .arrow (positioned by JS).
+// modern-web-guidance (interest-triggered-tooltips): `interestfor` would replace the JS hover/focus wiring, but ships
+// only in Chrome 151 / Firefox 153 (floor: Firefox 146) and needs a polyfill; revisit when the floor reaches it.
 // Variant "ink" (word page, handoff SPEC §14; combine with a placement, e.g. "top ink"): ink ground, paper text,
 // 13px, 150 ms fade + 4px shift. Public: --tooltip-offset (gap to the trigger, set inline from the offset option).
 @include mx.component("tooltip") {

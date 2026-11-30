@@ -83,6 +83,8 @@
     }
 
     &::backdrop {
+      overflow: hidden; // scroll container, so overscroll-behavior holds the page still behind the sheet
+      overscroll-behavior: contain;
       background: var(--_scrim);
       cursor: pointer; // closedby="any" (and the Safari fallback) close on a click here
       opacity: 0;

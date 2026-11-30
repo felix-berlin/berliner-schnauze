@@ -4,7 +4,9 @@
 // Modal: a native <dialog> in the top layer, opened through stores/modal.ts. Variants = position
 // (center, bottom; unstyled for now). Part: .close (row that puts ModalCloseButton at the end).
 // Public: --modal-width (set inline from the width prop), --modal-block-size, --modal-max-block-size.
-// The page scroll lock is the .u-disable-scroll utility.
+// No page scroll lock via overflow on body (modern-web-guidance: removes the scrollbar, jumps the page, breaks
+// sticky): overscroll-behavior on the dialog and its backdrop contains the scroll instead. Progressive enhancement:
+// Safari still scrolls the page under a short dialog until it supports overscroll-behavior on non-scrollable boxes.
 @include mx.component("modal") {
   :scope {
     // stylelint-disable-next-line function-disallowed-list -- colour inventory R47: one-off backdrop dim
@@ -22,6 +24,7 @@
     block-size: var(--modal-block-size, fit-content);
     max-block-size: var(--modal-max-block-size, 80svh);
     margin: auto;
+    overscroll-behavior: contain;
 
     // Exit animation: https://developer.chrome.com/blog/entry-exit-animations#animating_elements_to_and_from_the_top-layer
     @include butler-mx.feature("motion") {
@@ -35,6 +38,8 @@
     }
 
     &::backdrop {
+      overflow: hidden; // makes the backdrop a scroll container so overscroll-behavior applies
+      overscroll-behavior: contain;
       background-color: var(--_backdrop);
       backdrop-filter: blur(var(--_blur));
       animation: fade-in var(--_backdrop-in) cubic-bezier(0.39, 0.575, 0.565, 1) both;

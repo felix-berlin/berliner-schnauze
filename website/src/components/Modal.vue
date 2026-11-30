@@ -22,8 +22,7 @@
 
 <script setup lang="ts">
 import { useStore } from "@nanostores/vue";
-import { $element, $props, $view, preventScroll, resetModal } from "@stores/modal.ts";
-import { useMutationObserver } from "@vueuse/core";
+import { $element, $props, $view, resetModal } from "@stores/modal.ts";
 import { defineAsyncComponent, onMounted, useTemplateRef } from "vue";
 
 const ModalCloseButton = defineAsyncComponent(() => import("@/components/ModalCloseButton.vue"));
@@ -36,16 +35,6 @@ const currentModal = useTemplateRef("currentModal");
 onMounted(() => {
   $element.set(currentModal.value);
 });
-
-useMutationObserver(
-  currentModal,
-  (mutations) => {
-    if ((mutations[0]?.target as HTMLDialogElement | undefined)?.open) preventScroll(true);
-  },
-  {
-    attributes: true,
-  },
-);
 </script>
 
 <style lang="scss">

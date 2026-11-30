@@ -3,38 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 beforeEach(() => {
   vi.resetModules();
   vi.useFakeTimers();
-  document.body.className = "";
 });
 
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
-});
-
-// ─── preventScroll ────────────────────────────────────────────────────────────
-
-describe("preventScroll", () => {
-  it("adds u-disable-scroll when status=true and disableScroll is enabled", async () => {
-    const { preventScroll, $props } = await import("@stores/modal.ts");
-    $props.setKey("disableScroll", true);
-    preventScroll(true);
-    expect(document.body.classList.contains("u-disable-scroll")).toBe(true);
-  });
-
-  it("removes u-disable-scroll when status=false", async () => {
-    const { preventScroll, $props } = await import("@stores/modal.ts");
-    document.body.classList.add("u-disable-scroll");
-    $props.setKey("disableScroll", true);
-    preventScroll(false);
-    expect(document.body.classList.contains("u-disable-scroll")).toBe(false);
-  });
-
-  it("does not add the class when disableScroll is false", async () => {
-    const { preventScroll, $props } = await import("@stores/modal.ts");
-    $props.setKey("disableScroll", false);
-    preventScroll(true);
-    expect(document.body.classList.contains("u-disable-scroll")).toBe(false);
-  });
 });
 
 // ─── open ─────────────────────────────────────────────────────────────────────
@@ -148,22 +121,6 @@ describe("resetModal", () => {
 
     expect($view.get()).toEqual({});
     expect($props.get().class).toBe(""); // back to default
-  });
-
-  it("removes u-disable-scroll from body when disableScroll is true", async () => {
-    const { resetModal, $props } = await import("@stores/modal.ts");
-    document.body.classList.add("u-disable-scroll");
-    $props.setKey("disableScroll", true);
-    resetModal();
-    expect(document.body.classList.contains("u-disable-scroll")).toBe(false);
-  });
-
-  it("does not call preventScroll when disableScroll is false", async () => {
-    const { resetModal, $props } = await import("@stores/modal.ts");
-    $props.setKey("disableScroll", false);
-    document.body.classList.add("u-disable-scroll");
-    resetModal();
-    expect(document.body.classList.contains("u-disable-scroll")).toBe(true);
   });
 
   it("skips setTimeout when window is undefined", async () => {

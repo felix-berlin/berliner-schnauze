@@ -6,7 +6,6 @@ type ModalProps = {
   ariaLabel: string;
   class: string;
   closeOnClickOutside: boolean;
-  disableScroll: boolean;
   position: string;
   showCloseButton: boolean;
   uid?: string | undefined;
@@ -28,7 +27,6 @@ const propsDefault: ModalProps = {
   ariaLabel: "",
   class: "",
   closeOnClickOutside: true,
-  disableScroll: true,
   position: "center",
   showCloseButton: true,
   uid: undefined,
@@ -38,11 +36,6 @@ const propsDefault: ModalProps = {
 export const $view = atom<ModalView>({});
 export const $props = map<ModalProps>({ ...propsDefault });
 export const $element = atom<HTMLDialogElement | null>(null);
-
-export const preventScroll = (status: boolean) => {
-  if (!$props.get().disableScroll) return;
-  document.body.classList.toggle("u-disable-scroll", status);
-};
 
 let resetTimer: ReturnType<typeof setTimeout> | undefined;
 // Set while open() waits for the modal island to hydrate; close() or the next open() drops it.
@@ -87,7 +80,6 @@ export const clearModal = () => {
 };
 
 export const resetModal = () => {
-  preventScroll(false);
   // Give the animation time to finish
   if (typeof window !== "undefined") {
     clearTimeout(resetTimer);
