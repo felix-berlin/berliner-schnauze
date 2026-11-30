@@ -2,6 +2,76 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.0.0](https://github.com/felix-berlin/berliner-schnauze/compare/v5.2.1...v6.0.0) (2026-11-30)
+
+* refactor(search)!: remove the old search page and word index ([2ed08f6](https://github.com/felix-berlin/berliner-schnauze/commit/2ed08f6885189e4c8cd94742be5d88dcddca29a9))
+
+### Bug Fixes
+
+* **search:** act on the current input in the quick search ([d8635b3](https://github.com/felix-berlin/berliner-schnauze/commit/d8635b341ffb1df08d5839eccaf09153d2098853))
+* **search:** align search island with the boards ([a9d626f](https://github.com/felix-berlin/berliner-schnauze/commit/a9d626f72c9552b0d84c464b8cb02c16118b2b8a))
+* **search:** cap the query at 100 chars and skip far words in did-you-mean ([896b889](https://github.com/felix-berlin/berliner-schnauze/commit/896b88971e9b939cd0c74e558e3dada5bacd9b28))
+* **search:** count a site search only when the query changes ([b8af89c](https://github.com/felix-berlin/berliner-schnauze/commit/b8af89c178bc9b3f92d846c9308844950b949d82))
+* **search:** do not cache failed survey stats ([bf52000](https://github.com/felix-berlin/berliner-schnauze/commit/bf52000766b0d9aef344f769ca68adf5c01a53e9))
+* **search:** drop a pending url write when the search island goes away ([19e90fb](https://github.com/felix-berlin/berliner-schnauze/commit/19e90fbed85151c00613be609e9c2ae340e9973d))
+* **search:** finish the scroll to top with a jump when the smooth scroll ends short ([7c32b79](https://github.com/felix-berlin/berliner-schnauze/commit/7c32b79744132e72cd9517d698b21b873f247a2a))
+* **search:** flush the pending url write before the search page navigates to a word ([c544a10](https://github.com/felix-berlin/berliner-schnauze/commit/c544a100fef447f354c1125e01edf8c82ae92cfe))
+* **search:** harden the quick search meaning search and its error states ([bd081ac](https://github.com/felix-berlin/berliner-schnauze/commit/bd081ac2ecf52a779673b6db56b1ef0a2c903c23))
+* **search:** highlight ß and ss as the same letter ([e0ef872](https://github.com/felix-berlin/berliner-schnauze/commit/e0ef8725548281915746b00d38dd14d5be711c6c))
+* **search:** jump to a filtered-out letter in place, singular letter count ([8a9ad85](https://github.com/felix-berlin/berliner-schnauze/commit/8a9ad85fea2dbdf00558f4d837cb0da057c756dd))
+* **search:** jump to the top instead of a smooth scroll over a long hit list ([648fd0c](https://github.com/felix-berlin/berliner-schnauze/commit/648fd0c9377d38f79bb4503b5ae0cc62e7740018))
+* **search:** keep a-z letter groups together, treat letterless queries as none ([18c8099](https://github.com/felix-berlin/berliner-schnauze/commit/18c809966c03c695a82a6c4247e1424c5e941ffe))
+* **search:** keep accordion hover text at full contrast ([b98c949](https://github.com/felix-berlin/berliner-schnauze/commit/b98c9499a862ca4a1e1720f2f2c9e721bf910e5c))
+* **search:** keep focused popover options clear of the sticky foot ([702d45d](https://github.com/felix-berlin/berliner-schnauze/commit/702d45d6c5f19ceab6c72be13fb66acabf26695a))
+* **search:** keep the hit list setup off the window global so the server render works ([eab31c9](https://github.com/felix-berlin/berliner-schnauze/commit/eab31c9e100ef1bc1bc63de678850b33b2c12bec))
+* **search:** let the server-rendered hit list take its rows' height ([322a3cf](https://github.com/felix-berlin/berliner-schnauze/commit/322a3cfb25a4f817ada6b5eada81323c95f0c336))
+* **search:** make the hit row the option itself so nothing interactive sits inside it ([efe96c0](https://github.com/felix-berlin/berliner-schnauze/commit/efe96c0a9846dd48ccdce4b74c1841e8bb6133e3))
+* **search:** normalize NFC and compute query soundex once ([37167f6](https://github.com/felix-berlin/berliner-schnauze/commit/37167f659c0918924042ae75ac61b3cc0a736a91))
+* **search:** point the start page browse links at /wort filter urls ([8584fa9](https://github.com/felix-berlin/berliner-schnauze/commit/8584fa9b1e33a046c76be90ddb002ef6a7d00678))
+* **search:** polish the quick search panel after the final re-review ([7a3aee5](https://github.com/felix-berlin/berliner-schnauze/commit/7a3aee5fc7277b8c194a34db298aa9d3e1a37933))
+* **search:** redirect /suche/ and test canonical on noindex ([fa6fc8a](https://github.com/felix-berlin/berliner-schnauze/commit/fa6fc8a79855d2225f42f1f52c93f4b5fff58460))
+* **search:** remount the hit list virtualizer for each new result set ([b448ad9](https://github.com/felix-berlin/berliner-schnauze/commit/b448ad969757df7fe687207b48720d96d7102bac))
+* **search:** review fixes for the filter bar ([feefa41](https://github.com/felix-berlin/berliner-schnauze/commit/feefa41c6cd8b8d2970a5e7f10c7ed61ee214d23))
+* **search:** review fixes for the filter sheet ([a594966](https://github.com/felix-berlin/berliner-schnauze/commit/a594966496c9bdd5ee9340686a510e18c1bc3b8d))
+* **search:** review fixes for the header search ([c6d7e90](https://github.com/felix-berlin/berliner-schnauze/commit/c6d7e90606931d0c5c081898308d500a0de2e5d4))
+* **search:** review fixes for the meaning search ([5051a03](https://github.com/felix-berlin/berliner-schnauze/commit/5051a03345671186677859d0027dde5dcf39e303))
+* **search:** review fixes for the search island ([66208e9](https://github.com/felix-berlin/berliner-schnauze/commit/66208e91e40feb7783901d58482589e833496094))
+* **search:** review fixes for the tablet layout ([8f8e3be](https://github.com/felix-berlin/berliner-schnauze/commit/8f8e3be72cd0419850b20279a48eabbd80bc3208))
+* **search:** show nothing-found for an empty KI answer and re-detect the model on bfcache restore ([9869c86](https://github.com/felix-berlin/berliner-schnauze/commit/9869c864c0aeb29cc93824d86e55132edaec725e))
+* **search:** treat best-match sort without query as a-z ([8a5f3f1](https://github.com/felix-berlin/berliner-schnauze/commit/8a5f3f19e09f487b348a0607cc60c09426ff0ad9))
+* **search:** type the scroll-to-top listener target of the hit list ([79c5ed0](https://github.com/felix-berlin/berliner-schnauze/commit/79c5ed0025acab792dfdee4659b0a1d6d38127bc))
+* **search:** version the index url so an old service worker cannot serve it ([464cfad](https://github.com/felix-berlin/berliner-schnauze/commit/464cfad6821a3ed0551249b84b8cc481111f0997))
+
+### Features
+
+* **search:** add filters, usage thresholds and facets ([da84de5](https://github.com/felix-berlin/berliner-schnauze/commit/da84de59ca763625b8459f5aa945d734034d8258))
+* **search:** add shared ranking core ([bfc798c](https://github.com/felix-berlin/berliner-schnauze/commit/bfc798c36e09558e1eb6f3922c5c9f15f0f33103))
+* **search:** add shared search run ([a4638a9](https://github.com/felix-berlin/berliner-schnauze/commit/a4638a9a633a8950e811389d37f0dc37bbbe6910))
+* **search:** add the filter bar and popovers ([37bee31](https://github.com/felix-berlin/berliner-schnauze/commit/37bee3126ffeefa5faf318aa7cd6bd31491aa162))
+* **search:** add the mobile filter sheet ([cc427fc](https://github.com/felix-berlin/berliner-schnauze/commit/cc427fc4aa4c502392899a5a29cec6e45d54bea8))
+* **search:** add the on-device meaning search ([1fb16cc](https://github.com/felix-berlin/berliner-schnauze/commit/1fb16cc6f3c7911fd0d74bb389914e64ec9d906a))
+* **search:** add the quick search dialog ([8668c3e](https://github.com/felix-berlin/berliner-schnauze/commit/8668c3ed851702fcb018524cf2a8a63bf468e8dc))
+* **search:** add the quick search model ([15dfa7b](https://github.com/felix-berlin/berliner-schnauze/commit/15dfa7b6e6c3aad14f066f47dca1194d9a1eb6c6))
+* **search:** add the search island ([aa04cb2](https://github.com/felix-berlin/berliner-schnauze/commit/aa04cb28aff8b4db554440c14699791b1bbaa5a6))
+* **search:** add the tablet layout ([bd07cc2](https://github.com/felix-berlin/berliner-schnauze/commit/bd07cc22e6506f5d9488ccd9469f45ee95533ee0))
+* **search:** add url state and highlighting ([555bcde](https://github.com/felix-berlin/berliner-schnauze/commit/555bcde4b960e3c92d70ada7d7cc59d1c8098fbd))
+* **search:** add usage and content flags to the search index ([2fd3c17](https://github.com/felix-berlin/berliner-schnauze/commit/2fd3c1725a31d27b965d17b557eac33490b27168))
+* **search:** aggregate survey shares for the search index ([23781c0](https://github.com/felix-berlin/berliner-schnauze/commit/23781c0a8255062969b71f3c5fcc74bfe3283637))
+* **search:** lay the meaning search over the quick search model ([0028e82](https://github.com/felix-berlin/berliner-schnauze/commit/0028e82a378d44ea32bf989d787554a49c346de9))
+* **search:** lock the page scroll and mount quick search on the start page ([2277c03](https://github.com/felix-berlin/berliner-schnauze/commit/2277c037f3b4505bd028708d9d2774360c759793))
+* **search:** serve the new search at /wort ([a67e255](https://github.com/felix-berlin/berliner-schnauze/commit/a67e255a3b62cce5d5003c12b56a62608e7fcd94))
+* **search:** show the meaning search as rows in the quick search dialog ([a41af30](https://github.com/felix-berlin/berliner-schnauze/commit/a41af30ca40afa0410c52fcafdd6546f62215c8a))
+
+### Performance Improvements
+
+* **search:** normalise the word only for word-form filters ([a2fc319](https://github.com/felix-berlin/berliner-schnauze/commit/a2fc3194e437f7415d95c74a1f639d5ebbabc1d9))
+* **search:** remount the hit list virtualizer only when an overlapping row key changes ([1400a8d](https://github.com/felix-berlin/berliner-schnauze/commit/1400a8df093ff5d0f638142881b5ed1e2b01fa69))
+* **search:** round usage shares in the search index to 3 decimals ([00b04c0](https://github.com/felix-berlin/berliner-schnauze/commit/00b04c004f5ff0990510ea2117fa1058d512f60e))
+
+### BREAKING CHANGES
+
+* /suche redirects to /wort
+
 ## [5.2.1](https://github.com/felix-berlin/berliner-schnauze/compare/v5.2.0...v5.2.1) (2026-11-28)
 
 ### Bug Fixes
