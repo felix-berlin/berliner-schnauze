@@ -282,7 +282,7 @@ export const alphabeticNeighbors = (
 ): { before: WordRef[]; after: WordRef[] } => {
   let cached = sortedWordsCache.get(allWords);
   if (!cached) {
-    const sorted = [...allWords].sort((a, b) =>
+    const sorted = allWords.toSorted((a, b) =>
       germanCollator.compare(a.berlinerisch.toLowerCase(), b.berlinerisch.toLowerCase()),
     );
     const indexById = new Map<WordRef["id"], number>();

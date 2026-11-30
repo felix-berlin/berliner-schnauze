@@ -98,6 +98,7 @@ const finish = (m: Omit<QuickModel, "options" | "active">): QuickModel => {
 function idle(entries: SearchEntry[], ctx: SearchContext, history: string[], ki: boolean) {
   const bySlug = new Map(entries.map((e) => [e.slug, e]));
   const wotd = ctx.wotd ? bySlug.get(ctx.wotd) : undefined;
+  // trendRanks is a Map: the spread builds an entry array, so toSorted() does not apply (legacy-scan false positive).
   const trend = [...ctx.trendRanks]
     .sort((a, b) => a[1] - b[1])
     .flatMap(([slug]) => bySlug.get(slug) ?? [])

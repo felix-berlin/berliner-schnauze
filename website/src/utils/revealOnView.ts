@@ -4,6 +4,8 @@
  * at once (the CSS has no motion there anyway). Returns a cleanup for view transitions.
  * shortcut: an element taller than five viewports never reaches 0.2 and stays in its static end state; switch to a
  * rootMargin trigger if such a section should animate.
+ * modern-web-guidance (scroll-entry-exit-effects): `animation-timeline: view()` would replace this observer, but
+ * scroll-driven animations only ship in Firefox 159 (floor: 146), so the observer stays until the floor reaches it.
  */
 export const revealOnView = (root: ParentNode): (() => void) => {
   const waiting = root.querySelectorAll('[data-reveal="wait"]');

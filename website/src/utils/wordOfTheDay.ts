@@ -28,7 +28,7 @@ export const pickWordOfTheDay = <T extends { slug: string }>(
   const dayNumber = Math.floor(Date.UTC(year, month - 1, day) / MS_PER_DAY);
   let sorted = bySlug.get(words) as T[] | undefined;
   if (!sorted) {
-    sorted = [...words].sort((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0));
+    sorted = words.toSorted((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0));
     bySlug.set(words, sorted);
   }
   return sorted[dayNumber % words.length];
