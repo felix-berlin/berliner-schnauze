@@ -1,6 +1,6 @@
 # Suche v1 „Nachschlagen, rückwärts und nach Bedeutung“: Umsetzungsdesign
 
-Stand: 2026-11-27. Gilt zusammen mit dem Handoff in `docs/design/suche-v1/` (`SPEC.md` ist der verbindliche Stand für Design, Texte und Maße, `generator-suchev1.py` bzw. `generator-schnellsuchev1.py` Markup und Maße). Die Board-Screenshots (`assets/boards/*.jpg`, `assets/zustaende/*.jpg`) liegen nur im Handoff-Zip `suche-v1-handoff.zip` im Repo-Root (nicht eingecheckt). Dieses Dokument legt fest, **wie** gebaut wird und was abweichend von der SPEC entschieden ist. Es wiederholt die SPEC nicht.
+Stand: 2026-11-27. Gilt zusammen mit dem Handoff in `docs/design/suche-v1/` (`SPEC.md` ist der verbindliche Stand für Design, Texte und Maße). Die Board-Screenshots (`assets/boards/*.jpg`, `assets/zustaende/*.jpg`) liegen nur im Handoff-Zip `suche-v1-handoff.zip` im Repo-Root (nicht eingecheckt). Dieses Dokument legt fest, **wie** gebaut wird und was abweichend von der SPEC entschieden ist. Es wiederholt die SPEC nicht.
 
 ## Intent
 

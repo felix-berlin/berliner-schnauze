@@ -29,28 +29,14 @@ Stand: 28. November 2026 (Update: Tablet und Schnellsuche) · Design System „B
 | `SucheV1MobileDarkFilter` | 390 | Filter-Sheet offen |
 | `SucheV1MobileLightStart` | 390 | ohne Suchbegriff |
 
-**Dateien:**
+**Hinweis:** Die Mockups (`.dc.html`), ihre Generatoren (`.py`) und der Startauftrag sind nach der Umsetzung entfernt worden. Sie stehen in der Git-History (Commit vor dem Löschen, Pfad `docs/design/suche-v1/`). Die Board-Screenshots, Fonts und Tokens (`assets/`, `ds/`) lagen nie im Repo, sondern nur im Handoff-Zip `suche-v1-handoff.zip`.
 
-| Datei | Inhalt |
-|---|---|
-| `generator-schnellsuchev1.py` | Schnellsuche (Teil B): Markup, CSS, Logik, Mock-Daten. Lädt `suchev1.py` per `exec` |
-| `assets/schnellsuche/boards/*.jpg`, `assets/schnellsuche/zustaende/*.jpg` | Schnellsuche: Boards und der Dialog je Zustand |
-| `generator-suchev1.py` | Suchseite (Teil A): Markup, CSS, Logik, Mock-Daten, Filterlogik. Props siehe §15 |
-| `assets/boards/*.jpg` | Suchseite: Screenshot je Board (nur Suchteil), 1:1 |
-| `assets/zustaende/*.jpg` | alle 6 Popover, KI-Zustände, Laden, Leer, Filter-Leer, Mobil-Sheet |
-| `assets/fonts/`, `ds/` | Fira Sans Extra Condensed 600/800; Tokens und DS-CSS |
-
-**So liest du die Generatoren (sie erzeugen `.dc.html`-Markup, das nicht mehr im Repo liegt):**
-- `{{x}}` kommt aus `renderVals()`.
-- `<sc-if>` / `<sc-for>` entsprechen `v-if` / `v-for`.
-- `size="mobile"` ist im Mock eine Klasse (`.s1--m`), im Code `< 808px`.
-- Kalle ist als SVG eingebettet. Im Code: `BerlinerBaer.vue`.
-- Die Mock-Wörter sind öffentliche Wörterbuch-Inhalte oder erfunden; die Prozentwerte, Stimmen und Zahlen sind **erfunden**. Keine Daten aus der Produktions-Datenbank in Tests oder Fixtures, denn die Dev-DB ist ein Produktions-Backup.
+Mock-Wörter sind öffentliche Wörterbuch-Inhalte oder erfunden; die Prozentwerte, Stimmen und Zahlen sind **erfunden**. Keine Daten aus der Produktions-Datenbank in Tests oder Fixtures, denn die Dev-DB ist ein Produktions-Backup. Wo diese SPEC „im Mock“ sagt, ist das Mockup aus der Git-History gemeint (`size="mobile"` ist dort die Klasse `.s1--m`, Tablet `.s1--t`; im Code gilt `< 808px`).
 
 **Texte:**
 - Die Seite betreibt eine Einzelperson: nie „wir/uns/unser/wa“.
 - Keine Emojis, kein Fraktur.
-- Texte wörtlich aus dieser SPEC bzw. den Generatoren.
+- Texte wörtlich aus dieser SPEC.
 
 ---
 

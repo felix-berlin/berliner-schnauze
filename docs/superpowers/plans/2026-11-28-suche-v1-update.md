@@ -1,6 +1,6 @@
 # Suche v1 update: Tablet and Schnellsuche (SPEC Part B)
 
-Source: handoff update of 2026-11-28, merged into `docs/design/suche-v1/` (SPEC §3.1, §18–§27, `generator-schnellsuchev1.py`). Boards and state screenshots: `.superpowers/sdd/2026-11-27-suche-v1/boards-update/assets/`. Builds on `2026-11-27-suche-v1.md`; global constraints stay, except: **breakpoints are now mobile `< 808`, tablet `808–999`, desktop `>= 1000`**, and the KI button is no longer icon-only at tablet width (§3.1).
+Source: handoff update of 2026-11-28, merged into `docs/design/suche-v1/` (SPEC §3.1, §18–§27). Boards and state screenshots: `.superpowers/sdd/2026-11-27-suche-v1/boards-update/assets/`. Builds on `2026-11-27-suche-v1.md`; global constraints stay, except: **breakpoints are now mobile `< 808`, tablet `808–999`, desktop `>= 1000`**, and the KI button is no longer icon-only at tablet width (§3.1).
 
 Route mapping: SPEC says `/suche?q=`, the app serves the search at `/wort` (`/suche` redirects). Every `/suche?q=` in Part B means `searchUrl({ ...EMPTY_STATE, q })`.
 
