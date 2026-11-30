@@ -33,17 +33,14 @@ Stand: 28. November 2026 (Update: Tablet und Schnellsuche) · Design System „B
 
 | Datei | Inhalt |
 |---|---|
-| `design/SucheV1.dc.html` | **Referenz**: Markup, CSS, Logik, Mock-Daten, Filterlogik. Props siehe §15 |
-| `design/SucheV1*.dc.html` | die 15 Boards (Header + SucheV1 + Footer v21) |
-| `design/SchnellsucheV1.dc.html`, `design/SchnellsucheV1*.dc.html`, `design/generator-schnellsuchev1.py` | Schnellsuche: Referenz, 8 Boards, Quelle (Teil B) |
+| `generator-schnellsuchev1.py` | Schnellsuche (Teil B): Markup, CSS, Logik, Mock-Daten. Lädt `suchev1.py` per `exec` |
 | `assets/schnellsuche/boards/*.jpg`, `assets/schnellsuche/zustaende/*.jpg` | Schnellsuche: Boards und der Dialog je Zustand |
-| `design/generator-suchev1.py` | Quelle, aus der `SucheV1.dc.html` erzeugt wird. CSS und Texte sind dort lesbarer |
+| `generator-suchev1.py` | Suchseite (Teil A): Markup, CSS, Logik, Mock-Daten, Filterlogik. Props siehe §15 |
 | `assets/boards/*.jpg` | Suchseite: Screenshot je Board (nur Suchteil), 1:1 |
 | `assets/zustaende/*.jpg` | alle 6 Popover, KI-Zustände, Laden, Leer, Filter-Leer, Mobil-Sheet |
 | `assets/fonts/`, `ds/` | Fira Sans Extra Condensed 600/800; Tokens und DS-CSS |
-| `PROMPT.md` | Startauftrag für Claude Code |
 
-**So liest du die `.dc.html`:**
+**So liest du die Generatoren (sie erzeugen `.dc.html`-Markup, das nicht mehr im Repo liegt):**
 - `{{x}}` kommt aus `renderVals()`.
 - `<sc-if>` / `<sc-for>` entsprechen `v-if` / `v-for`.
 - `size="mobile"` ist im Mock eine Klasse (`.s1--m`), im Code `< 808px`.
@@ -53,7 +50,7 @@ Stand: 28. November 2026 (Update: Tablet und Schnellsuche) · Design System „B
 **Texte:**
 - Die Seite betreibt eine Einzelperson: nie „wir/uns/unser/wa“.
 - Keine Emojis, kein Fraktur.
-- Texte wörtlich aus dieser SPEC bzw. der `.dc.html`.
+- Texte wörtlich aus dieser SPEC bzw. den Generatoren.
 
 ---
 
