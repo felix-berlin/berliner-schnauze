@@ -46,10 +46,9 @@
 import type { SearchState } from "@lib/search/state";
 import type { ListRow } from "@lib/search/types";
 
-import { SCROLL_TO_TOP_EVENT } from "@utils/scrollToTop";
-import { defaultWindow, useEventListener, useMounted } from "@vueuse/core";
+import { useMounted } from "@vueuse/core";
 import { WindowVirtualizer } from "virtua/vue";
-import { onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
+import { ref, useTemplateRef, watch } from "vue";
 
 import HitRow from "./HitRow.vue";
 
@@ -66,18 +65,6 @@ const props = defineProps<{
 const emit = defineEmits<{ top: [index: number] }>();
 
 const virtualizer = useTemplateRef("virtualizer");
-
-/**
- * virtua re-measures rows while a smooth scroll passes them; the shifted offsets stop the scroll to top short.
- * After the scroll-to-top button starts one (SCROLL_TO_TOP_EVENT), finish with an instant jump if it ends anywhere
- * but the top. The same function is added each time, so a second click does not stack listeners.
- */
-const finishAtTop = () => window.scrollY > 0 && window.scrollTo(0, 0);
-// `defaultWindow` is undefined on the server (this setup runs there too), where VueUse adds no listener.
-useEventListener(defaultWindow, SCROLL_TO_TOP_EVENT, () =>
-  window.addEventListener("scrollend", finishAtTop, { once: true }),
-);
-onBeforeUnmount(() => window.removeEventListener("scrollend", finishAtTop));
 
 const keyOf = (row: ListRow) =>
   row.kind === "letter"

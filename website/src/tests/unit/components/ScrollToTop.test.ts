@@ -1,5 +1,4 @@
 import ScrollToTop from "@components/ScrollToTop.vue";
-import { SCROLL_TO_TOP_EVENT } from "@utils/scrollToTop";
 import { mount } from "@vue/test-utils";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
@@ -110,19 +109,15 @@ describe("ScrollToTop.vue", () => {
     });
   });
 
-  it("announces the start of the smooth scroll to lists that need a fix-up", async () => {
+  it("jumps instead of scrolling smoothly when the page is scrolled far down", async () => {
     const { wrapper, callback } = await mountAndGetObserverCallback();
     callback([{ isIntersecting: false }]);
     await wrapper.vm.$nextTick();
     window.scrollTo = vi.fn();
-    const started = vi.fn();
-    window.addEventListener(SCROLL_TO_TOP_EVENT, started);
+    vi.spyOn(window, "scrollY", "get").mockReturnValue(window.innerHeight * 6);
 
     await wrapper.find("button").trigger("click");
-    window.removeEventListener(SCROLL_TO_TOP_EVENT, started);
-    expect(started).toHaveBeenCalledTimes(1);
-    expect(window.scrollTo).toHaveBeenCalledTimes(1); // no scrollend fix-up on pages without a virtual list
-    window.dispatchEvent(new Event("scrollend"));
-    expect(window.scrollTo).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
+    expect(window.scrollTo).toHaveBeenCalledWith({ behavior: "instant", top: 0 });
   });
 });

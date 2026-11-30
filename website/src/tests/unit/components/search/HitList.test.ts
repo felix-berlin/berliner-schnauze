@@ -1,7 +1,6 @@
 import HitList from "@components/search/HitList.vue";
-import { SCROLL_TO_TOP_EVENT } from "@utils/scrollToTop";
 import { mount } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { hit } from "./fixtures";
 
@@ -75,49 +74,5 @@ describe("HitList", () => {
     exposed.scrollToIndex(3, { align: "start" });
     expect(virtua.scrollToIndex).toHaveBeenNthCalledWith(1, 2, { align: "nearest" });
     expect(virtua.scrollToIndex).toHaveBeenNthCalledWith(2, 3, { align: "start" });
-  });
-
-  describe("scroll to top fix-up", () => {
-    let scrollTo: ReturnType<typeof vi.spyOn>;
-    beforeEach(() => {
-      scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-    });
-    afterEach(() => vi.restoreAllMocks());
-    const start = () => window.dispatchEvent(new Event(SCROLL_TO_TOP_EVENT));
-    const end = (scrollY: number) => {
-      vi.spyOn(window, "scrollY", "get").mockReturnValue(scrollY);
-      window.dispatchEvent(new Event("scrollend"));
-    };
-
-    it("jumps to the top when the smooth scroll ended short, once per scroll", () => {
-      mountList();
-      start();
-      end(300);
-      expect(scrollTo).toHaveBeenCalledTimes(1);
-      expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
-
-      end(300); // not announced again: the one-shot listener is gone
-      expect(scrollTo).toHaveBeenCalledTimes(1);
-    });
-
-    it("leaves a scroll that reached the top alone", () => {
-      mountList();
-      start();
-      end(0);
-      expect(scrollTo).not.toHaveBeenCalled();
-    });
-
-    it("does nothing without the announcement, and not after unmount", () => {
-      mountList();
-      end(300);
-      expect(scrollTo).not.toHaveBeenCalled();
-
-      start();
-      unmountAll();
-      end(300);
-      start();
-      end(300);
-      expect(scrollTo).not.toHaveBeenCalled();
-    });
   });
 });
