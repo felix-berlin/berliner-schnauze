@@ -201,8 +201,8 @@ importers:
   .:
     devDependencies:
       '@infisical/cli':
-        specifier: 0.45.14
-        version: 0.45.14
+        specifier: 0.45.15
+        version: 0.45.15
       '@semantic-release/changelog':
         specifier: 7.0.0
         version: 7.0.0(semantic-release@26.0.1(supports-color@7.2.0))
@@ -434,8 +434,8 @@ importers:
         specifier: 1.2.104
         version: 1.2.104
       '@infisical/cli':
-        specifier: 0.45.14
-        version: 0.45.14
+        specifier: 0.45.15
+        version: 0.45.15
       '@nanostores/logger':
         specifier: 1.1.0
         version: 1.1.0(nanostores@1.5.5)
@@ -2581,8 +2581,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@infisical/cli@0.45.14':
-    resolution: {integrity: sha512-WD5mIAyZRUoneB+BdDj54AKpRachlhxHJ+EcgL3O5eYWw+efHFkosUmbQQRpUpEmMXymrw671pvFhm7xKhF8/A==}
+  '@infisical/cli@0.45.15':
+    resolution: {integrity: sha512-I8sg9H051g2CyuJgz0n6TP8eyRfpo37uAEg/aJiBmEXN3XAAD4XM2nDmJt6q0Lm+RoRDWj4JZYuEL+rxDGcRXw==}
     hasBin: true
 
   '@isaacs/cliui@9.0.0':
@@ -11804,7 +11804,7 @@ snapshots:
   '@img/sharp-win32-x64@0.35.5':
     optional: true
 
-  '@infisical/cli@0.45.14':
+  '@infisical/cli@0.45.15':
     dependencies:
       tar: 7.5.23
       yauzl: 3.4.0
