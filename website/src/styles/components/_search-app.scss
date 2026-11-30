@@ -1,0 +1,185 @@
+@use "@styles/mixins" as mx;
+@use "@sass-butler/mixins" as butler-mx;
+
+// Search page island (docs/design/suche-v1/SPEC.md §2, §3, §5, §6.2, §10): .head (h1 + intro), the GET form
+// around c-search-field, .meta (count + .keys), .filters (desktop c-filter-bar), the .section head (h2 Treffer).
+// Children (c-search-field, c-alphabet-register, c-hit-list, c-search-empty, c-hit-skeleton) are placed by the grid.
+@include mx.component("search-app") {
+  :scope {
+    --_h1: 1.75rem; // SPEC §3 mobile h1 28px
+    --_h1-wide: 2rem; // SPEC §3 desktop h1 32px
+    --_intro: 0.9375rem; // SPEC §3 mobile intro 15px
+    --_meta: 0.9375rem; // SPEC §3 meta line 15px
+    --_section: 1.5rem; // SPEC §4 section title 24px
+    --_kbd: 1.375rem; // SPEC mock .s1__kbd 22px key cap
+
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3: 1208px wrap minus 2 × 24px padding
+    --_max: 72.5rem;
+
+    container: search-app / inline-size;
+    inline-size: 100%;
+    max-inline-size: var(--_max);
+    margin-inline: auto;
+  }
+
+  // The container itself cannot respond to its own queries: the grid and its padding live in this part.
+  .inner {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    padding-block: var(--space-6) var(--space-16);
+    letter-spacing: 0.3px; // stylelint-disable-line declaration-property-value-disallowed-list -- mock .s1 tracking, no token
+  }
+
+  .head {
+    display: grid;
+    gap: var(--space-1);
+
+    h1 {
+      margin: 0;
+      font-family: var(--font-condensed);
+      font-size: var(--_h1);
+      font-weight: var(--font-weight-black);
+      line-height: 1;
+      text-transform: uppercase;
+      color: var(--color-text-strong);
+    }
+
+    p {
+      margin: 0;
+      font-size: var(--_intro);
+      color: var(--color-warm-quiet);
+    }
+  }
+
+  .meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-block-start: calc(var(--space-1) * -1); // 12px under the field (grid gap 16px)
+    font-size: var(--_meta);
+    color: var(--color-warm-quiet);
+
+    p {
+      margin: 0;
+    }
+
+    b {
+      color: var(--color-text-strong);
+    }
+  }
+
+  // SPEC §5: shortcuts only on desktop with a real pointer.
+  .keys {
+    display: none;
+    gap: var(--space-4);
+    font-size: var(--font-size-label);
+
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+    }
+
+    kbd {
+      display: inline-grid;
+      place-items: center;
+      min-inline-size: var(--_kbd);
+      block-size: var(--_kbd);
+      padding-inline: var(--space-1);
+      border-radius: var(--radius-xs);
+      background: var(--color-warm-card2);
+      font: inherit;
+      color: var(--color-text-strong);
+    }
+  }
+
+  .section {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    margin-block-start: var(--space-2);
+
+    h2 {
+      margin: 0;
+      font-family: var(--font-condensed);
+      font-size: var(--_section);
+      font-weight: var(--font-weight-bold);
+      color: var(--color-text-strong);
+    }
+
+    small {
+      font-size: var(--font-size-md);
+      color: var(--color-warm-quiet);
+    }
+  }
+
+  // SPEC §3 mobile: „Filter“ button left, sort pill (44px) right.
+  .mobile {
+    --sort-select-height: var(--size-tap-target);
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  // SPEC §3: the filter bar is desktop only (mobile: Task 10 sheet); 20px above it (grid gap 16px).
+  .filters {
+    display: none;
+    margin-block-start: var(--space-1);
+  }
+
+  // SPEC §3.1 tablet: the sort sits in the meta row (the bar's own sort is hidden there, c-filter-bar).
+  .tsort {
+    --sort-select-height: var(--size-tap-target);
+
+    display: none;
+  }
+
+  // Desktop and tablet (SPEC §3, from 808px viewport: 808 minus the 2 × 20px page gutter = 48rem).
+  @container search-app (inline-size >= 48rem) {
+    .filters {
+      display: block;
+    }
+
+    .mobile {
+      display: none;
+    }
+
+    .head h1 {
+      font-size: var(--_h1-wide);
+    }
+
+    .head p {
+      font-size: var(--font-size-base);
+    }
+  }
+
+  // Tablet (SPEC §3.1, 808–999px viewport; 1000px minus the gutter = 60rem): no key hints, the sort moves up.
+  @container search-app (48rem <= inline-size < 60rem) {
+    .tsort {
+      display: block;
+    }
+
+    // SPEC §3.1: padding 32px top, 72px bottom, 24px from the viewport edge (the page gutter already takes 20px).
+    .inner {
+      --_gutter: var(--page-gutter, 0px); // raw length: the fallback when no .u-max-body-width wraps the page
+
+      padding-block: var(--space-8) 4.5rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §3.1 72px, no token
+      padding-inline: calc(var(--space-6) - var(--_gutter));
+    }
+  }
+
+  // Desktop (SPEC §3, from 1000px viewport): shortcuts only with a real pointer.
+  @container search-app (inline-size >= 60rem) {
+    .keys {
+      @include butler-mx.feature("hover") {
+        display: flex;
+      }
+    }
+  }
+}

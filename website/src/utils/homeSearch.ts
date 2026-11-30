@@ -8,7 +8,7 @@ type HitDoc = { slug: string; wordProperties: { berlinerisch: string; translatio
 export type HomeHit = { lemma: string; meaning: string; slug: string };
 export type TextPart = { mark: boolean; text: string };
 
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const contains = (text: string, q: string) =>
   text.toLocaleLowerCase("de").includes(q.toLocaleLowerCase("de"));
 
@@ -41,7 +41,7 @@ export function groupHits(docs: HitDoc[], query: string) {
   return { lemma, meaning };
 }
 
-export const searchUrl = (query: string) => `/suche?q=${encodeURIComponent(query.trim())}`;
+export const searchUrl = (query: string) => `/wort?q=${encodeURIComponent(query.trim())}`;
 
 // shortcut: /wort-vorschlagen does not read ?wort= yet, so the word is not prefilled; add the prefill there or drop the param.
 export const suggestUrl = (query: string) =>

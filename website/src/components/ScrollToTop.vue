@@ -42,8 +42,13 @@ const {
 const isScrolled = ref(false);
 const isFooterVisible = ref(false);
 
+// A smooth scroll over a long virtualised list (search page) is cut short by virtua re-measuring rows on the way
+// (stuck ~8000px up from the end of a 500k px list); over that distance a smooth scroll is a blur anyway.
+const SMOOTH_MAX_VIEWPORTS = 5;
+
 const scrollToTop = () => {
-  window.scrollTo({ behavior: "smooth", top: 0 });
+  const far = window.scrollY > window.innerHeight * SMOOTH_MAX_VIEWPORTS;
+  window.scrollTo({ behavior: far ? "instant" : "smooth", top: 0 });
   trackEvent("Scroll to Top", "Clicked", "Scroll to Top Button");
 };
 

@@ -99,6 +99,9 @@ export default getViteConfig(
           "src/layouts/Layout.astro",
           // berliner-oder-nicht.astro is a thin shell around a client:only Vue island with astro:env deps.
           "src/pages/games/berliner-oder-nicht.astro",
+          // SearchPage.astro only wraps the client:load SearchApp island in Layout (excluded above); the robots
+          // switch and the JSON-LD are checked by the E2E search spec.
+          "src/components/search/SearchPage.astro",
         ],
         reportsDirectory: "./tests/unit/coverage",
       },

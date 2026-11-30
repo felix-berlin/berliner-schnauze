@@ -1,0 +1,135 @@
+@use "@styles/mixins" as mx;
+@use "@sass-butler/mixins" as butler-mx;
+
+// Desktop filter bar (docs/design/suche-v1/SPEC.md §3, §7.1): chips that open a c-filter-popover (placed by
+// anchor positioning in the popover itself), the „Nur Berolinismen“ toggle chip and c-sort-select at the end.
+// Parts: .chips (wrapping row), .chip (state: aria-expanded, data-active, aria-pressed), .count pill, .chevron,
+// .tick, .sort (its own column: when every chip is active the chips wrap, the sort stays top right).
+@include mx.component("filter-bar") {
+  :scope {
+    --_chip: 2.5rem; // SPEC §3 chip 40px
+    --_count: 1.25rem; // SPEC §7.1 count pill 20px
+    --_chip-text: 0.9375rem; // SPEC §7.1 chip 15px
+    --_icon: 0.875rem; // mock chevron and tick 14px
+    --_chip-end: 0.625rem; // SPEC §3.1 tablet chip padding end 10px, no token step within 0.1rem
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+    border-block: 1px solid var(--color-warm-line);
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: var(--_chip);
+    padding-inline: var(--space-3); // mock 14px / 12px, nearer step
+    border: 1px solid var(--color-warm-line);
+    border-radius: var(--radius-pill);
+    background: var(--color-warm-sheet);
+    font: inherit;
+    font-size: var(--_chip-text);
+    white-space: nowrap;
+    color: var(--color-text-strong);
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard);
+
+    @include butler-mx.hover {
+      background: var(--color-warm-card2);
+    }
+
+    &[aria-expanded="true"] {
+      border-color: var(--color-text-strong);
+      background: var(--color-warm-card2);
+    }
+
+    &[data-active] {
+      border-color: var(--color-text-strong);
+      font-weight: var(--font-weight-bold);
+    }
+
+    // „Nur Berolinismen“: no chevron, a tick when on.
+    &[aria-pressed="true"] {
+      border-color: var(--color-text-strong);
+      background: var(--color-text-strong);
+      font-weight: var(--font-weight-bold);
+      color: var(--color-warm-sheet);
+    }
+  }
+
+  .count {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: var(--_count);
+    block-size: var(--_count);
+    padding-inline: var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--color-text-strong);
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-warm-sheet);
+  }
+
+  .chevron,
+  .tick {
+    inline-size: var(--_icon);
+    block-size: var(--_icon);
+  }
+
+  .chevron {
+    color: var(--color-warm-quiet);
+
+    @include butler-mx.feature("motion") {
+      transition: rotate var(--duration-fast) var(--ease-standard);
+    }
+  }
+
+  .chip[aria-expanded="true"] .chevron {
+    rotate: 180deg;
+  }
+
+  .tick {
+    display: none;
+  }
+
+  .chip[aria-pressed="true"] .tick {
+    display: inline;
+  }
+
+  .sort {
+    justify-self: end;
+  }
+
+  // SPEC §3.1 tablet (808–999px viewport, c-search-app): touch-sized chips in one row, the sort moves into the
+  // search page's meta row. Mock 13px start padding: space-3 is within 0.1rem.
+  @container search-app (48rem <= inline-size < 60rem) {
+    .chips {
+      grid-column: 1 / -1;
+    }
+
+    .chip {
+      min-block-size: var(--size-tap-target);
+      padding-inline: var(--space-3) var(--_chip-end);
+    }
+
+    .chip[aria-pressed] {
+      padding-inline: var(--space-3);
+    }
+
+    .sort {
+      display: none;
+    }
+  }
+}

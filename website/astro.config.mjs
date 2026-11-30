@@ -499,7 +499,7 @@ export default defineConfig({
           {
             name: "Wort suchen",
             short_name: "Suchen",
-            url: "/",
+            url: "/wort",
             icons: [
               { src: "favicons/android-chrome-192x192.png", sizes: "192x192", type: "image/png" },
             ],
@@ -611,24 +611,11 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: new RegExp(`^${SITE_ORIGIN}/api/search/index\\.json$`),
+            // Versioned like SEARCH_INDEX_URL (services/searchIndex.ts): bump both when the entry shape changes.
+            urlPattern: new RegExp(`^${SITE_ORIGIN}/api/search/index\\.json\\?v=2$`),
             handler: "StaleWhileRevalidate",
             options: {
               cacheName: "api-search-index",
-              expiration: {
-                maxEntries: 1,
-                maxAgeSeconds: 10_800, // 3 hours
-              },
-              cacheableResponse: {
-                statuses: [0, 200],
-              },
-            },
-          },
-          {
-            urlPattern: new RegExp(`^${SITE_ORIGIN}/api/search/meta\\.json$`),
-            handler: "StaleWhileRevalidate",
-            options: {
-              cacheName: "api-search-meta",
               expiration: {
                 maxEntries: 1,
                 maxAgeSeconds: 10_800, // 3 hours
@@ -766,12 +753,8 @@ export default defineConfig({
       rolldownOptions: {
         output: {
           manualChunks: (id) => {
-            if (
-              id.includes("/stores/wordList") ||
-              id.includes("@orama/") ||
-              id.includes("@nanostores/async")
-            ) {
-              return "wordList";
+            if (id.includes("@orama/")) {
+              return "orama";
             }
             if (id.includes("@sentry/")) {
               return "sentry";

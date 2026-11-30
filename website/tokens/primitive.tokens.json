@@ -473,6 +473,12 @@
         "unit": "px"
       }
     },
+    "md": {
+      "$value": {
+        "value": 6,
+        "unit": "px"
+      }
+    },
     "pill": {
       "$value": {
         "value": 999,

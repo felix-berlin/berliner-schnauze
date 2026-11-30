@@ -108,4 +108,16 @@ describe("ScrollToTop.vue", () => {
       top: 0,
     });
   });
+
+  it("jumps instead of scrolling smoothly when the page is scrolled far down", async () => {
+    const { wrapper, callback } = await mountAndGetObserverCallback();
+    callback([{ isIntersecting: false }]);
+    await wrapper.vm.$nextTick();
+    window.scrollTo = vi.fn();
+    vi.spyOn(window, "scrollY", "get").mockReturnValue(window.innerHeight * 6);
+
+    await wrapper.find("button").trigger("click");
+    vi.restoreAllMocks();
+    expect(window.scrollTo).toHaveBeenCalledWith({ behavior: "instant", top: 0 });
+  });
 });
