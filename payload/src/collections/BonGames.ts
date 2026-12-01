@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload";
 
-import { authenticatedOnly } from "../access";
+import { authenticatedOnly, notOverMcp } from "../access";
 import { NAME_REPORT_LIMIT } from "../lib/bonNames";
 import { notifyEditors } from "../lib/notifyEditors";
 
@@ -39,8 +39,19 @@ export const BonGames: CollectionConfig = {
   },
   fields: [
     // finish and rename (gamesOf, findGame in website/src/services/bonGame.ts) look games up by visitor.
-    { name: "visitor", type: "text", required: true, index: true },
-    { name: "token", type: "text", required: true },
+    {
+      name: "visitor",
+      type: "text",
+      required: true,
+      index: true,
+      access: { read: notOverMcp, update: notOverMcp },
+    },
+    {
+      name: "token",
+      type: "text",
+      required: true,
+      access: { read: notOverMcp, update: notOverMcp },
+    },
     {
       name: "status",
       type: "select",
@@ -63,8 +74,14 @@ export const BonGames: CollectionConfig = {
       required: true,
       admin: { description: "{ issuedAt: number, start: number }[]" },
     },
-    { name: "player", type: "relationship", relationTo: "bon-players", index: true },
-    { name: "playerName", type: "text" },
+    {
+      name: "player",
+      type: "relationship",
+      relationTo: "bon-players",
+      index: true,
+      access: { read: notOverMcp, update: notOverMcp },
+    },
+    { name: "playerName", type: "text", access: { read: notOverMcp, update: notOverMcp } },
     {
       name: "nameReports",
       type: "number",

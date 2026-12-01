@@ -1,6 +1,7 @@
 import type {
   CollectionAfterChangeHook,
   CollectionAfterDeleteHook,
+  CollectionBeforeOperationHook,
   CollectionConfig,
   GlobalAfterChangeHook,
   GlobalConfig,
@@ -61,15 +62,46 @@ const commentIsPublicChange = (
   return !(context.skipCommentHooks && previousDoc?.status === doc.status);
 };
 
+const DRAFT_SAVE_KEY = "cacheStampDraftSave";
+
+/** afterChange gets no `draft` argument, only beforeOperation does: remember it for the save that follows. */
+const rememberDraftSave: CollectionBeforeOperationHook = ({ args, collection, operation, req }) => {
+  if (operation === "create" || operation === "update")
+    req.context[`${DRAFT_SAVE_KEY}:${collection.slug}`] = args.draft === true;
+  return args;
+};
+
+/**
+ * A save that leaves the public site as it was: a new doc that is not published, or a draft version saved next to the
+ * live one (`draft: true`, the main row stays). Unpublishing writes the main row (`draft: false`) and still stamps.
+ */
+const changesNothingLive = (
+  collection: CollectionConfig,
+  operation: string,
+  doc: { _status?: string | null },
+  context: Record<string, unknown>,
+): boolean => {
+  if (
+    !collection.versions ||
+    typeof collection.versions !== "object" ||
+    !collection.versions.drafts
+  )
+    return false;
+  if (doc._status === "published") return false;
+  return operation === "create" || context[`${DRAFT_SAVE_KEY}:${collection.slug}`] === true;
+};
+
 const stampOnChange: CollectionAfterChangeHook = async ({
   collection,
   context,
   doc,
+  operation,
   previousDoc,
   req,
 }) => {
   if (collection.slug === "comments" && !commentIsPublicChange(doc, previousDoc, context))
     return doc;
+  if (changesNothingLive(collection, operation, doc, context)) return doc;
   await stampCacheChange(req);
   return doc;
 };
@@ -99,6 +131,7 @@ export const withCacheStamp = (collection: CollectionConfig): CollectionConfig =
         ...collection,
         hooks: {
           ...collection.hooks,
+          beforeOperation: [...(collection.hooks?.beforeOperation ?? []), rememberDraftSave],
           afterChange: [...(collection.hooks?.afterChange ?? []), stampOnChange],
           afterDelete: [...(collection.hooks?.afterDelete ?? []), stampOnDelete],
         },

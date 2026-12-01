@@ -268,7 +268,7 @@ describe("raw SQL names", () => {
       word_feedback: ["word_id", "created_at", "reaction", "usage"],
       comments: ["created_at", "status"],
       suggestions: ["created_at"],
-      bon_games: ["finished_at"],
+      bon_games: ["finished_at", "created_at", "status", "score", "best_streak", "cards"], // + lib/mcpStats.ts
       words: ["id", "berlinerisch", "slug", "_status", "deleted_at"],
     };
     const missing = Object.entries(used).flatMap(([t, cols]) =>

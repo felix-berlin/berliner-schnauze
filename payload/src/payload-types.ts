@@ -951,6 +951,116 @@ export interface PayloadMcpApiKey {
      */
     update?: boolean | null;
   };
+  posts?: {
+    /**
+     * Allow clients to find posts.
+     */
+    find?: boolean | null;
+  };
+  themen?: {
+    /**
+     * Allow clients to find themen.
+     */
+    find?: boolean | null;
+  };
+  wordTypes?: {
+    /**
+     * Allow clients to find word-types.
+     */
+    find?: boolean | null;
+  };
+  pages?: {
+    /**
+     * Allow clients to find pages.
+     */
+    find?: boolean | null;
+  };
+  redirects?: {
+    /**
+     * Allow clients to find redirects.
+     */
+    find?: boolean | null;
+  };
+  comments?: {
+    /**
+     * Allow clients to find comments.
+     */
+    find?: boolean | null;
+  };
+  reports?: {
+    /**
+     * Allow clients to find reports.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to update reports.
+     */
+    update?: boolean | null;
+  };
+  bonGames?: {
+    /**
+     * Allow clients to find bon-games.
+     */
+    find?: boolean | null;
+  };
+  home?: {
+    /**
+     * Allow clients to find home global.
+     */
+    find?: boolean | null;
+  };
+  wordPage?: {
+    /**
+     * Allow clients to find word-page global.
+     */
+    find?: boolean | null;
+  };
+  anki?: {
+    /**
+     * Allow clients to find anki global.
+     */
+    find?: boolean | null;
+  };
+  company?: {
+    /**
+     * Allow clients to find company global.
+     */
+    find?: boolean | null;
+  };
+  navigation?: {
+    /**
+     * Allow clients to find navigation global.
+     */
+    find?: boolean | null;
+  };
+  affiliate?: {
+    /**
+     * Allow clients to find affiliate global.
+     */
+    find?: boolean | null;
+  };
+  'payload-mcp-tool'?: {
+    /**
+     * Veröffentlicht den gespeicherten neuesten Entwurf jedes Dokuments unverändert (words, posts; bis 100 ids). Nur nach ausdrücklicher Freigabe genau dieser Dokumente durch den Owner.
+     */
+    publishDocs?: boolean | null;
+    /**
+     * Nimmt veröffentlichte Dokumente von der Seite (zurück in den Entwurf; words, posts; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.
+     */
+    unpublishDocs?: boolean | null;
+    /**
+     * Verschiebt Dokumente in den Papierkorb (words, posts; bis 100 ids; wiederherstellbar mit restoreDocs, kein endgültiges Löschen). Nur nach ausdrücklicher Freigabe durch den Owner.
+     */
+    trashDocs?: boolean | null;
+    /**
+     * Holt Dokumente aus dem Papierkorb zurück, mit ihrem alten Status (words, posts; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.
+     */
+    restoreDocs?: boolean | null;
+    /**
+     * Statistik (nur lesen): overview = Summen und Top-Listen wie /admin/stats; trending = Trends der letzten 7 Tage; feedback = Wörter mit den meisten Umfrage-Antworten (sagt man/sagt man nicht, nach Ost/West, Bezirk, Alter); bon = BON-Spiele: Anzahl, Punkte, und pro Wort Trefferquote (schwerste zuerst). from/to als YYYY-MM-DD, ohne: letzte 30 Tage (trending und feedback ignorieren den Zeitraum und geben keinen range aus; nur eine Grenze: die andere wird aus 30 Tagen bzw. heute ergänzt).
+     */
+    getStats?: boolean | null;
+  };
   updatedAt: string;
   createdAt: string;
   enableAPIKey?: boolean | null;
@@ -1616,6 +1726,86 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
     | {
         find?: T;
         update?: T;
+      };
+  posts?:
+    | T
+    | {
+        find?: T;
+      };
+  themen?:
+    | T
+    | {
+        find?: T;
+      };
+  wordTypes?:
+    | T
+    | {
+        find?: T;
+      };
+  pages?:
+    | T
+    | {
+        find?: T;
+      };
+  redirects?:
+    | T
+    | {
+        find?: T;
+      };
+  comments?:
+    | T
+    | {
+        find?: T;
+      };
+  reports?:
+    | T
+    | {
+        find?: T;
+        update?: T;
+      };
+  bonGames?:
+    | T
+    | {
+        find?: T;
+      };
+  home?:
+    | T
+    | {
+        find?: T;
+      };
+  wordPage?:
+    | T
+    | {
+        find?: T;
+      };
+  anki?:
+    | T
+    | {
+        find?: T;
+      };
+  company?:
+    | T
+    | {
+        find?: T;
+      };
+  navigation?:
+    | T
+    | {
+        find?: T;
+      };
+  affiliate?:
+    | T
+    | {
+        find?: T;
+      };
+  'payload-mcp-tool'?:
+    | T
+    | {
+        publishDocs?: T;
+        unpublishDocs?: T;
+        trashDocs?: T;
+        restoreDocs?: T;
+        getStats?: T;
       };
   updatedAt?: T;
   createdAt?: T;

@@ -8,7 +8,7 @@ import type {
 
 import { APIError, ValidationError } from "payload";
 
-import { authenticatedOnly } from "../access";
+import { authenticatedOnly, notOverMcp } from "../access";
 import { COMMENT_MAX, containsLink, idOf, NAME_MAX } from "../lib/comments";
 import { commentAdminLink, notifyEditors } from "../lib/notifyEditors";
 import { siteUrl } from "../lib/routes";
@@ -213,7 +213,12 @@ export const Comments: CollectionConfig = {
   fields: [
     { name: "word", type: "relationship", relationTo: "words", required: true, index: true },
     { name: "parent", type: "relationship", relationTo: "comments", index: true },
-    { name: "authorName", type: "text", maxLength: NAME_MAX },
+    {
+      name: "authorName",
+      type: "text",
+      maxLength: NAME_MAX,
+      access: { read: notOverMcp, update: notOverMcp },
+    },
     {
       name: "pseudonym",
       type: "text",
@@ -223,7 +228,13 @@ export const Comments: CollectionConfig = {
       },
     },
     // First 16 hex of sha256(visitor:word): a per-word handle, never shown publicly, no IP.
-    { name: "authorTag", type: "text", index: true, admin: { hidden: true } },
+    {
+      name: "authorTag",
+      type: "text",
+      index: true,
+      admin: { hidden: true },
+      access: { read: notOverMcp, update: notOverMcp },
+    },
     { name: "text", type: "textarea", required: true, maxLength: COMMENT_MAX },
     {
       name: "status",
@@ -270,7 +281,12 @@ export const Comments: CollectionConfig = {
           "Als Jeschichte des Wortes hervorgehoben (höchstens eine veröffentlichte pro Wort, keine Antworten).",
       },
     },
-    { name: "editKeyHash", type: "text", admin: { hidden: true } },
+    {
+      name: "editKeyHash",
+      type: "text",
+      admin: { hidden: true },
+      access: { read: notOverMcp, update: notOverMcp },
+    },
     { name: "editedAt", type: "date" },
     counter("upvotes"),
     counter("downvotes"),

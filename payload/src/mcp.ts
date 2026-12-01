@@ -1,23 +1,60 @@
+import type { Field } from "payload";
+
 import { mcpPlugin } from "@payloadcms/plugin-mcp";
 
 import { version } from "../package.json";
 import { mcpAuditLine } from "./lib/mcpGuards";
+import { mcpDocTools } from "./lib/mcpPublish";
+import { getStatsTool } from "./lib/mcpStats";
+
+/** The plugin ticks every custom tool on every key by default (and on every existing key via the migration default). */
+const toolsOffByDefault = (fields: Field[]): Field[] => {
+  let found = false;
+  const walk = (list: Field[]): Field[] =>
+    list.map((field) => {
+      if (field.type === "group" && "name" in field && field.name === "payload-mcp-tool") {
+        found = true;
+        return {
+          ...field,
+          fields: field.fields.map((f) => ({ ...f, defaultValue: false }) as Field),
+        };
+      }
+      if ("fields" in field && Array.isArray(field.fields))
+        return { ...field, fields: walk(field.fields) } as Field;
+      return field;
+    });
+  const result = walk(fields);
+  // Fail closed: if a plugin update renames or moves the group, the tools would silently default to on.
+  if (!found)
+    throw new Error("MCP api keys: group payload-mcp-tool not found, tools would default to on");
+  return result;
+};
+
+const read = (what: string) => `${what}. Bei find immer \`select\` setzen.`;
 
 /**
- * MCP endpoint (`/api/mcp`) so Claude can read and maintain words and suggestions. Auth is a per-user API key made in
- * the admin; the tools run with that user's access. No delete, and no users/comments/media: widen only on demand.
- * Words stay drafts (hooks/mcpDraftOnly): publishing is an editor's step in the admin.
+ * MCP endpoint (`/api/mcp`) so Claude can read the site's content, inbox and BON games, and maintain words, suggestions
+ * and report status. Auth is a per-user API key made in the admin; the tools run with that user's access. No delete, and
+ * no users/media/BON players; personal fields are hidden by `notOverMcp` field access.
+ * Word writes by the plugin stay drafts (hooks/mcpDraftOnly); only the custom tools in lib/mcpPublish.ts change what
+ * is live (posts and the other collections have no plugin write access).
  */
 export const mcp = mcpPlugin({
   // Kill switch without a schema change (the keys table stays): MCP_DISABLED=true on the cms container.
   disabled: process.env.MCP_DISABLED === "true",
+  overrideApiKeyCollection: (collection) => ({
+    ...collection,
+    fields: toolsOffByDefault(collection.fields),
+  }),
   mcp: {
+    // One checkbox per key for each tool (default off); the four write tools also have `ask` rules in .claude/settings.json.
+    tools: [...mcpDocTools, getStatsTool],
     serverOptions: { serverInfo: { name: "Berliner Schnauze CMS", version } },
     // Audit trail of what runs over the keys, in the cms container's log (metadata only, see mcpAuditLine).
     handlerOptions: {
       onEvent: (event) => {
         const line = mcpAuditLine(event);
-        if (line) console.info(line);
+        if (line) (line.includes('"type":"ERROR"') ? console.error : console.info)(line);
       },
     },
   },
@@ -34,5 +71,53 @@ export const mcp = mcpPlugin({
       description:
         "Wortvorschläge aus dem Formular. status: new | accepted | rejected; type: word | example | fact | related (bei example, fact und related ist targetWord das betroffene Wort, nie `word`: das sperrt den Vorschlag); word verweist auf das daraus entstandene Wort; lockedByWord=true heißt: Wort ist veröffentlicht, der Vorschlag lässt sich nicht ändern (erst das Wort zurück in den Entwurf setzen). Bei find `select` setzen, z. B. { word: true, status: true }.",
     },
+    // Read-only content: Claude reads it to help; writes stay with the admin (no drafts on these collections yet).
+    posts: {
+      enabled: { find: true },
+      description: read("Magazin-Artikel (Entwürfe und veröffentlicht)"),
+    },
+    themen: { enabled: { find: true }, description: read("Themen (Wortgruppen mit Sprüchen)") },
+    "word-types": { enabled: { find: true }, description: read("Wortarten") },
+    pages: {
+      enabled: { find: true },
+      description: read("Rechtliche Seiten (Impressum, Datenschutz)"),
+    },
+    redirects: { enabled: { find: true }, description: read("301-Weiterleitungen alter Slugs") },
+    // authorName/authorTag/editKeyHash are hidden from MCP (field access in collections/Comments.ts).
+    comments: {
+      enabled: { find: true },
+      description: read(
+        "Jeschichten (Kommentare) zu Wörtern, ohne Autorendaten; status: published | pending | hidden | removed | deleted",
+      ),
+    },
+    // Only status is writable over MCP; the reporter's email is hidden (collections/Reports.ts).
+    reports: {
+      enabled: { find: true, update: true },
+      description: read(
+        "Fehlermeldungen zu Wörtern (Fehler melden). Über MCP lässt sich nur status ändern: open | closed (closed löscht die Mail)",
+      ),
+    },
+    // Who played is hidden (visitor, token, player, playerName in collections/BonGames.ts).
+    "bon-games": {
+      enabled: { find: true },
+      description: read(
+        "BON-Spiele (Berlinerisch oder nicht): ausgeteilte Karten, Antworten, Punkte. Für Auswertungen besser getStats",
+      ),
+    },
   },
+  globals: Object.fromEntries(
+    (
+      [
+        ["home", "Startseite"],
+        ["word-page", "Wortseite (Frage der Woche)"],
+        ["anki", "Anki-Seite"],
+        ["company", "Plattformen, Spenden, Social Links"],
+        ["navigation", "Navigation"],
+        ["affiliate", "Buchempfehlungen"],
+      ] as const
+    ).map(([slug, what]) => [
+      slug,
+      { enabled: { find: true }, description: `Texte: ${what} (nur lesen)` },
+    ]),
+  ),
 });

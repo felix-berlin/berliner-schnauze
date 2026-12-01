@@ -3,7 +3,8 @@ import type { CollectionBeforeChangeHook, CollectionBeforeOperationHook } from "
 import { APIError } from "payload";
 
 /**
- * Words reached through the MCP endpoint (`mcp.ts`) never go live: a write that publishes, or that edits a published
+ * Words reached through the MCP endpoint (`mcp.ts`) never go live (except through the approved batch tools in
+ * `lib/mcpPublish.ts`, which run on their own local request): a write that publishes, or that edits a published
  * word without `draft: true`, is refused. The MCP tools default to `draft: false` and take `_status` as an argument,
  * so a leaked key could otherwise change the public site. `req.payloadAPI === "MCP"` is the documented way to tell
  * plugin-triggered calls apart (the plugin sets it on every request; the tools pass `req` on to the Local API).
