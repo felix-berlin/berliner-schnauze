@@ -25,6 +25,13 @@ export const isAmazonLink = (href?: string | null): boolean =>
     hostOf(href),
   );
 
+/**
+ * Amazon cover urls carry a size modifier (`._SL160_`) that caps the file at that size. Without it Amazon serves the
+ * original, which Imagor scales to whatever the layout needs (a 160px file would be blown up and blurry).
+ */
+export const coverUrl = (src: string): string =>
+  /(^|\.)media-amazon\.com$/.test(hostOf(src)) ? src.replace(/\._[^/.]+_(?=\.\w+$)/, "") : src;
+
 export const ctaFor = (href?: string | null): string =>
   isAmazonLink(href) ? "Bei Amazon ansehen" : `Bei ${hostOf(href)} ansehen`;
 
@@ -61,7 +68,7 @@ export const pickMoreBooks = (
             {
               title: b.title,
               url: b.href,
-              ...(b.imageUrl && { cover: b.imageUrl }),
+              ...(b.imageUrl && { cover: coverUrl(b.imageUrl) }),
               ...(b.description && { note: b.description }),
             },
           ]

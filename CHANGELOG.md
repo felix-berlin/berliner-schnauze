@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.0.1](https://github.com/felix-berlin/berliner-schnauze/compare/v6.0.0...v6.0.1) (2026-12-01)
+
+### Bug Fixes
+
+* **images:** load book covers through Imagor and drop Amazon size suffix ([87da645](https://github.com/felix-berlin/berliner-schnauze/commit/87da645c1c3687dfc28d08cbfe143ecde5615d02))
+
 # [6.0.0](https://github.com/felix-berlin/berliner-schnauze/compare/v5.2.1...v6.0.0) (2026-11-30)
 
 * refactor(search)!: remove the old search page and word index ([2ed08f6](https://github.com/felix-berlin/berliner-schnauze/commit/2ed08f6885189e4c8cd94742be5d88dcddca29a9))
