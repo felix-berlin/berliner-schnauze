@@ -89,6 +89,44 @@ export const unpublishDocs = (req: PayloadRequest, collection: DocCollection, id
     return { id, ok: true, url: null };
   });
 
+/** Soft delete: the doc leaves the site and the admin lists but stays restorable (no permanent delete over MCP). */
+export const trashDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
+  forEachDoc(req, ids, async (local, id) => {
+    const { payload } = local;
+    const doc = await payload
+      .findByID({ collection, id, draft: false, overrideAccess: false, req: local })
+      .catch(() => null);
+    if (!doc) return { id, ok: false, error: NOT_FOUND };
+    await payload.update({
+      collection,
+      id,
+      data: { deletedAt: new Date().toISOString() } as never,
+      overrideAccess: false,
+      req: local,
+    });
+    return { id, ok: true, url: null };
+  });
+
+/** Brings trashed docs back with the status they had. */
+export const restoreDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
+  forEachDoc(req, ids, async (local, id) => {
+    const { payload } = local;
+    const doc = await payload
+      .findByID({ collection, id, draft: false, overrideAccess: false, req: local, trash: true })
+      .catch(() => null);
+    if (!doc) return { id, ok: false, error: "nicht gefunden" };
+    if (!doc.deletedAt) return { id, ok: false, error: "nicht im Papierkorb" };
+    const restored = await payload.update({
+      collection,
+      id,
+      data: { deletedAt: null } as never,
+      overrideAccess: false,
+      req: local,
+      trash: true,
+    });
+    return { id, ok: true, url: liveHref(collection, restored) };
+  });
+
 type Batch = (
   req: PayloadRequest,
   collection: DocCollection,
@@ -117,5 +155,15 @@ export const mcpDocTools = [
     "unpublishDocs",
     "Nimmt veröffentlichte Dokumente von der Seite (zurück in den Entwurf; words, posts; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.",
     unpublishDocs,
+  ),
+  tool(
+    "trashDocs",
+    "Verschiebt Dokumente in den Papierkorb (words, posts; bis 100 ids; wiederherstellbar mit restoreDocs, kein endgültiges Löschen). Nur nach ausdrücklicher Freigabe durch den Owner.",
+    trashDocs,
+  ),
+  tool(
+    "restoreDocs",
+    "Holt Dokumente aus dem Papierkorb zurück, mit ihrem alten Status (words, posts; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.",
+    restoreDocs,
   ),
 ];

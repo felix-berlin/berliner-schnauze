@@ -44,7 +44,12 @@ beforeAll(async () => {
       suggestions: { find: true, update: true },
       ...READ_ONLY,
       reports: { find: true, update: true },
-      "payload-mcp-tool": { publishDocs: true, unpublishDocs: true },
+      "payload-mcp-tool": {
+        publishDocs: true,
+        unpublishDocs: true,
+        trashDocs: true,
+        restoreDocs: true,
+      },
     },
   });
 });
@@ -117,6 +122,8 @@ describe("mcp endpoint", () => {
         "findAffiliate",
         "publishDocs",
         "unpublishDocs",
+        "trashDocs",
+        "restoreDocs",
       ].sort(),
     );
   });
@@ -559,7 +566,7 @@ describe("mcp read access", () => {
       const flags = old as unknown as Record<string, Record<string, boolean | null | undefined>>;
       for (const name of Object.keys(READ_ONLY)) expect(flags[name]?.find ?? false).toBe(false);
       expect(flags.reports?.update ?? false).toBe(false);
-      for (const tool of ["publishDocs", "unpublishDocs"])
+      for (const tool of ["publishDocs", "unpublishDocs", "trashDocs", "restoreDocs"])
         expect(flags["payload-mcp-tool"]?.[tool] ?? null).toBe(false);
     } finally {
       await payload.delete({ collection: "payload-mcp-api-keys", id: old.id });
@@ -666,6 +673,40 @@ describe("mcp publish tools", () => {
     const [result] = await call("unpublishDocs", { collection: "words", ids: [draft.id] });
     expect(result!.ok).toBe(false);
     expect(result!.error).toMatch(/nicht veröffentlicht/);
+  });
+
+  it("moves words to the trash and restores them", async () => {
+    const payload = await payloadP;
+    const live = await word();
+    const visible = async () =>
+      (await payload.find({ collection: "words", where: { id: { equals: live.id } } })).totalDocs;
+    const [trashed] = await call("trashDocs", { collection: "words", ids: [live.id] });
+    expect(trashed).toMatchObject({ id: live.id, ok: true, url: null });
+    expect(await visible()).toBe(0);
+    const [restored] = await call("restoreDocs", { collection: "words", ids: [live.id] });
+    expect(restored).toMatchObject({ id: live.id, ok: true });
+    expect(await visible()).toBe(1);
+    expect((await stored(live.id))._status).toBe("published");
+  });
+
+  it("trashing an already trashed word reports it", async () => {
+    const live = await word();
+    await call("trashDocs", { collection: "words", ids: [live.id] });
+    const [again] = await call("trashDocs", { collection: "words", ids: [live.id] });
+    expect(again!.ok).toBe(false);
+  });
+
+  it("restoring a word that is not in the trash reports it", async () => {
+    const live = await word();
+    const [result] = await call("restoreDocs", { collection: "words", ids: [live.id] });
+    expect(result!.ok).toBe(false);
+  });
+
+  it("offers no delete tool", async () => {
+    const names: string[] = (await rpc("tools/list", `Bearer ${KEY}`)).result.tools.map(
+      (t: { name: string }) => t.name,
+    );
+    expect(names.filter((n) => n.startsWith("delete"))).toEqual([]);
   });
 
   it("rejects more than 100 ids", async () => {

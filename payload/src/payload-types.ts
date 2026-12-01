@@ -1048,6 +1048,14 @@ export interface PayloadMcpApiKey {
      * Nimmt veröffentlichte Dokumente von der Seite (zurück in den Entwurf; words, posts; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.
      */
     unpublishDocs?: boolean | null;
+    /**
+     * Verschiebt Dokumente in den Papierkorb (words, posts; bis 100 ids; wiederherstellbar mit restoreDocs, kein endgültiges Löschen). Nur nach ausdrücklicher Freigabe durch den Owner.
+     */
+    trashDocs?: boolean | null;
+    /**
+     * Holt Dokumente aus dem Papierkorb zurück, mit ihrem alten Status (words, posts; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.
+     */
+    restoreDocs?: boolean | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -1791,6 +1799,8 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
     | {
         publishDocs?: T;
         unpublishDocs?: T;
+        trashDocs?: T;
+        restoreDocs?: T;
       };
   updatedAt?: T;
   createdAt?: T;
