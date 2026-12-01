@@ -1,14 +1,16 @@
 import type { CollectionConfig } from "payload";
 
-import { contentAccess } from "../access";
+import { draftsAccess } from "../access";
 import { identityFields } from "../fields/identity";
 import { liveLinkField } from "../fields/liveLink";
+import { mcpDraftOnly, mcpUpdateDraftOnly } from "../hooks/mcpDraftOnly";
 
 export const Pages: CollectionConfig = {
   slug: "pages",
-  access: contentAccess,
-  // History of the legal pages (Impressum, Datenschutz); no drafts, a save is live.
-  versions: { maxPerDoc: 50 },
+  access: draftsAccess,
+  // Legal pages (Impressum, Datenschutz): drafts so a change can be reviewed before it goes live; history kept.
+  versions: { drafts: true, maxPerDoc: 50 },
+  hooks: { beforeOperation: [mcpUpdateDraftOnly], beforeChange: [mcpDraftOnly] },
   admin: {
     useAsTitle: "title",
     defaultColumns: ["title", "slug", "updatedAt"],

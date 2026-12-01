@@ -359,12 +359,12 @@ describe("cache stamp and drafts", () => {
     }
   });
 
-  it("stamps a draft save of a collection without drafts", async () => {
+  it("stamps creating a published legal page", async () => {
     const payload = await getTestPayload();
     await setStamp();
     const page = await payload.create({
       collection: "pages",
-      data: { title: "Stempel", slug: "stempel-test-page" } as never,
+      data: { title: "Stempel", slug: "stempel-test-page", _status: "published" } as never,
     });
     try {
       expect(await stamp()).not.toBe(OLD);
