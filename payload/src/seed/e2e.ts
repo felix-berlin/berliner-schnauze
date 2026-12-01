@@ -370,16 +370,15 @@ async function upsert(
   where: Record<string, unknown>,
   data: Record<string, unknown>,
 ): Promise<{ id: number }> {
-  // `draft` only for collections with drafts (strictDraftTypes); the union of slugs is too wide to type the calls.
-  const drafts = collection === "words" || collection === "posts";
+  // Every seeded collection has drafts: read the latest version, save live (published unless the data says otherwise).
   const { docs } = await payload.find({
     collection,
     depth: 0,
     limit: 1,
     where,
-    ...(drafts && { draft: true }),
+    draft: true,
   } as never);
-  const options = { collection, data, depth: 0, ...(drafts && { draft: false }) };
+  const options = { collection, data: { _status: "published", ...data }, depth: 0, draft: false };
   return (
     docs[0]
       ? payload.update({ ...options, id: docs[0].id } as never)

@@ -85,7 +85,31 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
    UPDATE "themen" SET "_status" = 'published';
   UPDATE "word_types" SET "_status" = 'published';
   UPDATE "pages" SET "_status" = 'published';
-  UPDATE "_pages_v" SET "version__status" = 'published';`)
+  UPDATE "_pages_v" SET "version__status" = 'published';
+  -- Admin lists and draft reads (find with draft: true) read only the latest version rows; existing docs have none.
+  INSERT INTO "_themen_v" ("parent_id", "version_name", "version_description", "version_typischer_satz", "version_slug",
+    "version_meta_title", "version_meta_description", "version_meta_image_id", "version_meta_canonical",
+    "version_meta_noindex", "version_meta_nofollow", "version_updated_at", "version_created_at", "version_deleted_at",
+    "version__status", "created_at", "updated_at", "latest")
+  SELECT "id", "name", "description", "typischer_satz", "slug", "meta_title", "meta_description", "meta_image_id",
+    "meta_canonical", "meta_noindex", "meta_nofollow", "updated_at", "created_at", "deleted_at", 'published',
+    now(), now(), true
+  FROM "themen";
+  INSERT INTO "_word_types_v" ("parent_id", "version_name", "version_slug", "version_updated_at", "version_created_at",
+    "version_deleted_at", "version__status", "created_at", "updated_at", "latest")
+  SELECT "id", "name", "slug", "updated_at", "created_at", "deleted_at", 'published', now(), now(), true
+  FROM "word_types";
+  UPDATE "_pages_v" SET "latest" = true WHERE "id" IN (
+    SELECT DISTINCT ON ("parent_id") "id" FROM "_pages_v" WHERE "parent_id" IS NOT NULL
+    ORDER BY "parent_id", "updated_at" DESC, "id" DESC);
+  INSERT INTO "_pages_v" ("parent_id", "version_title", "version_content", "version_slug", "version_meta_title",
+    "version_meta_description", "version_meta_image_id", "version_meta_canonical", "version_meta_noindex",
+    "version_meta_nofollow", "version_updated_at", "version_created_at", "version_deleted_at", "version__status",
+    "created_at", "updated_at", "latest")
+  SELECT p."id", p."title", p."content", p."slug", p."meta_title", p."meta_description", p."meta_image_id",
+    p."meta_canonical", p."meta_noindex", p."meta_nofollow", p."updated_at", p."created_at", p."deleted_at",
+    'published', now(), now(), true
+  FROM "pages" p WHERE NOT EXISTS (SELECT 1 FROM "_pages_v" v WHERE v."parent_id" = p."id");`)
 }
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
