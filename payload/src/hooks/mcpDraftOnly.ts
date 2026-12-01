@@ -1,4 +1,10 @@
-import type { CollectionBeforeChangeHook, CollectionBeforeOperationHook } from "payload";
+import type {
+  CollectionBeforeChangeHook,
+  CollectionBeforeOperationHook,
+  GlobalBeforeChangeHook,
+  GlobalBeforeOperationHook,
+  GlobalConfig,
+} from "payload";
 
 import { APIError } from "payload";
 
@@ -29,6 +35,33 @@ export const mcpUpdateDraftOnly: CollectionBeforeOperationHook = ({ args, operat
   }
   return args;
 };
+
+/** The plugin's global update tool passes `draft` through and defaults it to false: same rule as for collections. */
+const mcpGlobalDraftOnly: GlobalBeforeOperationHook = ({ args, operation, req }) => {
+  if (req.payloadAPI === "MCP" && operation === "update" && args?.draft !== true)
+    throw new APIError('Über MCP nur als Entwurf speichern: "draft": true setzen.', 403);
+  return args;
+};
+
+const mcpGlobalNoPublish: GlobalBeforeChangeHook = ({ data, req }) => {
+  if (req.payloadAPI === "MCP" && data._status === "published")
+    throw new APIError(
+      'Über MCP nur als Entwurf speichern: "draft": true setzen und kein "_status": "published".',
+      403,
+    );
+  return data;
+};
+
+/** An editable site-text global with drafts: a save is reviewed before it goes live, MCP may only write drafts. */
+export const withDrafts = (global: GlobalConfig): GlobalConfig => ({
+  ...global,
+  versions: { drafts: true },
+  hooks: {
+    ...global.hooks,
+    beforeOperation: [...(global.hooks?.beforeOperation ?? []), mcpGlobalDraftOnly],
+    beforeChange: [...(global.hooks?.beforeChange ?? []), mcpGlobalNoPublish],
+  },
+});
 
 type Credited = { contributorName?: string | null };
 const CREDITED_ARRAYS = ["examples", "facts", "related"] as const;

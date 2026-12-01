@@ -32,6 +32,7 @@ import { Navigation } from "./globals/Navigation";
 import { WordPage } from "./globals/WordPage";
 import { withCacheStamp, withCacheStampGlobal } from "./hooks/cacheStamp";
 import { withIndexNow } from "./hooks/indexNow";
+import { withDrafts } from "./hooks/mcpDraftOnly";
 import { withSlugRedirects } from "./hooks/redirectOldSlug";
 import { retentionTask } from "./jobs/retention";
 import { mcp } from "./mcp";
@@ -78,9 +79,10 @@ export default buildConfig({
     .map(withSlugRedirects)
     .map(withIndexNow)
     .map(withCacheStamp),
-  globals: [Navigation, Affiliate, Company, Home, Anki, WordPage, CacheStamp].map(
-    withCacheStampGlobal,
-  ),
+  globals: [
+    ...[Navigation, Affiliate, Company, Home, Anki, WordPage].map(withDrafts),
+    CacheStamp,
+  ].map(withCacheStampGlobal),
   editor: lexicalEditor({
     features: ({ defaultFeatures }) => [
       ...defaultFeatures,

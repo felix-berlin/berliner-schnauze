@@ -373,3 +373,22 @@ describe("cache stamp and drafts", () => {
     }
   });
 });
+
+describe("cache stamp and global drafts", () => {
+  it("does not stamp a draft save of a global", async () => {
+    const payload = await getTestPayload();
+    await setStamp();
+    await payload.updateGlobal({ slug: "home", data: { intro: "Entwurf" } as never, draft: true });
+    expect(await stamp()).toBe(OLD);
+  });
+
+  it("stamps publishing a global", async () => {
+    const payload = await getTestPayload();
+    await setStamp();
+    await payload.updateGlobal({
+      slug: "home",
+      data: { intro: "Live", _status: "published" } as never,
+    });
+    expect(await stamp()).not.toBe(OLD);
+  });
+});

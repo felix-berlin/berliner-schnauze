@@ -1035,36 +1035,60 @@ export interface PayloadMcpApiKey {
      * Allow clients to find home global.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to update home global.
+     */
+    update?: boolean | null;
   };
   wordPage?: {
     /**
      * Allow clients to find word-page global.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to update word-page global.
+     */
+    update?: boolean | null;
   };
   anki?: {
     /**
      * Allow clients to find anki global.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to update anki global.
+     */
+    update?: boolean | null;
   };
   company?: {
     /**
      * Allow clients to find company global.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to update company global.
+     */
+    update?: boolean | null;
   };
   navigation?: {
     /**
      * Allow clients to find navigation global.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to update navigation global.
+     */
+    update?: boolean | null;
   };
   affiliate?: {
     /**
      * Allow clients to find affiliate global.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to update affiliate global.
+     */
+    update?: boolean | null;
   };
   'payload-mcp-tool'?: {
     /**
@@ -1808,31 +1832,37 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
     | T
     | {
         find?: T;
+        update?: T;
       };
   wordPage?:
     | T
     | {
         find?: T;
+        update?: T;
       };
   anki?:
     | T
     | {
         find?: T;
+        update?: T;
       };
   company?:
     | T
     | {
         find?: T;
+        update?: T;
       };
   navigation?:
     | T
     | {
         find?: T;
+        update?: T;
       };
   affiliate?:
     | T
     | {
         find?: T;
+        update?: T;
       };
   'payload-mcp-tool'?:
     | T
@@ -1955,6 +1985,7 @@ export interface Navigation {
         id?: string | null;
       }[]
     | null;
+  _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1988,6 +2019,7 @@ export interface Affiliate {
         id?: string | null;
       }[]
     | null;
+  _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2032,6 +2064,7 @@ export interface Company {
         id?: string | null;
       }[]
     | null;
+  _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2133,6 +2166,7 @@ export interface Home {
       }[]
     | null;
   aboutText?: string | null;
+  _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2174,6 +2208,7 @@ export interface Anki {
         id?: string | null;
       }[]
     | null;
+  _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2187,6 +2222,7 @@ export interface WordPage {
    * Fragetext unter dem Jeschichten-Formular; {Wort} wird durch das Wort ersetzt. Leer = Standardtext („Wo haste „{Wort}“ zuletzt jehört?“).
    */
   storyPrompt?: string | null;
+  _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2250,6 +2286,7 @@ export interface NavigationSelect<T extends boolean = true> {
         description?: T;
         id?: T;
       };
+  _status?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -2280,6 +2317,7 @@ export interface AffiliateSelect<T extends boolean = true> {
         text?: T;
         id?: T;
       };
+  _status?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -2312,6 +2350,7 @@ export interface CompanySelect<T extends boolean = true> {
         relMe?: T;
         id?: T;
       };
+  _status?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -2356,6 +2395,7 @@ export interface HomeSelect<T extends boolean = true> {
         id?: T;
       };
   aboutText?: T;
+  _status?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -2391,6 +2431,7 @@ export interface AnkiSelect<T extends boolean = true> {
         answer?: T;
         id?: T;
       };
+  _status?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -2401,6 +2442,7 @@ export interface AnkiSelect<T extends boolean = true> {
  */
 export interface WordPageSelect<T extends boolean = true> {
   storyPrompt?: T;
+  _status?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

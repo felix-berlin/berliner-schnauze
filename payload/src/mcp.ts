@@ -113,7 +113,10 @@ export const mcp = mcpPlugin({
       ] as const
     ).map(([slug, what]) => [
       slug,
-      { enabled: { find: true }, description: `Texte: ${what} (nur lesen)` },
+      {
+        enabled: { find: true, update: true },
+        description: `Texte: ${what}. Ändern nur als Entwurf: Felder direkt als Argumente, immer "draft": true, nie "_status": "published"; live mit publishGlobal nach Freigabe.`,
+      },
     ]),
   ),
 });

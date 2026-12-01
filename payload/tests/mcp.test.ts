@@ -44,6 +44,7 @@ beforeAll(async () => {
       suggestions: { find: true, update: true },
       ...READ_ONLY,
       ...DRAFT_WRITES,
+      ...GLOBAL_WRITES,
       reports: { find: true, update: true },
       "payload-mcp-tool": {
         publishDocs: true,
@@ -55,6 +56,14 @@ beforeAll(async () => {
     },
   });
 });
+
+/** Globals Claude writes as drafts (Stage 2); key fields are the camel-cased slugs. */
+const GLOBAL_WRITES = Object.fromEntries(
+  ["home", "wordPage", "anki", "company", "navigation", "affiliate"].map((name) => [
+    name,
+    { find: true, update: true },
+  ]),
+);
 
 /** Collections Claude writes as drafts (Stage 2). */
 const DRAFT_WRITES = {
@@ -141,6 +150,12 @@ describe("mcp endpoint", () => {
         "updatePages",
         "createPosts",
         "updatePosts",
+        "updateHome",
+        "updateWordPage",
+        "updateAnki",
+        "updateCompany",
+        "updateNavigation",
+        "updateAffiliate",
       ].sort(),
     );
   });
@@ -583,7 +598,7 @@ describe("mcp read access", () => {
       const flags = old as unknown as Record<string, Record<string, boolean | null | undefined>>;
       for (const name of Object.keys(READ_ONLY)) expect(flags[name]?.find ?? false).toBe(false);
       expect(flags.reports?.update ?? false).toBe(false);
-      for (const [name, ops] of Object.entries(DRAFT_WRITES))
+      for (const [name, ops] of Object.entries({ ...DRAFT_WRITES, ...GLOBAL_WRITES }))
         for (const op of Object.keys(ops)) expect(flags[name]?.[op] ?? false).toBe(false);
       for (const tool of ["publishDocs", "unpublishDocs", "trashDocs", "restoreDocs", "getStats"])
         expect(flags["payload-mcp-tool"]?.[tool] ?? null).toBe(false);
@@ -897,5 +912,37 @@ describe("mcp draft writes", () => {
       } as never);
       expect((docs[0] as { _status?: string } | undefined)?._status).toBe("draft");
     }
+  });
+});
+
+describe("mcp global drafts", () => {
+  it("updates globals over MCP only as drafts", async () => {
+    const payload = await getTestPayload();
+    await payload.updateGlobal({
+      slug: "home",
+      data: { intro: "Live", _status: "published" } as never,
+    });
+    const siteIntro = async () => (await payload.findGlobal({ slug: "home", depth: 0 })).intro;
+    for (const args of [{ draft: false }, {}, { _status: "published", draft: true }]) {
+      const body = await rpc("tools/call", `Bearer ${KEY}`, {
+        name: "updateHome",
+        arguments: {
+          intro: "Live geändert",
+          ...("_status" in args ? { _status: args._status } : {}),
+          ...("draft" in args ? { draft: args.draft } : {}),
+        },
+      });
+      expect({ args, intro: await siteIntro() }).toEqual({ args, intro: "Live" });
+      expect({ args, refused: /Entwurf/.test(JSON.stringify(body)) }).toEqual({
+        args,
+        refused: true,
+      });
+    }
+    await rpc("tools/call", `Bearer ${KEY}`, {
+      name: "updateHome",
+      arguments: { intro: "Entwurf", draft: true },
+    });
+    expect(await siteIntro()).toBe("Live");
+    expect((await payload.findGlobal({ slug: "home", draft: true })).intro).toBe("Entwurf");
   });
 });

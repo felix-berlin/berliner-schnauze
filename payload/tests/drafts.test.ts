@@ -104,3 +104,35 @@ describe("drafts of site content", () => {
     expect(docs.map((d) => d.title)).toEqual(["Alt"]);
   });
 });
+
+describe("drafts of the editable globals", () => {
+  const cases = [
+    ["home", "intro"],
+    ["word-page", "storyPrompt"],
+  ] as const;
+
+  it("keeps the site's global unchanged by a draft save, and shows it once published", async () => {
+    for (const [slug, field] of cases) {
+      // The site's own call (website/src/services/payload/site.ts).
+      const siteValue = async () =>
+        ((await payload.findGlobal({ slug, depth: 0 })) as unknown as Record<string, unknown>)[
+          field
+        ];
+      await payload.updateGlobal({
+        slug,
+        data: { [field]: "Live {Wort}", _status: "published" } as never,
+      });
+      await payload.updateGlobal({
+        slug,
+        data: { [field]: "Entwurf {Wort}" } as never,
+        draft: true,
+      });
+      expect({ slug, value: await siteValue() }).toEqual({ slug, value: "Live {Wort}" });
+      await payload.updateGlobal({
+        slug,
+        data: { [field]: "Entwurf {Wort}", _status: "published" } as never,
+      });
+      expect({ slug, value: await siteValue() }).toEqual({ slug, value: "Entwurf {Wort}" });
+    }
+  });
+});
