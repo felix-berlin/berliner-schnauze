@@ -44,6 +44,7 @@ beforeAll(async () => {
       suggestions: { find: true, update: true },
       ...READ_ONLY,
       reports: { find: true, update: true },
+      "payload-mcp-tool": { publishDocs: true, unpublishDocs: true },
     },
   });
 });
@@ -114,6 +115,8 @@ describe("mcp endpoint", () => {
         "findCompany",
         "findNavigation",
         "findAffiliate",
+        "publishDocs",
+        "unpublishDocs",
       ].sort(),
     );
   });
@@ -556,8 +559,152 @@ describe("mcp read access", () => {
       const flags = old as unknown as Record<string, Record<string, boolean | null | undefined>>;
       for (const name of Object.keys(READ_ONLY)) expect(flags[name]?.find ?? false).toBe(false);
       expect(flags.reports?.update ?? false).toBe(false);
+      for (const tool of ["publishDocs", "unpublishDocs"])
+        expect(flags["payload-mcp-tool"]?.[tool] ?? null).toBe(false);
     } finally {
       await payload.delete({ collection: "payload-mcp-api-keys", id: old.id });
+    }
+  });
+});
+
+describe("mcp publish tools", () => {
+  type DocResult = { id: number; ok: boolean; url?: string | null; error?: string };
+  const call = async (name: string, args: object) => {
+    const body = await rpc("tools/call", `Bearer ${KEY}`, { name, arguments: args });
+    return JSON.parse(text(body)).results as DocResult[];
+  };
+  const payloadP = getTestPayload();
+  const word = async (
+    data: Record<string, unknown> = {},
+    status: "draft" | "published" = "published",
+  ) =>
+    (await payloadP).create({
+      collection: "words",
+      data: { berlinerisch: `${WORD}-publish`, _status: status, ...data } as never,
+      draft: status === "draft",
+    });
+  const stored = async (id: number) =>
+    (await payloadP).findByID({ collection: "words", id, draft: false, trash: true });
+  afterAll(async () => {
+    await (
+      await payloadP
+    ).delete({
+      collection: "words",
+      trash: true,
+      where: { berlinerisch: { like: `${WORD}-publish` } },
+    });
+  });
+
+  it("publishes the latest draft of each word as is", async () => {
+    const live = await word();
+    await rpc("tools/call", `Bearer ${KEY}`, {
+      name: "updateWords",
+      arguments: { id: live.id, stress: "neu betont", draft: true },
+    });
+    expect((await stored(live.id)).stress ?? null).not.toBe("neu betont");
+    const [result] = await call("publishDocs", { collection: "words", ids: [live.id] });
+    expect(result).toMatchObject({ id: live.id, ok: true });
+    const after = await stored(live.id);
+    expect(after.stress).toBe("neu betont");
+    expect(after._status).toBe("published");
+  });
+
+  it("keeps every credit when publishing", async () => {
+    const live = await word({
+      examples: [{ example: "Ein Satz.", contributorName: "Cora Geheim" }],
+    });
+    await rpc("tools/call", `Bearer ${KEY}`, {
+      name: "updateWords",
+      arguments: { id: live.id, stress: "mit Credit", draft: true },
+    });
+    await call("publishDocs", { collection: "words", ids: [live.id] });
+    const after = await stored(live.id);
+    expect(after.stress).toBe("mit Credit");
+    expect(after.examples?.[0]?.contributorName).toBe("Cora Geheim");
+  });
+
+  it("publishes the valid docs of a mixed batch and reports the rest", async () => {
+    const payload = await payloadP;
+    const draft = await word({}, "draft");
+    const trashed = await word({}, "draft");
+    await payload.update({
+      collection: "words",
+      id: trashed.id,
+      data: { deletedAt: new Date().toISOString() },
+    });
+    const results = await call("publishDocs", {
+      collection: "words",
+      ids: [draft.id, 99_999_999, trashed.id],
+    });
+    expect(results.map((r) => [r.id, r.ok])).toEqual([
+      [draft.id, true],
+      [99_999_999, false],
+      [trashed.id, false],
+    ]);
+    expect(results[1]!.error).toBeTruthy();
+    expect((await stored(draft.id))._status).toBe("published");
+    expect((await stored(trashed.id))._status).toBe("draft");
+  });
+
+  it("publishing an already published word changes nothing", async () => {
+    const live = await word({ stress: "bleibt" });
+    const [result] = await call("publishDocs", { collection: "words", ids: [live.id] });
+    expect(result!.ok).toBe(true);
+    const after = await stored(live.id);
+    expect([after._status, after.stress]).toEqual(["published", "bleibt"]);
+  });
+
+  it("unpublishes a word", async () => {
+    const live = await word();
+    const [result] = await call("unpublishDocs", { collection: "words", ids: [live.id] });
+    expect(result).toMatchObject({ id: live.id, ok: true });
+    expect((await stored(live.id))._status).toBe("draft");
+  });
+
+  it("unpublishing a draft-only word reports it", async () => {
+    const draft = await word({}, "draft");
+    const [result] = await call("unpublishDocs", { collection: "words", ids: [draft.id] });
+    expect(result!.ok).toBe(false);
+    expect(result!.error).toMatch(/nicht veröffentlicht/);
+  });
+
+  it("rejects more than 100 ids", async () => {
+    const body = await rpc("tools/call", `Bearer ${KEY}`, {
+      name: "publishDocs",
+      arguments: { collection: "words", ids: Array.from({ length: 101 }, (_, i) => i + 1) },
+    });
+    expect(JSON.stringify(body)).toMatch(/100|too_big|Too big/i);
+    expect(JSON.stringify(body)).not.toContain('"results"');
+  });
+
+  it("hides the publish tools from a key without the checkbox", async () => {
+    const payload = await payloadP;
+    const user = (await payload.find({ collection: "users", where: { email: { equals: EMAIL } } }))
+      .docs[0]!;
+    const plain = await payload.create({
+      collection: "payload-mcp-api-keys",
+      data: {
+        user: user.id,
+        label: "test-plain",
+        enableAPIKey: true,
+        apiKey: "mcp-plain-key",
+        words: { find: true },
+      },
+    });
+    try {
+      const names = (await rpc("tools/list", "Bearer mcp-plain-key")).result.tools.map(
+        (t: { name: string }) => t.name,
+      );
+      expect(names).not.toContain("publishDocs");
+      const live = await word();
+      const body = await rpc("tools/call", "Bearer mcp-plain-key", {
+        name: "unpublishDocs",
+        arguments: { collection: "words", ids: [live.id] },
+      });
+      expect(JSON.stringify(body)).toMatch(/not found/i);
+      expect((await stored(live.id))._status).toBe("published");
+    } finally {
+      await payload.delete({ collection: "payload-mcp-api-keys", id: plain.id });
     }
   });
 });

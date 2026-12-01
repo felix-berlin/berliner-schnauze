@@ -10,7 +10,12 @@ export const mcpAuditLine = (event: unknown): string | null => {
     status?: string;
     duration?: number;
     requestId?: string;
-    result?: { params?: { name?: unknown; arguments?: { id?: unknown } } };
+    result?: {
+      params?: {
+        name?: unknown;
+        arguments?: { id?: unknown; collection?: unknown; ids?: unknown };
+      };
+    };
     error?: unknown;
   };
   if (e.type === "ERROR")
@@ -20,6 +25,10 @@ export const mcpAuditLine = (event: unknown): string | null => {
     method: e.method,
     tool: e.result?.params?.name,
     id: e.result?.params?.arguments?.id,
+    collection: e.result?.params?.arguments?.collection,
+    ids: Array.isArray(e.result?.params?.arguments?.ids)
+      ? e.result.params.arguments.ids.length
+      : undefined,
     status: e.status,
     ms: e.duration,
     requestId: e.requestId,

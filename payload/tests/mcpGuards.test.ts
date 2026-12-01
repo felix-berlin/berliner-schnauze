@@ -28,4 +28,21 @@ describe("mcpAuditLine", () => {
     expect(mcpAuditLine({ type: "SESSION_STARTED" })).toBeNull();
     expect(mcpAuditLine({ type: "ERROR", error: new Error("boom") })).toContain("boom");
   });
+
+  it("logs the collection and the number of ids of a batch tool, nothing else", () => {
+    const line = mcpAuditLine({
+      type: "REQUEST_COMPLETED",
+      method: "tools/call",
+      status: "success",
+      result: {
+        params: {
+          name: "publishDocs",
+          arguments: { collection: "words", ids: [1, 2], note: "geheim" },
+        },
+      },
+    })!;
+    expect(line).toContain('"collection":"words"');
+    expect(line).toContain('"ids":2');
+    expect(line).not.toContain("geheim");
+  });
 });

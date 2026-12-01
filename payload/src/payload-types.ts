@@ -1039,6 +1039,16 @@ export interface PayloadMcpApiKey {
      */
     find?: boolean | null;
   };
+  'payload-mcp-tool'?: {
+    /**
+     * Veröffentlicht den gespeicherten neuesten Entwurf jedes Dokuments unverändert (words, posts; bis 100 ids). Nur nach ausdrücklicher Freigabe genau dieser Dokumente durch den Owner.
+     */
+    publishDocs?: boolean | null;
+    /**
+     * Nimmt veröffentlichte Dokumente von der Seite (zurück in den Entwurf; words, posts; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.
+     */
+    unpublishDocs?: boolean | null;
+  };
   updatedAt: string;
   createdAt: string;
   enableAPIKey?: boolean | null;
@@ -1775,6 +1785,12 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
     | T
     | {
         find?: T;
+      };
+  'payload-mcp-tool'?:
+    | T
+    | {
+        publishDocs?: T;
+        unpublishDocs?: T;
       };
   updatedAt?: T;
   createdAt?: T;
