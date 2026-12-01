@@ -20,6 +20,8 @@ const toolsOffByDefault = (fields: Field[]): Field[] =>
     return field;
   });
 
+const draft = (what: string) =>
+  `${what}. Schreiben nur als Entwurf: immer "draft": true, nie "_status": "published"; live geht es erst mit publishDocs nach Freigabe. Bei find immer \`select\` setzen.`;
 const read = (what: string) => `${what}. Bei find immer \`select\` setzen.`;
 
 /**
@@ -60,16 +62,21 @@ export const mcp = mcpPlugin({
       description:
         "Wortvorschläge aus dem Formular. status: new | accepted | rejected; type: word | example | fact | related (bei example, fact und related ist targetWord das betroffene Wort, nie `word`: das sperrt den Vorschlag); word verweist auf das daraus entstandene Wort; lockedByWord=true heißt: Wort ist veröffentlicht, der Vorschlag lässt sich nicht ändern (erst das Wort zurück in den Entwurf setzen). Bei find `select` setzen, z. B. { word: true, status: true }.",
     },
-    // Read-only content: Claude reads it to help; writes stay with the admin until Stage 2 adds drafts.
+    // Content with drafts: MCP writes only drafts (hooks/mcpDraftOnly); publishDocs makes them live after approval.
     posts: {
-      enabled: { find: true },
-      description: read("Magazin-Artikel (Entwürfe und veröffentlicht)"),
+      enabled: { find: true, create: true, update: true },
+      description: draft("Magazin-Artikel"),
     },
-    themen: { enabled: { find: true }, description: read("Themen (Wortgruppen mit Sprüchen)") },
-    "word-types": { enabled: { find: true }, description: read("Wortarten") },
+    themen: {
+      enabled: { find: true, create: true, update: true },
+      description: draft("Themen (Wortgruppen mit Sprüchen)"),
+    },
+    "word-types": { enabled: { find: true, update: true }, description: draft("Wortarten") },
     pages: {
-      enabled: { find: true },
-      description: read("Rechtliche Seiten (Impressum, Datenschutz)"),
+      enabled: { find: true, update: true },
+      description: draft(
+        "Rechtliche Seiten (Impressum, Datenschutz); Änderungen besonders sorgfältig",
+      ),
     },
     redirects: { enabled: { find: true }, description: read("301-Weiterleitungen alter Slugs") },
     // authorName/authorTag/editKeyHash are hidden from MCP (field access in collections/Comments.ts).

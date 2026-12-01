@@ -43,6 +43,7 @@ beforeAll(async () => {
       words: { find: true, create: true, update: true },
       suggestions: { find: true, update: true },
       ...READ_ONLY,
+      ...DRAFT_WRITES,
       reports: { find: true, update: true },
       "payload-mcp-tool": {
         publishDocs: true,
@@ -54,6 +55,14 @@ beforeAll(async () => {
     },
   });
 });
+
+/** Collections Claude writes as drafts (Stage 2). */
+const DRAFT_WRITES = {
+  themen: { find: true, create: true, update: true },
+  wordTypes: { find: true, update: true },
+  pages: { find: true, update: true },
+  posts: { find: true, create: true, update: true },
+};
 
 /** Collections and globals Claude may only read; key fields are the camel-cased slugs. */
 const READ_ONLY = Object.fromEntries(
@@ -126,6 +135,12 @@ describe("mcp endpoint", () => {
         "trashDocs",
         "restoreDocs",
         "getStats",
+        "createThemen",
+        "updateThemen",
+        "updateWordTypes",
+        "updatePages",
+        "createPosts",
+        "updatePosts",
       ].sort(),
     );
   });
@@ -568,6 +583,8 @@ describe("mcp read access", () => {
       const flags = old as unknown as Record<string, Record<string, boolean | null | undefined>>;
       for (const name of Object.keys(READ_ONLY)) expect(flags[name]?.find ?? false).toBe(false);
       expect(flags.reports?.update ?? false).toBe(false);
+      for (const [name, ops] of Object.entries(DRAFT_WRITES))
+        for (const op of Object.keys(ops)) expect(flags[name]?.[op] ?? false).toBe(false);
       for (const tool of ["publishDocs", "unpublishDocs", "trashDocs", "restoreDocs", "getStats"])
         expect(flags["payload-mcp-tool"]?.[tool] ?? null).toBe(false);
     } finally {
@@ -787,6 +804,98 @@ describe("mcp publish tools", () => {
       expect((await stored(live.id))._status).toBe("published");
     } finally {
       await payload.delete({ collection: "payload-mcp-api-keys", id: plain.id });
+    }
+  });
+});
+
+describe("mcp draft writes", () => {
+  const payloadP = getTestPayload();
+  const cases = [
+    {
+      collection: "themen",
+      tool: "updateThemen",
+      field: "name",
+      data: { name: "Alt", slug: `${WORD}-thema` },
+    },
+    {
+      collection: "word-types",
+      tool: "updateWordTypes",
+      field: "name",
+      data: { name: "Alt", slug: `${WORD}-typ` },
+    },
+    {
+      collection: "pages",
+      tool: "updatePages",
+      field: "title",
+      data: { title: "Alt", slug: `${WORD}-seite` },
+    },
+    {
+      collection: "posts",
+      tool: "updatePosts",
+      field: "title",
+      data: { title: "Alt", slug: `${WORD}-post` },
+    },
+  ] as const;
+  afterAll(async () => {
+    const payload = await payloadP;
+    for (const { collection } of cases)
+      await payload.delete({ collection, trash: true, where: { slug: { like: WORD } } } as never);
+  });
+
+  it("writes themen, word types, pages and posts only as drafts", async () => {
+    const payload = await payloadP;
+    for (const { collection, tool, field, data } of cases) {
+      const doc = (await payload.create({
+        collection,
+        data: { ...data, _status: "published" },
+        draft: false,
+      } as never)) as unknown as { id: number };
+      const liveValue = async () =>
+        (
+          (await payload.findByID({
+            collection,
+            id: doc.id,
+            draft: false,
+          } as never)) as unknown as Record<string, unknown>
+        )[field];
+      for (const args of [{ draft: false }, { _status: "published", draft: true }, {}]) {
+        await rpc("tools/call", `Bearer ${KEY}`, {
+          name: tool,
+          arguments: { id: doc.id, [field]: "Live geändert", ...args },
+        });
+        expect({ collection, args, value: await liveValue() }).toEqual({
+          collection,
+          args,
+          value: "Alt",
+        });
+      }
+      await rpc("tools/call", `Bearer ${KEY}`, {
+        name: tool,
+        arguments: { id: doc.id, [field]: "Entwurf", draft: true },
+      });
+      expect(await liveValue()).toBe("Alt");
+      const latest = (await payload.findByID({
+        collection,
+        id: doc.id,
+        draft: true,
+      } as never)) as unknown as Record<string, unknown>;
+      expect(latest[field]).toBe("Entwurf");
+    }
+  });
+
+  it("creates themen and posts as drafts", async () => {
+    const payload = await payloadP;
+    for (const [tool, collection, data] of [
+      ["createThemen", "themen", { name: "Neu", slug: `${WORD}-neu-thema` }],
+      ["createPosts", "posts", { title: "Neu", slug: `${WORD}-neu-post` }],
+    ] as const) {
+      await rpc("tools/call", `Bearer ${KEY}`, { name: tool, arguments: { ...data, draft: true } });
+      const { docs } = await payload.find({
+        collection,
+        draft: true,
+        where: { slug: { equals: data.slug } },
+      } as never);
+      expect((docs[0] as { _status?: string } | undefined)?._status).toBe("draft");
     }
   });
 });

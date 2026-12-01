@@ -959,24 +959,48 @@ export interface PayloadMcpApiKey {
      * Allow clients to find posts.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to create posts.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update posts.
+     */
+    update?: boolean | null;
   };
   themen?: {
     /**
      * Allow clients to find themen.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to create themen.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update themen.
+     */
+    update?: boolean | null;
   };
   wordTypes?: {
     /**
      * Allow clients to find word-types.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to update word-types.
+     */
+    update?: boolean | null;
   };
   pages?: {
     /**
      * Allow clients to find pages.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to update pages.
+     */
+    update?: boolean | null;
   };
   redirects?: {
     /**
@@ -1737,21 +1761,27 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
     | T
     | {
         find?: T;
+        create?: T;
+        update?: T;
       };
   themen?:
     | T
     | {
         find?: T;
+        create?: T;
+        update?: T;
       };
   wordTypes?:
     | T
     | {
         find?: T;
+        update?: T;
       };
   pages?:
     | T
     | {
         find?: T;
+        update?: T;
       };
   redirects?:
     | T
