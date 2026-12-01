@@ -29,7 +29,7 @@ describe("mcpAuditLine", () => {
     expect(mcpAuditLine({ type: "ERROR", error: new Error("boom") })).toContain("boom");
   });
 
-  it("logs the collection and the number of ids of a batch tool, nothing else", () => {
+  it("logs the collection and the integer ids of a batch tool, nothing else", () => {
     const line = mcpAuditLine({
       type: "REQUEST_COMPLETED",
       method: "tools/call",
@@ -37,12 +37,22 @@ describe("mcpAuditLine", () => {
       result: {
         params: {
           name: "publishDocs",
-          arguments: { collection: "words", ids: [1, 2], note: "geheim" },
+          arguments: { collection: "words", ids: [1, 2, "geheim"], note: "geheim" },
         },
       },
     })!;
-    expect(line).toContain('"collection":"words"');
-    expect(line).toContain('"ids":2');
+    const logged = JSON.parse(line.replace("[mcp] ", ""));
+    expect(logged).toMatchObject({ collection: "words", ids: [1, 2] });
     expect(line).not.toContain("geheim");
+  });
+
+  it("ignores ids that are not an array and formats non-Error failures", () => {
+    const line = mcpAuditLine({
+      type: "REQUEST_COMPLETED",
+      method: "tools/call",
+      result: { params: { name: "publishDocs", arguments: { ids: "1,2" } } },
+    })!;
+    expect(JSON.parse(line.replace("[mcp] ", ""))).not.toHaveProperty("ids");
+    expect(mcpAuditLine({ type: "ERROR", error: { code: 7 } })).toContain('{\\"code\\":7}');
   });
 });
