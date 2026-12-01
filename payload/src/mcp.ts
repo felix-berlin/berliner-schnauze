@@ -8,17 +8,27 @@ import { mcpDocTools } from "./lib/mcpPublish";
 import { getStatsTool } from "./lib/mcpStats";
 
 /** The plugin ticks every custom tool on every key by default (and on every existing key via the migration default). */
-const toolsOffByDefault = (fields: Field[]): Field[] =>
-  fields.map((field) => {
-    if (field.type === "group" && "name" in field && field.name === "payload-mcp-tool")
-      return {
-        ...field,
-        fields: field.fields.map((f) => ({ ...f, defaultValue: false }) as Field),
-      };
-    if ("fields" in field && Array.isArray(field.fields))
-      return { ...field, fields: toolsOffByDefault(field.fields) } as Field;
-    return field;
-  });
+const toolsOffByDefault = (fields: Field[]): Field[] => {
+  let found = false;
+  const walk = (list: Field[]): Field[] =>
+    list.map((field) => {
+      if (field.type === "group" && "name" in field && field.name === "payload-mcp-tool") {
+        found = true;
+        return {
+          ...field,
+          fields: field.fields.map((f) => ({ ...f, defaultValue: false }) as Field),
+        };
+      }
+      if ("fields" in field && Array.isArray(field.fields))
+        return { ...field, fields: walk(field.fields) } as Field;
+      return field;
+    });
+  const result = walk(fields);
+  // Fail closed: if a plugin update renames or moves the group, the tools would silently default to on.
+  if (!found)
+    throw new Error("MCP api keys: group payload-mcp-tool not found, tools would default to on");
+  return result;
+};
 
 const draft = (what: string) =>
   `${what}. Schreiben nur als Entwurf: immer "draft": true, nie "_status": "published"; live geht es erst mit publishDocs nach Freigabe. Bei find immer \`select\` setzen.`;
@@ -28,7 +38,8 @@ const read = (what: string) => `${what}. Bei find immer \`select\` setzen.`;
  * MCP endpoint (`/api/mcp`) so Claude can read the site's content, inbox and BON games, and maintain words, suggestions
  * and report status. Auth is a per-user API key made in the admin; the tools run with that user's access. No delete, and
  * no users/media/BON players; personal fields are hidden by `notOverMcp` field access.
- * Plugin writes stay drafts (hooks/mcpDraftOnly); only the custom tools in lib/mcpPublish.ts change what is live.
+ * Word writes by the plugin stay drafts (hooks/mcpDraftOnly); only the custom tools in lib/mcpPublish.ts change what
+ * is live (posts and the other collections have no plugin write access).
  */
 export const mcp = mcpPlugin({
   // Kill switch without a schema change (the keys table stays): MCP_DISABLED=true on the cms container.
@@ -38,14 +49,14 @@ export const mcp = mcpPlugin({
     fields: toolsOffByDefault(collection.fields),
   }),
   mcp: {
-    // Publish, unpublish, trash, restore: checkboxes per key, and `ask` rules in .claude/settings.json.
+    // One checkbox per key for each tool (default off); the four write tools also have `ask` rules in .claude/settings.json.
     tools: [...mcpDocTools, getStatsTool],
     serverOptions: { serverInfo: { name: "Berliner Schnauze CMS", version } },
     // Audit trail of what runs over the keys, in the cms container's log (metadata only, see mcpAuditLine).
     handlerOptions: {
       onEvent: (event) => {
         const line = mcpAuditLine(event);
-        if (line) console.info(line);
+        if (line) (line.includes('"type":"ERROR"') ? console.error : console.info)(line);
       },
     },
   },

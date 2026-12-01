@@ -1,6 +1,6 @@
 # MCP: full data access, publish on approval, drafts everywhere
 
-Date: 2026-12-01 · Status: Stage 1 in PR #1987, Stage 2 implemented on `felix-berlin/mcp-drafts-everywhere` · Branch: `felix-berlin/mcp-improvments`
+Date: 2026-12-01 · Status: Stage 1 implemented (PR #1987), Stage 2 implemented on `felix-berlin/mcp-drafts-everywhere` · Branch: `felix-berlin/mcp-improvments`
 
 ## Intent
 
@@ -100,22 +100,28 @@ to what the admin stats page already computes.
 - `publish({ collection, ids })`: publishes the latest draft of each doc as is. Stage 1: `words`, `posts`. Takes a
   list (owner wants bulk for larger imports/updates), capped (e.g. 100 per call, builder's call); the permission prompt
   shows the whole list. Per-doc result (published / refused with reason); one failing doc does not roll back the
-  others. Side effects stay per doc (redirects, derived fields); IndexNow and cache stamp should flush once per call
-  if the existing code allows it cheaply.
+  others. Side effects stay per doc (redirects, derived fields); the cache stamp and IndexNow run once per doc (one
+  local request per id), not once per call. Built as `publishDocs` (and `unpublishDocs`, `trashDocs`, `restoreDocs`
+  below), ids de-duplicated. A batch where every doc failed is returned with `isError`.
 - `unpublish({ collection, ids })`: sets the doc back to draft (withdraws it from the site).
-- `trash({ collection, id })` / `restore({ collection, id })`: soft delete and restore for collections with `trash: true`.
-  Permanent delete is not offered.
+- `trash({ collection, ids })` / `restore({ collection, ids })` (built as `trashDocs` / `restoreDocs`): soft delete and
+  restore for collections with `trash: true`. Permanent delete is not offered. Unlike publish/unpublish they do not
+  check for a queued schedule.
 
 Rules:
 
 - The per-key gate is the plugin's own tool checkbox (see Constraints), default off for every key.
-- The draft guards refuse the tools' own Local API calls (`req.payloadAPI === "MCP"`). The tools set a `req.context`
-  flag that only they can set (plain MCP args cannot reach `req.context`), and the guards let exactly that through.
+- The draft guards refuse Local API calls made with the MCP request (`req.payloadAPI === "MCP"`). The tools therefore
+  run every doc with a fresh `createLocalReq` (as the key's user, access still enforced), which the guards never see
+  as MCP; plain MCP arguments cannot create such a request. Publish/unpublish also refuse a doc with an unfinished
+  `schedulePublish` job (it would undo the change later).
 - The draft guards stay: create/update over MCP still only write drafts. Only these tools change what is live.
 - `publish` publishes exactly the stored latest draft, no data argument, so what the owner previewed is what goes live.
 - Each tool returns the public URL (via `lib/liveLink.ts`) and, for `publish`, a short diff summary vs. the last
   published version if cheap; otherwise the preview link. Builder's call.
-- Audit: the existing `[mcp]` line covers the call; the tools add the doc id and action to it (metadata only).
+- Audit: the `[mcp]` line of the call carries the tool, collection and the integer ids; each tool also logs one line
+  with the user and the ids that worked or failed (metadata only). Unexpected errors go to the cms log, the caller
+  only sees a generic message for them.
 - `publish` runs through the normal Local API path so all existing hooks run (cache stamp, IndexNow, redirects,
   derived fields, suggestion lock).
 
@@ -157,9 +163,8 @@ Must hold for stage 2:
    equivalent read rule) is set on the globals.
 3. **Draft preview** covers Themen and the start page if cheap (`/api/preview`); otherwise the owner reviews drafts in
    the admin. Builder's call, say which.
-4. **Cache stamp**: `hooks/cacheStamp.ts` has no draft check today, so every draft save of a stamped collection/global
-   would empty the web caches. Add the check: draft saves don't stamp, publish/unpublish do. Words/posts already save
-   drafts; fix for them too.
+4. **Cache stamp**: done in Stage 1 (`rememberDraftSave` in `hooks/cacheStamp.ts`): draft saves don't stamp,
+   publish/unpublish do. Stage 2 only adds the collections/globals that get drafts to that list.
 5. Rolling release: old `web` must keep working against the migrated schema (expand only).
 
 ## Tests

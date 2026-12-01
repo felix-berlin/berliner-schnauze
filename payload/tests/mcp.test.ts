@@ -561,6 +561,86 @@ describe("mcp read access", () => {
     }
   });
 
+  it("cannot be searched by a hidden field (no yes/no oracle)", async () => {
+    const payload = await getTestPayload();
+    const comment = await payload.create({
+      collection: "comments",
+      data: { word: wordId, text: "oracle-kommentar", authorName: "Orakel Geheim" } as never,
+    });
+    const report = await payload.create({
+      collection: "reports",
+      data: {
+        word: wordId,
+        kind: "meaning",
+        text: "oracle-meldung",
+        email: "orakel@example.test",
+      } as never,
+    });
+    const game = await payload.create({
+      collection: "bon-games",
+      data: {
+        visitor: "orakel-visitor",
+        token: "orakel-token",
+        playerName: "Orakel Geheim",
+        cards: [{ id: 1, word: "Orakelwort", isReal: true }],
+        batches: [],
+        status: "playing",
+      } as never,
+    });
+    try {
+      for (const [tool, where, marker] of [
+        ["findComments", { authorName: { like: "Orakel" } }, "oracle-kommentar"],
+        ["findReports", { email: { like: "orakel@" } }, "oracle-meldung"],
+        ["findBonGames", { visitor: { equals: "orakel-visitor" } }, "Orakelwort"],
+        ["findBonGames", { playerName: { like: "Orakel" } }, "Orakelwort"],
+      ] as const) {
+        const body = await rpc("tools/call", `Bearer ${KEY}`, {
+          name: tool,
+          arguments: { where: JSON.stringify(where), select: { id: true } },
+        });
+        expect(JSON.stringify(body), `${tool} ${JSON.stringify(where)}`).not.toContain(marker);
+        expect(JSON.stringify(body)).not.toMatch(/Orakel Geheim|orakel@|orakel-visitor/);
+      }
+    } finally {
+      await payload.delete({ collection: "comments", id: comment.id });
+      await payload.delete({ collection: "reports", id: report.id });
+      await payload.delete({ collection: "bon-games", id: game.id });
+    }
+  });
+
+  it("still gives the site the fields it hides from MCP", async () => {
+    const payload = await getTestPayload();
+    const comment = await payload.create({
+      collection: "comments",
+      data: { word: wordId, text: "site-kommentar", authorName: "Erika Sichtbar" } as never,
+    });
+    try {
+      const read = await payload.findByID({ collection: "comments", id: comment.id });
+      expect(read.authorName).toBe("Erika Sichtbar");
+    } finally {
+      await payload.delete({ collection: "comments", id: comment.id });
+    }
+  });
+
+  it("cannot change the mail of an open report", async () => {
+    const payload = await getTestPayload();
+    const made = await payload.create({
+      collection: "reports",
+      data: {
+        word: wordId,
+        kind: "meaning",
+        text: "stimmt nich",
+        email: "erika@example.test",
+      } as never,
+    });
+    await rpc("tools/call", `Bearer ${KEY}`, {
+      name: "updateReports",
+      arguments: { id: made.id, email: "andere@example.test" },
+    });
+    const stored = await payload.findByID({ collection: "reports", id: made.id });
+    expect([stored.status, stored.email]).toEqual(["open", "erika@example.test"]);
+  });
+
   it("can only change the status of a report", async () => {
     const payload = await getTestPayload();
     const made = await payload.create({
@@ -829,6 +909,180 @@ describe("mcp publish tools", () => {
       expect((await stored(live.id))._status).toBe("published");
     } finally {
       await payload.delete({ collection: "payload-mcp-api-keys", id: plain.id });
+    }
+  });
+
+  const raw = async (name: string, args: object, key = KEY) =>
+    rpc("tools/call", `Bearer ${key}`, { name, arguments: args });
+  const parsed = (body: Awaited<ReturnType<typeof raw>>) =>
+    JSON.parse(text(body)) as { ok: number; failed: number; results: DocResult[] };
+
+  it("reports the resulting status of each result (the url is empty without SITE_URL)", async () => {
+    const live = await word();
+    const draft = await word({}, "draft");
+    const [published] = await call("publishDocs", { collection: "words", ids: [draft.id] });
+    expect(published).toMatchObject({ ok: true, status: "published" });
+    const [off] = await call("unpublishDocs", { collection: "words", ids: [live.id] });
+    expect(off).toMatchObject({ ok: true, status: "draft", url: null });
+    const [gone] = await call("trashDocs", { collection: "words", ids: [live.id] });
+    expect(gone).toMatchObject({ ok: true, status: "trashed" });
+    const [back] = await call("restoreDocs", { collection: "words", ids: [live.id] });
+    expect(back).toMatchObject({ ok: true, status: "draft" });
+  });
+
+  it("handles a repeated id once", async () => {
+    const draft = await word({}, "draft");
+    const body = parsed(
+      await raw("publishDocs", { collection: "words", ids: [draft.id, draft.id] }),
+    );
+    expect(body.results).toHaveLength(1);
+    expect(body).toMatchObject({ ok: 1, failed: 0 });
+  });
+
+  it("flags a batch where every doc failed as an error, a mixed one not", async () => {
+    const draft = await word({}, "draft");
+    const none = await raw("publishDocs", { collection: "words", ids: [99_999_998, 99_999_999] });
+    expect(none.result.isError).toBe(true);
+    expect(parsed(none)).toMatchObject({ ok: 0, failed: 2 });
+    const mixed = await raw("publishDocs", { collection: "words", ids: [draft.id, 99_999_999] });
+    expect(mixed.result.isError).toBeFalsy();
+    expect(parsed(mixed)).toMatchObject({ ok: 1, failed: 1 });
+  });
+
+  it("shows the validation message of a doc that cannot be published and goes on with the rest", async () => {
+    const payload = await payloadP;
+    // a draft without its required fields saves, but does not publish
+    const broken = await payload.create({ collection: "words", data: {} as never, draft: true });
+    const fine = await word({}, "draft");
+    const results = await call("publishDocs", { collection: "words", ids: [broken.id, fine.id] });
+    expect(results[0]!.ok).toBe(false);
+    expect(results[0]!.error).toBeTruthy();
+    expect(results[0]!.error).not.toMatch(/interner Fehler/);
+    expect(results[1]!.ok).toBe(true);
+    expect((await stored(broken.id))._status).toBe("draft");
+    await payload.delete({ collection: "words", id: broken.id, trash: true });
+  });
+
+  it("accepts exactly 100 ids and rejects ids that are no positive integers", async () => {
+    const hundred = await raw("publishDocs", {
+      collection: "words",
+      ids: Array.from({ length: 100 }, (_, i) => 99_000_000 + i),
+    });
+    expect(parsed(hundred)).toMatchObject({ ok: 0, failed: 100 });
+    for (const ids of [[], [0], [-1], [1.5], ["1"]]) {
+      const body = await raw("publishDocs", { collection: "words", ids });
+      expect(JSON.stringify(body)).not.toContain('"results"');
+    }
+  });
+
+  it("works on words and posts only", async () => {
+    for (const collection of ["users", "comments", "payload-jobs", "pages"]) {
+      for (const tool of ["publishDocs", "unpublishDocs", "trashDocs", "restoreDocs"]) {
+        const body = await raw(tool, { collection, ids: [1] });
+        expect(JSON.stringify(body)).not.toContain('"results"');
+      }
+    }
+  });
+
+  it("keeps the credits of a word through trash and restore", async () => {
+    const live = await word({
+      examples: [{ example: "Ein Satz.", contributorName: "Cora Geheim" }],
+    });
+    await call("trashDocs", { collection: "words", ids: [live.id] });
+    await call("restoreDocs", { collection: "words", ids: [live.id] });
+    expect((await stored(live.id)).examples?.[0]?.contributorName).toBe("Cora Geheim");
+  });
+
+  it("unpublishing a word with a pending draft takes it off the site and keeps the draft content", async () => {
+    const live = await word({ stress: "live" });
+    await raw("updateWords", { id: live.id, stress: "entwurf", draft: true });
+    await call("unpublishDocs", { collection: "words", ids: [live.id] });
+    const after = await stored(live.id);
+    expect([after._status, after.stress]).toEqual(["draft", "entwurf"]);
+  });
+
+  describe("schedule guard", () => {
+    const withJob = async (
+      value: number | string,
+      relationTo: "posts" | "words",
+      waitUntil: Date,
+      run: (post: { id: number }) => Promise<void>,
+    ) => {
+      const payload = await payloadP;
+      const post = await payload.create({
+        collection: "posts",
+        data: { title: `${WORD}-job`, _status: "published" } as never,
+        draft: false,
+      });
+      const job = await payload.jobs.queue({
+        task: "schedulePublish",
+        input: { type: "publish", doc: { relationTo, value: value === -1 ? post.id : value } },
+        waitUntil,
+      } as never);
+      try {
+        await run(post);
+      } finally {
+        await payload.delete({ collection: "payload-jobs", id: job.id });
+        await payload.delete({ collection: "posts", id: post.id, trash: true } as never);
+      }
+    };
+    const tomorrow = () => new Date(Date.now() + 86_400_000);
+
+    it("also sees a job that stores the id as a number", async () => {
+      await withJob(-1, "posts", tomorrow(), async (post) => {
+        const [result] = await call("unpublishDocs", { collection: "posts", ids: [post.id] });
+        expect(result!.error).toMatch(/geplant/);
+      });
+    });
+
+    it("also sees a job that is due but has not run yet", async () => {
+      await withJob(-1, "posts", new Date(Date.now() - 60_000), async (post) => {
+        const [result] = await call("publishDocs", { collection: "posts", ids: [post.id] });
+        expect(result!.error).toMatch(/geplant/);
+      });
+    });
+
+    it("ignores a job for another doc or another collection", async () => {
+      await withJob(99_999_999, "posts", tomorrow(), async (post) => {
+        const [result] = await call("unpublishDocs", { collection: "posts", ids: [post.id] });
+        expect(result!.ok).toBe(true);
+      });
+      await withJob(-1, "words", tomorrow(), async (post) => {
+        const [result] = await call("unpublishDocs", { collection: "posts", ids: [post.id] });
+        expect(result!.ok).toBe(true);
+      });
+    });
+  });
+
+  it("gates every tool by its own checkbox", async () => {
+    const payload = await payloadP;
+    const user = (await payload.find({ collection: "users", where: { email: { equals: EMAIL } } }))
+      .docs[0]!;
+    const onlyPublish = await payload.create({
+      collection: "payload-mcp-api-keys",
+      data: {
+        user: user.id,
+        label: "test-only-publish",
+        enableAPIKey: true,
+        apiKey: "mcp-only-publish-key",
+        words: { find: true },
+        "payload-mcp-tool": { publishDocs: true },
+      },
+    });
+    try {
+      const names = (await rpc("tools/list", "Bearer mcp-only-publish-key")).result.tools.map(
+        (t: { name: string }) => t.name,
+      );
+      expect(names).toContain("publishDocs");
+      for (const tool of ["unpublishDocs", "trashDocs", "restoreDocs", "getStats"])
+        expect(names).not.toContain(tool);
+      const live = await word();
+      for (const tool of ["trashDocs", "unpublishDocs"])
+        await raw(tool, { collection: "words", ids: [live.id] }, "mcp-only-publish-key");
+      const after = await stored(live.id);
+      expect([after._status, after.deletedAt ?? null]).toEqual(["published", null]);
+    } finally {
+      await payload.delete({ collection: "payload-mcp-api-keys", id: onlyPublish.id });
     }
   });
 });

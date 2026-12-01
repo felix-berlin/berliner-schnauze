@@ -22,14 +22,16 @@ export type BonWord = {
 };
 export type BonStats = {
   games: { finished: number; playing: number };
-  score: { p50: number; p90: number; max: number };
-  bestStreak: { p50: number; max: number };
+  /** `null` when no game finished in the range (not 0: that would read as a real score). */
+  score: { p50: number | null; p90: number | null; max: number | null };
+  bestStreak: { p50: number | null; max: number | null };
   /** Hardest first (lowest share correct); words with fewer than `MIN_ANSWERS` answers are left out. */
   words: BonWord[];
 };
 
 const MIN_ANSWERS = 10;
 const n = (value: unknown) => Number(value ?? 0);
+const nullable = (value: unknown) => (value == null ? null : Number(value));
 
 /**
  * BON game aggregates of the games started in `range` (Berlin days), for tuning the game. Raw SQL over `bon_games`
@@ -66,8 +68,12 @@ export const bonStats = async (payload: Payload, range: Range): Promise<BonStats
   ).rows as Record<string, unknown>[];
   return {
     games: { finished: n(summary?.finished), playing: n(summary?.playing) },
-    score: { p50: n(summary?.score_p50), p90: n(summary?.score_p90), max: n(summary?.score_max) },
-    bestStreak: { p50: n(summary?.streak_p50), max: n(summary?.streak_max) },
+    score: {
+      p50: nullable(summary?.score_p50),
+      p90: nullable(summary?.score_p90),
+      max: nullable(summary?.score_max),
+    },
+    bestStreak: { p50: nullable(summary?.streak_p50), max: nullable(summary?.streak_max) },
     words: words.map((w) => ({
       word: String(w.word),
       slug: (w.slug as string | null) ?? null,
@@ -79,13 +85,14 @@ export const bonStats = async (payload: Payload, range: Range): Promise<BonStats
   };
 };
 
-/** id → { slug, berlinerisch } for the words a list names. */
+/** id → { slug, berlinerisch } for the words a list names (trashed ones too; a word that is gone is marked `deleted`). */
 const wordNames = async (payload: Payload, ids: number[]) => {
   if (!ids.length) return new Map<number, { slug?: string | null; berlinerisch?: string }>();
   const { docs } = await payload.find({
     collection: "words",
     where: { id: { in: ids } },
     select: { slug: true, berlinerisch: true },
+    trash: true,
     limit: ids.length,
     pagination: false,
   });
@@ -116,7 +123,7 @@ const section = async (payload: Payload, name: (typeof SECTIONS)[number], range:
     return Object.fromEntries(
       TREND_TYPES.map((type, i) => [
         type,
-        lists[i]!.map((r) => Object.assign(r, names.get(r.word))),
+        lists[i]!.map((r) => Object.assign(r, names.get(r.word) ?? { deleted: true })),
       ]),
     );
   }
@@ -128,21 +135,29 @@ const section = async (payload: Payload, name: (typeof SECTIONS)[number], range:
     payload,
     top.map(([id]) => id),
   );
-  return top.map(([id, s]) => Object.assign({ word: id }, names.get(id), s));
+  return top.map(([id, s]) => Object.assign({ word: id }, names.get(id) ?? { deleted: true }, s));
 };
 
 /** Read-only MCP tool over the admin stats; a checkbox per key like every custom tool (default off, see `mcp.ts`). */
 export const getStatsTool = {
   name: "getStats",
   description:
-    "Statistik (nur lesen): overview = Summen und Top-Listen wie /admin/stats; trending = Trends der letzten 7 Tage; feedback = Wörter mit den meisten Umfrage-Antworten (sagt man/sagt man nicht, nach Ost/West, Bezirk, Alter); bon = BON-Spiele: Anzahl, Punkte, und pro Wort Trefferquote (schwerste zuerst). from/to als YYYY-MM-DD, ohne: letzte 30 Tage (trending und feedback ignorieren den Zeitraum).",
+    "Statistik (nur lesen): overview = Summen und Top-Listen wie /admin/stats; trending = Trends der letzten 7 Tage; feedback = Wörter mit den meisten Umfrage-Antworten (sagt man/sagt man nicht, nach Ost/West, Bezirk, Alter); bon = BON-Spiele: Anzahl, Punkte, und pro Wort Trefferquote (schwerste zuerst). from/to als YYYY-MM-DD, ohne: letzte 30 Tage (trending und feedback ignorieren den Zeitraum und geben keinen range aus; nur eine Grenze: die andere wird aus 30 Tagen bzw. heute ergänzt).",
   parameters: params,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) => {
     const { section: name, from, to } = z.object(params).parse(args);
-    const { range, notice } = parseRange({ von: from, bis: to }, berlinDay());
+    const today = berlinDay();
+    // A single bound is completed to a 30-day window instead of tripping the "invalid range" fallback.
+    const { range, notice } = parseRange(
+      {
+        von: from ?? (to ? addDays(to, 1 - 30) : undefined),
+        bis: to ?? (from ? today : undefined),
+      },
+      today,
+    );
     const result = await section(req.payload, name, range);
-    return {
-      content: [{ type: "text" as const, text: JSON.stringify({ range, notice, [name]: result }) }],
-    };
+    const ranged = name === "overview" || name === "bon";
+    const body = ranged ? { range, notice, [name]: result } : { [name]: result };
+    return { content: [{ type: "text" as const, text: JSON.stringify(body) }] };
   },
 };

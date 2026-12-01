@@ -1,6 +1,6 @@
 import type { CollectionConfig, PayloadRequest } from "payload";
 
-import { initTransaction, killTransaction } from "payload";
+import { createLocalReq, initTransaction, killTransaction } from "payload";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -371,6 +371,76 @@ describe("cache stamp and drafts", () => {
     } finally {
       await payload.delete({ collection: "pages", id: page.id, trash: true } as never);
     }
+  });
+
+  describe("posts (drafts and scheduled publishing)", () => {
+    const POST = "cache-stamp-post";
+    const makeLive = async () =>
+      (await getTestPayload()).create({
+        collection: "posts",
+        data: { title: "Stempel", slug: POST, _status: "published" } as never,
+        draft: false,
+      });
+    afterEach(async () => {
+      const payload = await getTestPayload();
+      await payload.delete({ collection: "posts", where: { slug: { equals: POST } }, trash: true });
+      await payload.delete({
+        collection: "payload-jobs",
+        where: { taskSlug: { equals: "schedulePublish" } },
+      });
+    });
+
+    it("does not stamp a draft save of a published post", async () => {
+      const payload = await getTestPayload();
+      const post = await makeLive();
+      await setStamp();
+      await payload.update({
+        collection: "posts",
+        id: post.id,
+        data: { title: "Stempel2" },
+        draft: true,
+      });
+      expect(await stamp()).toBe(OLD);
+    });
+
+    it("stamps a publish right after a draft save on the same request", async () => {
+      const payload = await getTestPayload();
+      const post = await makeLive();
+      const req = await createLocalReq({}, payload);
+      await payload.update({
+        collection: "posts",
+        id: post.id,
+        data: { title: "Stempel2" },
+        draft: true,
+        req,
+      });
+      await setStamp();
+      await payload.update({
+        collection: "posts",
+        id: post.id,
+        data: { title: "Stempel3", _status: "published" },
+        draft: false,
+        req,
+      });
+      expect(await stamp()).not.toBe(OLD);
+    });
+
+    it("stamps when a scheduled publish runs", async () => {
+      const payload = await getTestPayload();
+      const post = await payload.create({
+        collection: "posts",
+        data: { title: "Stempel", slug: POST } as never,
+        draft: true,
+      });
+      await payload.jobs.queue({
+        task: "schedulePublish",
+        input: { type: "publish", doc: { relationTo: "posts", value: post.id } },
+        waitUntil: new Date(Date.now() - 1000),
+      } as never);
+      await setStamp();
+      await payload.jobs.run({ queue: "default" });
+      expect(await stamp()).not.toBe(OLD);
+    });
   });
 });
 

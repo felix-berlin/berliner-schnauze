@@ -14,8 +14,9 @@ const DRAFT_ONLY_MSG = 'Über MCP nur als Entwurf speichern: "draft": true setze
 const NO_PUBLISH_MSG = `${DRAFT_ONLY_MSG.slice(0, -1)} und kein "_status": "published".`;
 
 /**
- * Documents of the drafts-enabled collections reached through the MCP endpoint (`mcp.ts`) never go live: a write that
- * publishes, or that edits a published document without `draft: true`, is refused. The MCP tools default to `draft: false` and take `_status` as an argument,
+ * Documents of the drafts-enabled collections reached through the MCP endpoint (`mcp.ts`) never go live (except through
+ * the approved batch tools in `lib/mcpPublish.ts`, which run on their own local request): a write that publishes, or
+ * that edits a published document without `draft: true`, is refused. The MCP tools default to `draft: false` and take `_status` as an argument,
  * so a leaked key could otherwise change the public site. `req.payloadAPI === "MCP"` is the documented way to tell
  * plugin-triggered calls apart (the plugin sets it on every request; the tools pass `req` on to the Local API).
  */

@@ -62,7 +62,7 @@ git commit -m "chore(mcp): ask before publish tools run"
 **Files:**
 
 - Modify: `payload/src/mcp.ts` (collections + globals config, descriptions)
-- Modify: `payload/src/collections/Comments.ts:216,226,273`, `payload/src/collections/Reports.ts` (all fields but `status` get `update: notOverMcp`; `email` gets read+update), `payload/src/collections/BonGames.ts:42-67`
+- Modify: `payload/src/collections/Comments.ts`, `payload/src/collections/Reports.ts` (all fields but `status` get `update: notOverMcp`; `email` gets read+update), `payload/src/collections/BonGames.ts`
 - Create: `payload/src/migrations/<timestamp>_mcp_read_access.ts` (generated)
 - Test: `payload/tests/mcp.test.ts`
 
@@ -160,7 +160,7 @@ git commit -m "chore(mcp): ask before publish tools run"
   - `it("offers no delete tool")`: `tools/list` has no name starting with `delete`.
   - `it("trashing an already trashed word reports it")`.
 - [ ] **Step 2: Run** — FAIL.
-- [ ] **Step 3: Implement** — trash: `update({ id, data: { deletedAt: new Date().toISOString() }, req: local })`; restore: `update({ id, data: { deletedAt: null }, trash: true, req: local })` (see `payload/CLAUDE.md`, Trash). `url` is `null` after trash.
+- [ ] **Step 3: Implement** — trash: `update({ id, data: { ...storedDoc, deletedAt: new Date().toISOString() }, req: local })` (the stored doc as `data`: without it Payload merges onto the newest draft and a live doc comes back as that draft, fixed in 2e4bfb23); restore: `update({ id, data: { deletedAt: null }, trash: true, req: local })` (see `payload/CLAUDE.md`, Trash). `url` is `null` after trash.
 - [ ] **Step 4: Migration** `mcp_trash_tools` (`DEFAULT false`), run tests — PASS.
 - [ ] **Step 5: Commit** `feat(mcp): trash and restore words and posts on approval`.
 
@@ -174,7 +174,7 @@ git commit -m "chore(mcp): ask before publish tools run"
 
 **Interfaces:**
 
-- Consumes: `loadStats(payload, range, { tops })` (`lib/statsQueries.ts`), `parseRange` (`lib/statsRange.ts`), `trending(payload, { type, days, limit })` (`lib/wordStats.ts`), `loadSearchStats(payload)` (`lib/searchStatsLoad.ts`).
+- Consumes: `loadStats(payload, range)` (`lib/statsQueries.ts`), `parseRange` (`lib/statsRange.ts`), `trending(payload, { type, days, limit })` (`lib/wordStats.ts`), `loadSearchStats(payload)` (`lib/searchStatsLoad.ts`).
 - Produces: `getStats` tool with params `{ from?: string (YYYY-MM-DD), to?: string, section: z.enum(["overview", "trending", "feedback", "bon"]) }`; `bonStats(payload, range): Promise<BonStats>` where `BonStats = { games: { finished: number; playing: number }; score: { p50: number; p90: number; max: number }; bestStreak: { p50: number; max: number }; words: { word: string; slug: string | null; isReal: boolean; dealt: number; answered: number; correct: number }[] }` (sorted by `correct/answered` ascending, words with `answered >= 10` only).
 - Section contents: `overview` = `loadStats` totals for the range (no visitor data); `trending` = the three `TREND_TYPES` lists, `limit: 20`, with word slug/berlinerisch; `feedback` = per-word reaction counts as `loadSearchStats` returns them, top 50 by votes; `bon` = `bonStats`. Default range: last 30 Berlin days.
 
