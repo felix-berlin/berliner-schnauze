@@ -1,6 +1,6 @@
 # MCP: full data access, publish on approval, drafts everywhere
 
-Date: 2026-12-01 · Status: draft for approval · Branch: `felix-berlin/mcp-improvments`
+Date: 2026-12-01 · Status: Stage 1 in PR #1987, Stage 2 implemented on `felix-berlin/mcp-drafts-everywhere` · Branch: `felix-berlin/mcp-improvments`
 
 ## Intent
 
