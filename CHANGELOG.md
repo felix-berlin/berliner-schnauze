@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.2.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.1.0...v6.2.0) (2026-12-01)
+
+### Bug Fixes
+
+* **cms:** backfill latest versions for new drafts and keep fresh migrations working ([def7b8c](https://github.com/felix-berlin/berliner-schnauze/commit/def7b8c3f35b1c1709b294a8a42046eda80445d4))
+* **mcp:** review fixes for drafts everywhere ([ff3e9b6](https://github.com/felix-berlin/berliner-schnauze/commit/ff3e9b65e5f871c7a28e8422e95ae4197cf6153d))
+
+### Features
+
+* **cms:** drafts for the editable globals, MCP writes them as drafts ([168f135](https://github.com/felix-berlin/berliner-schnauze/commit/168f13590b21511b3b2c4deb71cb3844f9361b56))
+* **cms:** drafts for themen, word types and legal pages ([652bbd2](https://github.com/felix-berlin/berliner-schnauze/commit/652bbd2e6879a1075a8183df0bf1cfc12cf8b835))
+* **mcp:** publish themen, word types and globals on approval ([6bf8fb6](https://github.com/felix-berlin/berliner-schnauze/commit/6bf8fb670b03b11f14cd0a42db097b5a8f9ca7b4))
+* **mcp:** write themen, word types, pages and posts as drafts ([4056dc2](https://github.com/felix-berlin/berliner-schnauze/commit/4056dc265194b0d5a60ed67106e9508e5426eb22))
+
 # [6.1.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.0.1...v6.1.0) (2026-12-01)
 
 ### Bug Fixes
