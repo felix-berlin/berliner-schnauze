@@ -4,7 +4,7 @@ import type {
   CollectionConfig,
 } from "payload";
 
-import { authenticatedOnly } from "../access";
+import { authenticatedOnly, notOverMcp } from "../access";
 import { notifyEditors } from "../lib/notifyEditors";
 import { requiredSelect } from "../lib/requiredField";
 import { REPORT_TEXT_MAX } from "../lib/submissionLimits";
@@ -61,19 +61,35 @@ export const Reports: CollectionConfig = {
   hooks: { beforeChange: [dropEmailWhenClosed], afterChange: [mailEditors] },
   fields: [
     // NOT NULL with ON DELETE set null: a word delete only works because Words.deleteComments removes its reports first.
-    { name: "word", type: "relationship", relationTo: "words", required: true, label: "Wort" },
+    {
+      name: "word",
+      type: "relationship",
+      relationTo: "words",
+      required: true,
+      label: "Wort",
+      access: { update: notOverMcp },
+    },
     {
       name: "kind",
       type: "select",
       label: "Art",
+      access: { update: notOverMcp },
       validate: requiredSelect,
       options: REPORT_KINDS.map((value) => ({ label: REPORT_KIND_LABEL[value], value })),
     },
-    { name: "text", type: "textarea", required: true, maxLength: REPORT_TEXT_MAX, label: "Text" },
+    {
+      name: "text",
+      type: "textarea",
+      required: true,
+      maxLength: REPORT_TEXT_MAX,
+      label: "Text",
+      access: { update: notOverMcp },
+    },
     {
       name: "email",
       type: "email",
       label: "E-Mail",
+      access: { read: notOverMcp, update: notOverMcp },
       admin: { description: "Wird nach 90 Tagen oder beim Erledigen automatisch gelöscht." },
     },
     {

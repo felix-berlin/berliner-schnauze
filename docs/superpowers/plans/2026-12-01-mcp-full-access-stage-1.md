@@ -37,18 +37,21 @@
 ### Task 1: Approval gate in Claude Code
 
 **Files:**
+
 - Modify: `.claude/settings.json` (`permissions`)
 - Modify: `docs/superpowers/specs/2026-12-01-mcp-full-access-design.md` (record the verification result under "Approval in the client")
 
 **Interfaces:**
+
 - Produces: tool names used by later tasks: `publishDocs`, `unpublishDocs`, `trashDocs`, `restoreDocs` (client names `mcp__payload__publishDocs` etc.).
 
 - [ ] **Step 1: Verify that `ask` permission rules prompt in auto mode**
-Check the current Claude Code docs (claude-code-guide agent or context7) for how `permissions.ask` rules interact with auto mode and with `bypassPermissions`. Expected: a documented statement. If `ask` does **not** reliably prompt in auto mode, stop the plan and report to the owner (spec: no publish tools on trust).
+      Check the current Claude Code docs (claude-code-guide agent or context7) for how `permissions.ask` rules interact with auto mode and with `bypassPermissions`. Expected: a documented statement. If `ask` does **not** reliably prompt in auto mode, stop the plan and report to the owner (spec: no publish tools on trust).
 - [ ] **Step 2: Add `"ask"` to `.claude/settings.json` `permissions`**
-`["mcp__payload__publishDocs", "mcp__payload__unpublishDocs", "mcp__payload__trashDocs", "mcp__payload__restoreDocs"]`. Do not touch `allow`.
+      `["mcp__payload__publishDocs", "mcp__payload__unpublishDocs", "mcp__payload__trashDocs", "mcp__payload__restoreDocs"]`. Do not touch `allow`.
 - [ ] **Step 3: Record the result** (one paragraph, with the doc link) in the spec section "Approval in the client".
 - [ ] **Step 4: Commit**
+
 ```bash
 git add .claude/settings.json docs/superpowers/specs/2026-12-01-mcp-full-access-design.md
 git commit -m "chore(mcp): ask before publish tools run"
@@ -57,12 +60,14 @@ git commit -m "chore(mcp): ask before publish tools run"
 ### Task 2: Read access to content, inbox and BON games
 
 **Files:**
+
 - Modify: `payload/src/mcp.ts` (collections + globals config, descriptions)
 - Modify: `payload/src/collections/Comments.ts:216,226,273`, `payload/src/collections/Reports.ts` (all fields but `status` get `update: notOverMcp`; `email` gets read+update), `payload/src/collections/BonGames.ts:42-67`
 - Create: `payload/src/migrations/<timestamp>_mcp_read_access.ts` (generated)
 - Test: `payload/tests/mcp.test.ts`
 
 **Interfaces:**
+
 - Consumes: `notOverMcp` from `payload/src/access.ts`.
 - Produces: MCP tools `findPosts`, `findThemen`, `findWordTypes`, `findPages`, `findRedirects`, `findComments`, `findReports`, `updateReports`, `findBonGames`, and `find<Global>` for `home`, `wordPage`, `anki`, `company`, `navigation`, `affiliate` (exact names as the plugin generates them; assert them in the test).
 
@@ -83,10 +88,12 @@ git commit -m "chore(mcp): ask before publish tools run"
 ### Task 3: Draft saves don't stamp the cache
 
 **Files:**
+
 - Modify: `payload/src/hooks/cacheStamp.ts` (`stampOnChange`)
 - Test: `payload/tests/cacheStamp.test.ts`
 
 **Interfaces:**
+
 - Produces: unchanged exports; `stampOnChange` skips a save that writes only a draft version (main row unchanged), and still stamps publish, unpublish, trash, restore, and any save of a collection without drafts.
 
 - [ ] **Step 1: Failing tests** in `tests/cacheStamp.test.ts`:
@@ -101,12 +108,14 @@ git commit -m "chore(mcp): ask before publish tools run"
 ### Task 4: `publishDocs` and `unpublishDocs`
 
 **Files:**
+
 - Create: `payload/src/lib/mcpPublish.ts`
 - Modify: `payload/src/mcp.ts` (`mcp.tools`, `overrideApiKeyCollection`), `payload/src/lib/mcpGuards.ts` (`mcpAuditLine`), `payload/package.json` (`zod`)
 - Create: `payload/src/migrations/<timestamp>_mcp_publish_tools.ts` (generated)
 - Test: `payload/tests/mcp.test.ts`, `payload/tests/mcpGuards.test.ts` (if it exists; else in `mcp.test.ts`)
 
 **Interfaces:**
+
 - Produces (in `lib/mcpPublish.ts`):
   - `type DocResult = { id: number; ok: true; url: string | null } | { id: number; ok: false; error: string }`
   - `MCP_DOC_COLLECTIONS = ["words", "posts"] as const`
@@ -137,10 +146,12 @@ git commit -m "chore(mcp): ask before publish tools run"
 ### Task 5: `trashDocs` and `restoreDocs`
 
 **Files:**
+
 - Modify: `payload/src/lib/mcpPublish.ts`, migration `<timestamp>_mcp_trash_tools.ts` (generated)
 - Test: `payload/tests/mcp.test.ts`
 
 **Interfaces:**
+
 - Consumes: `forEachDoc`, `docTarget`, `DocResult`, `mcpDocTools` from Task 4.
 - Produces: `trashDocs(req, collection, ids)`, `restoreDocs(req, collection, ids)`; two more entries in `mcpDocTools`.
 
@@ -156,11 +167,13 @@ git commit -m "chore(mcp): ask before publish tools run"
 ### Task 6: `getStats`
 
 **Files:**
+
 - Create: `payload/src/lib/mcpStats.ts`
 - Modify: `payload/src/mcp.ts` (append the tool), migration `<timestamp>_mcp_stats_tool.ts` (generated)
 - Test: `payload/tests/mcpStats.test.ts`
 
 **Interfaces:**
+
 - Consumes: `loadStats(payload, range, { tops })` (`lib/statsQueries.ts`), `parseRange` (`lib/statsRange.ts`), `trending(payload, { type, days, limit })` (`lib/wordStats.ts`), `loadSearchStats(payload)` (`lib/searchStatsLoad.ts`).
 - Produces: `getStats` tool with params `{ from?: string (YYYY-MM-DD), to?: string, section: z.enum(["overview", "trending", "feedback", "bon"]) }`; `bonStats(payload, range): Promise<BonStats>` where `BonStats = { games: { finished: number; playing: number }; score: { p50: number; p90: number; max: number }; bestStreak: { p50: number; max: number }; words: { word: string; slug: string | null; isReal: boolean; dealt: number; answered: number; correct: number }[] }` (sorted by `correct/answered` ascending, words with `answered >= 10` only).
 - Section contents: `overview` = `loadStats` totals for the range (no visitor data); `trending` = the three `TREND_TYPES` lists, `limit: 20`, with word slug/berlinerisch; `feedback` = per-word reaction counts as `loadSearchStats` returns them, top 50 by votes; `bon` = `bonStats`. Default range: last 30 Berlin days.
@@ -177,6 +190,7 @@ git commit -m "chore(mcp): ask before publish tools run"
 ### Task 7: Docs and full verification
 
 **Files:**
+
 - Modify: `payload/CLAUDE.md` (MCP section), `docs/claude/payload-features.md` (MCP section), `payload/src/mcp.ts` header comment
 
 - [ ] **Step 1: Docs** — MCP section lists the new reads, hidden fields, the five custom tools, the per-key checkboxes (default off; tick them in the admin for the production key after deploy), the `ask` rules, and the working rule: publish/unpublish/trash/restore only after the owner approved those docs in the conversation; a batch only for the exact approved list; show the preview link first.

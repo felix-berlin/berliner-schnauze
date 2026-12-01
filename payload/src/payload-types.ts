@@ -951,6 +951,94 @@ export interface PayloadMcpApiKey {
      */
     update?: boolean | null;
   };
+  posts?: {
+    /**
+     * Allow clients to find posts.
+     */
+    find?: boolean | null;
+  };
+  themen?: {
+    /**
+     * Allow clients to find themen.
+     */
+    find?: boolean | null;
+  };
+  wordTypes?: {
+    /**
+     * Allow clients to find word-types.
+     */
+    find?: boolean | null;
+  };
+  pages?: {
+    /**
+     * Allow clients to find pages.
+     */
+    find?: boolean | null;
+  };
+  redirects?: {
+    /**
+     * Allow clients to find redirects.
+     */
+    find?: boolean | null;
+  };
+  comments?: {
+    /**
+     * Allow clients to find comments.
+     */
+    find?: boolean | null;
+  };
+  reports?: {
+    /**
+     * Allow clients to find reports.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to update reports.
+     */
+    update?: boolean | null;
+  };
+  bonGames?: {
+    /**
+     * Allow clients to find bon-games.
+     */
+    find?: boolean | null;
+  };
+  home?: {
+    /**
+     * Allow clients to find home global.
+     */
+    find?: boolean | null;
+  };
+  wordPage?: {
+    /**
+     * Allow clients to find word-page global.
+     */
+    find?: boolean | null;
+  };
+  anki?: {
+    /**
+     * Allow clients to find anki global.
+     */
+    find?: boolean | null;
+  };
+  company?: {
+    /**
+     * Allow clients to find company global.
+     */
+    find?: boolean | null;
+  };
+  navigation?: {
+    /**
+     * Allow clients to find navigation global.
+     */
+    find?: boolean | null;
+  };
+  affiliate?: {
+    /**
+     * Allow clients to find affiliate global.
+     */
+    find?: boolean | null;
+  };
   updatedAt: string;
   createdAt: string;
   enableAPIKey?: boolean | null;
@@ -1616,6 +1704,77 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
     | {
         find?: T;
         update?: T;
+      };
+  posts?:
+    | T
+    | {
+        find?: T;
+      };
+  themen?:
+    | T
+    | {
+        find?: T;
+      };
+  wordTypes?:
+    | T
+    | {
+        find?: T;
+      };
+  pages?:
+    | T
+    | {
+        find?: T;
+      };
+  redirects?:
+    | T
+    | {
+        find?: T;
+      };
+  comments?:
+    | T
+    | {
+        find?: T;
+      };
+  reports?:
+    | T
+    | {
+        find?: T;
+        update?: T;
+      };
+  bonGames?:
+    | T
+    | {
+        find?: T;
+      };
+  home?:
+    | T
+    | {
+        find?: T;
+      };
+  wordPage?:
+    | T
+    | {
+        find?: T;
+      };
+  anki?:
+    | T
+    | {
+        find?: T;
+      };
+  company?:
+    | T
+    | {
+        find?: T;
+      };
+  navigation?:
+    | T
+    | {
+        find?: T;
+      };
+  affiliate?:
+    | T
+    | {
+        find?: T;
       };
   updatedAt?: T;
   createdAt?: T;

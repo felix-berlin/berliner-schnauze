@@ -38,6 +38,7 @@ import * as migration_20261123_192748_affiliate_alle_themen from './20261123_192
 import * as migration_20261123_201659_drop_word_info_text from './20261123_201659_drop_word_info_text';
 import * as migration_20261127_113328_cache_stamp from './20261127_113328_cache_stamp';
 import * as migration_20261127_143259_example_contributor from './20261127_143259_example_contributor';
+import * as migration_20261201_203608_mcp_read_access from './20261201_203608_mcp_read_access';
 
 export const migrations = [
   {
@@ -238,6 +239,11 @@ export const migrations = [
   {
     up: migration_20261127_143259_example_contributor.up,
     down: migration_20261127_143259_example_contributor.down,
-    name: '20261127_143259_example_contributor'
+    name: '20261127_143259_example_contributor',
+  },
+  {
+    up: migration_20261201_203608_mcp_read_access.up,
+    down: migration_20261201_203608_mcp_read_access.down,
+    name: '20261201_203608_mcp_read_access'
   },
 ];

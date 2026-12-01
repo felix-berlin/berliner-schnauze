@@ -42,9 +42,30 @@ beforeAll(async () => {
       apiKey: KEY,
       words: { find: true, create: true, update: true },
       suggestions: { find: true, update: true },
+      ...READ_ONLY,
+      reports: { find: true, update: true },
     },
   });
 });
+
+/** Collections and globals Claude may only read; key fields are the camel-cased slugs. */
+const READ_ONLY = Object.fromEntries(
+  [
+    "posts",
+    "themen",
+    "wordTypes",
+    "pages",
+    "redirects",
+    "comments",
+    "bonGames",
+    "home",
+    "wordPage",
+    "anki",
+    "company",
+    "navigation",
+    "affiliate",
+  ].map((name) => [name, { find: true }]),
+);
 
 afterAll(async () => {
   const payload = await getTestPayload();
@@ -68,16 +89,33 @@ describe("mcp endpoint", () => {
     await expect(post("tools/list", "Bearer nope")).rejects.toMatchObject({ status: 401 });
   });
 
-  it("offers find/create/update for words, find/update for suggestions, and nothing else", async () => {
+  it("offers the word, suggestion, report and read-only tools, and nothing else", async () => {
     const body = await rpc("tools/list", `Bearer ${KEY}`);
     const names: string[] = body.result.tools.map((t: { name: string }) => t.name).sort();
-    expect(names).toEqual([
-      "createWords",
-      "findSuggestions",
-      "findWords",
-      "updateSuggestions",
-      "updateWords",
-    ]);
+    expect(names).toEqual(
+      [
+        "createWords",
+        "findSuggestions",
+        "findWords",
+        "updateSuggestions",
+        "updateWords",
+        "findPosts",
+        "findThemen",
+        "findWordTypes",
+        "findPages",
+        "findRedirects",
+        "findComments",
+        "findReports",
+        "updateReports",
+        "findBonGames",
+        "findHome",
+        "findWordPage",
+        "findAnki",
+        "findCompany",
+        "findNavigation",
+        "findAffiliate",
+      ].sort(),
+    );
   });
 
   it("creates a word as a draft", async () => {
@@ -361,6 +399,165 @@ describe("mcp endpoint", () => {
         trash: true,
         where: { berlinerisch: { like: WORD } },
       });
+    }
+  });
+});
+
+describe("mcp read access", () => {
+  /** Calls a find tool by id, without and with a `select` that names the hidden fields, and returns both texts. */
+  const findTwice = async (tool: string, id: number, select: Record<string, true>) =>
+    Promise.all(
+      [undefined, select].map(async (sel) =>
+        text(
+          await rpc("tools/call", `Bearer ${KEY}`, {
+            name: tool,
+            arguments: {
+              where: JSON.stringify({ id: { equals: id } }),
+              ...(sel && { select: sel }),
+            },
+          }),
+        ),
+      ),
+    );
+
+  let wordId: number;
+  beforeAll(async () => {
+    const payload = await getTestPayload();
+    wordId = (
+      await payload.create({
+        collection: "words",
+        data: { berlinerisch: `${WORD}-lesen`, _status: "published" },
+        draft: false,
+      })
+    ).id;
+  });
+  afterAll(async () => {
+    const payload = await getTestPayload();
+    await payload.delete({ collection: "reports", where: { word: { equals: wordId } } });
+    await payload.delete({ collection: "comments", where: { word: { equals: wordId } } });
+    await payload.delete({ collection: "words", trash: true, where: { id: { equals: wordId } } });
+  });
+
+  it("never shows comment author data, with or without select", async () => {
+    const payload = await getTestPayload();
+    const made = await payload.create({
+      collection: "comments",
+      data: {
+        word: wordId,
+        text: "kiek ma",
+        authorName: "Erika Geheim",
+        authorTag: "tag0123456789abc",
+        editKeyHash: "hash-geheim",
+      } as never,
+    });
+    for (const result of await findTwice("findComments", made.id, {
+      authorName: true,
+      authorTag: true,
+      editKeyHash: true,
+      text: true,
+    })) {
+      expect(result).toContain("kiek ma");
+      expect(result).not.toMatch(/Erika|tag0123456789abc|hash-geheim/);
+    }
+  });
+
+  it("never shows the reporter mail", async () => {
+    const payload = await getTestPayload();
+    const made = await payload.create({
+      collection: "reports",
+      data: {
+        word: wordId,
+        kind: "meaning",
+        text: "stimmt nich",
+        email: "erika@example.test",
+      } as never,
+    });
+    for (const result of await findTwice("findReports", made.id, { email: true, text: true })) {
+      expect(result).toContain("stimmt nich");
+      expect(result).not.toContain("erika@");
+    }
+  });
+
+  it("never shows who played a BON game", async () => {
+    const payload = await getTestPayload();
+    const player = await payload.create({
+      collection: "bon-players",
+      data: { codeHash: "mcp-test-code-hash", name: "Spieler Geheim" } as never,
+    });
+    const made = await payload.create({
+      collection: "bon-games",
+      data: {
+        visitor: "visitor-geheim",
+        token: "token-geheim",
+        player: player.id,
+        playerName: "Erika Geheim",
+        cards: [{ id: 1, word: "Schrippe", isReal: true, answer: true }],
+        batches: [],
+        status: "finished",
+        score: 42,
+      } as never,
+    });
+    try {
+      for (const result of await findTwice("findBonGames", made.id, {
+        visitor: true,
+        token: true,
+        player: true,
+        playerName: true,
+        cards: true,
+        score: true,
+      })) {
+        expect(result).toContain("Schrippe");
+        expect(result).toContain("42");
+        expect(result).not.toMatch(/geheim|Geheim|mcp-test-code-hash/);
+      }
+    } finally {
+      await payload.delete({ collection: "bon-games", id: made.id });
+      await payload.delete({ collection: "bon-players", id: player.id });
+    }
+  });
+
+  it("can only change the status of a report", async () => {
+    const payload = await getTestPayload();
+    const made = await payload.create({
+      collection: "reports",
+      data: {
+        word: wordId,
+        kind: "meaning",
+        text: "stimmt nich",
+        email: "erika@example.test",
+      } as never,
+    });
+    await rpc("tools/call", `Bearer ${KEY}`, {
+      name: "updateReports",
+      arguments: { id: made.id, status: "closed", text: "geändert", kind: "other" },
+    });
+    const stored = await payload.findByID({ collection: "reports", id: made.id });
+    expect(stored.status).toBe("closed");
+    expect(stored.text).toBe("stimmt nich");
+    expect(stored.kind).toBe("meaning");
+    expect(stored.email ?? null).toBeNull(); // closing still drops the mail (dropEmailWhenClosed)
+  });
+
+  it("gives an existing key none of the new capabilities", async () => {
+    const payload = await getTestPayload();
+    const user = (await payload.find({ collection: "users", where: { email: { equals: EMAIL } } }))
+      .docs[0]!;
+    const old = await payload.create({
+      collection: "payload-mcp-api-keys",
+      data: {
+        user: user.id,
+        label: "test-old",
+        enableAPIKey: true,
+        apiKey: "mcp-old-key",
+        words: { find: true },
+      },
+    });
+    try {
+      const flags = old as unknown as Record<string, Record<string, boolean | null | undefined>>;
+      for (const name of Object.keys(READ_ONLY)) expect(flags[name]?.find ?? false).toBe(false);
+      expect(flags.reports?.update ?? false).toBe(false);
+    } finally {
+      await payload.delete({ collection: "payload-mcp-api-keys", id: old.id });
     }
   });
 });
