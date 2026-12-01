@@ -4,6 +4,7 @@ import { APIError, createLocalReq, NotFound } from "payload";
 import { z } from "zod";
 
 import { liveHref } from "./liveLink";
+import { textResult } from "./mcpResult";
 import { hasSchedule } from "./schedule";
 
 /** Collections the publish tools work on: every one with drafts. */
@@ -17,6 +18,15 @@ export const MCP_GLOBALS = [
   "navigation",
   "affiliate",
 ] as const;
+/** What each editable global holds, for the tool descriptions in `mcp.ts`; the type keeps it in step with `MCP_GLOBALS`. */
+export const MCP_GLOBAL_LABELS: Record<(typeof MCP_GLOBALS)[number], string> = {
+  home: "Startseite",
+  "word-page": "Wortseite (Frage der Woche)",
+  anki: "Anki-Seite",
+  company: "Plattformen, Spenden, Social Links",
+  navigation: "Navigation",
+  affiliate: "Buchempfehlungen",
+};
 type DocCollection = (typeof MCP_DOC_COLLECTIONS)[number];
 
 /** `status` is the state the doc is in after the call, so a `null` url is never the only signal. */
@@ -91,13 +101,12 @@ const SCHEDULED = "geplante (Un-)Veröffentlichung vorhanden: erst im Admin entf
 /** Publishes the stored latest draft of each doc as is (no data from the model). */
 export const publishDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
   forEachDoc(req, "publishDocs", ids, async (local, id) => {
-    const { payload } = local;
-    const latest = await payload
+    const latest = await local.payload
       .findByID({ collection, id, draft: true, overrideAccess: false, req: local })
       .catch(orNull);
     if (!latest) return { id, ok: false, error: NOT_FOUND };
     if (await hasSchedule(local, collection, id)) return { id, ok: false, error: SCHEDULED };
-    const doc = await payload.update({
+    const doc = await local.payload.update({
       collection,
       id,
       data: { ...latest, _status: "published" } as never,
@@ -111,14 +120,13 @@ export const publishDocs = (req: PayloadRequest, collection: DocCollection, ids:
 /** Takes each published doc off the site (back to draft); a doc that is not live is reported, not touched. */
 export const unpublishDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
   forEachDoc(req, "unpublishDocs", ids, async (local, id) => {
-    const { payload } = local;
-    const live = await payload
+    const live = await local.payload
       .findByID({ collection, id, draft: false, overrideAccess: false, req: local })
       .catch(orNull);
     if (!live) return { id, ok: false, error: NOT_FOUND };
     if (live._status !== "published") return { id, ok: false, error: "nicht veröffentlicht" };
     if (await hasSchedule(local, collection, id)) return { id, ok: false, error: SCHEDULED };
-    await payload.update({
+    await local.payload.update({
       collection,
       id,
       // Only the status: Payload builds the doc from the latest version, so a pending draft's content stays (nothing is lost).
@@ -133,13 +141,12 @@ export const unpublishDocs = (req: PayloadRequest, collection: DocCollection, id
 /** Soft delete: the doc leaves the site and the admin lists but stays restorable (no permanent delete over MCP). */
 export const trashDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
   forEachDoc(req, "trashDocs", ids, async (local, id) => {
-    const { payload } = local;
-    const doc = await payload
+    const doc = await local.payload
       .findByID({ collection, id, draft: false, overrideAccess: false, req: local })
       .catch(orNull);
     if (!doc) return { id, ok: false, error: NOT_FOUND };
     // Without the stored doc as data, Payload merges onto the newest draft and a live doc would come back as that draft.
-    await payload.update({
+    await local.payload.update({
       collection,
       id,
       data: { ...doc, deletedAt: new Date().toISOString() } as never,
@@ -153,13 +160,12 @@ export const trashDocs = (req: PayloadRequest, collection: DocCollection, ids: n
 /** Brings trashed docs back with the status they had. */
 export const restoreDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
   forEachDoc(req, "restoreDocs", ids, async (local, id) => {
-    const { payload } = local;
-    const doc = await payload
+    const doc = await local.payload
       .findByID({ collection, id, draft: false, overrideAccess: false, req: local, trash: true })
       .catch(orNull);
     if (!doc) return { id, ok: false, error: "nicht gefunden" };
     if (!doc.deletedAt) return { id, ok: false, error: "nicht im Papierkorb" };
-    const restored = await payload.update({
+    const restored = await local.payload.update({
       collection,
       id,
       data: { deletedAt: null } as never,
@@ -196,11 +202,10 @@ const tool = (name: string, description: string, run: Batch) => ({
     req.payload.logger.info(
       `[mcp] ${name} ${collection} user=${String(req.user?.id)} ok=[${okIds.join(",")}] failed=[${failed.join(",")}]`,
     );
-    const text = JSON.stringify({ ok: okIds.length, failed: failed.length, results });
-    return {
-      content: [{ type: "text" as const, text }],
-      ...(failed.length === results.length && { isError: true }),
-    };
+    return textResult(
+      { ok: okIds.length, failed: failed.length, results },
+      failed.length === results.length,
+    );
   },
 });
 
@@ -239,28 +244,31 @@ export const publishGlobal = async (
   }
 };
 
+/** For the tool descriptions: the same list the `collection` parameter accepts. */
+const COLLECTIONS = MCP_DOC_COLLECTIONS.join(", ");
+
 const globalTarget = { global: z.enum(MCP_GLOBALS) };
 
 /** Custom MCP tools for `mcp.tools`; each one is a checkbox per key (default off, see `mcp.ts`). */
 export const mcpDocTools = [
   tool(
     "publishDocs",
-    "Veröffentlicht den gespeicherten neuesten Entwurf jedes Dokuments unverändert (words, posts, themen, word-types, pages; bis 100 ids). Nur nach ausdrücklicher Freigabe genau dieser Dokumente durch den Owner.",
+    `Veröffentlicht den gespeicherten neuesten Entwurf jedes Dokuments unverändert (${COLLECTIONS}; bis 100 ids). Nur nach ausdrücklicher Freigabe genau dieser Dokumente durch den Owner.`,
     publishDocs,
   ),
   tool(
     "unpublishDocs",
-    "Nimmt veröffentlichte Dokumente von der Seite (zurück in den Entwurf; words, posts, themen, word-types, pages; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.",
+    `Nimmt veröffentlichte Dokumente von der Seite (zurück in den Entwurf; ${COLLECTIONS}; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.`,
     unpublishDocs,
   ),
   tool(
     "trashDocs",
-    "Verschiebt Dokumente in den Papierkorb (words, posts, themen, word-types, pages; bis 100 ids; wiederherstellbar mit restoreDocs, kein endgültiges Löschen). Nur nach ausdrücklicher Freigabe durch den Owner.",
+    `Verschiebt Dokumente in den Papierkorb (${COLLECTIONS}; bis 100 ids; wiederherstellbar mit restoreDocs, kein endgültiges Löschen). Nur nach ausdrücklicher Freigabe durch den Owner.`,
     trashDocs,
   ),
   tool(
     "restoreDocs",
-    "Holt Dokumente aus dem Papierkorb zurück, mit ihrem alten Status (words, posts, themen, word-types, pages; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.",
+    `Holt Dokumente aus dem Papierkorb zurück, mit ihrem alten Status (${COLLECTIONS}; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.`,
     restoreDocs,
   ),
   {
@@ -271,10 +279,7 @@ export const mcpDocTools = [
     handler: async (args: Record<string, unknown>, req: PayloadRequest) => {
       const { global } = z.object(globalTarget).parse(args);
       const result = await publishGlobal(req, global);
-      return {
-        content: [{ type: "text" as const, text: JSON.stringify(result) }],
-        ...(!result.ok && { isError: true }),
-      };
+      return textResult(result, !result.ok);
     },
   },
 ];

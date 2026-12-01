@@ -4,7 +4,7 @@ import { mcpPlugin } from "@payloadcms/plugin-mcp";
 
 import { version } from "../package.json";
 import { mcpAuditLine } from "./lib/mcpGuards";
-import { mcpDocTools } from "./lib/mcpPublish";
+import { MCP_GLOBAL_LABELS, MCP_GLOBALS, mcpDocTools } from "./lib/mcpPublish";
 import { getStatsTool } from "./lib/mcpStats";
 
 /** The plugin ticks every custom tool on every key by default (and on every existing key via the migration default). */
@@ -114,20 +114,11 @@ export const mcp = mcpPlugin({
     },
   },
   globals: Object.fromEntries(
-    (
-      [
-        ["home", "Startseite"],
-        ["word-page", "Wortseite (Frage der Woche)"],
-        ["anki", "Anki-Seite"],
-        ["company", "Plattformen, Spenden, Social Links"],
-        ["navigation", "Navigation"],
-        ["affiliate", "Buchempfehlungen"],
-      ] as const
-    ).map(([slug, what]) => [
+    MCP_GLOBALS.map((slug) => [
       slug,
       {
         enabled: { find: true, update: true },
-        description: `Texte: ${what}. Ändern nur als Entwurf: Felder direkt als Argumente, immer "draft": true, nie "_status": "published"; live mit publishGlobal nach Freigabe.`,
+        description: `Texte: ${MCP_GLOBAL_LABELS[slug]}. Ändern nur als Entwurf: Felder direkt als Argumente, immer "draft": true, nie "_status": "published"; live mit publishGlobal nach Freigabe.`,
       },
     ]),
   ),

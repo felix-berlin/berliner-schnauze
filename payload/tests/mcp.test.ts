@@ -561,84 +561,90 @@ describe("mcp read access", () => {
     }
   });
 
-  it("cannot be searched by a hidden field (no yes/no oracle)", async () => {
+  /** Creates the docs, runs the check with their ids and always deletes them again. */
+  const withDocs = async (
+    docs: [collection: "comments" | "reports" | "bon-games", data: object][],
+    run: (ids: number[]) => Promise<void>,
+  ) => {
     const payload = await getTestPayload();
-    const comment = await payload.create({
-      collection: "comments",
-      data: { word: wordId, text: "oracle-kommentar", authorName: "Orakel Geheim" } as never,
-    });
-    const report = await payload.create({
-      collection: "reports",
-      data: {
-        word: wordId,
-        kind: "meaning",
-        text: "oracle-meldung",
-        email: "orakel@example.test",
-      } as never,
-    });
-    const game = await payload.create({
-      collection: "bon-games",
-      data: {
-        visitor: "orakel-visitor",
-        token: "orakel-token",
-        playerName: "Orakel Geheim",
-        cards: [{ id: 1, word: "Orakelwort", isReal: true }],
-        batches: [],
-        status: "playing",
-      } as never,
-    });
+    const made: { collection: "comments" | "reports" | "bon-games"; id: number }[] = [];
     try {
-      for (const [tool, where, marker] of [
-        ["findComments", { authorName: { like: "Orakel" } }, "oracle-kommentar"],
-        ["findReports", { email: { like: "orakel@" } }, "oracle-meldung"],
-        ["findBonGames", { visitor: { equals: "orakel-visitor" } }, "Orakelwort"],
-        ["findBonGames", { playerName: { like: "Orakel" } }, "Orakelwort"],
-      ] as const) {
-        const body = await rpc("tools/call", `Bearer ${KEY}`, {
-          name: tool,
-          arguments: { where: JSON.stringify(where), select: { id: true } },
+      for (const [collection, data] of docs)
+        made.push({
+          collection,
+          id: (await payload.create({ collection, data: data as never })).id,
         });
-        expect(JSON.stringify(body), `${tool} ${JSON.stringify(where)}`).not.toContain(marker);
-        expect(JSON.stringify(body)).not.toMatch(/Orakel Geheim|orakel@|orakel-visitor/);
-      }
+      await run(made.map((m) => m.id));
     } finally {
-      await payload.delete({ collection: "comments", id: comment.id });
-      await payload.delete({ collection: "reports", id: report.id });
-      await payload.delete({ collection: "bon-games", id: game.id });
+      for (const { collection, id } of made) await payload.delete({ collection, id });
     }
+  };
+
+  it("cannot be searched by a hidden field (no yes/no oracle)", async () => {
+    await withDocs(
+      [
+        ["comments", { word: wordId, text: "oracle-kommentar", authorName: "Orakel Geheim" }],
+        [
+          "reports",
+          { word: wordId, kind: "meaning", text: "oracle-meldung", email: "orakel@example.test" },
+        ],
+        [
+          "bon-games",
+          {
+            visitor: "orakel-visitor",
+            token: "orakel-token",
+            playerName: "Orakel Geheim",
+            cards: [{ id: 1, word: "Orakelwort", isReal: true }],
+            batches: [],
+            status: "playing",
+          },
+        ],
+      ],
+      async () => {
+        for (const [tool, where, marker] of [
+          ["findComments", { authorName: { like: "Orakel" } }, "oracle-kommentar"],
+          ["findReports", { email: { like: "orakel@" } }, "oracle-meldung"],
+          ["findBonGames", { visitor: { equals: "orakel-visitor" } }, "Orakelwort"],
+          ["findBonGames", { playerName: { like: "Orakel" } }, "Orakelwort"],
+        ] as const) {
+          const body = await rpc("tools/call", `Bearer ${KEY}`, {
+            name: tool,
+            arguments: { where: JSON.stringify(where), select: { id: true } },
+          });
+          expect(JSON.stringify(body), `${tool} ${JSON.stringify(where)}`).not.toContain(marker);
+          expect(JSON.stringify(body)).not.toMatch(/Orakel Geheim|orakel@|orakel-visitor/);
+        }
+      },
+    );
   });
 
   it("still gives the site the fields it hides from MCP", async () => {
-    const payload = await getTestPayload();
-    const comment = await payload.create({
-      collection: "comments",
-      data: { word: wordId, text: "site-kommentar", authorName: "Erika Sichtbar" } as never,
-    });
-    try {
-      const read = await payload.findByID({ collection: "comments", id: comment.id });
-      expect(read.authorName).toBe("Erika Sichtbar");
-    } finally {
-      await payload.delete({ collection: "comments", id: comment.id });
-    }
+    await withDocs(
+      [["comments", { word: wordId, text: "site-kommentar", authorName: "Erika Sichtbar" }]],
+      async ([id]) => {
+        const read = await (await getTestPayload()).findByID({ collection: "comments", id: id! });
+        expect(read.authorName).toBe("Erika Sichtbar");
+      },
+    );
   });
 
   it("cannot change the mail of an open report", async () => {
-    const payload = await getTestPayload();
-    const made = await payload.create({
-      collection: "reports",
-      data: {
-        word: wordId,
-        kind: "meaning",
-        text: "stimmt nich",
-        email: "erika@example.test",
-      } as never,
-    });
-    await rpc("tools/call", `Bearer ${KEY}`, {
-      name: "updateReports",
-      arguments: { id: made.id, email: "andere@example.test" },
-    });
-    const stored = await payload.findByID({ collection: "reports", id: made.id });
-    expect([stored.status, stored.email]).toEqual(["open", "erika@example.test"]);
+    await withDocs(
+      [
+        [
+          "reports",
+          { word: wordId, kind: "meaning", text: "stimmt nich", email: "erika@example.test" },
+        ],
+      ],
+      async ([id]) => {
+        await rpc("tools/call", `Bearer ${KEY}`, {
+          name: "updateReports",
+          arguments: { id, email: "andere@example.test" },
+        });
+        const stored = await (await getTestPayload()).findByID({ collection: "reports", id: id! });
+        expect([stored.status, stored.email]).toEqual(["open", "erika@example.test"]);
+      },
+    );
   });
 
   it("can only change the status of a report", async () => {
@@ -1006,7 +1012,7 @@ describe("mcp publish tools", () => {
 
   describe("schedule guard", () => {
     const withJob = async (
-      value: number | string,
+      value: (post: { id: number }) => number | string,
       relationTo: "posts" | "words",
       waitUntil: Date,
       run: (post: { id: number }) => Promise<void>,
@@ -1019,7 +1025,7 @@ describe("mcp publish tools", () => {
       });
       const job = await payload.jobs.queue({
         task: "schedulePublish",
-        input: { type: "publish", doc: { relationTo, value: value === -1 ? post.id : value } },
+        input: { type: "publish", doc: { relationTo, value: value(post) } },
         waitUntil,
       } as never);
       try {
@@ -1032,28 +1038,48 @@ describe("mcp publish tools", () => {
     const tomorrow = () => new Date(Date.now() + 86_400_000);
 
     it("also sees a job that stores the id as a number", async () => {
-      await withJob(-1, "posts", tomorrow(), async (post) => {
-        const [result] = await call("unpublishDocs", { collection: "posts", ids: [post.id] });
-        expect(result!.error).toMatch(/geplant/);
-      });
+      await withJob(
+        (post) => post.id,
+        "posts",
+        tomorrow(),
+        async (post) => {
+          const [result] = await call("unpublishDocs", { collection: "posts", ids: [post.id] });
+          expect(result!.error).toMatch(/geplant/);
+        },
+      );
     });
 
     it("also sees a job that is due but has not run yet", async () => {
-      await withJob(-1, "posts", new Date(Date.now() - 60_000), async (post) => {
-        const [result] = await call("publishDocs", { collection: "posts", ids: [post.id] });
-        expect(result!.error).toMatch(/geplant/);
-      });
+      await withJob(
+        (post) => post.id,
+        "posts",
+        new Date(Date.now() - 60_000),
+        async (post) => {
+          const [result] = await call("publishDocs", { collection: "posts", ids: [post.id] });
+          expect(result!.error).toMatch(/geplant/);
+        },
+      );
     });
 
     it("ignores a job for another doc or another collection", async () => {
-      await withJob(99_999_999, "posts", tomorrow(), async (post) => {
-        const [result] = await call("unpublishDocs", { collection: "posts", ids: [post.id] });
-        expect(result!.ok).toBe(true);
-      });
-      await withJob(-1, "words", tomorrow(), async (post) => {
-        const [result] = await call("unpublishDocs", { collection: "posts", ids: [post.id] });
-        expect(result!.ok).toBe(true);
-      });
+      await withJob(
+        () => 99_999_999,
+        "posts",
+        tomorrow(),
+        async (post) => {
+          const [result] = await call("unpublishDocs", { collection: "posts", ids: [post.id] });
+          expect(result!.ok).toBe(true);
+        },
+      );
+      await withJob(
+        (post) => post.id,
+        "words",
+        tomorrow(),
+        async (post) => {
+          const [result] = await call("unpublishDocs", { collection: "posts", ids: [post.id] });
+          expect(result!.ok).toBe(true);
+        },
+      );
     });
   });
 
