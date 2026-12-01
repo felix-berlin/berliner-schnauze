@@ -8,9 +8,11 @@ import type {
 
 import { APIError } from "payload";
 
+import { hasSchedule } from "../lib/mcpPublish";
+
 /**
- * Words reached through the MCP endpoint (`mcp.ts`) never go live: a write that publishes, or that edits a published
- * word without `draft: true`, is refused. The MCP tools default to `draft: false` and take `_status` as an argument,
+ * Documents of the drafts-enabled collections reached through the MCP endpoint (`mcp.ts`) never go live: a write that
+ * publishes, or that edits a published document without `draft: true`, is refused. The MCP tools default to `draft: false` and take `_status` as an argument,
  * so a leaked key could otherwise change the public site. `req.payloadAPI === "MCP"` is the documented way to tell
  * plugin-triggered calls apart (the plugin sets it on every request; the tools pass `req` on to the Local API).
  */
@@ -26,12 +28,28 @@ export const mcpDraftOnly: CollectionBeforeChangeHook = ({ data, req }) => {
 
 /**
  * An MCP update must save as a draft version: with `draft: false` plus `_status: "draft"` the beforeChange check above
- * passes, but Payload writes the main row and so unpublishes and overwrites the live word (also in bulk via `where`).
- * Only beforeOperation sees `args.draft`.
+ * passes, but Payload writes the main row and so unpublishes and overwrites the live document (also in bulk via `where`).
+ * Only beforeOperation sees `args.draft`. A pending schedulePublish job would publish the saved draft unreviewed, so
+ * such a document is refused too (a bulk update refuses as soon as the collection has any pending job).
  */
-export const mcpUpdateDraftOnly: CollectionBeforeOperationHook = ({ args, operation, req }) => {
-  if (req.payloadAPI === "MCP" && operation === "update" && args.draft !== true) {
+export const mcpUpdateDraftOnly: CollectionBeforeOperationHook = async ({
+  args,
+  operation,
+  req,
+}) => {
+  if (req.payloadAPI !== "MCP" || operation !== "update") return args;
+  if (args.draft !== true) {
     throw new APIError('Über MCP nur als Entwurf speichern: "draft": true setzen.', 403);
+  }
+  const slug = args.collection.config.slug;
+  if (
+    args.collection.config.versions?.drafts &&
+    (await hasSchedule(req, slug as never, (args as { id?: number | string }).id))
+  ) {
+    throw new APIError(
+      "Geplante Veröffentlichung vorhanden: ein Entwurf würde ungeprüft live gehen. Erst im Admin entfernen.",
+      403,
+    );
   }
   return args;
 };

@@ -1096,7 +1096,7 @@ export interface PayloadMcpApiKey {
      */
     publishDocs?: boolean | null;
     /**
-     * Nimmt veröffentlichte Dokumente von der Seite (zurück in den Entwurf; words, posts; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.
+     * Nimmt veröffentlichte Dokumente von der Seite (zurück in den Entwurf; words, posts, themen, word-types, pages; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.
      */
     unpublishDocs?: boolean | null;
     /**

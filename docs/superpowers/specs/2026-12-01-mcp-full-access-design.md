@@ -139,10 +139,9 @@ in the conversation; a batch only for the exact list the owner approved; show th
 ## Stage 2: drafts everywhere
 
 - `themen`, `word-types`, and globals `home`, `word-page`, `anki`, `company`, `navigation`, `affiliate` get
-  `versions: { drafts: true }` (pages keep their history-only versions; decide with the owner during stage 2 whether
-  pages also get drafts).
+  `versions: { drafts: true }` and `pages` (`drafts: true`, `maxPerDoc: 50`; owner decision of 2026-12-01).
 - MCP gets update (drafts only) for all of them and for `posts`; `posts` and `themen` also create.
-- `publish`/`unpublish` extend to these collections and to globals (global variant: `publish({ global })`).
+- `publish`/`unpublish` extend to these collections and to globals (globals: the separate tool `publishGlobal({ global })`, no unpublish or trash).
 - Draft guards (`mcpDraftOnly`, `mcpUpdateDraftOnly`) are attached to every MCP-writable collection. Globals need
   their own beforeOperation-style guard: the plugin's global update tool passes `draft` through with default `false`
   (`tools/global/update.js`), a beforeChange check alone is not enough.
@@ -150,7 +149,7 @@ in the conversation; a batch only for the exact list the owner approved; show th
 Must hold for stage 2:
 
 1. **No page empties after deploy.** The migration that adds drafts marks every existing row `_status = 'published'`
-   and creates the matching version rows, so `draftsAccess`/`siteRead()` keep showing them. Verified with
+   and, for the collections, creates the matching latest version rows (globals fall back to the main row), so `draftsAccess`/`siteRead()` keep showing them. Verified with
    `scripts/migration-upgrade-test.sh` and `scripts/migration-dryrun.sh` on a prod backup.
 2. **The site reads only published data.** Collections: every site query for `themen`/`word-types` goes through
    `siteRead()`/`siteDocs()` (check each). Globals: `website/src/services/payload/site.ts` calls `findGlobal` without

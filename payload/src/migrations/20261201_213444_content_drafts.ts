@@ -99,9 +99,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
     "version_deleted_at", "version__status", "created_at", "updated_at", "latest")
   SELECT "id", "name", "slug", "updated_at", "created_at", "deleted_at", 'published', now(), now(), true
   FROM "word_types";
-  UPDATE "_pages_v" SET "latest" = true WHERE "id" IN (
-    SELECT DISTINCT ON ("parent_id") "id" FROM "_pages_v" WHERE "parent_id" IS NOT NULL
-    ORDER BY "parent_id", "updated_at" DESC, "id" DESC);
+  -- Pages: a fresh snapshot of the stored row becomes the latest version (older history rows stay as history), so a later
+  -- draft view or publish can never resurrect an older version over a raw-SQL change to "pages".
   INSERT INTO "_pages_v" ("parent_id", "version_title", "version_content", "version_slug", "version_meta_title",
     "version_meta_description", "version_meta_image_id", "version_meta_canonical", "version_meta_noindex",
     "version_meta_nofollow", "version_updated_at", "version_created_at", "version_deleted_at", "version__status",
@@ -109,7 +108,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   SELECT p."id", p."title", p."content", p."slug", p."meta_title", p."meta_description", p."meta_image_id",
     p."meta_canonical", p."meta_noindex", p."meta_nofollow", p."updated_at", p."created_at", p."deleted_at",
     'published', now(), now(), true
-  FROM "pages" p WHERE NOT EXISTS (SELECT 1 FROM "_pages_v" v WHERE v."parent_id" = p."id");`)
+  FROM "pages" p;`)
 }
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
@@ -123,6 +122,11 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP INDEX "pages__status_idx";
   DROP INDEX "_pages_v_version_version__status_idx";
   DROP INDEX "_pages_v_latest_idx";
+  -- Drafts skip validation: a draft-only doc without a name or title would block the NOT NULL below.
+  UPDATE "word_types" SET "name" = '' WHERE "name" IS NULL;
+  UPDATE "themen" SET "name" = '' WHERE "name" IS NULL;
+  UPDATE "pages" SET "title" = '' WHERE "title" IS NULL;
+  UPDATE "_pages_v" SET "version_title" = '' WHERE "version_title" IS NULL;
   ALTER TABLE "word_types" ALTER COLUMN "name" SET NOT NULL;
   ALTER TABLE "themen" ALTER COLUMN "name" SET NOT NULL;
   ALTER TABLE "pages" ALTER COLUMN "title" SET NOT NULL;

@@ -47,6 +47,7 @@ export const forEachDoc = async (
       // oxlint-disable-next-line no-await-in-loop -- sequential on purpose, see above
       results.push(await fn(local, id));
     } catch (error) {
+      req.payload.logger.error({ err: error, id }, "[mcp] batch tool failed");
       results.push({
         id,
         ok: false,
@@ -57,11 +58,22 @@ export const forEachDoc = async (
   return results;
 };
 
+/** Only Payload's 404 means "no such doc"; a DB or access error must surface instead of reading as "not found". */
+const orNull = <T>(promise: Promise<T>): Promise<T | null> =>
+  promise.catch((error: unknown) => {
+    if ((error as { status?: number } | null)?.status === 404) return null;
+    throw error;
+  });
+
 const NOT_FOUND = "nicht gefunden oder im Papierkorb";
 const SCHEDULED = "geplante (Un-)Veröffentlichung vorhanden: erst im Admin entfernen";
 
 /** A queued schedulePublish job would undo the change later (same query as the admin's schedule drawer). */
-const hasSchedule = async (local: PayloadRequest, collection: DocCollection, id: number) =>
+export const hasSchedule = async (
+  local: PayloadRequest,
+  collection: DocCollection,
+  id?: number | string,
+) =>
   (
     await local.payload.count({
       collection: "payload-jobs",
@@ -69,10 +81,11 @@ const hasSchedule = async (local: PayloadRequest, collection: DocCollection, id:
         and: [
           { taskSlug: { equals: "schedulePublish" } },
           { waitUntil: { greater_than: new Date() } },
-          { "input.doc.value": { equals: String(id) } },
+          ...(id === undefined ? [] : [{ "input.doc.value": { equals: String(id) } }]),
           { "input.doc.relationTo": { equals: collection } },
         ],
       },
+      overrideAccess: true,
       req: local,
     })
   ).totalDocs > 0;
@@ -81,9 +94,9 @@ const hasSchedule = async (local: PayloadRequest, collection: DocCollection, id:
 export const publishDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
   forEachDoc(req, ids, async (local, id) => {
     const { payload } = local;
-    const latest = await payload
-      .findByID({ collection, id, draft: true, overrideAccess: false, req: local })
-      .catch(() => null);
+    const latest = await orNull(
+      payload.findByID({ collection, id, draft: true, overrideAccess: false, req: local }),
+    );
     if (!latest) return { id, ok: false, error: NOT_FOUND };
     if (await hasSchedule(local, collection, id)) return { id, ok: false, error: SCHEDULED };
     const doc = await payload.update({
@@ -101,9 +114,9 @@ export const publishDocs = (req: PayloadRequest, collection: DocCollection, ids:
 export const unpublishDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
   forEachDoc(req, ids, async (local, id) => {
     const { payload } = local;
-    const live = await payload
-      .findByID({ collection, id, draft: false, overrideAccess: false, req: local })
-      .catch(() => null);
+    const live = await orNull(
+      payload.findByID({ collection, id, draft: false, overrideAccess: false, req: local }),
+    );
     if (!live) return { id, ok: false, error: NOT_FOUND };
     if (live._status !== "published") return { id, ok: false, error: "nicht veröffentlicht" };
     if (await hasSchedule(local, collection, id)) return { id, ok: false, error: SCHEDULED };
@@ -122,9 +135,9 @@ export const unpublishDocs = (req: PayloadRequest, collection: DocCollection, id
 export const trashDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
   forEachDoc(req, ids, async (local, id) => {
     const { payload } = local;
-    const doc = await payload
-      .findByID({ collection, id, draft: false, overrideAccess: false, req: local })
-      .catch(() => null);
+    const doc = await orNull(
+      payload.findByID({ collection, id, draft: false, overrideAccess: false, req: local }),
+    );
     if (!doc) return { id, ok: false, error: NOT_FOUND };
     // Without the stored doc as data, Payload merges onto the newest draft and a live doc would come back as that draft.
     await payload.update({
@@ -142,9 +155,16 @@ export const trashDocs = (req: PayloadRequest, collection: DocCollection, ids: n
 export const restoreDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
   forEachDoc(req, ids, async (local, id) => {
     const { payload } = local;
-    const doc = await payload
-      .findByID({ collection, id, draft: false, overrideAccess: false, req: local, trash: true })
-      .catch(() => null);
+    const doc = await orNull(
+      payload.findByID({
+        collection,
+        id,
+        draft: false,
+        overrideAccess: false,
+        req: local,
+        trash: true,
+      }),
+    );
     if (!doc) return { id, ok: false, error: "nicht gefunden" };
     if (!doc.deletedAt) return { id, ok: false, error: "nicht im Papierkorb" };
     const restored = await payload.update({
@@ -171,15 +191,20 @@ const tool = (name: string, description: string, run: Batch) => ({
   handler: async (args: Record<string, unknown>, req: PayloadRequest) => {
     const { collection, ids } = z.object(docTarget).parse(args);
     const results = await run(req, collection, ids);
-    return { content: [{ type: "text" as const, text: JSON.stringify({ results }) }] };
+    return {
+      content: [{ type: "text" as const, text: JSON.stringify({ results }) }],
+      ...(results.some((r) => !r.ok) && { isError: true }),
+    };
   },
 });
 
-/** Publishes the stored latest draft of a global as is; without a pending draft it saves the live state unchanged. */
+/** Publishes the stored latest draft of a global as is; without a pending draft nothing is written and `note` says so. */
 export const publishGlobal = async (
   req: PayloadRequest,
   slug: (typeof MCP_GLOBALS)[number],
-): Promise<{ global: string; ok: true } | { global: string; ok: false; error: string }> => {
+): Promise<
+  { global: string; ok: true; note?: string } | { global: string; ok: false; error: string }
+> => {
   // Own local request for the same reason as in `forEachDoc`: the MCP-only guards refuse any publish.
   const local = await createLocalReq({ user: req.user ?? undefined }, req.payload);
   try {
@@ -189,6 +214,8 @@ export const publishGlobal = async (
       overrideAccess: false,
       req: local,
     });
+    if (latest._status === "published")
+      return { global: slug, ok: true, note: "kein Entwurf ausstehend, nichts veröffentlicht" };
     await local.payload.updateGlobal({
       slug,
       data: { ...latest, _status: "published" } as never,
@@ -198,6 +225,7 @@ export const publishGlobal = async (
     });
     return { global: slug, ok: true };
   } catch (error) {
+    req.payload.logger.error({ err: error, slug }, "[mcp] publishGlobal failed");
     return {
       global: slug,
       ok: false,
@@ -217,7 +245,7 @@ export const mcpDocTools = [
   ),
   tool(
     "unpublishDocs",
-    "Nimmt veröffentlichte Dokumente von der Seite (zurück in den Entwurf; words, posts; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.",
+    "Nimmt veröffentlichte Dokumente von der Seite (zurück in den Entwurf; words, posts, themen, word-types, pages; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.",
     unpublishDocs,
   ),
   tool(
@@ -237,10 +265,10 @@ export const mcpDocTools = [
     parameters: globalTarget,
     handler: async (args: Record<string, unknown>, req: PayloadRequest) => {
       const { global } = z.object(globalTarget).parse(args);
+      const result = await publishGlobal(req, global);
       return {
-        content: [
-          { type: "text" as const, text: JSON.stringify(await publishGlobal(req, global)) },
-        ],
+        content: [{ type: "text" as const, text: JSON.stringify(result) }],
+        ...(!result.ok && { isError: true }),
       };
     },
   },

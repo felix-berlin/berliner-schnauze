@@ -5,6 +5,8 @@
  */
 import type { CollectionSlug, GlobalSlug } from "payload";
 
+import { sql } from "@payloadcms/db-postgres";
+
 const [{ getPayload }, { default: config }] = await Promise.all([
   import("payload"),
   import("../payload.config"),
@@ -29,6 +31,17 @@ const counts = await Promise.all(
       const stored = (await count(false)).totalDocs;
       if (stored !== found.totalDocs)
         missingVersions.push(`${slug}: ${stored} stored, ${found.totalDocs} with a latest version`);
+      // Totals alone cancel out one missing and one duplicate row: look for docs with two latest rows.
+      const table = `_${slug.replaceAll("-", "_")}_v`;
+      const { rows } = await payload.db.drizzle.execute(
+        sql.raw(
+          `SELECT count(*)::int AS n FROM (SELECT 1 FROM "${table}" WHERE "latest" GROUP BY "parent_id" HAVING count(*) > 1) d`,
+        ),
+      );
+      if ((rows[0] as { n: number }).n > 0)
+        missingVersions.push(
+          `${slug}: ${(rows[0] as { n: number }).n} docs with two latest versions`,
+        );
     }
     return `${slug}=${found.totalDocs}`;
   }),
