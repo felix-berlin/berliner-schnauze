@@ -1,5 +1,6 @@
 ---
 import '@styles/components/_word-wissen.scss';
+import { Image } from 'astro:assets';
 import SectionCard from '@components/word/SectionCard.astro';
 import { FACT_KIND_LABEL } from '@lib/contribute.ts';
 import { AFFILIATE_REL, isWebUrl } from '@lib/wordBook.ts';
@@ -41,7 +42,7 @@ const gap = {
       )}
       {book && (
         <aside class='book'>
-          {book.cover && <img class='cover' src={book.cover} alt='' width='48' height='64' loading='lazy' />}
+          {book.cover && <Image class='cover' src={book.cover} alt='' width={48} height={64} densities={[1, 2]} loading='lazy' />}
           <div class='info'>
             <p class='c-word-label'>Zum Weiterlesen · Affiliate-Link</p>
             <a class='title' href={book.url} rel={AFFILIATE_REL} data-book-link data-book-title={book.title}>{book.title}</a>

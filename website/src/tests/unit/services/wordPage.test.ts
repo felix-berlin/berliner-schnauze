@@ -265,10 +265,15 @@ describe("fetchWordPage", () => {
     m.fetchAllWords.mockResolvedValue(words({ themen }));
     m.fetchAffiliateData.mockResolvedValue({
       books: [
-        { href: "https://shop.example/x", themen: [1], title: "X" },
+        {
+          href: "https://shop.example/x",
+          imageUrl: "https://m.media-amazon.com/images/I/x._SL160_.jpg",
+          themen: [1],
+          title: "X",
+        },
         {
           href: "https://shop.example/y",
-          imageUrl: "https://img.example/y.jpg",
+          imageUrl: "https://m.media-amazon.com/images/I/y._SL160_.jpg",
           themen: [9],
           title: "Y",
         },
@@ -276,8 +281,14 @@ describe("fetchWordPage", () => {
       disclaimers: [],
     });
     expect((await fetchWordPage("bbb"))!.book).toEqual({
-      cover: "https://img.example/y.jpg",
-      more: [{ title: "X", url: "https://shop.example/x" }],
+      cover: "https://m.media-amazon.com/images/I/y.jpg",
+      more: [
+        {
+          cover: "https://m.media-amazon.com/images/I/x.jpg",
+          title: "X",
+          url: "https://shop.example/x",
+        },
+      ],
       title: "Y",
       url: "https://shop.example/y",
     });

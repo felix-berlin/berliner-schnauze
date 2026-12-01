@@ -16,13 +16,13 @@ Die Muster sind englisch beschrieben. Die Strukturmuster (Gegensatz "nicht X, so
 
 Bedingung und Entscheidung, damit nichts verhandelbar bleibt:
 
-| Das Plugin will | Entscheidung hier |
-| --- | --- |
-| Trennlinien `---` zwischen Abschnitten entfernen (§20) | Linien bleiben. Alle Dateien in `docs/user-changelog/` haben sie, sie sind Layout. |
+| Das Plugin will                                                                                      | Entscheidung hier                                                                                                                                                                                   |
+| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Trennlinien `---` zwischen Abschnitten entfernen (§20)                                               | Linien bleiben. Alle Dateien in `docs/user-changelog/` haben sie, sie sind Layout.                                                                                                                  |
 | Vage Stellen mit einem "wahren Detail" füllen, in persönlichen Texten eine Reaktion ergänzen (4.0.0) | Ein Detail bleibt nur, wenn es in CHANGELOG.md, PR oder Code steht. Eine Meinung oder ein Gefühl ("hat mich genervt") bleibt nur, wenn die Quelle oder Felix sie liefert. Alles andere fliegt raus. |
-| Passiv in "you"-Sätze drehen (§11) | Ich-Form oder unpersönlich ("lässt sich", "gibt es"). Ein "du" oder "wir" aus dem Pass wird abgelehnt. |
-| Striche zulassen, wenn eine Schreibprobe sie nutzt (§8) | Keine `—`/`–`, auch nicht im `title`. Eine Schreibprobe ändert daran nichts. |
-| Eine Wendung aus der Denglish-Liste oder ein Fragment flaggen | Steht das Wort unter "Sprache & Ton" in der SKILL.md, bleibt es. Ein unvollständiger Satz bleibt, wenn er ein Faktum der Quelle trägt. |
+| Passiv in "you"-Sätze drehen (§11)                                                                   | Ich-Form oder unpersönlich ("lässt sich", "gibt es"). Ein "du" oder "wir" aus dem Pass wird abgelehnt.                                                                                              |
+| Striche zulassen, wenn eine Schreibprobe sie nutzt (§8)                                              | Keine `—`/`–`, auch nicht im `title`. Eine Schreibprobe ändert daran nichts.                                                                                                                        |
+| Eine Wendung aus der Denglish-Liste oder ein Fragment flaggen                                        | Steht das Wort unter "Sprache & Ton" in der SKILL.md, bleibt es. Ein unvollständiger Satz bleibt, wenn er ein Faktum der Quelle trägt.                                                              |
 
 Umgekehrt gilt: Der Pass darf keine Funktion verschlucken und keine Aussage ändern. Fehlt nach dem Pass ein Punkt aus CHANGELOG.md, wird er zurückgeholt.
 

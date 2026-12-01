@@ -207,5 +207,11 @@ describe("FooterCalloutBook", () => {
     expect(html).toContain("Mehr zwei");
     expect(html).not.toContain("Böse");
     expect(html).toContain("https://example.test/c.jpg");
+    // <Image> keeps the intrinsic size and lazy loading of the old <img>
+    const cover = html.match(/<img[^>]*class="cover"[^>]*>/)?.[0] ?? "";
+    expect(cover).toContain('width="132"');
+    expect(cover).toContain('height="198"');
+    expect(cover).toContain('loading="lazy"');
+    expect(html).toMatch(/<span class="thumb"[^>]*aria-hidden="true"/);
   });
 });
