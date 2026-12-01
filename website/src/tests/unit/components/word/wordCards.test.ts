@@ -163,8 +163,8 @@ describe("v18 word cards", () => {
   it("shows the book block only with a book and the source of a fact", async () => {
     const withBook = await facts({
       book: {
-        disclosure: "CMS-Hinweis zum Partnerlink.",
         cover: "https://example.test/c.jpg",
+        disclosure: "CMS-Hinweis zum Partnerlink.",
         title: "Testbuch",
         url: "https://example.test/b",
       },
