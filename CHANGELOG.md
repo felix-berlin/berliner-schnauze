@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.1.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.0.1...v6.1.0) (2026-12-01)
+
+### Bug Fixes
+
+* **mcp:** harden batch tools, audit and stats after review ([778b1ce](https://github.com/felix-berlin/berliner-schnauze/commit/778b1ce7dc4a7f404cdcaab2dbdd8d360950ce04))
+* **mcp:** keep a trashed doc's live state and respect scheduled publishing ([2e4bfb2](https://github.com/felix-berlin/berliner-schnauze/commit/2e4bfb23d5ab10bab3bcc2629ffe4c11c83bce4e))
+
+### Features
+
+* **mcp:** publish and unpublish words and posts on approval ([de2f79f](https://github.com/felix-berlin/berliner-schnauze/commit/de2f79f868a6f7ae9f39029b298dab033acca2da))
+* **mcp:** read content, inbox and BON games over MCP ([b4f11ee](https://github.com/felix-berlin/berliner-schnauze/commit/b4f11eeca0b32d68d50d0c36a604d0133c5dcebb))
+* **mcp:** stats tool with trends, feedback and BON analysis ([3737513](https://github.com/felix-berlin/berliner-schnauze/commit/37375135c25f45dc8ea6fe709051197632a0d723))
+* **mcp:** trash and restore words and posts on approval ([8a419ab](https://github.com/felix-berlin/berliner-schnauze/commit/8a419abc630ba275544bffe80ea03bb358350792))
+
+### Performance Improvements
+
+* **mcp:** skip the cache stamp for draft-only saves ([bc3594c](https://github.com/felix-berlin/berliner-schnauze/commit/bc3594c95ade92872b8ebacceb8249e6c5b01ca3))
+
 ## [6.0.1](https://github.com/felix-berlin/berliner-schnauze/compare/v6.0.0...v6.0.1) (2026-12-01)
 
 ### Bug Fixes
