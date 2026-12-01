@@ -49,6 +49,7 @@ beforeAll(async () => {
         unpublishDocs: true,
         trashDocs: true,
         restoreDocs: true,
+        getStats: true,
       },
     },
   });
@@ -124,6 +125,7 @@ describe("mcp endpoint", () => {
         "unpublishDocs",
         "trashDocs",
         "restoreDocs",
+        "getStats",
       ].sort(),
     );
   });
@@ -566,7 +568,7 @@ describe("mcp read access", () => {
       const flags = old as unknown as Record<string, Record<string, boolean | null | undefined>>;
       for (const name of Object.keys(READ_ONLY)) expect(flags[name]?.find ?? false).toBe(false);
       expect(flags.reports?.update ?? false).toBe(false);
-      for (const tool of ["publishDocs", "unpublishDocs", "trashDocs", "restoreDocs"])
+      for (const tool of ["publishDocs", "unpublishDocs", "trashDocs", "restoreDocs", "getStats"])
         expect(flags["payload-mcp-tool"]?.[tool] ?? null).toBe(false);
     } finally {
       await payload.delete({ collection: "payload-mcp-api-keys", id: old.id });

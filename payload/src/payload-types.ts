@@ -1056,6 +1056,10 @@ export interface PayloadMcpApiKey {
      * Holt Dokumente aus dem Papierkorb zurück, mit ihrem alten Status (words, posts; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.
      */
     restoreDocs?: boolean | null;
+    /**
+     * Statistik (nur lesen): overview = Summen und Top-Listen wie /admin/stats; trending = Trends der letzten 7 Tage; feedback = Wörter mit den meisten Umfrage-Antworten (sagt man/sagt man nicht, nach Ost/West, Bezirk, Alter); bon = BON-Spiele: Anzahl, Punkte, und pro Wort Trefferquote (schwerste zuerst). from/to als YYYY-MM-DD, ohne: letzte 30 Tage (trending und feedback ignorieren den Zeitraum).
+     */
+    getStats?: boolean | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -1801,6 +1805,7 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         unpublishDocs?: T;
         trashDocs?: T;
         restoreDocs?: T;
+        getStats?: T;
       };
   updatedAt?: T;
   createdAt?: T;

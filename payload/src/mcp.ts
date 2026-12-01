@@ -5,6 +5,7 @@ import { mcpPlugin } from "@payloadcms/plugin-mcp";
 import { version } from "../package.json";
 import { mcpAuditLine } from "./lib/mcpGuards";
 import { mcpDocTools } from "./lib/mcpPublish";
+import { getStatsTool } from "./lib/mcpStats";
 
 /** The plugin ticks every custom tool on every key by default (and on every existing key via the migration default). */
 const toolsOffByDefault = (fields: Field[]): Field[] =>
@@ -36,7 +37,7 @@ export const mcp = mcpPlugin({
   }),
   mcp: {
     // Publish, unpublish, trash, restore: checkboxes per key, and `ask` rules in .claude/settings.json.
-    tools: mcpDocTools,
+    tools: [...mcpDocTools, getStatsTool],
     serverOptions: { serverInfo: { name: "Berliner Schnauze CMS", version } },
     // Audit trail of what runs over the keys, in the cms container's log (metadata only, see mcpAuditLine).
     handlerOptions: {
