@@ -298,6 +298,7 @@ export interface WordType {
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -316,6 +317,7 @@ export interface Theman {
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -567,6 +569,7 @@ export interface Page {
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -956,24 +959,48 @@ export interface PayloadMcpApiKey {
      * Allow clients to find posts.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to create posts.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update posts.
+     */
+    update?: boolean | null;
   };
   themen?: {
     /**
      * Allow clients to find themen.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to create themen.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update themen.
+     */
+    update?: boolean | null;
   };
   wordTypes?: {
     /**
      * Allow clients to find word-types.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to update word-types.
+     */
+    update?: boolean | null;
   };
   pages?: {
     /**
      * Allow clients to find pages.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to update pages.
+     */
+    update?: boolean | null;
   };
   redirects?: {
     /**
@@ -1008,54 +1035,82 @@ export interface PayloadMcpApiKey {
      * Allow clients to find home global.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to update home global.
+     */
+    update?: boolean | null;
   };
   wordPage?: {
     /**
      * Allow clients to find word-page global.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to update word-page global.
+     */
+    update?: boolean | null;
   };
   anki?: {
     /**
      * Allow clients to find anki global.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to update anki global.
+     */
+    update?: boolean | null;
   };
   company?: {
     /**
      * Allow clients to find company global.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to update company global.
+     */
+    update?: boolean | null;
   };
   navigation?: {
     /**
      * Allow clients to find navigation global.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to update navigation global.
+     */
+    update?: boolean | null;
   };
   affiliate?: {
     /**
      * Allow clients to find affiliate global.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to update affiliate global.
+     */
+    update?: boolean | null;
   };
   'payload-mcp-tool'?: {
     /**
-     * Veröffentlicht den gespeicherten neuesten Entwurf jedes Dokuments unverändert (words, posts; bis 100 ids). Nur nach ausdrücklicher Freigabe genau dieser Dokumente durch den Owner.
+     * Veröffentlicht den gespeicherten neuesten Entwurf jedes Dokuments unverändert (words, posts, themen, word-types, pages; bis 100 ids). Nur nach ausdrücklicher Freigabe genau dieser Dokumente durch den Owner.
      */
     publishDocs?: boolean | null;
     /**
-     * Nimmt veröffentlichte Dokumente von der Seite (zurück in den Entwurf; words, posts; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.
+     * Nimmt veröffentlichte Dokumente von der Seite (zurück in den Entwurf; words, posts, themen, word-types, pages; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.
      */
     unpublishDocs?: boolean | null;
     /**
-     * Verschiebt Dokumente in den Papierkorb (words, posts; bis 100 ids; wiederherstellbar mit restoreDocs, kein endgültiges Löschen). Nur nach ausdrücklicher Freigabe durch den Owner.
+     * Verschiebt Dokumente in den Papierkorb (words, posts, themen, word-types, pages; bis 100 ids; wiederherstellbar mit restoreDocs, kein endgültiges Löschen). Nur nach ausdrücklicher Freigabe durch den Owner.
      */
     trashDocs?: boolean | null;
     /**
-     * Holt Dokumente aus dem Papierkorb zurück, mit ihrem alten Status (words, posts; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.
+     * Holt Dokumente aus dem Papierkorb zurück, mit ihrem alten Status (words, posts, themen, word-types, pages; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.
      */
     restoreDocs?: boolean | null;
+    /**
+     * Veröffentlicht den gespeicherten neuesten Entwurf eines Globals unverändert (Startseite, Wortseite, Anki, Plattformen, Navigation, Buchempfehlungen). Nur nach ausdrücklicher Freigabe durch den Owner.
+     */
+    publishGlobal?: boolean | null;
     /**
      * Statistik (nur lesen): overview = Summen und Top-Listen wie /admin/stats; trending = Trends der letzten 7 Tage; feedback = Wörter mit den meisten Umfrage-Antworten (sagt man/sagt man nicht, nach Ost/West, Bezirk, Alter); bon = BON-Spiele: Anzahl, Punkte, und pro Wort Trefferquote (schwerste zuerst). from/to als YYYY-MM-DD, ohne: letzte 30 Tage (trending und feedback ignorieren den Zeitraum und geben keinen range aus; nur eine Grenze: die andere wird aus 30 Tagen bzw. heute ergänzt).
      */
@@ -1376,6 +1431,7 @@ export interface WordTypesSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1390,6 +1446,7 @@ export interface ThemenSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1542,6 +1599,7 @@ export interface PagesSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1731,21 +1789,27 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
     | T
     | {
         find?: T;
+        create?: T;
+        update?: T;
       };
   themen?:
     | T
     | {
         find?: T;
+        create?: T;
+        update?: T;
       };
   wordTypes?:
     | T
     | {
         find?: T;
+        update?: T;
       };
   pages?:
     | T
     | {
         find?: T;
+        update?: T;
       };
   redirects?:
     | T
@@ -1772,31 +1836,37 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
     | T
     | {
         find?: T;
+        update?: T;
       };
   wordPage?:
     | T
     | {
         find?: T;
+        update?: T;
       };
   anki?:
     | T
     | {
         find?: T;
+        update?: T;
       };
   company?:
     | T
     | {
         find?: T;
+        update?: T;
       };
   navigation?:
     | T
     | {
         find?: T;
+        update?: T;
       };
   affiliate?:
     | T
     | {
         find?: T;
+        update?: T;
       };
   'payload-mcp-tool'?:
     | T
@@ -1805,6 +1875,7 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         unpublishDocs?: T;
         trashDocs?: T;
         restoreDocs?: T;
+        publishGlobal?: T;
         getStats?: T;
       };
   updatedAt?: T;
@@ -1919,6 +1990,7 @@ export interface Navigation {
         id?: string | null;
       }[]
     | null;
+  _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1952,6 +2024,7 @@ export interface Affiliate {
         id?: string | null;
       }[]
     | null;
+  _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1996,6 +2069,7 @@ export interface Company {
         id?: string | null;
       }[]
     | null;
+  _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2097,6 +2171,7 @@ export interface Home {
       }[]
     | null;
   aboutText?: string | null;
+  _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2138,6 +2213,7 @@ export interface Anki {
         id?: string | null;
       }[]
     | null;
+  _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2151,6 +2227,7 @@ export interface WordPage {
    * Fragetext unter dem Jeschichten-Formular; {Wort} wird durch das Wort ersetzt. Leer = Standardtext („Wo haste „{Wort}“ zuletzt jehört?“).
    */
   storyPrompt?: string | null;
+  _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2214,6 +2291,7 @@ export interface NavigationSelect<T extends boolean = true> {
         description?: T;
         id?: T;
       };
+  _status?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -2244,6 +2322,7 @@ export interface AffiliateSelect<T extends boolean = true> {
         text?: T;
         id?: T;
       };
+  _status?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -2276,6 +2355,7 @@ export interface CompanySelect<T extends boolean = true> {
         relMe?: T;
         id?: T;
       };
+  _status?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -2320,6 +2400,7 @@ export interface HomeSelect<T extends boolean = true> {
         id?: T;
       };
   aboutText?: T;
+  _status?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -2355,6 +2436,7 @@ export interface AnkiSelect<T extends boolean = true> {
         answer?: T;
         id?: T;
       };
+  _status?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -2365,6 +2447,7 @@ export interface AnkiSelect<T extends boolean = true> {
  */
 export interface WordPageSelect<T extends boolean = true> {
   storyPrompt?: T;
+  _status?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

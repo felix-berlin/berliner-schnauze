@@ -1,12 +1,13 @@
 import type { CollectionConfig } from "payload";
 
-import { contentAccess } from "../access";
+import { draftsAccess } from "../access";
 import { identityFields } from "../fields/identity";
 import { liveLinkField } from "../fields/liveLink";
+import { mcpDraftOnly, mcpUpdateDraftOnly } from "../hooks/mcpDraftOnly";
 
 export const Themen: CollectionConfig = {
   slug: "themen",
-  access: contentAccess,
+  access: draftsAccess,
   admin: {
     useAsTitle: "name",
     defaultColumns: ["name", "slug"],
@@ -14,6 +15,8 @@ export const Themen: CollectionConfig = {
     listSearchableFields: ["name", "slug"],
   },
   trash: true,
+  versions: { drafts: true },
+  hooks: { beforeOperation: [mcpUpdateDraftOnly], beforeChange: [mcpDraftOnly] },
   fields: [
     { name: "name", type: "text", required: true },
     { name: "description", type: "textarea" },

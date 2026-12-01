@@ -42,6 +42,10 @@ import * as migration_20261201_203608_mcp_read_access from './20261201_203608_mc
 import * as migration_20261201_204926_mcp_publish_tools from './20261201_204926_mcp_publish_tools';
 import * as migration_20261201_205612_mcp_trash_tools from './20261201_205612_mcp_trash_tools';
 import * as migration_20261201_210320_mcp_stats_tool from './20261201_210320_mcp_stats_tool';
+import * as migration_20261201_213444_content_drafts from './20261201_213444_content_drafts';
+import * as migration_20261201_214440_mcp_draft_writes from './20261201_214440_mcp_draft_writes';
+import * as migration_20261201_215954_globals_drafts from './20261201_215954_globals_drafts';
+import * as migration_20261201_220350_mcp_publish_global from './20261201_220350_mcp_publish_global';
 
 export const migrations = [
   {
@@ -262,6 +266,26 @@ export const migrations = [
   {
     up: migration_20261201_210320_mcp_stats_tool.up,
     down: migration_20261201_210320_mcp_stats_tool.down,
-    name: '20261201_210320_mcp_stats_tool'
+    name: '20261201_210320_mcp_stats_tool',
+  },
+  {
+    up: migration_20261201_213444_content_drafts.up,
+    down: migration_20261201_213444_content_drafts.down,
+    name: '20261201_213444_content_drafts',
+  },
+  {
+    up: migration_20261201_214440_mcp_draft_writes.up,
+    down: migration_20261201_214440_mcp_draft_writes.down,
+    name: '20261201_214440_mcp_draft_writes',
+  },
+  {
+    up: migration_20261201_215954_globals_drafts.up,
+    down: migration_20261201_215954_globals_drafts.down,
+    name: '20261201_215954_globals_drafts',
+  },
+  {
+    up: migration_20261201_220350_mcp_publish_global.up,
+    down: migration_20261201_220350_mcp_publish_global.down,
+    name: '20261201_220350_mcp_publish_global'
   },
 ];

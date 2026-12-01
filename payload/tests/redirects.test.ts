@@ -102,14 +102,18 @@ describe("redirect on slug change", () => {
     expect(await redirectsFrom(OLD)).toHaveLength(1);
   });
 
-  it("covers collections without drafts (themen)", async () => {
+  it("covers themen", async () => {
     const payload = await getTestPayload();
     const thema = await payload.create({
       collection: "themen",
-      data: { name: "Umbenannt", slug: OLD },
+      data: { name: "Umbenannt", slug: OLD, _status: "published" },
     });
 
-    await payload.update({ collection: "themen", id: thema.id, data: { slug: NEW } });
+    await payload.update({
+      collection: "themen",
+      id: thema.id,
+      data: { slug: NEW, _status: "published" },
+    });
 
     const { docs } = await payload.find({
       collection: "redirects",

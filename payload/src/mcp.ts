@@ -4,7 +4,7 @@ import { mcpPlugin } from "@payloadcms/plugin-mcp";
 
 import { version } from "../package.json";
 import { mcpAuditLine } from "./lib/mcpGuards";
-import { mcpDocTools } from "./lib/mcpPublish";
+import { MCP_GLOBAL_LABELS, MCP_GLOBALS, mcpDocTools } from "./lib/mcpPublish";
 import { getStatsTool } from "./lib/mcpStats";
 
 /** The plugin ticks every custom tool on every key by default (and on every existing key via the migration default). */
@@ -30,6 +30,8 @@ const toolsOffByDefault = (fields: Field[]): Field[] => {
   return result;
 };
 
+const draft = (what: string) =>
+  `${what}. Schreiben nur als Entwurf: immer "draft": true, nie "_status": "published"; live geht es erst mit publishDocs nach Freigabe. Bei find immer \`select\` setzen.`;
 const read = (what: string) => `${what}. Bei find immer \`select\` setzen.`;
 
 /**
@@ -54,7 +56,8 @@ export const mcp = mcpPlugin({
     handlerOptions: {
       onEvent: (event) => {
         const line = mcpAuditLine(event);
-        if (line) (line.includes('"type":"ERROR"') ? console.error : console.info)(line);
+        if (line)
+          ((event as { type?: string }).type === "ERROR" ? console.error : console.info)(line);
       },
     },
   },
@@ -71,16 +74,21 @@ export const mcp = mcpPlugin({
       description:
         "Wortvorschläge aus dem Formular. status: new | accepted | rejected; type: word | example | fact | related (bei example, fact und related ist targetWord das betroffene Wort, nie `word`: das sperrt den Vorschlag); word verweist auf das daraus entstandene Wort; lockedByWord=true heißt: Wort ist veröffentlicht, der Vorschlag lässt sich nicht ändern (erst das Wort zurück in den Entwurf setzen). Bei find `select` setzen, z. B. { word: true, status: true }.",
     },
-    // Read-only content: Claude reads it to help; writes stay with the admin (no drafts on these collections yet).
+    // Content with drafts: MCP writes only drafts (hooks/mcpDraftOnly); publishDocs makes them live after approval.
     posts: {
-      enabled: { find: true },
-      description: read("Magazin-Artikel (Entwürfe und veröffentlicht)"),
+      enabled: { find: true, create: true, update: true },
+      description: draft("Magazin-Artikel"),
     },
-    themen: { enabled: { find: true }, description: read("Themen (Wortgruppen mit Sprüchen)") },
-    "word-types": { enabled: { find: true }, description: read("Wortarten") },
+    themen: {
+      enabled: { find: true, create: true, update: true },
+      description: draft("Themen (Wortgruppen mit Sprüchen)"),
+    },
+    "word-types": { enabled: { find: true, update: true }, description: draft("Wortarten") },
     pages: {
-      enabled: { find: true },
-      description: read("Rechtliche Seiten (Impressum, Datenschutz)"),
+      enabled: { find: true, update: true },
+      description: draft(
+        "Rechtliche Seiten (Impressum, Datenschutz); Änderungen besonders sorgfältig",
+      ),
     },
     redirects: { enabled: { find: true }, description: read("301-Weiterleitungen alter Slugs") },
     // authorName/authorTag/editKeyHash are hidden from MCP (field access in collections/Comments.ts).
@@ -106,18 +114,12 @@ export const mcp = mcpPlugin({
     },
   },
   globals: Object.fromEntries(
-    (
-      [
-        ["home", "Startseite"],
-        ["word-page", "Wortseite (Frage der Woche)"],
-        ["anki", "Anki-Seite"],
-        ["company", "Plattformen, Spenden, Social Links"],
-        ["navigation", "Navigation"],
-        ["affiliate", "Buchempfehlungen"],
-      ] as const
-    ).map(([slug, what]) => [
+    MCP_GLOBALS.map((slug) => [
       slug,
-      { enabled: { find: true }, description: `Texte: ${what} (nur lesen)` },
+      {
+        enabled: { find: true, update: true },
+        description: `Texte: ${MCP_GLOBAL_LABELS[slug]}. Ändern nur als Entwurf: Felder direkt als Argumente, immer "draft": true, nie "_status": "published"; live mit publishGlobal nach Freigabe.`,
+      },
     ]),
   ),
 });

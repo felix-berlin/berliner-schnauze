@@ -8,6 +8,7 @@ import {
 } from "../fields/contentModified";
 import { identityFields } from "../fields/identity";
 import { liveLinkField } from "../fields/liveLink";
+import { mcpDraftOnly, mcpUpdateDraftOnly } from "../hooks/mcpDraftOnly";
 import { previewUrl } from "../lib/preview";
 
 export const Posts: CollectionConfig = {
@@ -23,7 +24,10 @@ export const Posts: CollectionConfig = {
   },
   trash: true,
   versions: { drafts: { schedulePublish: true } },
-  hooks: { beforeChange: [preserveOnTrash, touchContentModifiedAt] },
+  hooks: {
+    beforeOperation: [mcpUpdateDraftOnly],
+    beforeChange: [mcpDraftOnly, preserveOnTrash, touchContentModifiedAt],
+  },
   fields: [
     { name: "title", type: "text", required: true },
     { name: "excerpt", type: "textarea" },

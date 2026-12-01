@@ -46,6 +46,16 @@ describe("mcpAuditLine", () => {
     expect(line).not.toContain("geheim");
   });
 
+  it("logs which global publishGlobal published", () => {
+    const line = mcpAuditLine({
+      type: "REQUEST_COMPLETED",
+      method: "tools/call",
+      status: "success",
+      result: { params: { name: "publishGlobal", arguments: { global: "home" } } },
+    })!;
+    expect(line).toContain('"global":"home"');
+  });
+
   it("ignores ids that are not an array and formats non-Error failures", () => {
     const line = mcpAuditLine({
       type: "REQUEST_COMPLETED",

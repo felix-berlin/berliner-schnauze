@@ -7,6 +7,7 @@ import { z } from "zod";
 import type { Range } from "./statsRange";
 
 import { addDays, berlinDay, dayStart } from "./berlinTime";
+import { textResult } from "./mcpResult";
 import { loadSearchStats } from "./searchStatsLoad";
 import { loadStats } from "./statsQueries";
 import { parseRange } from "./statsRange";
@@ -30,8 +31,8 @@ export type BonStats = {
 };
 
 const MIN_ANSWERS = 10;
-const n = (value: unknown) => Number(value ?? 0);
 const nullable = (value: unknown) => (value == null ? null : Number(value));
+const n = (value: unknown) => nullable(value) ?? 0;
 
 /**
  * BON game aggregates of the games started in `range` (Berlin days), for tuning the game. Raw SQL over `bon_games`
@@ -42,8 +43,8 @@ export const bonStats = async (payload: Payload, range: Range): Promise<BonStats
   const from = dayStart(range.from).toISOString();
   const to = dayStart(addDays(range.to, 1)).toISOString();
   const inRange = sql`g.created_at >= ${from} and g.created_at < ${to}`;
-  const [summary] = (
-    await drizzle.execute(sql`select
+  const [summaryResult, wordsResult] = await Promise.all([
+    drizzle.execute(sql`select
         count(*) filter (where g.status = 'finished') as finished,
         count(*) filter (where g.status = 'playing') as playing,
         percentile_cont(0.5) within group (order by g.score) filter (where g.status = 'finished') as score_p50,
@@ -51,10 +52,8 @@ export const bonStats = async (payload: Payload, range: Range): Promise<BonStats
         max(g.score) filter (where g.status = 'finished') as score_max,
         percentile_cont(0.5) within group (order by g.best_streak) filter (where g.status = 'finished') as streak_p50,
         max(g.best_streak) filter (where g.status = 'finished') as streak_max
-      from bon_games g where ${inRange}`)
-  ).rows as Record<string, unknown>[];
-  const words = (
-    await drizzle.execute(sql`select c->>'word' as word, max(c->>'slug') as slug,
+      from bon_games g where ${inRange}`),
+    drizzle.execute(sql`select c->>'word' as word, max(c->>'slug') as slug,
         (c->>'isReal')::boolean as is_real,
         count(*) as dealt,
         count(*) filter (where c ? 'answer') as answered,
@@ -64,8 +63,10 @@ export const bonStats = async (payload: Payload, range: Range): Promise<BonStats
       group by 1, 3
       having count(*) filter (where c ? 'answer') >= ${MIN_ANSWERS}
       order by count(*) filter (where (c->>'answer')::boolean = (c->>'isReal')::boolean)::float
-        / count(*) filter (where c ? 'answer'), 1`)
-  ).rows as Record<string, unknown>[];
+        / count(*) filter (where c ? 'answer'), 1`),
+  ]);
+  const [summary] = summaryResult.rows as Record<string, unknown>[];
+  const words = wordsResult.rows as Record<string, unknown>[];
   return {
     games: { finished: n(summary?.finished), playing: n(summary?.playing) },
     score: {
@@ -106,37 +107,53 @@ const params = {
   to: z.string().optional(),
 };
 
-const section = async (payload: Payload, name: (typeof SECTIONS)[number], range: Range) => {
-  if (name === "overview") {
-    const { daily: _daily, ...rest } = await loadStats(payload, range);
-    return rest;
-  }
-  if (name === "bon") return bonStats(payload, range);
-  if (name === "trending") {
-    const lists = await Promise.all(
-      TREND_TYPES.map((type) => trending(payload, { type, days: 7, limit: 20 })),
-    );
-    const names = await wordNames(
-      payload,
-      lists.flat().map((r) => r.word),
-    );
-    return Object.fromEntries(
-      TREND_TYPES.map((type, i) => [
-        type,
-        lists[i]!.map((r) => Object.assign(r, names.get(r.word) ?? { deleted: true })),
-      ]),
-    );
-  }
-  const top = [...(await loadSearchStats(payload))]
-    .filter(([, s]) => s.usage)
-    .sort(([, a], [, b]) => (b.usage?.votes ?? 0) - (a.usage?.votes ?? 0))
-    .slice(0, 50);
-  const names = await wordNames(
-    payload,
-    top.map(([id]) => id),
-  );
-  return top.map(([id, s]) => Object.assign({ word: id }, names.get(id) ?? { deleted: true }, s));
-};
+type Section = { ranged: boolean; run: (payload: Payload, range: Range) => Promise<unknown> };
+
+/** `ranged` sections answer for the from/to range and echo it; the others ignore it. */
+const sections = {
+  overview: {
+    ranged: true,
+    run: async (payload, range) => {
+      const { daily: _daily, ...rest } = await loadStats(payload, range);
+      return rest;
+    },
+  },
+  bon: { ranged: true, run: bonStats },
+  trending: {
+    ranged: false,
+    run: async (payload) => {
+      const lists = await Promise.all(
+        TREND_TYPES.map((type) => trending(payload, { type, days: 7, limit: 20 })),
+      );
+      const names = await wordNames(
+        payload,
+        lists.flat().map((r) => r.word),
+      );
+      return Object.fromEntries(
+        TREND_TYPES.map((type, i) => [
+          type,
+          lists[i]!.map((r) => Object.assign(r, names.get(r.word) ?? { deleted: true })),
+        ]),
+      );
+    },
+  },
+  feedback: {
+    ranged: false,
+    run: async (payload) => {
+      const top = [...(await loadSearchStats(payload))]
+        .filter(([, s]) => s.usage)
+        .sort(([, a], [, b]) => (b.usage?.votes ?? 0) - (a.usage?.votes ?? 0))
+        .slice(0, 50);
+      const names = await wordNames(
+        payload,
+        top.map(([id]) => id),
+      );
+      return top.map(([id, s]) =>
+        Object.assign({ word: id }, names.get(id) ?? { deleted: true }, s),
+      );
+    },
+  },
+} satisfies Record<(typeof SECTIONS)[number], Section>;
 
 /** Read-only MCP tool over the admin stats; a checkbox per key like every custom tool (default off, see `mcp.ts`). */
 export const getStatsTool = {
@@ -155,9 +172,8 @@ export const getStatsTool = {
       },
       today,
     );
-    const result = await section(req.payload, name, range);
-    const ranged = name === "overview" || name === "bon";
-    const body = ranged ? { range, notice, [name]: result } : { [name]: result };
-    return { content: [{ type: "text" as const, text: JSON.stringify(body) }] };
+    const { ranged, run } = sections[name];
+    const result = await run(req.payload, range);
+    return textResult(ranged ? { range, notice, [name]: result } : { [name]: result });
   },
 };

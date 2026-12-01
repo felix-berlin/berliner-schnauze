@@ -8,7 +8,7 @@ export type LiveDoc = { slug?: unknown; _status?: unknown; deletedAt?: unknown }
 
 /**
  * The public URL of a doc, or null when there is none: a collection without its own page, no slug, a draft or a trashed
- * doc. A doc without `_status` (pages have no drafts) counts as live. Without `SITE_URL` only production falls back to
+ * doc. A doc without `_status` counts as live. Without `SITE_URL` only production falls back to
  * the real site: a dev server must not send an editor to production by accident.
  */
 export const liveHref = (

@@ -106,7 +106,7 @@ export const DONATION_HIGHLIGHTS = ["Keene Werbung", "Keene Tracker", "Open Sour
 /** Fills the anki and home globals and the donation highlights with the texts above. */
 export async function seedSiteContent(
   payload: Payload,
-  req: Partial<PayloadRequest> | undefined,
+  _req: Partial<PayloadRequest> | undefined,
   // The migration's own handle (its transaction sees the tables it just created).
   db: { execute: (query: ReturnType<typeof sql>) => Promise<unknown> },
 ): Promise<void> {
@@ -115,25 +115,78 @@ export async function seedSiteContent(
     // oxlint-disable-next-line no-await-in-loop -- five short facts
     facts.push({ headline, text: await htmlToLexical(`<p>${html}</p>`, payload.config) });
   }
-  await payload.updateGlobal({ slug: "anki", data: ANKI_CONTENT, req });
-  // Raw SQL, not the Local API: this runs inside an old migration, and the Local API reads every `home` column,
-  // including those later migrations add (a fresh database would fail here). Only when no `home` row exists yet:
-  // a restored dump or a repeated run must not create a second singleton.
-  const existing = (await db.execute(sql`SELECT "id" FROM "home" LIMIT 1`)) as {
-    rows: unknown[];
-  };
-  if (!existing.rows.length) await insertHome(db, facts);
-  await payload.updateGlobal({
-    slug: "company",
-    data: { donationHighlights: DONATION_HIGHLIGHTS },
-    req,
-  });
+  // Raw SQL, not the Local API: this runs inside an old migration, and the Local API reads every column and table of
+  // the current config, including those later migrations add (columns, `_status`, the `_<global>_v` drafts tables), so
+  // a fresh database would fail here. Only when no row exists yet: a restored dump or a repeated run must not create a
+  // second singleton.
+  if (!(await hasRow(db, "anki"))) await insertAnki(db);
+  if (!(await hasRow(db, "home"))) await insertHome(db, facts);
+  await insertDonationHighlights(db);
 }
 
-async function insertHome(
-  db: { execute: (query: ReturnType<typeof sql>) => Promise<unknown> },
-  facts: { headline: string; text: unknown }[],
-): Promise<void> {
+type Db = { execute: (query: ReturnType<typeof sql>) => Promise<unknown> };
+
+const hasRow = async (db: Db, table: "anki" | "home") =>
+  (
+    (await db.execute(sql`SELECT "id" FROM ${sql.identifier(table)} LIMIT 1`)) as {
+      rows: unknown[];
+    }
+  ).rows.length > 0;
+
+async function insertAnki(db: Db): Promise<void> {
+  const { rows } = (await db.execute(
+    sql`INSERT INTO "anki" ("updated_at", "created_at") VALUES (now(), now()) RETURNING "id"`,
+  )) as { rows: { id: number }[] };
+  const ankiId = rows[0]?.id;
+  if (ankiId === undefined) throw new Error("seedSiteContent: the anki insert returned no id");
+  const { steps, liteFeatures, fullFeatures, faqs } = ANKI_CONTENT;
+  const inserts = [
+    ...steps.map(
+      (r, i) =>
+        sql`INSERT INTO "anki_steps" ("_order", "_parent_id", "id", "title", "text") VALUES (${i + 1}, ${ankiId}, ${crypto.randomUUID()}, ${r.title}, ${r.text})`,
+    ),
+    ...liteFeatures.map(
+      (r, i) =>
+        sql`INSERT INTO "anki_lite_features" ("_order", "_parent_id", "id", "text") VALUES (${i + 1}, ${ankiId}, ${crypto.randomUUID()}, ${r.text})`,
+    ),
+    ...fullFeatures.map(
+      (r, i) =>
+        sql`INSERT INTO "anki_full_features" ("_order", "_parent_id", "id", "text") VALUES (${i + 1}, ${ankiId}, ${crypto.randomUUID()}, ${r.text})`,
+    ),
+    ...faqs.map(
+      (r, i) =>
+        sql`INSERT INTO "anki_faqs" ("_order", "_parent_id", "id", "question", "answer") VALUES (${i + 1}, ${ankiId}, ${crypto.randomUUID()}, ${r.question}, ${r.answer})`,
+    ),
+  ];
+  // oxlint-disable-next-line no-await-in-loop -- a few dozen rows, in order
+  for (const q of inserts) await db.execute(q);
+}
+
+/** The `company` row may already exist (platforms, wallets); the highlights are its `company_texts` rows. */
+async function insertDonationHighlights(db: Db): Promise<void> {
+  const existing = (await db.execute(sql`SELECT "id" FROM "company" LIMIT 1`)) as {
+    rows: { id: number }[];
+  };
+  const companyId =
+    existing.rows[0]?.id ??
+    (
+      (await db.execute(
+        sql`INSERT INTO "company" ("updated_at", "created_at") VALUES (now(), now()) RETURNING "id"`,
+      )) as { rows: { id: number }[] }
+    ).rows[0]?.id;
+  if (companyId === undefined) throw new Error("seedSiteContent: no company row");
+  const has = (await db.execute(
+    sql`SELECT 1 FROM "company_texts" WHERE "parent_id" = ${companyId} AND "path" = 'donationHighlights' LIMIT 1`,
+  )) as { rows: unknown[] };
+  if (has.rows.length) return;
+  for (const [i, text] of DONATION_HIGHLIGHTS.entries())
+    // oxlint-disable-next-line no-await-in-loop -- three rows
+    await db.execute(
+      sql`INSERT INTO "company_texts" ("order", "parent_id", "path", "text") VALUES (${i + 1}, ${companyId}, 'donationHighlights', ${text})`,
+    );
+}
+
+async function insertHome(db: Db, facts: { headline: string; text: unknown }[]): Promise<void> {
   const { rows } = (await db.execute(
     sql`INSERT INTO "home" ("updated_at", "created_at") VALUES (now(), now()) RETURNING "id"`,
   )) as { rows: { id: number }[] };

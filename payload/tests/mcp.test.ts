@@ -1,6 +1,7 @@
 import { createLocalReq } from "payload";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { MCP_GLOBALS } from "../src/lib/mcpPublish";
 import { getTestPayload } from "./helpers/payload";
 
 const EMAIL = "mcp@test.local";
@@ -43,6 +44,8 @@ beforeAll(async () => {
       words: { find: true, create: true, update: true },
       suggestions: { find: true, update: true },
       ...READ_ONLY,
+      ...DRAFT_WRITES,
+      ...GLOBAL_WRITES,
       reports: { find: true, update: true },
       "payload-mcp-tool": {
         publishDocs: true,
@@ -50,10 +53,27 @@ beforeAll(async () => {
         trashDocs: true,
         restoreDocs: true,
         getStats: true,
+        publishGlobal: true,
       },
     },
   });
 });
+
+/** Globals Claude writes as drafts (Stage 2); key fields are the camel-cased slugs. */
+const GLOBAL_WRITES = Object.fromEntries(
+  ["home", "wordPage", "anki", "company", "navigation", "affiliate"].map((name) => [
+    name,
+    { find: true, update: true },
+  ]),
+);
+
+/** Collections Claude writes as drafts (Stage 2). */
+const DRAFT_WRITES = {
+  themen: { find: true, create: true, update: true },
+  wordTypes: { find: true, update: true },
+  pages: { find: true, update: true },
+  posts: { find: true, create: true, update: true },
+};
 
 /** Collections and globals Claude may only read; key fields are the camel-cased slugs. */
 const READ_ONLY = Object.fromEntries(
@@ -126,6 +146,19 @@ describe("mcp endpoint", () => {
         "trashDocs",
         "restoreDocs",
         "getStats",
+        "publishGlobal",
+        "createThemen",
+        "updateThemen",
+        "updateWordTypes",
+        "updatePages",
+        "createPosts",
+        "updatePosts",
+        "updateHome",
+        "updateWordPage",
+        "updateAnki",
+        "updateCompany",
+        "updateNavigation",
+        "updateAffiliate",
       ].sort(),
     );
   });
@@ -528,84 +561,90 @@ describe("mcp read access", () => {
     }
   });
 
-  it("cannot be searched by a hidden field (no yes/no oracle)", async () => {
+  /** Creates the docs, runs the check with their ids and always deletes them again. */
+  const withDocs = async (
+    docs: [collection: "comments" | "reports" | "bon-games", data: object][],
+    run: (ids: number[]) => Promise<void>,
+  ) => {
     const payload = await getTestPayload();
-    const comment = await payload.create({
-      collection: "comments",
-      data: { word: wordId, text: "oracle-kommentar", authorName: "Orakel Geheim" } as never,
-    });
-    const report = await payload.create({
-      collection: "reports",
-      data: {
-        word: wordId,
-        kind: "meaning",
-        text: "oracle-meldung",
-        email: "orakel@example.test",
-      } as never,
-    });
-    const game = await payload.create({
-      collection: "bon-games",
-      data: {
-        visitor: "orakel-visitor",
-        token: "orakel-token",
-        playerName: "Orakel Geheim",
-        cards: [{ id: 1, word: "Orakelwort", isReal: true }],
-        batches: [],
-        status: "playing",
-      } as never,
-    });
+    const made: { collection: "comments" | "reports" | "bon-games"; id: number }[] = [];
     try {
-      for (const [tool, where, marker] of [
-        ["findComments", { authorName: { like: "Orakel" } }, "oracle-kommentar"],
-        ["findReports", { email: { like: "orakel@" } }, "oracle-meldung"],
-        ["findBonGames", { visitor: { equals: "orakel-visitor" } }, "Orakelwort"],
-        ["findBonGames", { playerName: { like: "Orakel" } }, "Orakelwort"],
-      ] as const) {
-        const body = await rpc("tools/call", `Bearer ${KEY}`, {
-          name: tool,
-          arguments: { where: JSON.stringify(where), select: { id: true } },
+      for (const [collection, data] of docs)
+        made.push({
+          collection,
+          id: (await payload.create({ collection, data: data as never })).id,
         });
-        expect(JSON.stringify(body), `${tool} ${JSON.stringify(where)}`).not.toContain(marker);
-        expect(JSON.stringify(body)).not.toMatch(/Orakel Geheim|orakel@|orakel-visitor/);
-      }
+      await run(made.map((m) => m.id));
     } finally {
-      await payload.delete({ collection: "comments", id: comment.id });
-      await payload.delete({ collection: "reports", id: report.id });
-      await payload.delete({ collection: "bon-games", id: game.id });
+      for (const { collection, id } of made) await payload.delete({ collection, id });
     }
+  };
+
+  it("cannot be searched by a hidden field (no yes/no oracle)", async () => {
+    await withDocs(
+      [
+        ["comments", { word: wordId, text: "oracle-kommentar", authorName: "Orakel Geheim" }],
+        [
+          "reports",
+          { word: wordId, kind: "meaning", text: "oracle-meldung", email: "orakel@example.test" },
+        ],
+        [
+          "bon-games",
+          {
+            visitor: "orakel-visitor",
+            token: "orakel-token",
+            playerName: "Orakel Geheim",
+            cards: [{ id: 1, word: "Orakelwort", isReal: true }],
+            batches: [],
+            status: "playing",
+          },
+        ],
+      ],
+      async () => {
+        for (const [tool, where, marker] of [
+          ["findComments", { authorName: { like: "Orakel" } }, "oracle-kommentar"],
+          ["findReports", { email: { like: "orakel@" } }, "oracle-meldung"],
+          ["findBonGames", { visitor: { equals: "orakel-visitor" } }, "Orakelwort"],
+          ["findBonGames", { playerName: { like: "Orakel" } }, "Orakelwort"],
+        ] as const) {
+          const body = await rpc("tools/call", `Bearer ${KEY}`, {
+            name: tool,
+            arguments: { where: JSON.stringify(where), select: { id: true } },
+          });
+          expect(JSON.stringify(body), `${tool} ${JSON.stringify(where)}`).not.toContain(marker);
+          expect(JSON.stringify(body)).not.toMatch(/Orakel Geheim|orakel@|orakel-visitor/);
+        }
+      },
+    );
   });
 
   it("still gives the site the fields it hides from MCP", async () => {
-    const payload = await getTestPayload();
-    const comment = await payload.create({
-      collection: "comments",
-      data: { word: wordId, text: "site-kommentar", authorName: "Erika Sichtbar" } as never,
-    });
-    try {
-      const read = await payload.findByID({ collection: "comments", id: comment.id });
-      expect(read.authorName).toBe("Erika Sichtbar");
-    } finally {
-      await payload.delete({ collection: "comments", id: comment.id });
-    }
+    await withDocs(
+      [["comments", { word: wordId, text: "site-kommentar", authorName: "Erika Sichtbar" }]],
+      async ([id]) => {
+        const read = await (await getTestPayload()).findByID({ collection: "comments", id: id! });
+        expect(read.authorName).toBe("Erika Sichtbar");
+      },
+    );
   });
 
   it("cannot change the mail of an open report", async () => {
-    const payload = await getTestPayload();
-    const made = await payload.create({
-      collection: "reports",
-      data: {
-        word: wordId,
-        kind: "meaning",
-        text: "stimmt nich",
-        email: "erika@example.test",
-      } as never,
-    });
-    await rpc("tools/call", `Bearer ${KEY}`, {
-      name: "updateReports",
-      arguments: { id: made.id, email: "andere@example.test" },
-    });
-    const stored = await payload.findByID({ collection: "reports", id: made.id });
-    expect([stored.status, stored.email]).toEqual(["open", "erika@example.test"]);
+    await withDocs(
+      [
+        [
+          "reports",
+          { word: wordId, kind: "meaning", text: "stimmt nich", email: "erika@example.test" },
+        ],
+      ],
+      async ([id]) => {
+        await rpc("tools/call", `Bearer ${KEY}`, {
+          name: "updateReports",
+          arguments: { id, email: "andere@example.test" },
+        });
+        const stored = await (await getTestPayload()).findByID({ collection: "reports", id: id! });
+        expect([stored.status, stored.email]).toEqual(["open", "erika@example.test"]);
+      },
+    );
   });
 
   it("can only change the status of a report", async () => {
@@ -648,7 +687,16 @@ describe("mcp read access", () => {
       const flags = old as unknown as Record<string, Record<string, boolean | null | undefined>>;
       for (const name of Object.keys(READ_ONLY)) expect(flags[name]?.find ?? false).toBe(false);
       expect(flags.reports?.update ?? false).toBe(false);
-      for (const tool of ["publishDocs", "unpublishDocs", "trashDocs", "restoreDocs", "getStats"])
+      for (const [name, ops] of Object.entries({ ...DRAFT_WRITES, ...GLOBAL_WRITES }))
+        for (const op of Object.keys(ops)) expect(flags[name]?.[op] ?? false).toBe(false);
+      for (const tool of [
+        "publishDocs",
+        "unpublishDocs",
+        "trashDocs",
+        "restoreDocs",
+        "getStats",
+        "publishGlobal",
+      ])
         expect(flags["payload-mcp-tool"]?.[tool] ?? null).toBe(false);
     } finally {
       await payload.delete({ collection: "payload-mcp-api-keys", id: old.id });
@@ -836,7 +884,8 @@ describe("mcp publish tools", () => {
       arguments: { collection: "words", ids: Array.from({ length: 101 }, (_, i) => i + 1) },
     });
     expect(JSON.stringify(body)).toMatch(/100|too_big|Too big/i);
-    expect(JSON.stringify(body)).not.toContain('"results"');
+    // The result text is a JSON string inside the body, so its quotes arrive escaped: match the bare word.
+    expect(JSON.stringify(body)).not.toContain("results");
   });
 
   it("hides the publish tools from a key without the checkbox", async () => {
@@ -929,15 +978,17 @@ describe("mcp publish tools", () => {
     expect(parsed(hundred)).toMatchObject({ ok: 0, failed: 100 });
     for (const ids of [[], [0], [-1], [1.5], ["1"]]) {
       const body = await raw("publishDocs", { collection: "words", ids });
-      expect(JSON.stringify(body)).not.toContain('"results"');
+      // The result text is a JSON string inside the body, so its quotes arrive escaped: match the bare word.
+      expect(JSON.stringify(body)).not.toContain("results");
     }
   });
 
-  it("works on words and posts only", async () => {
-    for (const collection of ["users", "comments", "payload-jobs", "pages"]) {
+  it("works on the draft collections only", async () => {
+    for (const collection of ["users", "comments", "payload-jobs"]) {
       for (const tool of ["publishDocs", "unpublishDocs", "trashDocs", "restoreDocs"]) {
         const body = await raw(tool, { collection, ids: [1] });
-        expect(JSON.stringify(body)).not.toContain('"results"');
+        // The result text is a JSON string inside the body, so its quotes arrive escaped: match the bare word.
+        expect(JSON.stringify(body)).not.toContain("results");
       }
     }
   });
@@ -961,7 +1012,7 @@ describe("mcp publish tools", () => {
 
   describe("schedule guard", () => {
     const withJob = async (
-      value: number | string,
+      value: (post: { id: number }) => number | string,
       relationTo: "posts" | "words",
       waitUntil: Date,
       run: (post: { id: number }) => Promise<void>,
@@ -974,7 +1025,7 @@ describe("mcp publish tools", () => {
       });
       const job = await payload.jobs.queue({
         task: "schedulePublish",
-        input: { type: "publish", doc: { relationTo, value: value === -1 ? post.id : value } },
+        input: { type: "publish", doc: { relationTo, value: value(post) } },
         waitUntil,
       } as never);
       try {
@@ -987,28 +1038,48 @@ describe("mcp publish tools", () => {
     const tomorrow = () => new Date(Date.now() + 86_400_000);
 
     it("also sees a job that stores the id as a number", async () => {
-      await withJob(-1, "posts", tomorrow(), async (post) => {
-        const [result] = await call("unpublishDocs", { collection: "posts", ids: [post.id] });
-        expect(result!.error).toMatch(/geplant/);
-      });
+      await withJob(
+        (post) => post.id,
+        "posts",
+        tomorrow(),
+        async (post) => {
+          const [result] = await call("unpublishDocs", { collection: "posts", ids: [post.id] });
+          expect(result!.error).toMatch(/geplant/);
+        },
+      );
     });
 
     it("also sees a job that is due but has not run yet", async () => {
-      await withJob(-1, "posts", new Date(Date.now() - 60_000), async (post) => {
-        const [result] = await call("publishDocs", { collection: "posts", ids: [post.id] });
-        expect(result!.error).toMatch(/geplant/);
-      });
+      await withJob(
+        (post) => post.id,
+        "posts",
+        new Date(Date.now() - 60_000),
+        async (post) => {
+          const [result] = await call("publishDocs", { collection: "posts", ids: [post.id] });
+          expect(result!.error).toMatch(/geplant/);
+        },
+      );
     });
 
     it("ignores a job for another doc or another collection", async () => {
-      await withJob(99_999_999, "posts", tomorrow(), async (post) => {
-        const [result] = await call("unpublishDocs", { collection: "posts", ids: [post.id] });
-        expect(result!.ok).toBe(true);
-      });
-      await withJob(-1, "words", tomorrow(), async (post) => {
-        const [result] = await call("unpublishDocs", { collection: "posts", ids: [post.id] });
-        expect(result!.ok).toBe(true);
-      });
+      await withJob(
+        () => 99_999_999,
+        "posts",
+        tomorrow(),
+        async (post) => {
+          const [result] = await call("unpublishDocs", { collection: "posts", ids: [post.id] });
+          expect(result!.ok).toBe(true);
+        },
+      );
+      await withJob(
+        (post) => post.id,
+        "words",
+        tomorrow(),
+        async (post) => {
+          const [result] = await call("unpublishDocs", { collection: "posts", ids: [post.id] });
+          expect(result!.ok).toBe(true);
+        },
+      );
     });
   });
 
@@ -1042,5 +1113,330 @@ describe("mcp publish tools", () => {
     } finally {
       await payload.delete({ collection: "payload-mcp-api-keys", id: onlyPublish.id });
     }
+  });
+});
+
+/** Arguments that must never let an MCP write change the live site. */
+const NON_DRAFT_ARGS = [{ draft: false }, {}, { _status: "published", draft: true }] as const;
+
+/** The plugin reports a refused write in the result text and does not set `isError`, so tests match the message. */
+const refusal = async (name: string, args: object) =>
+  JSON.stringify(await rpc("tools/call", `Bearer ${KEY}`, { name, arguments: args }));
+
+const callTool = async (name: string, args: object) =>
+  JSON.parse(text(await rpc("tools/call", `Bearer ${KEY}`, { name, arguments: args }))) as {
+    results?: { id: number; ok: boolean; error?: string }[];
+    global?: string;
+    ok?: boolean;
+    note?: string;
+    error?: string;
+  };
+
+/** Draft-enabled collections Claude writes to, with the field the tests change. */
+const DRAFT_CASES = [
+  ["themen", "updateThemen", "name", { name: "Alt", slug: `${WORD}-thema` }],
+  ["word-types", "updateWordTypes", "name", { name: "Alt", slug: `${WORD}-typ` }],
+  ["pages", "updatePages", "title", { title: "Alt", slug: `${WORD}-seite` }],
+  ["posts", "updatePosts", "title", { title: "Alt", slug: `${WORD}-post` }],
+] as const;
+
+const createLive = async (collection: string, data: object) =>
+  (await (
+    await getTestPayload()
+  ).create({
+    collection,
+    data: { ...data, _status: "published" },
+    draft: false,
+  } as never)) as unknown as { id: number };
+
+describe("mcp stage 2", () => {
+  const payloadP = getTestPayload();
+  let homeIntro: string | null | undefined;
+  beforeAll(async () => {
+    homeIntro = (await (await payloadP).findGlobal({ slug: "home", depth: 0 })).intro;
+  });
+  afterAll(async () => {
+    const payload = await payloadP;
+    // Every doc of this block carries the WORD prefix in its slug.
+    for (const [collection] of DRAFT_CASES)
+      await payload.delete({ collection, trash: true, where: { slug: { like: WORD } } } as never);
+    await payload.updateGlobal({
+      slug: "home",
+      data: { intro: homeIntro, _status: "published" } as never,
+    });
+  });
+
+  describe("draft writes", () => {
+    it.each(DRAFT_CASES)("writes %s only as drafts", async (collection, tool, field, data) => {
+      const payload = await payloadP;
+      const doc = await createLive(collection, data);
+      const liveValue = async () =>
+        (
+          (await payload.findByID({
+            collection,
+            id: doc.id,
+            draft: false,
+          } as never)) as unknown as Record<string, unknown>
+        )[field];
+      for (const args of NON_DRAFT_ARGS) {
+        await rpc("tools/call", `Bearer ${KEY}`, {
+          name: tool,
+          arguments: { id: doc.id, [field]: "Live geändert", ...args },
+        });
+        expect({ args, value: await liveValue() }).toEqual({ args, value: "Alt" });
+      }
+      await rpc("tools/call", `Bearer ${KEY}`, {
+        name: tool,
+        arguments: { id: doc.id, [field]: "Entwurf", draft: true },
+      });
+      expect(await liveValue()).toBe("Alt");
+      const latest = (await payload.findByID({
+        collection,
+        id: doc.id,
+        draft: true,
+      } as never)) as unknown as Record<string, unknown>;
+      expect(latest[field]).toBe("Entwurf");
+    });
+
+    it.each([
+      ["createThemen", "themen", { name: "Neu", slug: `${WORD}-neu-thema` }],
+      ["createPosts", "posts", { title: "Neu", slug: `${WORD}-neu-post` }],
+    ] as const)("%s creates a draft", async (tool, collection, data) => {
+      const payload = await payloadP;
+      await rpc("tools/call", `Bearer ${KEY}`, { name: tool, arguments: { ...data, draft: true } });
+      const { docs } = await payload.find({
+        collection,
+        draft: true,
+        where: { slug: { equals: data.slug } },
+      } as never);
+      expect((docs[0] as { _status?: string } | undefined)?._status).toBe("draft");
+    });
+
+    it.each([
+      ["createThemen", "themen", { name: "Neu", slug: `${WORD}-g2-thema` }],
+      ["createPosts", "posts", { title: "Neu", slug: `${WORD}-g2-post` }],
+    ] as const)("%s never creates a live doc", async (tool, collection, data) => {
+      const payload = await payloadP;
+      for (const [n, args] of NON_DRAFT_ARGS.entries()) {
+        const slug = `${data.slug}-${n}`;
+        await rpc("tools/call", `Bearer ${KEY}`, {
+          name: tool,
+          arguments: { ...data, slug, ...args },
+        });
+        const { docs } = await payload.find({
+          collection,
+          draft: true,
+          where: { slug: { equals: slug } },
+        } as never);
+        const live = docs.some((d) => (d as { _status?: string })._status === "published");
+        expect({ args, live }).toEqual({ args, live: false });
+      }
+    });
+
+    it("does not offer create tools for word types and pages", async () => {
+      const tools = (await rpc("tools/list", `Bearer ${KEY}`)).result.tools as { name: string }[];
+      const names = tools.map((t) => t.name);
+      expect(names).not.toContain("createWordTypes");
+      expect(names).not.toContain("createPages");
+    });
+
+    it("refuses a draft save for a post with a pending scheduled publish", async () => {
+      const payload = await payloadP;
+      const post = await createLive("posts", { title: "Geplant", slug: `${WORD}-g2-geplant` });
+      const job = await payload.jobs.queue({
+        task: "schedulePublish",
+        input: { type: "publish", doc: { relationTo: "posts", value: String(post.id) } },
+        waitUntil: new Date(Date.now() + 86_400_000),
+      } as never);
+      try {
+        const result = await refusal("updatePosts", { id: post.id, title: "Entwurf", draft: true });
+        expect(result).toMatch(/Geplante Veröffentlichung/);
+        expect(
+          (await payload.findByID({ collection: "posts", id: post.id, draft: true })).title,
+        ).toBe("Geplant");
+      } finally {
+        await payload.delete({ collection: "payload-jobs", id: job.id });
+      }
+    });
+  });
+
+  describe("global drafts", () => {
+    it("updates a global over MCP only as a draft", async () => {
+      const payload = await payloadP;
+      await payload.updateGlobal({
+        slug: "home",
+        data: { intro: "Live", _status: "published" } as never,
+      });
+      const siteIntro = async () => (await payload.findGlobal({ slug: "home", depth: 0 })).intro;
+      for (const args of NON_DRAFT_ARGS) {
+        await refusal("updateHome", { intro: "Live geändert", ...args });
+        expect({ args, intro: await siteIntro() }).toEqual({ args, intro: "Live" });
+      }
+      await rpc("tools/call", `Bearer ${KEY}`, {
+        name: "updateHome",
+        arguments: { intro: "Entwurf", draft: true },
+      });
+      expect(await siteIntro()).toBe("Live");
+      expect((await payload.findGlobal({ slug: "home", draft: true })).intro).toBe("Entwurf");
+    });
+
+    it("MCP_GLOBALS is exactly the set of globals with drafts", async () => {
+      const payload = await payloadP;
+      const withDrafts = payload.config.globals
+        .filter((g) => g.versions && typeof g.versions === "object" && g.versions.drafts)
+        .map((g) => g.slug);
+      expect([...withDrafts].sort()).toEqual([...MCP_GLOBALS].sort());
+    });
+
+    it.each([
+      ["updateHome"],
+      ["updateWordPage"],
+      ["updateAnki"],
+      ["updateCompany"],
+      ["updateNavigation"],
+      ["updateAffiliate"],
+    ])("%s refuses a non-draft write", async (tool) => {
+      for (const args of NON_DRAFT_ARGS) {
+        const result = await refusal(tool, args);
+        expect({ args, refused: /Entwurf/.test(result) }).toEqual({
+          args,
+          refused: true,
+        });
+      }
+    });
+  });
+
+  describe("publish tools", () => {
+    const cases = DRAFT_CASES.filter(([collection]) => collection !== "posts");
+    const publishCases = cases.map(([c, tool, field, data]) => [
+      c,
+      tool,
+      field,
+      { ...data, slug: `${data.slug}-pub` },
+    ]) as unknown as typeof cases;
+
+    it.each(publishCases)(
+      "publishes the latest draft of a %s doc",
+      async (collection, tool, field, data) => {
+        const payload = await payloadP;
+        const doc = await createLive(collection, data);
+        await rpc("tools/call", `Bearer ${KEY}`, {
+          name: tool,
+          arguments: { id: doc.id, [field]: "Neu", draft: true },
+        });
+        expect(
+          (await callTool("publishDocs", { collection, ids: [doc.id] })).results?.[0]?.ok,
+        ).toBe(true);
+        const live = (await payload.findByID({
+          collection,
+          id: doc.id,
+          draft: false,
+        } as never)) as unknown as Record<string, unknown>;
+        expect({ value: live[field], status: live._status }).toEqual({
+          value: "Neu",
+          status: "published",
+        });
+      },
+    );
+
+    it.each(publishCases)(
+      "trashes and restores a %s doc",
+      async (collection, _tool, field, data) => {
+        const payload = await payloadP;
+        const doc = await createLive(collection, {
+          ...data,
+          [field]: "Weg",
+          slug: `${data.slug}-weg`,
+        });
+        expect((await callTool("trashDocs", { collection, ids: [doc.id] })).results?.[0]?.ok).toBe(
+          true,
+        );
+        expect(
+          (await payload.find({ collection, where: { id: { equals: doc.id } } } as never))
+            .totalDocs,
+        ).toBe(0);
+        expect(
+          (await callTool("restoreDocs", { collection, ids: [doc.id] })).results?.[0]?.ok,
+        ).toBe(true);
+        const back = (await payload.findByID({
+          collection,
+          id: doc.id,
+          draft: false,
+        } as never)) as { _status?: string };
+        expect(back._status).toBe("published");
+      },
+    );
+
+    it("publishes a never-published thema", async () => {
+      const payload = await payloadP;
+      await rpc("tools/call", `Bearer ${KEY}`, {
+        name: "createThemen",
+        arguments: { name: "Neu", slug: `${WORD}-pub-neu`, draft: true },
+      });
+      const { docs } = await payload.find({
+        collection: "themen",
+        draft: true,
+        where: { slug: { equals: `${WORD}-pub-neu` } },
+      });
+      expect(docs[0]!._status).toBe("draft");
+      expect(
+        (await callTool("publishDocs", { collection: "themen", ids: [docs[0]!.id] })).results?.[0]
+          ?.ok,
+      ).toBe(true);
+      expect(
+        (await payload.findByID({ collection: "themen", id: docs[0]!.id, draft: false }))._status,
+      ).toBe("published");
+    });
+
+    it("reports a failing batch as isError", async () => {
+      const body = await rpc("tools/call", `Bearer ${KEY}`, {
+        name: "publishDocs",
+        arguments: { collection: "themen", ids: [2_147_000_000] },
+      });
+      expect(body.result.isError).toBe(true);
+    });
+
+    it("publishes the latest draft of a global", async () => {
+      const payload = await payloadP;
+      await payload.updateGlobal({
+        slug: "home",
+        data: { intro: "Live", _status: "published" } as never,
+      });
+      await rpc("tools/call", `Bearer ${KEY}`, {
+        name: "updateHome",
+        arguments: { intro: "Freigegeben", draft: true },
+      });
+      expect(await callTool("publishGlobal", { global: "home" })).toEqual({
+        global: "home",
+        ok: true,
+      });
+      const site = await payload.findGlobal({ slug: "home", depth: 0 });
+      expect({ intro: site.intro, status: site._status }).toEqual({
+        intro: "Freigegeben",
+        status: "published",
+      });
+    });
+
+    it("publishing a global without a draft changes nothing", async () => {
+      const payload = await payloadP;
+      await payload.updateGlobal({
+        slug: "home",
+        data: { intro: "Stabil", _status: "published" } as never,
+      });
+      expect(await callTool("publishGlobal", { global: "home" })).toMatchObject({
+        global: "home",
+        ok: true,
+        note: expect.stringMatching(/kein Entwurf/),
+      });
+      expect((await payload.findGlobal({ slug: "home", depth: 0 })).intro).toBe("Stabil");
+    });
+
+    it("refuses publishGlobal for a slug that is not an editable global", async () => {
+      const body = await rpc("tools/call", `Bearer ${KEY}`, {
+        name: "publishGlobal",
+        arguments: { global: "users" },
+      });
+      expect(body.result?.isError ?? !!body.error).toBe(true);
+    });
   });
 });

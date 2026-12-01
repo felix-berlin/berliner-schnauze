@@ -13,7 +13,7 @@ export const mcpAuditLine = (event: unknown): string | null => {
     result?: {
       params?: {
         name?: unknown;
-        arguments?: { id?: unknown; collection?: unknown; ids?: unknown };
+        arguments?: { id?: unknown; collection?: unknown; ids?: unknown; global?: unknown };
       };
     };
     error?: unknown;
@@ -21,15 +21,15 @@ export const mcpAuditLine = (event: unknown): string | null => {
   if (e.type === "ERROR")
     return `[mcp] ${JSON.stringify({ type: "ERROR", requestId: e.requestId, error: e.error instanceof Error ? e.error.message : JSON.stringify(e.error) })}`;
   if (e.type !== "REQUEST_COMPLETED" || e.method !== "tools/call") return null;
+  const args = e.result?.params?.arguments;
   return `[mcp] ${JSON.stringify({
     method: e.method,
     tool: e.result?.params?.name,
-    id: e.result?.params?.arguments?.id,
-    collection: e.result?.params?.arguments?.collection,
+    id: args?.id,
+    collection: args?.collection,
+    global: args?.global,
     // integers only (ids of the batch tools), so no document content can slip into the log
-    ids: Array.isArray(e.result?.params?.arguments?.ids)
-      ? e.result.params.arguments.ids.filter(Number.isInteger)
-      : undefined,
+    ids: Array.isArray(args?.ids) ? args.ids.filter(Number.isInteger) : undefined,
     status: e.status,
     ms: e.duration,
     requestId: e.requestId,

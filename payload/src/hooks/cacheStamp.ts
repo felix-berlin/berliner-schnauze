@@ -4,6 +4,7 @@ import type {
   CollectionBeforeOperationHook,
   CollectionConfig,
   GlobalAfterChangeHook,
+  GlobalBeforeOperationHook,
   GlobalConfig,
   PayloadRequest,
 } from "payload";
@@ -112,7 +113,21 @@ const stampOnDelete: CollectionAfterDeleteHook = async ({ collection, doc, req }
   return doc;
 };
 
-const stampOnGlobalChange: GlobalAfterChangeHook = async ({ doc, req }) => {
+const rememberGlobalDraftSave: GlobalBeforeOperationHook = ({ args, global, operation, req }) => {
+  if (operation === "update")
+    req.context[`${DRAFT_SAVE_KEY}:global:${global.slug}`] = args?.draft === true;
+  return args;
+};
+
+const stampOnGlobalChange: GlobalAfterChangeHook = async ({ doc, global, req }) => {
+  // A draft version next to the live global: the site still reads the old main row.
+  const drafts = typeof global.versions === "object" && global.versions?.drafts;
+  if (
+    drafts &&
+    doc._status !== "published" &&
+    req.context[`${DRAFT_SAVE_KEY}:global:${global.slug}`] === true
+  )
+    return doc;
   await stampCacheChange(req);
   return doc;
 };
@@ -145,6 +160,7 @@ export const withCacheStampGlobal = (global: GlobalConfig): GlobalConfig =>
         ...global,
         hooks: {
           ...global.hooks,
+          beforeOperation: [...(global.hooks?.beforeOperation ?? []), rememberGlobalDraftSave],
           afterChange: [...(global.hooks?.afterChange ?? []), stampOnGlobalChange],
         },
       }
