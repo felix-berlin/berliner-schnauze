@@ -2,7 +2,7 @@ import type { Story } from "@lib/story.ts";
 import type { FactKind } from "payload-app/suggestion-enums";
 
 import { type PollResult, buildPollResult } from "@lib/pollResult.ts";
-import { disclosureFor, type MoreBook, pickBook, pickMoreBooks } from "@lib/wordBook.ts";
+import { coverUrl, disclosureFor, type MoreBook, pickBook, pickMoreBooks } from "@lib/wordBook.ts";
 import { sharedPollRows } from "@services/payload/pollRows.ts";
 import { fetchAffiliateData, fetchWordPageGlobal } from "@services/payload/site.ts";
 import { fetchStories } from "@services/payload/stories.ts";
@@ -121,7 +121,7 @@ export const fetchWordPage = async (
           more: moreBooks,
           title: book.title,
           url: book.href,
-          ...(book.imageUrl && { cover: book.imageUrl }),
+          ...(book.imageUrl && { cover: coverUrl(book.imageUrl) }),
           ...(disclosure && { disclosure }),
         },
       }),

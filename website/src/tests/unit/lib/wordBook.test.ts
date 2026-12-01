@@ -1,4 +1,5 @@
 import {
+  coverUrl,
   ctaFor,
   disclosureFor,
   isAmazonLink,
@@ -14,6 +15,18 @@ const books = [
   { href: "https://shop.example/c", themen: [3, 2], title: "C" },
   { href: "https://shop.example/d", themen: null, title: "D" },
 ] as Parameters<typeof pickBook>[0];
+
+describe("coverUrl", () => {
+  it("drops the size modifier of Amazon images only", () => {
+    expect(coverUrl("https://m.media-amazon.com/images/I/41+kWR+0HCL._SL160_.jpg")).toBe(
+      "https://m.media-amazon.com/images/I/41+kWR+0HCL.jpg",
+    );
+    expect(coverUrl("https://m.media-amazon.com/images/I/71N._AC_SX300_.jpg")).toBe(
+      "https://m.media-amazon.com/images/I/71N.jpg",
+    );
+    expect(coverUrl("https://i.example/a._SL160_.jpg")).toBe("https://i.example/a._SL160_.jpg");
+  });
+});
 
 describe("pickMoreBooks", () => {
   it("leaves out the picked book and books without a web link, and stops at two", () => {

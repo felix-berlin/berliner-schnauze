@@ -1,5 +1,6 @@
 ---
 import '@styles/components/_footer-callout.scss';
+import { Image } from 'astro:assets';
 import { AFFILIATE_REL, ctaFor, isWebUrl, type MoreBook } from '@lib/wordBook.ts';
 import ArrowUpRight from '~icons/lucide/arrow-up-right';
 
@@ -23,7 +24,7 @@ const titleId = 'footer-callout-buch';
 {isWebUrl(book.url) && (
 <section class='c-footer-callout' data-variant={book.cover ? 'book' : 'book plain'} aria-labelledby={titleId}>
   <div class='inner u-max-body-width'>
-    {book.cover && <img class='cover' src={book.cover} alt='' width='132' height='198' loading='lazy' />}
+    {book.cover && <Image class='cover' src={book.cover} alt='' width={132} height={198} densities={[1, 2]} loading='lazy' />}
     <div class='text'>
       <p class='label'>Buchtipp <span>· Affiliate-Link</span></p>
       <h2 id={titleId} class='title'>Mehr Berlinerisch zum Blättern</h2>
@@ -43,7 +44,7 @@ const titleId = 'footer-callout-buch';
           {more.map((b) => (
             <li>
               <a href={b.url} rel={AFFILIATE_REL} target='_blank' data-book-link data-book-title={b.title}>
-                {b.cover ? <img class='thumb' src={b.cover} alt='' width='44' height='66' loading='lazy' /> : <span class='thumb' aria-hidden='true' />}
+                {b.cover ? <Image class='thumb' src={b.cover} alt='' width={44} height={66} densities={[1, 2]} loading='lazy' /> : <span class='thumb' aria-hidden='true' />}
                 <span><b>{b.title}</b>{b.note && <small>{b.note}</small>}</span>
               </a>
             </li>
