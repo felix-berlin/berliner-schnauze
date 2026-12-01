@@ -391,4 +391,71 @@ describe("cache stamp and global drafts", () => {
     });
     expect(await stamp()).not.toBe(OLD);
   });
+
+  it("stamps a draft:true save that carries _status published (it writes the live row)", async () => {
+    const payload = await getTestPayload();
+    await setStamp();
+    await payload.updateGlobal({
+      slug: "home",
+      data: { intro: "Live 2", _status: "published" } as never,
+      draft: true,
+    });
+    expect(await stamp()).not.toBe(OLD);
+  });
+
+  it("stamps a non-draft save without _status", async () => {
+    const payload = await getTestPayload();
+    await setStamp();
+    await payload.updateGlobal({ slug: "home", data: { intro: "Ohne Status" } as never });
+    expect(await stamp()).not.toBe(OLD);
+  });
+
+  it("does not let a draft save of one global suppress the stamp of another", async () => {
+    const payload = await getTestPayload();
+    await setStamp();
+    await payload.updateGlobal({ slug: "home", data: { intro: "Entwurf" } as never, draft: true });
+    expect(await stamp()).toBe(OLD);
+    await payload.updateGlobal({
+      slug: "word-page",
+      data: { storyPrompt: "Live {Wort}", _status: "published" } as never,
+    });
+    expect(await stamp()).not.toBe(OLD);
+  });
+});
+
+describe("cache stamp and drafts of themen, word types and pages", () => {
+  const cases = [
+    ["themen", { name: "Stempel", slug: SLUG }],
+    ["word-types", { name: "Stempel", slug: SLUG }],
+    ["pages", { title: "Stempel", slug: SLUG }],
+  ] as const;
+  afterEach(async () => {
+    const payload = await getTestPayload();
+    for (const [collection] of cases)
+      await payload.delete({ collection, where: { slug: { equals: SLUG } }, trash: true } as never);
+  });
+
+  it.each(cases)("%s: a draft save does not stamp, publishing does", async (collection, data) => {
+    const payload = await getTestPayload();
+    const doc = (await payload.create({
+      collection,
+      data: { ...data, _status: "published" },
+      draft: false,
+    } as never)) as unknown as { id: number };
+    await setStamp();
+    await payload.update({
+      collection,
+      id: doc.id,
+      data: { ...data, slug: SLUG } as never,
+      draft: true,
+    } as never);
+    expect(await stamp()).toBe(OLD);
+    await payload.update({
+      collection,
+      id: doc.id,
+      data: { _status: "published" } as never,
+      draft: false,
+    } as never);
+    expect(await stamp()).not.toBe(OLD);
+  });
 });

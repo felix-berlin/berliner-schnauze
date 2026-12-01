@@ -10,6 +10,9 @@ import { APIError } from "payload";
 
 import { hasSchedule } from "../lib/mcpPublish";
 
+const DRAFT_ONLY_MSG = 'Über MCP nur als Entwurf speichern: "draft": true setzen.';
+const NO_PUBLISH_MSG = `${DRAFT_ONLY_MSG.slice(0, -1)} und kein "_status": "published".`;
+
 /**
  * Documents of the drafts-enabled collections reached through the MCP endpoint (`mcp.ts`) never go live: a write that
  * publishes, or that edits a published document without `draft: true`, is refused. The MCP tools default to `draft: false` and take `_status` as an argument,
@@ -18,10 +21,7 @@ import { hasSchedule } from "../lib/mcpPublish";
  */
 export const mcpDraftOnly: CollectionBeforeChangeHook = ({ data, req }) => {
   if (req.payloadAPI === "MCP" && data._status === "published") {
-    throw new APIError(
-      'Über MCP nur als Entwurf speichern: "draft": true setzen und kein "_status": "published".',
-      403,
-    );
+    throw new APIError(NO_PUBLISH_MSG, 403);
   }
   return data;
 };
@@ -39,12 +39,14 @@ export const mcpUpdateDraftOnly: CollectionBeforeOperationHook = async ({
 }) => {
   if (req.payloadAPI !== "MCP" || operation !== "update") return args;
   if (args.draft !== true) {
-    throw new APIError('Über MCP nur als Entwurf speichern: "draft": true setzen.', 403);
+    throw new APIError(DRAFT_ONLY_MSG, 403);
   }
-  const slug = args.collection.config.slug;
   if (
-    args.collection.config.versions?.drafts &&
-    (await hasSchedule(req, slug as never, (args as { id?: number | string }).id))
+    await hasSchedule(
+      req,
+      args.collection.config.slug as never,
+      (args as { id?: number | string }).id,
+    )
   ) {
     throw new APIError(
       "Geplante Veröffentlichung vorhanden: ein Entwurf würde ungeprüft live gehen. Erst im Admin entfernen.",
@@ -57,16 +59,13 @@ export const mcpUpdateDraftOnly: CollectionBeforeOperationHook = async ({
 /** The plugin's global update tool passes `draft` through and defaults it to false: same rule as for collections. */
 const mcpGlobalDraftOnly: GlobalBeforeOperationHook = ({ args, operation, req }) => {
   if (req.payloadAPI === "MCP" && operation === "update" && args?.draft !== true)
-    throw new APIError('Über MCP nur als Entwurf speichern: "draft": true setzen.', 403);
+    throw new APIError(DRAFT_ONLY_MSG, 403);
   return args;
 };
 
 const mcpGlobalNoPublish: GlobalBeforeChangeHook = ({ data, req }) => {
   if (req.payloadAPI === "MCP" && data._status === "published")
-    throw new APIError(
-      'Über MCP nur als Entwurf speichern: "draft": true setzen und kein "_status": "published".',
-      403,
-    );
+    throw new APIError(NO_PUBLISH_MSG, 403);
   return data;
 };
 

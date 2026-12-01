@@ -51,12 +51,14 @@ export const forEachDoc = async (
       results.push({
         id,
         ok: false,
-        error: error instanceof Error ? error.message : String(error),
+        error: errMsg(error),
       });
     }
   }
   return results;
 };
+
+const errMsg = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /** Only Payload's 404 means "no such doc"; a DB or access error must surface instead of reading as "not found". */
 const orNull = <T>(promise: Promise<T>): Promise<T | null> =>
@@ -73,22 +75,28 @@ export const hasSchedule = async (
   local: PayloadRequest,
   collection: DocCollection,
   id?: number | string,
-) =>
-  (
-    await local.payload.count({
-      collection: "payload-jobs",
-      where: {
-        and: [
-          { taskSlug: { equals: "schedulePublish" } },
-          { waitUntil: { greater_than: new Date() } },
-          ...(id === undefined ? [] : [{ "input.doc.value": { equals: String(id) } }]),
-          { "input.doc.relationTo": { equals: collection } },
-        ],
-      },
-      overrideAccess: true,
-      req: local,
-    })
-  ).totalDocs > 0;
+) => {
+  // Only collections with `schedulePublish` can have such a job (today: posts): skip the query for the rest.
+  const drafts = local.payload.collections[collection].config.versions?.drafts;
+  if (typeof drafts !== "object" || !drafts.schedulePublish) return false;
+  return (
+    (
+      await local.payload.count({
+        collection: "payload-jobs",
+        where: {
+          and: [
+            { taskSlug: { equals: "schedulePublish" } },
+            { waitUntil: { greater_than: new Date() } },
+            ...(id === undefined ? [] : [{ "input.doc.value": { equals: String(id) } }]),
+            { "input.doc.relationTo": { equals: collection } },
+          ],
+        },
+        overrideAccess: true,
+        req: local,
+      })
+    ).totalDocs > 0
+  );
+};
 
 /** Publishes the stored latest draft of each doc as is (no data from the model). */
 export const publishDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
@@ -229,7 +237,7 @@ export const publishGlobal = async (
     return {
       global: slug,
       ok: false,
-      error: error instanceof Error ? error.message : String(error),
+      error: errMsg(error),
     };
   }
 };
