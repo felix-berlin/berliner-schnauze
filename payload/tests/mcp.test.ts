@@ -691,6 +691,45 @@ describe("mcp publish tools", () => {
     expect((await stored(live.id))._status).toBe("published");
   });
 
+  it("restores a published word with a pending draft as published, with its live content", async () => {
+    const live = await word({ stress: "live" });
+    await rpc("tools/call", `Bearer ${KEY}`, {
+      name: "updateWords",
+      arguments: { id: live.id, stress: "entwurf", draft: true },
+    });
+    await call("trashDocs", { collection: "words", ids: [live.id] });
+    await call("restoreDocs", { collection: "words", ids: [live.id] });
+    const after = await stored(live.id);
+    expect([after._status, after.stress]).toEqual(["published", "live"]);
+  });
+
+  it("refuses to change a post with a scheduled publish", async () => {
+    const payload = await payloadP;
+    const post = await payload.create({
+      collection: "posts",
+      data: { title: `${WORD}-geplant`, _status: "published" } as never,
+      draft: false,
+    });
+    const job = await payload.jobs.queue({
+      task: "schedulePublish",
+      input: { type: "publish", doc: { relationTo: "posts", value: String(post.id) } },
+      waitUntil: new Date(Date.now() + 86_400_000),
+    } as never);
+    try {
+      for (const tool of ["unpublishDocs", "publishDocs"]) {
+        const [result] = await call(tool, { collection: "posts", ids: [post.id] });
+        expect(result!.ok).toBe(false);
+        expect(result!.error).toMatch(/geplant/);
+      }
+      expect((await payload.findByID({ collection: "posts", id: post.id }))._status).toBe(
+        "published",
+      );
+    } finally {
+      await payload.delete({ collection: "payload-jobs", id: job.id });
+      await payload.delete({ collection: "posts", id: post.id, trash: true } as never);
+    }
+  });
+
   it("trashing an already trashed word reports it", async () => {
     const live = await word();
     await call("trashDocs", { collection: "words", ids: [live.id] });

@@ -49,6 +49,24 @@ export const forEachDoc = async (
 };
 
 const NOT_FOUND = "nicht gefunden oder im Papierkorb";
+const SCHEDULED = "geplante (Un-)Veröffentlichung vorhanden: erst im Admin entfernen";
+
+/** A queued schedulePublish job would undo the change later (same query as the admin's schedule drawer). */
+const hasSchedule = async (local: PayloadRequest, collection: DocCollection, id: number) =>
+  (
+    await local.payload.count({
+      collection: "payload-jobs",
+      where: {
+        and: [
+          { taskSlug: { equals: "schedulePublish" } },
+          { waitUntil: { greater_than: new Date() } },
+          { "input.doc.value": { equals: String(id) } },
+          { "input.doc.relationTo": { equals: collection } },
+        ],
+      },
+      req: local,
+    })
+  ).totalDocs > 0;
 
 /** Publishes the stored latest draft of each doc as is (no data from the model). */
 export const publishDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
@@ -58,6 +76,7 @@ export const publishDocs = (req: PayloadRequest, collection: DocCollection, ids:
       .findByID({ collection, id, draft: true, overrideAccess: false, req: local })
       .catch(() => null);
     if (!latest) return { id, ok: false, error: NOT_FOUND };
+    if (await hasSchedule(local, collection, id)) return { id, ok: false, error: SCHEDULED };
     const doc = await payload.update({
       collection,
       id,
@@ -78,6 +97,7 @@ export const unpublishDocs = (req: PayloadRequest, collection: DocCollection, id
       .catch(() => null);
     if (!live) return { id, ok: false, error: NOT_FOUND };
     if (live._status !== "published") return { id, ok: false, error: "nicht veröffentlicht" };
+    if (await hasSchedule(local, collection, id)) return { id, ok: false, error: SCHEDULED };
     await payload.update({
       collection,
       id,
@@ -97,10 +117,12 @@ export const trashDocs = (req: PayloadRequest, collection: DocCollection, ids: n
       .findByID({ collection, id, draft: false, overrideAccess: false, req: local })
       .catch(() => null);
     if (!doc) return { id, ok: false, error: NOT_FOUND };
+    // Without the stored doc as data, Payload merges onto the newest draft and a live doc would come back as that draft.
     await payload.update({
       collection,
       id,
-      data: { deletedAt: new Date().toISOString() } as never,
+      data: { ...doc, deletedAt: new Date().toISOString() } as never,
+      draft: false,
       overrideAccess: false,
       req: local,
     });
