@@ -13,7 +13,7 @@ export const mcpAuditLine = (event: unknown): string | null => {
     result?: {
       params?: {
         name?: unknown;
-        arguments?: { id?: unknown; collection?: unknown; ids?: unknown };
+        arguments?: { id?: unknown; collection?: unknown; ids?: unknown; global?: unknown };
       };
     };
     error?: unknown;
@@ -26,6 +26,7 @@ export const mcpAuditLine = (event: unknown): string | null => {
     tool: e.result?.params?.name,
     id: e.result?.params?.arguments?.id,
     collection: e.result?.params?.arguments?.collection,
+    global: e.result?.params?.arguments?.global,
     ids: Array.isArray(e.result?.params?.arguments?.ids)
       ? e.result.params.arguments.ids.length
       : undefined,

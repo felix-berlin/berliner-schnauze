@@ -5,8 +5,17 @@ import { z } from "zod";
 
 import { liveHref } from "./liveLink";
 
-/** Collections the publish tools work on (Stage 1: the ones with drafts and a public page). */
-export const MCP_DOC_COLLECTIONS = ["words", "posts"] as const;
+/** Collections the publish tools work on: every one with drafts. */
+export const MCP_DOC_COLLECTIONS = ["words", "posts", "themen", "word-types", "pages"] as const;
+/** Globals with drafts (`withDrafts` in `hooks/mcpDraftOnly.ts`) that `publishGlobal` may publish. */
+export const MCP_GLOBALS = [
+  "home",
+  "word-page",
+  "anki",
+  "company",
+  "navigation",
+  "affiliate",
+] as const;
 type DocCollection = (typeof MCP_DOC_COLLECTIONS)[number];
 
 export type DocResult =
@@ -166,11 +175,44 @@ const tool = (name: string, description: string, run: Batch) => ({
   },
 });
 
+/** Publishes the stored latest draft of a global as is; without a pending draft it saves the live state unchanged. */
+export const publishGlobal = async (
+  req: PayloadRequest,
+  slug: (typeof MCP_GLOBALS)[number],
+): Promise<{ global: string; ok: true } | { global: string; ok: false; error: string }> => {
+  // Own local request for the same reason as in `forEachDoc`: the MCP-only guards refuse any publish.
+  const local = await createLocalReq({ user: req.user ?? undefined }, req.payload);
+  try {
+    const latest = await local.payload.findGlobal({
+      slug,
+      draft: true,
+      overrideAccess: false,
+      req: local,
+    });
+    await local.payload.updateGlobal({
+      slug,
+      data: { ...latest, _status: "published" } as never,
+      draft: false,
+      overrideAccess: false,
+      req: local,
+    });
+    return { global: slug, ok: true };
+  } catch (error) {
+    return {
+      global: slug,
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+};
+
+const globalTarget = { global: z.enum(MCP_GLOBALS) };
+
 /** Custom MCP tools for `mcp.tools`; each one is a checkbox per key (default off, see `mcp.ts`). */
 export const mcpDocTools = [
   tool(
     "publishDocs",
-    "Veröffentlicht den gespeicherten neuesten Entwurf jedes Dokuments unverändert (words, posts; bis 100 ids). Nur nach ausdrücklicher Freigabe genau dieser Dokumente durch den Owner.",
+    "Veröffentlicht den gespeicherten neuesten Entwurf jedes Dokuments unverändert (words, posts, themen, word-types, pages; bis 100 ids). Nur nach ausdrücklicher Freigabe genau dieser Dokumente durch den Owner.",
     publishDocs,
   ),
   tool(
@@ -180,12 +222,26 @@ export const mcpDocTools = [
   ),
   tool(
     "trashDocs",
-    "Verschiebt Dokumente in den Papierkorb (words, posts; bis 100 ids; wiederherstellbar mit restoreDocs, kein endgültiges Löschen). Nur nach ausdrücklicher Freigabe durch den Owner.",
+    "Verschiebt Dokumente in den Papierkorb (words, posts, themen, word-types, pages; bis 100 ids; wiederherstellbar mit restoreDocs, kein endgültiges Löschen). Nur nach ausdrücklicher Freigabe durch den Owner.",
     trashDocs,
   ),
   tool(
     "restoreDocs",
-    "Holt Dokumente aus dem Papierkorb zurück, mit ihrem alten Status (words, posts; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.",
+    "Holt Dokumente aus dem Papierkorb zurück, mit ihrem alten Status (words, posts, themen, word-types, pages; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.",
     restoreDocs,
   ),
+  {
+    name: "publishGlobal",
+    description:
+      "Veröffentlicht den gespeicherten neuesten Entwurf eines Globals unverändert (Startseite, Wortseite, Anki, Plattformen, Navigation, Buchempfehlungen). Nur nach ausdrücklicher Freigabe durch den Owner.",
+    parameters: globalTarget,
+    handler: async (args: Record<string, unknown>, req: PayloadRequest) => {
+      const { global } = z.object(globalTarget).parse(args);
+      return {
+        content: [
+          { type: "text" as const, text: JSON.stringify(await publishGlobal(req, global)) },
+        ],
+      };
+    },
+  },
 ];

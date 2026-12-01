@@ -45,6 +45,7 @@ import * as migration_20261201_210320_mcp_stats_tool from './20261201_210320_mcp
 import * as migration_20261201_213444_content_drafts from './20261201_213444_content_drafts';
 import * as migration_20261201_214440_mcp_draft_writes from './20261201_214440_mcp_draft_writes';
 import * as migration_20261201_215954_globals_drafts from './20261201_215954_globals_drafts';
+import * as migration_20261201_220350_mcp_publish_global from './20261201_220350_mcp_publish_global';
 
 export const migrations = [
   {
@@ -280,6 +281,11 @@ export const migrations = [
   {
     up: migration_20261201_215954_globals_drafts.up,
     down: migration_20261201_215954_globals_drafts.down,
-    name: '20261201_215954_globals_drafts'
+    name: '20261201_215954_globals_drafts',
+  },
+  {
+    up: migration_20261201_220350_mcp_publish_global.up,
+    down: migration_20261201_220350_mcp_publish_global.down,
+    name: '20261201_220350_mcp_publish_global'
   },
 ];

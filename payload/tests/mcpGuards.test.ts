@@ -45,4 +45,14 @@ describe("mcpAuditLine", () => {
     expect(line).toContain('"ids":2');
     expect(line).not.toContain("geheim");
   });
+
+  it("logs which global publishGlobal published", () => {
+    const line = mcpAuditLine({
+      type: "REQUEST_COMPLETED",
+      method: "tools/call",
+      status: "success",
+      result: { params: { name: "publishGlobal", arguments: { global: "home" } } },
+    })!;
+    expect(line).toContain('"global":"home"');
+  });
 });

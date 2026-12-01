@@ -1092,7 +1092,7 @@ export interface PayloadMcpApiKey {
   };
   'payload-mcp-tool'?: {
     /**
-     * Veröffentlicht den gespeicherten neuesten Entwurf jedes Dokuments unverändert (words, posts; bis 100 ids). Nur nach ausdrücklicher Freigabe genau dieser Dokumente durch den Owner.
+     * Veröffentlicht den gespeicherten neuesten Entwurf jedes Dokuments unverändert (words, posts, themen, word-types, pages; bis 100 ids). Nur nach ausdrücklicher Freigabe genau dieser Dokumente durch den Owner.
      */
     publishDocs?: boolean | null;
     /**
@@ -1100,13 +1100,17 @@ export interface PayloadMcpApiKey {
      */
     unpublishDocs?: boolean | null;
     /**
-     * Verschiebt Dokumente in den Papierkorb (words, posts; bis 100 ids; wiederherstellbar mit restoreDocs, kein endgültiges Löschen). Nur nach ausdrücklicher Freigabe durch den Owner.
+     * Verschiebt Dokumente in den Papierkorb (words, posts, themen, word-types, pages; bis 100 ids; wiederherstellbar mit restoreDocs, kein endgültiges Löschen). Nur nach ausdrücklicher Freigabe durch den Owner.
      */
     trashDocs?: boolean | null;
     /**
-     * Holt Dokumente aus dem Papierkorb zurück, mit ihrem alten Status (words, posts; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.
+     * Holt Dokumente aus dem Papierkorb zurück, mit ihrem alten Status (words, posts, themen, word-types, pages; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.
      */
     restoreDocs?: boolean | null;
+    /**
+     * Veröffentlicht den gespeicherten neuesten Entwurf eines Globals unverändert (Startseite, Wortseite, Anki, Plattformen, Navigation, Buchempfehlungen). Nur nach ausdrücklicher Freigabe durch den Owner.
+     */
+    publishGlobal?: boolean | null;
     /**
      * Statistik (nur lesen): overview = Summen und Top-Listen wie /admin/stats; trending = Trends der letzten 7 Tage; feedback = Wörter mit den meisten Umfrage-Antworten (sagt man/sagt man nicht, nach Ost/West, Bezirk, Alter); bon = BON-Spiele: Anzahl, Punkte, und pro Wort Trefferquote (schwerste zuerst). from/to als YYYY-MM-DD, ohne: letzte 30 Tage (trending und feedback ignorieren den Zeitraum).
      */
@@ -1871,6 +1875,7 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         unpublishDocs?: T;
         trashDocs?: T;
         restoreDocs?: T;
+        publishGlobal?: T;
         getStats?: T;
       };
   updatedAt?: T;
