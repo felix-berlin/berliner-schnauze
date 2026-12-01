@@ -17,14 +17,41 @@ const books = [
 ] as Parameters<typeof pickBook>[0];
 
 describe("coverUrl", () => {
-  it("drops the size modifier of Amazon images only", () => {
-    expect(coverUrl("https://m.media-amazon.com/images/I/41+kWR+0HCL._SL160_.jpg")).toBe(
+  it.each([
+    [
+      "a size modifier",
+      "https://m.media-amazon.com/images/I/41+kWR+0HCL._SL160_.jpg",
       "https://m.media-amazon.com/images/I/41+kWR+0HCL.jpg",
-    );
-    expect(coverUrl("https://m.media-amazon.com/images/I/71N._AC_SX300_.jpg")).toBe(
+    ],
+    [
+      "a multi-part modifier",
+      "https://m.media-amazon.com/images/I/71N._AC_SX300_SY400_.jpg",
       "https://m.media-amazon.com/images/I/71N.jpg",
-    );
-    expect(coverUrl("https://i.example/a._SL160_.jpg")).toBe("https://i.example/a._SL160_.jpg");
+    ],
+    [
+      "another extension",
+      "https://m.media-amazon.com/images/I/71N._SL160_.webp",
+      "https://m.media-amazon.com/images/I/71N.webp",
+    ],
+    [
+      "no modifier",
+      "https://m.media-amazon.com/images/I/71N.jpg",
+      "https://m.media-amazon.com/images/I/71N.jpg",
+    ],
+    ["another host", "https://i.example/a._SL160_.jpg", "https://i.example/a._SL160_.jpg"],
+    [
+      "a host that only ends like the CDN",
+      "https://evilmedia-amazon.com/a._SL1_.jpg",
+      "https://evilmedia-amazon.com/a._SL1_.jpg",
+    ],
+    [
+      "a query string (not stripped)",
+      "https://m.media-amazon.com/images/I/71N._SL160_.jpg?x=1",
+      "https://m.media-amazon.com/images/I/71N._SL160_.jpg?x=1",
+    ],
+    ["no url", "not a url", "not a url"],
+  ])("handles %s", (_name, src, expected) => {
+    expect(coverUrl(src)).toBe(expected);
   });
 });
 
@@ -33,6 +60,19 @@ describe("pickMoreBooks", () => {
     const withBad = [...books, { href: "javascript:alert(1)", title: "X" }] as typeof books;
     expect(pickMoreBooks(withBad, pickBook(withBad, 2)).map((b) => b.title)).toEqual(["B", "C"]);
     expect(pickMoreBooks(books, undefined, 1).map((b) => b.title)).toEqual(["A"]);
+  });
+
+  it("strips the Amazon size modifier from the cover", () => {
+    const amazon = [
+      {
+        href: "https://shop.example/f",
+        imageUrl: "https://m.media-amazon.com/images/I/71N._SL160_.jpg",
+        title: "F",
+      },
+    ] as typeof books;
+    expect(pickMoreBooks(amazon, undefined)[0]?.cover).toBe(
+      "https://m.media-amazon.com/images/I/71N.jpg",
+    );
   });
 
   it("maps to fully typed entries: url from href, cover and note only when set", () => {

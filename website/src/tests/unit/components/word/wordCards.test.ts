@@ -164,6 +164,7 @@ describe("v18 word cards", () => {
     const withBook = await facts({
       book: {
         disclosure: "CMS-Hinweis zum Partnerlink.",
+        cover: "https://example.test/c.jpg",
         title: "Testbuch",
         url: "https://example.test/b",
       },
@@ -171,6 +172,10 @@ describe("v18 word cards", () => {
       word: "Testwort",
     });
     expect(withBook).toContain("Testbuch");
+    const cover = withBook.match(/<img[^>]*class="cover"[^>]*>/)?.[0] ?? "";
+    expect(cover).toContain('width="48"');
+    expect(cover).toContain('height="64"');
+    expect(cover).toContain('loading="lazy"');
     expect(withBook).toContain('rel="sponsored noopener noreferrer"');
     expect(withBook).toContain("data-book-link");
     expect(withBook).toContain("CMS-Hinweis zum Partnerlink.");
