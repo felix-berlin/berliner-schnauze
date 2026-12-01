@@ -878,7 +878,8 @@ describe("mcp publish tools", () => {
       arguments: { collection: "words", ids: Array.from({ length: 101 }, (_, i) => i + 1) },
     });
     expect(JSON.stringify(body)).toMatch(/100|too_big|Too big/i);
-    expect(JSON.stringify(body)).not.toContain('"results"');
+    // The result text is a JSON string inside the body, so its quotes arrive escaped: match the bare word.
+    expect(JSON.stringify(body)).not.toContain("results");
   });
 
   it("hides the publish tools from a key without the checkbox", async () => {
@@ -971,15 +972,17 @@ describe("mcp publish tools", () => {
     expect(parsed(hundred)).toMatchObject({ ok: 0, failed: 100 });
     for (const ids of [[], [0], [-1], [1.5], ["1"]]) {
       const body = await raw("publishDocs", { collection: "words", ids });
-      expect(JSON.stringify(body)).not.toContain('"results"');
+      // The result text is a JSON string inside the body, so its quotes arrive escaped: match the bare word.
+      expect(JSON.stringify(body)).not.toContain("results");
     }
   });
 
-  it("works on words and posts only", async () => {
-    for (const collection of ["users", "comments", "payload-jobs", "pages"]) {
+  it("works on the draft collections only", async () => {
+    for (const collection of ["users", "comments", "payload-jobs"]) {
       for (const tool of ["publishDocs", "unpublishDocs", "trashDocs", "restoreDocs"]) {
         const body = await raw(tool, { collection, ids: [1] });
-        expect(JSON.stringify(body)).not.toContain('"results"');
+        // The result text is a JSON string inside the body, so its quotes arrive escaped: match the bare word.
+        expect(JSON.stringify(body)).not.toContain("results");
       }
     }
   });

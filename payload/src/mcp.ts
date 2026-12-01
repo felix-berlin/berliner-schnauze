@@ -56,7 +56,8 @@ export const mcp = mcpPlugin({
     handlerOptions: {
       onEvent: (event) => {
         const line = mcpAuditLine(event);
-        if (line) (line.includes('"type":"ERROR"') ? console.error : console.info)(line);
+        if (line)
+          ((event as { type?: string }).type === "ERROR" ? console.error : console.info)(line);
       },
     },
   },

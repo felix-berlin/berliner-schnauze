@@ -8,7 +8,7 @@ import type {
 
 import { APIError } from "payload";
 
-import { hasSchedule } from "../lib/mcpPublish";
+import { hasSchedule } from "../lib/schedule";
 
 const DRAFT_ONLY_MSG = 'Über MCP nur als Entwurf speichern: "draft": true setzen.';
 const NO_PUBLISH_MSG = `${DRAFT_ONLY_MSG.slice(0, -1)} und kein "_status": "published".`;
@@ -42,13 +42,7 @@ export const mcpUpdateDraftOnly: CollectionBeforeOperationHook = async ({
   if (args.draft !== true) {
     throw new APIError(DRAFT_ONLY_MSG, 403);
   }
-  if (
-    await hasSchedule(
-      req,
-      args.collection.config.slug as never,
-      (args as { id?: number | string }).id,
-    )
-  ) {
+  if (await hasSchedule(req, args.collection.config.slug, (args as { id?: number | string }).id)) {
     throw new APIError(
       "Geplante Veröffentlichung vorhanden: ein Entwurf würde ungeprüft live gehen. Erst im Admin entfernen.",
       403,

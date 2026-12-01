@@ -4,6 +4,7 @@ import { APIError, createLocalReq, NotFound } from "payload";
 import { z } from "zod";
 
 import { liveHref } from "./liveLink";
+import { hasSchedule } from "./schedule";
 
 /** Collections the publish tools work on: every one with drafts. */
 export const MCP_DOC_COLLECTIONS = ["words", "posts", "themen", "word-types", "pages"] as const;
@@ -65,67 +66,27 @@ export const forEachDoc = async (
       results.push(await fn(local, id));
       systemFailures = 0;
     } catch (error) {
-      // Validation and access errors are about this doc and safe to show; anything else stays in the cms log.
-      const refusal = error instanceof APIError && error.status < 500;
-      if (!refusal) {
-        systemFailures += 1;
-        req.payload.logger.error({ err: error, msg: `[mcp] ${op} id=${id} failed` });
-      }
-      results.push({
-        id,
-        ok: false,
-        error: refusal ? error.message : "interner Fehler (siehe CMS-Log)",
-      });
+      const { message, system } = describeError(req, `${op} id=${id}`, error);
+      if (system) systemFailures += 1;
+      results.push({ id, ok: false, error: message });
     }
   }
   return results;
 };
 
-const errMsg = (error: unknown) => (error instanceof Error ? error.message : String(error));
+/**
+ * Validation and access errors are about the doc and safe to show; anything else stays in the cms log and reaches the
+ * client only as a generic message (no DB or driver text).
+ */
+const describeError = (req: PayloadRequest, what: string, error: unknown) => {
+  if (error instanceof APIError && error.status < 500)
+    return { message: error.message, system: false };
+  req.payload.logger.error({ err: error, msg: `[mcp] ${what} failed` });
+  return { message: "interner Fehler (siehe CMS-Log)", system: true };
+};
 
 const NOT_FOUND = "nicht gefunden oder im Papierkorb";
 const SCHEDULED = "geplante (Un-)Veröffentlichung vorhanden: erst im Admin entfernen";
-
-/**
- * An unfinished schedulePublish job would undo the change later, also one that is due but not picked up yet. The job
- * stores the doc id as given by whoever queued it (number from the Local API, possibly a string from the admin), so
- * both forms match. Without an `id` any such job of the collection counts (guard for bulk updates).
- */
-export const hasSchedule = async (
-  local: PayloadRequest,
-  collection: DocCollection,
-  id?: number | string,
-) => {
-  // Only collections with `schedulePublish` can have such a job (today: posts): skip the query for the rest.
-  const drafts = local.payload.collections[collection].config.versions?.drafts;
-  if (typeof drafts !== "object" || !drafts.schedulePublish) return false;
-  return (
-    (
-      await local.payload.count({
-        collection: "payload-jobs",
-        where: {
-          and: [
-            { taskSlug: { equals: "schedulePublish" } },
-            { completedAt: { exists: false } },
-            { hasError: { not_equals: true } },
-            ...(id === undefined
-              ? []
-              : [
-                  {
-                    or: [
-                      { "input.doc.value": { equals: id } },
-                      { "input.doc.value": { equals: String(id) } },
-                    ],
-                  },
-                ]),
-            { "input.doc.relationTo": { equals: collection } },
-          ],
-        },
-        req: local,
-      })
-    ).totalDocs > 0
-  );
-};
 
 /** Publishes the stored latest draft of each doc as is (no data from the model). */
 export const publishDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
@@ -228,19 +189,14 @@ const tool = (name: string, description: string, run: Batch) => ({
   handler: async (args: Record<string, unknown>, req: PayloadRequest) => {
     const { collection, ids } = z.object(docTarget).parse(args);
     const results = await run(req, collection, ids);
-    const failed = results.filter((r) => !r.ok).map((r) => r.id);
+    const idsOf = (ok: boolean) => results.filter((r) => r.ok === ok).map((r) => r.id);
+    const okIds = idsOf(true);
+    const failed = idsOf(false);
     // The audit line (mcpGuards) only knows the request; who did what to which docs is logged here.
     req.payload.logger.info(
-      `[mcp] ${name} ${collection} user=${String(req.user?.id)} ok=[${results
-        .filter((r) => r.ok)
-        .map((r) => r.id)
-        .join(",")}] failed=[${failed.join(",")}]`,
+      `[mcp] ${name} ${collection} user=${String(req.user?.id)} ok=[${okIds.join(",")}] failed=[${failed.join(",")}]`,
     );
-    const text = JSON.stringify({
-      ok: results.length - failed.length,
-      failed: failed.length,
-      results,
-    });
+    const text = JSON.stringify({ ok: okIds.length, failed: failed.length, results });
     return {
       content: [{ type: "text" as const, text }],
       ...(failed.length === results.length && { isError: true }),
@@ -275,11 +231,10 @@ export const publishGlobal = async (
     });
     return { global: slug, ok: true };
   } catch (error) {
-    req.payload.logger.error({ err: error, slug }, "[mcp] publishGlobal failed");
     return {
       global: slug,
       ok: false,
-      error: errMsg(error),
+      error: describeError(req, `publishGlobal ${slug}`, error).message,
     };
   }
 };
