@@ -59,7 +59,7 @@
     "all-the-german-words": "^1.1.0",
     "chart.js": "^4.6.1",
     "cross-env": "^10.1.0",
-    "de-compromise": "^0.1.2",
+    "de-compromise": "^0.2.0",
     "graphql": "^16.8.1",
     "hyphenation.de": "^0.2.1",
     "hypher": "^0.2.5",

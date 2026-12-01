@@ -49,7 +49,7 @@
     "astro-matomo": "^1.12.0",
     "astro-og-canvas": "0.13.3",
     "canvaskit-wasm": "0.42.0",
-    "de-compromise": "^0.1.2",
+    "de-compromise": "^0.2.0",
     "hyphenation.de": "^0.2.1",
     "hypher": "^0.2.5",
     "nanostores": "^1.5.5",

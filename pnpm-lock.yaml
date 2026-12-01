@@ -264,8 +264,8 @@ importers:
         specifier: ^10.1.0
         version: 10.1.0
       de-compromise:
-        specifier: ^0.1.2
-        version: 0.1.2(patch_hash=2fdf628b7409d1cd71d57e9d9a60ff0e004ea596b4fdb6c394f8db542e227047)(rollup@4.68.3)
+        specifier: ^0.2.0
+        version: 0.2.0(patch_hash=2fdf628b7409d1cd71d57e9d9a60ff0e004ea596b4fdb6c394f8db542e227047)(rollup@4.68.3)
       graphql:
         specifier: ^16.8.1
         version: 16.15.0
@@ -379,8 +379,8 @@ importers:
         specifier: 0.42.0
         version: 0.42.0
       de-compromise:
-        specifier: ^0.1.2
-        version: 0.1.2(patch_hash=2fdf628b7409d1cd71d57e9d9a60ff0e004ea596b4fdb6c394f8db542e227047)(rollup@4.68.3)
+        specifier: ^0.2.0
+        version: 0.2.0(patch_hash=2fdf628b7409d1cd71d57e9d9a60ff0e004ea596b4fdb6c394f8db542e227047)(rollup@4.68.3)
       hyphenation.de:
         specifier: ^0.2.1
         version: 0.2.1
@@ -5228,8 +5228,8 @@ packages:
     resolution: {integrity: sha512-gk/Z852D2Wtb//0I+kRFNKKE9dIIVirjoqPoA1wJU+XePVXZfGeBpk45+A1rKO4Q43prqWBNY/MiIeRLbPWUaA==}
     engines: {node: '>=4.0.0'}
 
-  compromise@14.20.0:
-    resolution: {integrity: sha512-XFtjCI4hs8jde5uY/3KqlKQ12dt4h1mAYVPnss0o91ia0971VdluY4ZN9GlxbV9zI8DW2YP+NzGqpnsFFidenA==}
+  compromise@14.21.0:
+    resolution: {integrity: sha512-b33R1jm4wbJ2I/PmhrMmQkmYs9T5pcQ/KwbwPHt63Q4FN4n7F+otgarsHV9NSV0ijuaw0RHHg/MyK+E4sFpSzg==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -5435,9 +5435,9 @@ packages:
   dateformat@4.6.3:
     resolution: {integrity: sha512-2P0p0pFGzHS5EMnhdxQi7aJN+iMheud0UhG4dlE1DLAlvL8JHjJJTX/CSm4JXwV0Ka5nGk3zC5mcb5bUQUxxMA==}
 
-  de-compromise@0.1.2:
-    resolution: {integrity: sha512-mlRLIkYBqKcvqgy6cBGvATFU/8EBwZL78A0UCnqFCBL6DR/EfE1XQrAUdOhWvIUt7ROKHHJwrEsLuFBDcalVYQ==}
-    engines: {node: '>=12'}
+  de-compromise@0.2.0:
+    resolution: {integrity: sha512-z9TzrBJQpttNtXIVXwT9yvTbKmD0vRogW9LMlE8MJueXX83POLlYA3wz6y7uOF2nnmzKRjZQMIcueL7EkaNSLw==}
+    engines: {node: '>=18'}
 
   debug@4.4.3:
     resolution: {integrity: sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==}
@@ -5676,6 +5676,10 @@ packages:
 
   efrt@2.9.0:
     resolution: {integrity: sha512-ZMAvlcu4AfmtJ4K/0hs0uofVUZPSeLG/w4yOyZawQLl9YEy8iDKIxIIPsUAlS907clC7bgD17e73vi5unwNE/g==}
+    engines: {node: '>=12.0.0'}
+
+  efrt@2.9.1:
+    resolution: {integrity: sha512-ncDcRJbkW+v9v1aDunbnZbMzSNpZQrjTK56d9Kp+OJKKMT/b0vKcQqVweiXPOKkc2V9yzk04fZbRzhWoJJwa/g==}
     engines: {node: '>=12.0.0'}
 
   ejs@3.1.10:
@@ -14497,7 +14501,7 @@ snapshots:
 
   common-tags@1.8.2: {}
 
-  compromise@14.20.0:
+  compromise@14.21.0:
     dependencies:
       efrt: 2.9.0
       suffix-thumb: 6.1.0
@@ -14692,10 +14696,10 @@ snapshots:
 
   dateformat@4.6.3: {}
 
-  de-compromise@0.1.2(patch_hash=2fdf628b7409d1cd71d57e9d9a60ff0e004ea596b4fdb6c394f8db542e227047)(rollup@4.68.3):
+  de-compromise@0.2.0(patch_hash=2fdf628b7409d1cd71d57e9d9a60ff0e004ea596b4fdb6c394f8db542e227047)(rollup@4.68.3):
     dependencies:
-      compromise: 14.20.0
-      efrt: 2.9.0
+      compromise: 14.21.0
+      efrt: 2.9.1
       rollup-plugin-filesize-check: 2.0.1(rollup@4.68.3)
       suffix-thumb: 6.1.0
     transitivePeerDependencies:
@@ -14854,6 +14858,8 @@ snapshots:
   ee-first@1.1.1: {}
 
   efrt@2.9.0: {}
+
+  efrt@2.9.1: {}
 
   ejs@3.1.10:
     dependencies:
