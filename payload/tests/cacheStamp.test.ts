@@ -25,16 +25,19 @@ const stamp = async () =>
 
 afterEach(async () => {
   const payload = await getTestPayload();
-  await payload.delete({ collection: "words", where: { slug: { equals: SLUG } } });
+  await payload.delete({ collection: "words", where: { slug: { equals: SLUG } }, trash: true });
   await payload.delete({ collection: "redirects", where: { from: { equals: "/stempel-test" } } });
 });
 
 describe("cache stamp", () => {
-  it("changes when a word is created", async () => {
+  it("changes when a published word is created", async () => {
     await setStamp();
     await (
       await getTestPayload()
-    ).create({ collection: "words", data: { berlinerisch: "Stempel", slug: SLUG } });
+    ).create({
+      collection: "words",
+      data: { berlinerisch: "Stempel", slug: SLUG, _status: "published" },
+    });
     expect(await stamp()).not.toBe(OLD);
   });
 
@@ -305,5 +308,68 @@ describe("cache stamp, more paths", () => {
     } as unknown as PayloadRequest;
     await stampCacheChange(req);
     expect(updateGlobal).not.toHaveBeenCalled();
+  });
+});
+
+describe("cache stamp and drafts", () => {
+  const live = async () =>
+    (await getTestPayload()).create({
+      collection: "words",
+      data: { berlinerisch: "Stempel", slug: SLUG, _status: "published" },
+      draft: false,
+    });
+
+  it("does not stamp a draft save of a published word", async () => {
+    const payload = await getTestPayload();
+    const word = await live();
+    await setStamp();
+    await payload.update({
+      collection: "words",
+      id: word.id,
+      data: { berlinerisch: "Stempel2" },
+      draft: true,
+    });
+    expect(await stamp()).toBe(OLD);
+  });
+
+  it("does not stamp creating a draft word", async () => {
+    await setStamp();
+    await (
+      await getTestPayload()
+    ).create({ collection: "words", data: { berlinerisch: "Stempel", slug: SLUG }, draft: true });
+    expect(await stamp()).toBe(OLD);
+  });
+
+  it("stamps publishing, unpublishing and trashing a word", async () => {
+    const payload = await getTestPayload();
+    const word = await payload.create({
+      collection: "words",
+      data: { berlinerisch: "Stempel", slug: SLUG },
+      draft: true,
+    });
+    const steps: Record<string, unknown>[] = [
+      { _status: "published" },
+      { _status: "draft" },
+      { deletedAt: new Date().toISOString() },
+    ];
+    for (const data of steps) {
+      await setStamp();
+      await payload.update({ collection: "words", id: word.id, data, draft: false, trash: true });
+      expect({ data, stamp: await stamp() }).not.toEqual({ data, stamp: OLD });
+    }
+  });
+
+  it("stamps a draft save of a collection without drafts", async () => {
+    const payload = await getTestPayload();
+    await setStamp();
+    const page = await payload.create({
+      collection: "pages",
+      data: { title: "Stempel", slug: "stempel-test-page" } as never,
+    });
+    try {
+      expect(await stamp()).not.toBe(OLD);
+    } finally {
+      await payload.delete({ collection: "pages", id: page.id, trash: true } as never);
+    }
   });
 });
