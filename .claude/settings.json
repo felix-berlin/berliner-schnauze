@@ -21,6 +21,12 @@
       "Skill(pr-review-toolkit:review-pr:*)",
       "Bash(npx infisical *)",
       "WebFetch(domain:berliner-schnauze.wtf)"
+    ],
+    "ask": [
+      "mcp__payload__publishDocs",
+      "mcp__payload__unpublishDocs",
+      "mcp__payload__trashDocs",
+      "mcp__payload__restoreDocs"
     ]
   },
   "hooks": {

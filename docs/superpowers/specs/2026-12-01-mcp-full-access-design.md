@@ -73,14 +73,14 @@ that was given that right can publish at all.
 
 ### Reads (find only)
 
-| Source | MCP | Hidden fields (`notOverMcp`) |
-|---|---|---|
-| `posts`, `themen`, `word-types`, `pages`, `redirects` | find | none |
-| globals `home`, `word-page`, `anki`, `company`, `navigation`, `affiliate` | find | none |
-| `comments` (Jeschichten) | find | `authorName`, `authorTag`, `editKeyHash` (pseudonym stays) |
-| `reports` (Fehler melden) | find + update (status only) | `email` |
-| `suggestions` | as today | as today |
-| `bon-games` (to improve the game) | find | `visitor`, `token`, `player`, `playerName` (cards, batches, results, timestamps stay) |
+| Source                                                                    | MCP                         | Hidden fields (`notOverMcp`)                                                          |
+| ------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------- |
+| `posts`, `themen`, `word-types`, `pages`, `redirects`                     | find                        | none                                                                                  |
+| globals `home`, `word-page`, `anki`, `company`, `navigation`, `affiliate` | find                        | none                                                                                  |
+| `comments` (Jeschichten)                                                  | find                        | `authorName`, `authorTag`, `editKeyHash` (pseudonym stays)                            |
+| `reports` (Fehler melden)                                                 | find + update (status only) | `email`                                                                               |
+| `suggestions`                                                             | as today                    | as today                                                                              |
+| `bon-games` (to improve the game)                                         | find                        | `visitor`, `token`, `player`, `playerName` (cards, batches, results, timestamps stay) |
 
 Not exposed: `users`, `media` (read could come later), `bon-players`, `comment-votes`, `comment-reports`, `word-feedback`
 raw rows (visitor hash), `word-stats` raw rows, `cache-stamp`.
@@ -127,6 +127,9 @@ Rules:
   `trash` and `restore` tools, so every session in every worktree prompts. Sessions often run in auto mode: before
   building, verify that `ask` rules still prompt in auto mode (Claude Code docs / a quick test). If they do not, stop and
   add a server-side gate before shipping the publish tools; do not ship them on trust.
+- **Verified 2026-12-01** (https://code.claude.com/docs/en/permissions): ask rules "still prompt you … even in auto
+  mode". Not in `bypassPermissions` (it skips prompts) and not for a call an installed mod approves: never run sessions
+  holding the publish key in `bypassPermissions`.
 
 ### Prompting rule for Claude (repo docs)
 
