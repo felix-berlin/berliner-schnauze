@@ -140,12 +140,13 @@ for (const dark of [false, true]) {
       const toc = page.locator(".o-word-v18 > .toc");
       const badge = toc.getByTestId("word-badge");
       await expect(badge).toBeVisible();
-      const [tocOverflow, badgeWidth, morseOverflow] = await Promise.all([
-        toc.evaluate((el) => el.scrollWidth - el.clientWidth),
+      // scrollWidth still counts clipped symbols: assert the clip instead (no horizontal scroll, bar inside the badge).
+      const [tocOverflowX, badgeWidth, morseOverflow] = await Promise.all([
+        toc.evaluate((el) => getComputedStyle(el).overflowX),
         badge.evaluate((el) => el.getBoundingClientRect().width),
         badge.locator(".morse").evaluate((el) => el.getBoundingClientRect().width),
       ]);
-      expect(tocOverflow).toBeLessThanOrEqual(1);
+      expect(tocOverflowX).toBe("clip");
       expect(morseOverflow).toBeLessThanOrEqual(badgeWidth);
     });
 

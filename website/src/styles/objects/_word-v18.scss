@@ -116,6 +116,13 @@
       max-block-size: calc(100dvh - var(--word-toc-top, var(--_toc-default-top)) - var(--space-4));
       overflow-x: clip;
       overflow-y: auto;
+      // The thumb shows only while the rail is hovered or focused, so it does not cut into the page at the column edge (width stays auto, see the scrollbar rule).
+      scrollbar-color: transparent transparent;
+
+      &:hover,
+      &:focus-within {
+        scrollbar-color: var(--color-scrollbar-thumb) transparent;
+      }
     }
   }
 
