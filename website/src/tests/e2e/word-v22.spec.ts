@@ -146,7 +146,8 @@ for (const dark of [false, true]) {
         badge.evaluate((el) => el.getBoundingClientRect().width),
         badge.locator(".morse").evaluate((el) => el.getBoundingClientRect().width),
       ]);
-      expect(tocOverflowX).toBe("clip");
+      // Other engines compute clip to hidden next to overflow-y: auto; both mean no horizontal scrolling.
+      expect(["clip", "hidden"]).toContain(tocOverflowX);
       expect(morseOverflow).toBeLessThanOrEqual(badgeWidth);
     });
 
