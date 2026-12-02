@@ -302,6 +302,9 @@ importers:
       zod:
         specifier: ^4.0.0
         version: 4.6.7
+      zod-v3:
+        specifier: npm:zod@3.25.76
+        version: zod@3.25.76
     devDependencies:
       '@types/jsdom':
         specifier: 30.0.0
