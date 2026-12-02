@@ -17,7 +17,7 @@
       min-inline-size: 0;
     }
 
-    @include mx.breakpoint("word") {
+    @include mx.breakpoint("word-page") {
       // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3.1: tablet rail 150px
       grid-template-columns: 150px minmax(0, 1fr);
       column-gap: 1.75rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §3.1: 28px
@@ -40,7 +40,7 @@
     gap: var(--space-2) var(--space-4);
     margin-block-end: var(--space-4); // SPEC §11: 14px, nearest step
 
-    @include mx.breakpoint("word") {
+    @include mx.breakpoint("word-page") {
       grid-column: 1;
       grid-row: 1 / span 40; // next to every content row (SPEC §5)
       flex-direction: column;
@@ -66,7 +66,7 @@
     text-transform: uppercase;
     color: var(--color-text-strong);
 
-    @include mx.breakpoint("word") {
+    @include mx.breakpoint("word-page") {
       margin: 0;
       font-size: 1.375rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §3.2: 22px tablet
     }

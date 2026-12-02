@@ -2,7 +2,7 @@
 @use "@sass-butler/mixins" as butler-mx;
 
 // Word page shell (WordPage.astro, v18 with the v22 sections): the grid of table of contents + main column, the
-// anchor targets and the community surface. Mobile: one column, no table of contents. From the "word" breakpoint (808px) the
+// anchor targets and the community surface. Mobile: one column, no table of contents. From the "word-page" breakpoint (768px) the
 // table of contents is a sticky tab bar (wortseite-v22 SPEC §10) above the column (tablet); from "desktop" (1000px) a 220px sticky
 // column left of it. Parts: .toc (wrapper of the WordToc island), .main, .anchor, .community (.community-label, .surface), .end (.actions, .topics, .topics-label).
 // The tab bar needs a header that scrolls away (SPEC §3: top: 0), so the site header is static here.
@@ -68,7 +68,7 @@
       letter-spacing: 0;
     }
 
-    @include mx.breakpoint("word") {
+    @include mx.breakpoint("word-page") {
       padding: 0 var(--space-6) var(--space-16);
     }
     @include mx.breakpoint("desktop") {
@@ -91,7 +91,7 @@
   .o-word-v18 .toc {
     display: none;
 
-    @include mx.breakpoint("word") {
+    @include mx.breakpoint("word-page") {
       display: block;
       position: sticky;
       inset-block-start: 0;
@@ -132,7 +132,7 @@
     flex-direction: column;
     min-inline-size: 0;
 
-    @include mx.breakpoint("word") {
+    @include mx.breakpoint("word-page") {
       padding-block-start: var(--space-2);
     }
     @include mx.breakpoint("desktop") {
@@ -140,14 +140,14 @@
     }
   }
 
-  // The sticky bar (below 808px) must not hide a focused element: keep it clear on scroll.
+  // The sticky bar (below 768px) must not hide a focused element: keep it clear on scroll.
   html:has(.o-word-v18) {
     --_bar: calc(4.5rem + env(safe-area-inset-bottom, 0px)); // bar height 72px plus the safe area, no token
     --scroll-to-top-lift: var(--_bar); // the scroll-to-top button stays above the sticky bar
 
     scroll-padding-block-end: var(--_bar);
 
-    @include mx.breakpoint("word") {
+    @include mx.breakpoint("word-page") {
       // stylelint-disable-next-line declaration-property-value-disallowed-list -- zero length, no token step
       --scroll-to-top-lift: 0rem;
       --word-mobile-bar-display: none;
@@ -161,7 +161,7 @@
   .o-word-v18 .anchor {
     scroll-margin-block-start: var(--_anchor);
 
-    @include mx.breakpoint("word") {
+    @include mx.breakpoint("word-page") {
       scroll-margin-block-start: var(--_anchor-bar);
     }
     @include mx.breakpoint("desktop") {
@@ -179,7 +179,7 @@
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §6/§11: 36px around, 40px above on mobile
     margin-block: 2.5rem 2.25rem;
 
-    @include mx.breakpoint("word") {
+    @include mx.breakpoint("word-page") {
       margin-block-start: 2.25rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §6: 36px
     }
   }
@@ -204,7 +204,7 @@
     @include mx.breakpoint("word", "max") {
       --word-section-padding: var(--space-6) var(--space-4) var(--space-6);
     }
-    @include mx.breakpoint("word") {
+    @include mx.breakpoint("word-page") {
       // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §10: tablet 24px 20px 26px
       --word-section-padding: var(--space-6) var(--space-5) 1.625rem;
     }
@@ -265,7 +265,7 @@
   .o-word-v18 > .initial {
     display: none;
 
-    @include mx.breakpoint("word") {
+    @include mx.breakpoint("word-page") {
       // stylelint-disable declaration-property-value-disallowed-list -- mock .w17__init: 85rem glyph, 8deg tilt, foot offsets
       display: block;
       position: fixed;

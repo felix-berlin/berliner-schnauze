@@ -30,12 +30,12 @@ const story = (id: number, extra: Record<string, unknown> = {}) => ({
 const items = (n: number, from = 1) => Array.from({ length: n }, (_, i) => story(from + i));
 
 type Route = (url: string, init?: RequestInit) => unknown;
-// The page shell's "word" breakpoint: 808px = 50.5rem, a viewport query (`width < 50.5rem`).
+// The page shell's "word-page" breakpoint: 768px = 48rem, a viewport query (`width < 48rem`).
 const removed = vi.fn();
 const viewport = (width: number) =>
   vi.stubGlobal("matchMedia", (query: string) => ({
     addEventListener() {},
-    matches: query === "(width < 50.5rem)" && width < 808,
+    matches: query === "(width < 48rem)" && width < 768,
     removeEventListener: removed,
   }));
 
@@ -109,7 +109,7 @@ describe("WordStories list", () => {
   it("follows the 808px breakpoint: one story below it, two from it (wortseite-v22 SPEC §6)", async () => {
     viewport(700); // tablet portrait below the "word" breakpoint, still one
     expect((await mountIt({ items: items(5) })).findAll("li.item")).toHaveLength(1);
-    viewport(808);
+    viewport(768);
     expect((await mountIt({ items: items(5) })).findAll("li.item")).toHaveLength(2);
   });
 

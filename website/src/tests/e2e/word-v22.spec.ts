@@ -201,6 +201,18 @@ for (const dark of [false, true]) {
       expect(new Set(tops).size).toBe(1);
     });
 
+    test("tablet 768 (iPad portrait): the tab bar is there and stays on top while scrolling", async ({
+      page,
+    }) => {
+      await open(page, FULL, 768);
+      const toc = page.locator(".o-word-v18 > .toc");
+      await expect(toc.getByRole("link", { name: /Beispiele/ })).toBeVisible();
+      await scrollTo(page, 1500);
+      await expect
+        .poll(() => toc.evaluate((el) => Math.round(el.getBoundingClientRect().top)))
+        .toBe(0);
+    });
+
     test("mobile 390: heading and + Ergänzen in one row, one Form und Klang fold, share at the end", async ({
       page,
     }) => {

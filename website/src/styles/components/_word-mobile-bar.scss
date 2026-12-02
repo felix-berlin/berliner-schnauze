@@ -2,11 +2,11 @@
 @use "@sass-butler/mixins" as butler-mx;
 
 // Mobile action bar of the word page (SPEC §3, WordMobileBar.astro): sticky at the bottom of the page article,
-// below the "word" breakpoint (808px) only. Parts: .listen (orange, "Anhören", needs JS) and .poll (link to #sagste).
+// below the "word-page" breakpoint (768px) only. Parts: .listen (orange, "Anhören", needs JS) and .poll (link to #sagste).
 // It sits in the article's bottom padding at the end of the page, so it never covers the footer or the last content.
 @include mx.component("word-mobile-bar") {
   :scope {
-    // Public: the page sets --word-mobile-bar-display: none from the "word" breakpoint (a component has no viewport query).
+    // Public: the page sets --word-mobile-bar-display: none from the "word-page" breakpoint (a component has no viewport query).
     --_bleed: calc(-1 * var(--page-gutter, 0px)); // cancels the side padding of the page column: full bleed
     --_pad-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px)); // clear of the home indicator
 

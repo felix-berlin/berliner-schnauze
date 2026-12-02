@@ -140,9 +140,9 @@ const ownFailed = ref(false);
 
 // The query only counts once mounted: setup() already sees the client value, which would differ from the server
 // markup (two stories).
-// The "word" breakpoint (808px) of the page shell also hides the second story before hydration
+// The "word-page" breakpoint (768px) of the page shell also hides the second story before hydration
 // (objects/_word-v18.scss). wortseite-v22 SPEC §6: mobile 1 story, tablet and up 2.
-const NARROW = "(width < 50.5rem)";
+const NARROW = "(width < 48rem)";
 const narrow = useMediaQuery(NARROW);
 const mounted = ref(false);
 const mobile = computed(() => mounted.value && narrow.value);
