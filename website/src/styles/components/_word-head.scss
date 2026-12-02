@@ -160,12 +160,12 @@
     color: var(--color-text-accent);
   }
 
+  // The Morse underline (c-morse-underline, wortseite-v22 SPEC §13) replaces the text underline.
   .headword {
+    position: relative;
+    display: inline-block;
     min-inline-size: 0; // a flex item: without it the word keeps its full width and overflows instead of breaking
     font-style: normal;
-    text-decoration: underline solid;
-    text-decoration-thickness: 3px; // SPEC §4.2: underline as in the mock, no token
-    text-underline-offset: 10px; // as above
   }
 
   .article {

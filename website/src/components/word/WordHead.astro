@@ -2,14 +2,13 @@
 import '@styles/components/_word-head.scss';
 import WordActions from '@components/word/WordActions.vue';
 import WordBadges from '@components/word/WordBadges.vue';
+import WordLemma from '@components/word/WordLemma.vue';
 import WordOTon from '@components/word/WordOTon.astro';
-import WordSeal from '@components/WordSeal.vue';
 import { voiceSources } from '@composables/useVoicePlayer.ts';
 import type { WordPageModel } from '@services/payload/wordPage.ts';
 import { translationTexts } from '@services/payload/words.ts';
 import { canonicalUrl, routeToWord } from '@utils/helpers.ts';
 import { posBadge, resolvePos } from '@utils/wordPos.ts';
-import { morseRing } from 'payload-app/home-stats';
 
 interface Props {
   model: WordPageModel;
@@ -39,12 +38,7 @@ const hasImages = Astro.slots.has('images');
 -->
 <header class='c-word-head' data-variant={hasImages ? 'images' : undefined}>
   <div class='inner'>
-    <div class='lemma'>
-      <h1 class='title'>
-        <dfn class='headword'>{word.berlinerisch}</dfn>{word.article && <span class='article'>, {word.article}</span>}
-      </h1>
-      <WordSeal client:visible word={word.berlinerisch} morse={morseRing(word.berlinerisch)} audioUrl={voices.m ?? voices.w} />
-    </div>
+    <WordLemma client:visible word={word.berlinerisch} article={word.article || undefined} audioUrl={voices.m ?? voices.w} />
 
     <p class='meta'>
       <span class='syllables'>{model.syllables.map((s, i) => (<Fragment>{i > 0 && <span class='dot' aria-hidden='true'>·</span>}{s}</Fragment>))}</span>

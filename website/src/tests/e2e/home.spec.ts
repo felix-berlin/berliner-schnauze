@@ -140,7 +140,9 @@ test.describe("Startseite v20 (/)", () => {
     await expect(page.locator("details.faq summary h3")).toHaveCount(6);
   });
 
-  test("reduced motion: keine laufende Animation außer Morse-Marker", async ({ page }) => {
+  test("reduced motion: keine laufende Animation, auch nicht die Morse-Leiste", async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.reload();
     await hydrate(page);
@@ -152,7 +154,7 @@ test.describe("Startseite v20 (/)", () => {
           (a) => a.playState === "running" && Number(a.effect!.getComputedTiming().duration) > 1,
         )
         .map((a) => (a.effect as KeyframeEffect | null)?.target)
-        .filter((el) => el && !el.closest("[class*='seal']"))
+        .filter(Boolean)
         .map((el) => (el as Element).className),
     );
     expect(running).toEqual([]);
