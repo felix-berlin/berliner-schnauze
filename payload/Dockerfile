@@ -9,8 +9,6 @@ WORKDIR /repo
 # Node 25+ no longer bundles corepack.
 RUN npm install -g corepack && corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
-# patchedDependencies must exist for a frozen install.
-COPY patches/ patches/
 # Every workspace manifest: a frozen install checks the lockfile against all of them.
 COPY payload/package.json payload/
 COPY website/package.json website/
