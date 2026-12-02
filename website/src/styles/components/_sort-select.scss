@@ -50,4 +50,10 @@
       outline-offset: 2px;
     }
   }
+
+  // The select is transparent, so the native list would fall back to a light canvas in dark mode.
+  option {
+    background-color: var(--color-surface-field);
+    color: var(--color-text-strong);
+  }
 }
