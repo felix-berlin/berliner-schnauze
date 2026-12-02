@@ -19,7 +19,7 @@
             <span class="bar" aria-hidden="true"
               ><i :style="{ inlineSize: `${badge.said}%` }"
             /></span>
-            jesagt {{ badge.said }} %
+            jesagt {{ badge.said }}&nbsp;%
           </span>
         </p>
       </div>

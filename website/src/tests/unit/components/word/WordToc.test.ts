@@ -120,7 +120,7 @@ describe("WordToc", () => {
     await w.vm.$nextTick();
     const card = w.find("[data-testid='word-badge']");
     expect(card.text()).toContain("Ab, die");
-    expect(card.text()).toContain("jesagt 60 %");
+    expect(card.text()).toContain("jesagt 60\u00a0%");
     // A = .-, B = -... : six symbols, the dashes three times as wide.
     expect(card.findAll("[data-sym]").map((i) => i.attributes("data-sym"))).toEqual([
       "dot",

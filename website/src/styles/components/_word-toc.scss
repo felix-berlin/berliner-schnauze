@@ -114,6 +114,7 @@
     gap: var(--space-2);
     font-size: var(--font-size-label);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap; // "jesagt 34 %" never breaks inside
     color: var(--color-text-muted);
   }
 
@@ -246,7 +247,8 @@
 
   // SPEC §9.2: dashed means "still missing" on the whole page.
   .missing {
-    padding-inline: var(--space-1);
+    margin-inline-start: var(--space-2);
+    padding: var(--space-1) var(--space-2);
     border: 1px dashed var(--color-text-muted);
     border-radius: var(--radius-pill);
     font-size: var(--font-size-label); // SPEC 12px; the floor of the page is 13px

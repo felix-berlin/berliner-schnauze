@@ -113,6 +113,8 @@
       // A long list on a short window scrolls inside the column instead of being cut off.
       max-block-size: calc(100dvh - 2 * var(--space-4));
       overflow-y: auto;
+      // scroll alternative: wheel, touch and keyboard still scroll the column; every link and button in it is focusable
+      scrollbar-width: none;
     }
   }
 
