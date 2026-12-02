@@ -55,4 +55,7 @@ describe("withAlpha", () => {
   it("adds transparency to a hex fallback color", () => {
     expect(withAlpha("#2f9e6b", 0.2)).toBe("rgba(47, 158, 107, 0.2)");
   });
+  it("keeps the original value when Chart.js cannot parse it", () => {
+    expect(withAlpha("not-a-color", 0.2)).toBe("not-a-color");
+  });
 });
