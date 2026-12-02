@@ -1,5 +1,5 @@
 <template>
-  <div class="c-word-toc">
+  <div ref="root" class="c-word-toc">
     <div class="inner">
       <!-- Wort-Ausweis (SPEC §9.1): only once the head has scrolled out of view. -->
       <div v-if="badge && headGone" class="badge" data-testid="word-badge">
@@ -79,7 +79,7 @@
           :aria-controls="menuId"
           :aria-disabled="!ready"
           :popovertarget="menuId"
-          :style="{ anchorName: `--${menuId}` }"
+          :style="{ anchorName: menuAnchor }"
           aria-expanded="false"
           aria-haspopup="menu"
           class="tool"
@@ -124,6 +124,7 @@ const props = withDefaults(
 );
 
 const menuId = `dropdown-word-actions-${props.slug}`;
+const menuAnchor = `--word-toc-${props.slug}`;
 const current = ref<string | undefined>(props.items[0]?.id);
 
 // No silent dead clicks: the buttons run in WordActions, a separate island that may hydrate later.
@@ -133,11 +134,29 @@ const currentIndex = computed(() => props.items.findIndex((i) => i.id === curren
 const symbols = computed(() => (props.badge ? morse(props.badge.word).symbols : []));
 
 // The head (#bedeutung) is gone once it has left the viewport upwards; below it (a jump back) it counts as visible.
+const root = shallowRef<HTMLElement | null>(null);
 const head = shallowRef<HTMLElement | null>(null);
 const headGone = ref(false);
 useIntersectionObserver(head, ([entry]) => {
   if (entry) headGone.value = !entry.isIntersecting && entry.boundingClientRect.top < 0;
 });
+
+// Keep the sticky desktop sidebar's max-block-size matched to its real top offset: at scrollY = 0 the static header
+// sits above it, and once scrolled past the header the full viewport height (minus sticky top/bottom padding) is free.
+let lastTocTop = "";
+const syncTocTop = (): void => {
+  const toc = root.value?.closest<HTMLElement>(".o-word-v18 > .toc");
+  if (!toc) return;
+  const rect = toc.getBoundingClientRect();
+  if (rect.height === 0) return;
+  const stickyTop = Number.parseFloat(getComputedStyle(toc).insetBlockStart) || 16;
+  const next = `${Math.max(stickyTop, Math.ceil(rect.top))}px`;
+  if (next === lastTocTop) return;
+  lastTocTop = next;
+  toc.style.setProperty("--word-toc-top", next);
+};
+useEventListener(globalThis.window, "scroll", syncTocTop, { passive: true });
+useEventListener(globalThis.window, "resize", syncTocTop, { passive: true });
 
 // Tablet bar: keep the active tab in view. block "nearest" so the page itself never scrolls.
 watch(current, async () => {
@@ -150,6 +169,7 @@ watch(current, async () => {
 let stopSpy: () => void = () => {};
 
 onMounted(() => {
+  syncTocTop();
   ready.value = document.querySelector(".c-word-actions") !== null;
   head.value = document.getElementById("bedeutung");
   if (import.meta.env.DEV) {

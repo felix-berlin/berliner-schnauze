@@ -107,6 +107,48 @@ for (const dark of [false, true]) {
       expect(pills.join(" ")).toMatch(/Daumen hoch.*Daumen runter|Daumen runter.*Daumen hoch/);
     });
 
+    test("desktop 1280: short screens can scroll the sidebar and open Mehr beside its button", async ({
+      page,
+    }) => {
+      await open(page, FULL, 1280);
+      await page.setViewportSize({ height: 768, width: 1280 });
+      const toc = page.locator(".o-word-v18 > .toc");
+      await expect
+        .poll(() => toc.evaluate((el) => el.getBoundingClientRect().bottom))
+        .toBeLessThanOrEqual(768);
+      expect(await toc.evaluate((el) => el.scrollHeight)).toBeGreaterThan(
+        await toc.evaluate((el) => el.clientHeight),
+      );
+
+      const menuButton = page.locator('.c-word-toc [data-word-action="menu"]');
+      await menuButton.click();
+      const menu = page.getByRole("menu", { name: "Mehr" });
+      await expect(menu.getByRole("menuitem", { name: /Link kopieren/ })).toBeVisible();
+      const menuBox = await menu.boundingBox();
+      expect(menuBox).not.toBeNull();
+      expect(menuBox!.x).toBeGreaterThanOrEqual(0);
+      expect(menuBox!.y).toBeGreaterThanOrEqual(0);
+      expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(1280);
+      expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(768);
+    });
+
+    test("desktop 1280: long words do not add horizontal scroll to the sidebar", async ({
+      page,
+    }) => {
+      await open(page, "/wort/rinnsteinschwalbenbeobachtungsposten", 1280);
+      await scrollTo(page, 600);
+      const toc = page.locator(".o-word-v18 > .toc");
+      const badge = toc.getByTestId("word-badge");
+      await expect(badge).toBeVisible();
+      const [tocOverflow, badgeWidth, morseOverflow] = await Promise.all([
+        toc.evaluate((el) => el.scrollWidth - el.clientWidth),
+        badge.evaluate((el) => el.getBoundingClientRect().width),
+        badge.locator(".morse").evaluate((el) => el.getBoundingClientRect().width),
+      ]);
+      expect(tocOverflow).toBeLessThanOrEqual(1);
+      expect(morseOverflow).toBeLessThanOrEqual(badgeWidth);
+    });
+
     test("desktop 1280: empty sections say fehlt and the gaps open their form", async ({
       page,
     }) => {
@@ -221,6 +263,10 @@ test.describe("Morse underline (SPEC §13)", () => {
 });
 
 test.describe("Morse underline on touch", () => {
+  test.skip(
+    ({ browserName }) => browserName === "firefox",
+    "Playwright Firefox does not support isMobile",
+  );
   test.use({ hasTouch: true, isMobile: true });
 
   test("has no tooltip", async ({ page }) => {

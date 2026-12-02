@@ -859,7 +859,7 @@ describe("WordActions sidebar buttons (desktop)", () => {
     const host = document.createElement("div");
     host.innerHTML =
       '<button data-word-action="share" type="button">Teilen</button>' +
-      '<button data-word-action="menu" popovertarget="dropdown-word-actions-testwort" aria-expanded="false" type="button">Mehr</button>';
+      '<button data-word-action="menu" style="anchor-name: --word-toc-testwort" popovertarget="dropdown-word-actions-testwort" aria-expanded="false" type="button">Mehr</button>';
     document.body.append(host);
     return {
       menu: host.querySelector('[data-word-action="menu"]')!,

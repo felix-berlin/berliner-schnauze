@@ -18,6 +18,7 @@
 
   .inner {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-5); // SPEC §9: 22px between the blocks, the exact middle: the smaller step
 
     @container word-toc (inline-size >= 30rem) {
@@ -84,11 +85,13 @@
     gap: 3px;
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §9.1: 150px wide, one-off
     inline-size: 150px;
+    max-inline-size: 100%;
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §9.1: 4px high, no token
     block-size: 4px;
     margin-block: var(--space-2) var(--space-3);
+    overflow: clip;
 
-    // Same minimum widths as the main underline (_morse-underline.scss): a long word overflows the 150px, never wraps.
+    // Same minimum widths as the main underline (_morse-underline.scss); the 150px bar clips excess symbols without scrolling the sidebar.
     i {
       flex: 1 1 0;
       min-inline-size: 3px;

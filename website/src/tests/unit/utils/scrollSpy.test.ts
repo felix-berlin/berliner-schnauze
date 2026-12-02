@@ -288,4 +288,109 @@ describe("initScrollSpy", () => {
     initScrollSpy(options);
     expect(first.disconnect).toHaveBeenCalledTimes(1);
   });
+
+  it("ignores non-link clicks, unknown links, and already-active sections", () => {
+    document.body.innerHTML = `
+      <nav class="nav">
+        Text node
+        <a>No href</a>
+        <a href="#missing">Missing</a>
+        <a href="#a">A</a>
+      </nav>
+      <section id="a"></section>
+    `;
+    const onActivate = vi.fn();
+    const stop = initScrollSpy({
+      activeClass: "is-active",
+      getSectionId: (link) => link.getAttribute("href")?.slice(1),
+      linkSelector: "a",
+      navSelector: ".nav",
+      onActivate,
+    });
+    const nav = document.querySelector(".nav")!;
+    nav.firstChild!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    nav.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    document
+      .querySelector("a:not([href])")!
+      .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    document
+      .querySelector('a[href="#missing"]')!
+      .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
+    const callback = getObserverCallback();
+    callback([{ boundingClientRect: { top: 0 }, isIntersecting: true, target: { id: "a" } }]);
+    callback([{ boundingClientRect: { top: 0 }, isIntersecting: true, target: { id: "a" } }]);
+    expect(onActivate).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it("releases the clicked lock after scroll settles, after the fallback timeout, or when the target intersects", () => {
+    vi.useFakeTimers();
+    try {
+      document.body.innerHTML = `
+        <nav class="nav"><a href="#a">A</a><a href="#b">B</a></nav>
+        <section id="a"></section><section id="b"></section>
+      `;
+      const stop = initScrollSpy({
+        activeClass: "is-active",
+        getSectionId: (link) => link.getAttribute("href")?.slice(1),
+        linkSelector: "a",
+        navSelector: ".nav",
+      });
+      const linkA = document.querySelector('a[href="#a"]')!;
+      const linkB = document.querySelector('a[href="#b"]')!;
+      const callback = getObserverCallback();
+
+      // Scrolling without a pending click does nothing.
+      window.dispatchEvent(new Event("scroll"));
+
+      // When the clicked section itself intersects, it stays active.
+      linkB.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      callback([
+        {
+          boundingClientRect: { top: 0 },
+          isIntersecting: true,
+          target: document.getElementById("a"),
+        },
+        {
+          boundingClientRect: { top: 10 },
+          isIntersecting: true,
+          target: document.getElementById("b"),
+        },
+      ]);
+      expect(linkB.classList.contains("is-active")).toBe(true);
+
+      // Scroll events debounce for 150 ms before handing control back to the observer.
+      window.dispatchEvent(new Event("scroll"));
+      window.dispatchEvent(new Event("scroll"));
+      vi.advanceTimersByTime(150);
+      callback([
+        {
+          boundingClientRect: { top: 0 },
+          isIntersecting: true,
+          target: document.getElementById("a"),
+        },
+      ]);
+      expect(linkA.classList.contains("is-active")).toBe(true);
+
+      // Without scroll events, the fallback timer releases the lock after 1200 ms.
+      linkB.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      vi.advanceTimersByTime(1200);
+      callback([
+        {
+          boundingClientRect: { top: 0 },
+          isIntersecting: true,
+          target: document.getElementById("a"),
+        },
+      ]);
+      expect(linkA.classList.contains("is-active")).toBe(true);
+
+      // Unmounting with pending click + scroll timers clears both cleanly.
+      linkB.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      window.dispatchEvent(new Event("scroll"));
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

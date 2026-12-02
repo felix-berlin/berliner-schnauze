@@ -27,7 +27,13 @@
       <!-- SPEC §8: Teilen and ⋮ only below the desktop; there the sidebar has Teilen, Zitieren and "Mehr" (data-word-action),
            "Mehr" opens this very menu. -->
       <div class="tools">
-        <button class="c-reaction" data-variant="pill" type="button" @click="share()">
+        <button
+          class="c-reaction"
+          data-variant="pill"
+          :style="{ display: 'var(--word-actions-tool-display, inline-flex)' }"
+          type="button"
+          @click="share()"
+        >
           <component
             :is="copied === 'share' ? Check : Share2"
             aria-hidden="true"

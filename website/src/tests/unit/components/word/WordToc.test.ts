@@ -146,4 +146,36 @@ describe("WordToc", () => {
     await w.vm.$nextTick();
     expect(w.find("[data-testid='word-badge']").exists()).toBe(false);
   });
+
+  it("tracks the sidebar rail top offset in --word-toc-top across scroll and resize", () => {
+    const shell = document.createElement("article");
+    shell.className = "o-word-v18";
+    const toc = document.createElement("div");
+    toc.className = "toc";
+    shell.append(toc);
+    document.body.append(shell);
+
+    let top = 100;
+    let height = 600;
+    toc.style.insetBlockStart = "16px";
+    toc.getBoundingClientRect = () => ({ height, top }) as DOMRect;
+
+    const w = mount(WordToc, { attachTo: toc, props: { items, slug } });
+    expect(toc.style.getPropertyValue("--word-toc-top")).toBe("100px");
+
+    // Repeated read with identical top skips redundant writes; scrolling past the header clamps at stickyTop.
+    window.dispatchEvent(new Event("scroll"));
+    expect(toc.style.getPropertyValue("--word-toc-top")).toBe("100px");
+
+    top = 4;
+    window.dispatchEvent(new Event("scroll"));
+    expect(toc.style.getPropertyValue("--word-toc-top")).toBe("16px");
+
+    // Hidden rail (height 0, e.g. mobile or View Transition frame) leaves the property unchanged.
+    top = 200;
+    height = 0;
+    window.dispatchEvent(new Event("resize"));
+    expect(toc.style.getPropertyValue("--word-toc-top")).toBe("16px");
+    w.unmount();
+  });
 });

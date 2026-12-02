@@ -114,7 +114,7 @@ const themes = model.word.themen;
     )}
     <div class='anchor' id='zahlen'><slot name='zahlen'><WordNumbers model={model} /></slot></div>
     {/* Page end (SPEC §8): "War ditt hilfreich?" (Teilen and ⋮ only below the desktop), then the topics. */}
-    <div class='end'>
+    <div class='end' style={`--word-actions-menu-anchor: --word-toc-${model.word.slug}`}>
       <div class='actions' data-slot>
         <slot name='actions'>
           <WordActions client:idle learnMore={model.word.learnMore || undefined} meaning={translationTexts(model.word)[0]} slug={model.word.slug} updatedAt={model.updatedAt} url={url} word={model.word.berlinerisch} wordId={draft ? undefined : model.word.id} />

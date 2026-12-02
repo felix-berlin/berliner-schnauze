@@ -110,11 +110,12 @@
       border: 0;
       background: none;
       box-shadow: none;
-      // A long list on a short window scrolls inside the column instead of being cut off.
-      max-block-size: calc(100dvh - 2 * var(--space-4));
+      // Track the rail's live top offset (--word-toc-top from WordToc) so it neither clips at scrollY = 0 nor shows a scrollbar once the static header has scrolled away.
+      --_toc-default-top: calc(var(--site-header-height) + var(--space-8));
+
+      max-block-size: calc(100dvh - var(--word-toc-top, var(--_toc-default-top)) - var(--space-4));
+      overflow-x: clip;
       overflow-y: auto;
-      // scroll alternative: wheel, touch and keyboard still scroll the column; every link and button in it is focusable
-      scrollbar-width: none;
     }
   }
 
@@ -244,7 +245,11 @@
   // SPEC §8/§9: Teilen and ⋮ sit in the sidebar on the desktop, so the page end shows only the reactions there.
   @include mx.breakpoint("desktop") {
     .o-word-v18 .end {
-      --word-actions-tools-display: none;
+      --word-actions-tools-display: contents;
+      --word-actions-tool-display: none;
+      --dropdown-popover-display: contents;
+      --dropdown-popover-trigger-display: none;
+      --dropdown-popover-anchor: var(--word-actions-menu-anchor);
     }
   }
 

@@ -7,7 +7,7 @@
 // Variants (space-separated): placement (bottom-start, bottom-end, bottom, top-start, top-end, top)
 // plus a theme: menu (action menu on control colours), bare (the slot draws the sheet: word menu),
 // nav (main menu: no padding, wide, drops in from the trigger corner).
-// Public: --dropdown-popover-offset.
+// Public: --dropdown-popover-offset, --dropdown-popover-display, --dropdown-popover-trigger-display, --dropdown-popover-anchor.
 @include mx.component("dropdown-popover") {
   :scope {
     // shadow.paper-lift as a filter (a token cannot hold drop-shadow()); same in _tooltip.scss
@@ -19,7 +19,7 @@
     --_fade: var(--duration-fast);
     --_center: 50%;
 
-    display: inline-flex;
+    display: var(--dropdown-popover-display, inline-flex);
   }
 
   :scope[data-variant~="menu"] {
@@ -29,7 +29,7 @@
   }
 
   .trigger {
-    display: inline-flex;
+    display: var(--dropdown-popover-trigger-display, inline-flex);
     cursor: pointer;
   }
 

@@ -2,8 +2,8 @@
 @use "@sass-butler/mixins" as butler-mx;
 
 // "War ditt hilfreich?" at the page end (wortseite-v22 SPEC §8): the question, Daumen hoch/runter, Teilen, the ⋮ menu
-// (opens upwards) and the citing panel below the row. Public: --word-actions-tools-display (the page hides Teilen and ⋮
-// on the desktop, where the sidebar has them). Parts: .row, .question, .reactions, .tools, .note, .cite (.head, .heading, .tabs, .tabpanel, .hint, .quote, .send, .foot).
+// (opens upwards) and the citing panel below the row. Public: --word-actions-tools-display, --word-actions-tool-display
+// (the page hides Teilen and the inline ⋮ trigger on the desktop, where the sidebar has them). Parts: .row, .question, .reactions, .tools, .note, .cite (.head, .heading, .tabs, .tabpanel, .hint, .quote, .send, .foot).
 // Reactions, Teilen and the ⋮ button are c-reaction pills; the menu is c-word-actions-menu inside a DropdownPopover
 // (theme bare, placement top-end), both slot content the scope of this file does not reach.
 @include mx.component("word-actions") {
