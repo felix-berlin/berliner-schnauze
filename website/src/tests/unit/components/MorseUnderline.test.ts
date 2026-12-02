@@ -1,6 +1,8 @@
 import MorseUnderline from "@components/MorseUnderline.vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createSSRApp, nextTick } from "vue";
+import { renderToString } from "vue/server-renderer";
 
 // jsdom has no matchMedia: answer the two queries the component asks.
 const media = (matches: Record<string, boolean>) =>
@@ -113,5 +115,21 @@ describe("MorseUnderline", () => {
     await w.setProps({ playing: false });
     expect(w.get(".c-morse-underline").attributes("data-state")).toBeUndefined();
     expect(states(w).every((s) => s === "-")).toBe(true);
+  });
+
+  it("hydrates the server HTML without a mismatch on a hover device with reduced motion", async () => {
+    // Server pass: no matchMedia, like Node.
+    const html = await renderToString(createSSRApp(MorseUnderline, { word: "Kiez" }));
+    media({ [HOVER]: true, [REDUCE]: true });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const host = document.createElement("div");
+    host.innerHTML = html;
+    createSSRApp(MorseUnderline, { word: "Kiez" }).mount(host);
+    await nextTick();
+    expect(warn.mock.calls.flat().join(" ")).not.toMatch(/hydration/i);
+    warn.mockRestore();
+    // After mount the client values apply: tooltip on, loop off.
+    expect(host.textContent).toContain("„Kiez“ in Morsezeichen");
+    expect(host.querySelector(".c-morse-underline")!.hasAttribute("data-loop")).toBe(false);
   });
 });

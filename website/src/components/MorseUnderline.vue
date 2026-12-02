@@ -3,7 +3,7 @@
     class="c-morse-underline"
     aria-hidden="true"
     :data-state="playing ? 'run' : undefined"
-    :data-loop="reducedMotion === 'reduce' ? undefined : ''"
+    :data-loop="loop ? '' : undefined"
     :style="{
       '--_loop': `${loopMs(code)}ms`,
       '--_on-dot': onShare(1),
@@ -19,7 +19,7 @@
       :style="{ '--_dl': `${s.start * UNIT_MS}ms` }"
     ></i>
     <!-- Only where a pointer can hover (SPEC §13); rendered after mount, so the h1 text in the server HTML stays the word. -->
-    <span v-if="canHover" class="tip">
+    <span v-if="mounted && canHover" class="tip">
       <b class="head">„{{ word }}“ in Morsezeichen</b>
       <span class="letters">
         <span v-for="(l, n) in code.letters" :key="n" class="letter">
@@ -38,7 +38,7 @@
 
 <script setup lang="ts">
 import { END_UNITS, loopMs, morse, UNIT_MS } from "@lib/morse.ts";
-import { useMediaQuery, usePreferredReducedMotion } from "@vueuse/core";
+import { useMediaQuery, useMounted, usePreferredReducedMotion } from "@vueuse/core";
 import { computed } from "vue";
 
 const props = defineProps<{
@@ -52,6 +52,10 @@ const props = defineProps<{
 const code = computed(() => morse(props.word));
 const canHover = useMediaQuery("(hover: hover)");
 const reducedMotion = usePreferredReducedMotion();
+// The media queries answer on the client's first render already, the server knows neither: hold their effect until
+// mounted, so hydration sees the server markup (no tooltip, looping).
+const mounted = useMounted();
+const loop = computed(() => !mounted.value || reducedMotion.value !== "reduce");
 
 // Share of one loop a symbol stays lit (dot 1 unit, dash 3); feeds the loop's linear() easing.
 const onShare = (units: number) =>
