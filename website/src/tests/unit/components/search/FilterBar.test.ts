@@ -90,15 +90,15 @@ describe("FilterBar", () => {
     expect(w.emitted("update")).toEqual([[{ berolinismus: false }]]);
   });
 
-  it("a crowded bar hides the Sortieren text visually, the select keeps its name", () => {
+  it("a crowded bar hides the Sortiert nach text visually, the select keeps its name", () => {
     const text = (w: ReturnType<typeof mountBar>) =>
-      w.findAll("span").find((s) => s.text() === "Sortieren")!;
+      w.findAll("span").find((s) => s.text() === "Sortiert nach")!;
     expect(text(mountBar(state({ pos: ["Verb"], q: "aal" }))).classes()).not.toContain("u-sr-only");
     const crowded = mountBar(
       state({ berolinismus: true, content: ["audio"], letter: "A", pos: ["Verb"], q: "aal" }),
     );
     expect(text(crowded).classes()).toContain("u-sr-only");
-    expect(crowded.find('select[aria-label="Sortieren"]').exists()).toBe(true);
+    expect(crowded.find('select[aria-label="Sortiert nach"]').exists()).toBe(true);
   });
 
   it("hides the Buchstabe chip in the start state", () => {
@@ -108,13 +108,13 @@ describe("FilterBar", () => {
 
   it("sort select shows the effective sort and emits the choice", async () => {
     const w = mountBar(state({ q: "aal" }));
-    const select = w.get<HTMLSelectElement>('select[aria-label="Sortieren"]');
+    const select = w.get<HTMLSelectElement>('select[aria-label="Sortiert nach"]');
     expect(select.element.value).toBe("beste");
     await select.setValue("neu");
     expect(w.emitted("update")).toEqual([[{ sort: "neu" }]]);
-    expect(mountBar().get<HTMLSelectElement>('select[aria-label="Sortieren"]').element.value).toBe(
-      "az",
-    );
+    expect(
+      mountBar().get<HTMLSelectElement>('select[aria-label="Sortiert nach"]').element.value,
+    ).toBe("az");
   });
 });
 
