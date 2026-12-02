@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.2.1](https://github.com/felix-berlin/berliner-schnauze/compare/v6.2.0...v6.2.1) (2026-12-02)
+
+### Bug Fixes
+
+* **payload:** handle invalid chart colors ([7eb3448](https://github.com/felix-berlin/berliner-schnauze/commit/7eb3448480e6f9f3e789ccdf90626a0c909b118f))
+
 # [6.2.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.1.0...v6.2.0) (2026-12-01)
 
 ### Bug Fixes
