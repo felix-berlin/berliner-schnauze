@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.2.2](https://github.com/felix-berlin/berliner-schnauze/compare/v6.2.1...v6.2.2) (2026-12-02)
+
+### Bug Fixes
+
+* **deps:** remove obsolete de-compromise patch ([840f1e3](https://github.com/felix-berlin/berliner-schnauze/commit/840f1e3f813ebf557fdae1f986db4eaf60e90caa))
+* **docker:** drop obsolete patches copy ([174d47a](https://github.com/felix-berlin/berliner-schnauze/commit/174d47ad3064eee8127eafbb9ef5b2f90c6d13ae))
+
+## [6.2.1](https://github.com/felix-berlin/berliner-schnauze/compare/v6.2.0...v6.2.1) (2026-12-02)
+
+### Bug Fixes
+
+* **payload:** handle invalid chart colors ([7eb3448](https://github.com/felix-berlin/berliner-schnauze/commit/7eb3448480e6f9f3e789ccdf90626a0c909b118f))
+
 # [6.2.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.1.0...v6.2.0) (2026-12-01)
 
 ### Bug Fixes

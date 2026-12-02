@@ -1,6 +1,6 @@
 {
   "name": "payload-app",
-  "version": "6.2.0",
+  "version": "6.2.2",
   "private": true,
   "type": "module",
   "exports": {
@@ -59,7 +59,7 @@
     "all-the-german-words": "^1.1.0",
     "chart.js": "^4.6.1",
     "cross-env": "^10.1.0",
-    "de-compromise": "^0.1.2",
+    "de-compromise": "^0.2.0",
     "graphql": "^16.8.1",
     "hyphenation.de": "^0.2.1",
     "hypher": "^0.2.5",
@@ -80,7 +80,7 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "typescript": "6.0.3",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=26.0.0"

@@ -35,5 +35,8 @@ export const readThemeColors = (el: HTMLElement): ThemeColors => {
 };
 
 /** `color` with transparency: the admin variables hold `rgb(…)`, so appending a hex alpha would be invalid. */
-export const withAlpha = (value: string, alpha: number): string =>
-  color(value).alpha(alpha).rgbString();
+export const withAlpha = (value: string, alpha: number): string => {
+  const parsed = color(value);
+  if (!parsed.valid) return value;
+  return parsed.alpha(alpha).rgbString() ?? value;
+};

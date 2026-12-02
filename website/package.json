@@ -1,6 +1,6 @@
 {
   "name": "website",
-  "version": "6.2.0",
+  "version": "6.2.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -49,7 +49,7 @@
     "astro-matomo": "^1.12.0",
     "astro-og-canvas": "0.13.3",
     "canvaskit-wasm": "0.42.0",
-    "de-compromise": "^0.1.2",
+    "de-compromise": "^0.2.0",
     "hyphenation.de": "^0.2.1",
     "hypher": "^0.2.5",
     "nanostores": "^1.5.5",
@@ -78,9 +78,9 @@
     "@vite-pwa/assets-generator": "2.0.0",
     "@vite-pwa/astro": "2.0.5",
     "@vitejs/plugin-vue": "6.0.11",
-    "@vitest/coverage-v8": "5.1.1",
-    "@vitest/ui": "5.1.1",
-    "@vitest/web-worker": "5.1.1",
+    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/ui": "5.1.2",
+    "@vitest/web-worker": "5.1.2",
     "@vue/compiler-sfc": "3.5.46",
     "@vue/devtools-api": "8.2.1",
     "@vue/test-utils": "2.6.0",
@@ -99,8 +99,8 @@
     "stylelint-config-standard": "41.1.0",
     "typescript": "6.0.3",
     "unplugin-icons": "24.0.0",
-    "vite": "8.3.8",
-    "vitest": "5.1.1",
+    "vite": "8.4.0",
+    "vitest": "5.1.2",
     "vue-tsc": "3.3.14"
   },
   "engines": {

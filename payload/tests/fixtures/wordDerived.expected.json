@@ -61,7 +61,7 @@
     "vowelsCount": 2,
     "nlpTags": [
       {
-        "ärger": ["Nomen"]
+        "ärger": ["Verb", "Präsens", "Infinitiv", "Imperative"]
       }
     ],
     "wordComponents": ["rger"]
@@ -87,7 +87,7 @@
     "vowelsCount": 2,
     "nlpTags": [
       {
-        "öde": ["Verb", "Präsens", "Erste Person"]
+        "öde": ["Verb", "Präsens", "Infinitiv", "Imperative"]
       }
     ],
     "wordComponents": []
@@ -256,7 +256,7 @@
     "vowelsCount": 2,
     "nlpTags": [
       {
-        "dufte": ["Verb", "Präsens", "Erste Person"]
+        "dufte": ["Verb", "Präsens", "Infinitiv", "Imperative"]
       }
     ],
     "wordComponents": ["ufte"]
@@ -295,7 +295,7 @@
     "vowelsCount": 3,
     "nlpTags": [
       {
-        "schnauze": ["Verb", "Präsens", "Erste Person"]
+        "schnauze": ["Verb", "Präsens", "Infinitiv", "Imperative"]
       }
     ],
     "wordComponents": ["chnauze", "hnauze", "nauze", "auze"]
