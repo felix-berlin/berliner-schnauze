@@ -143,20 +143,25 @@ useIntersectionObserver(head, ([entry]) => {
 
 // Keep the sticky desktop sidebar's max-block-size matched to its real top offset: at scrollY = 0 the static header
 // sits above it, and once scrolled past the header the full viewport height (minus sticky top/bottom padding) is free.
+// The rail and its sticky offset are read once (and again on resize): a scroll only needs the one rect read.
+let toc: HTMLElement | null = null;
+let stickyTop = 16;
 let lastTocTop = "";
 const syncTocTop = (): void => {
-  const toc = root.value?.closest<HTMLElement>(".o-word-v18 > .toc");
   if (!toc) return;
   const rect = toc.getBoundingClientRect();
   if (rect.height === 0) return;
-  const stickyTop = Number.parseFloat(getComputedStyle(toc).insetBlockStart) || 16;
   const next = `${Math.max(stickyTop, Math.ceil(rect.top))}px`;
   if (next === lastTocTop) return;
   lastTocTop = next;
   toc.style.setProperty("--word-toc-top", next);
 };
+const measureTocTop = (): void => {
+  if (toc) stickyTop = Number.parseFloat(getComputedStyle(toc).insetBlockStart) || 16;
+  syncTocTop();
+};
 useEventListener(globalThis.window, "scroll", syncTocTop, { passive: true });
-useEventListener(globalThis.window, "resize", syncTocTop, { passive: true });
+useEventListener(globalThis.window, "resize", measureTocTop, { passive: true });
 
 // Tablet bar: keep the active tab in view. block "nearest" so the page itself never scrolls.
 watch(current, async () => {
@@ -169,7 +174,8 @@ watch(current, async () => {
 let stopSpy: () => void = () => {};
 
 onMounted(() => {
-  syncTocTop();
+  toc = root.value?.closest<HTMLElement>(".o-word-v18 > .toc") ?? null;
+  measureTocTop();
   ready.value = document.querySelector(".c-word-actions") !== null;
   head.value = document.getElementById("bedeutung");
   if (import.meta.env.DEV) {

@@ -106,8 +106,8 @@ describe("WordStories list", () => {
     expect(w.find("button.all").exists()).toBe(false);
   });
 
-  it("follows the 808px breakpoint: one story below it, two from it (wortseite-v22 SPEC §6)", async () => {
-    viewport(700); // tablet portrait below the "word" breakpoint, still one
+  it("follows the word-page breakpoint: one story below it, two from it (wortseite-v22 SPEC §6)", async () => {
+    viewport(700); // tablet portrait below the "word-page" breakpoint, still one
     expect((await mountIt({ items: items(5) })).findAll("li.item")).toHaveLength(1);
     viewport(768);
     expect((await mountIt({ items: items(5) })).findAll("li.item")).toHaveLength(2);
