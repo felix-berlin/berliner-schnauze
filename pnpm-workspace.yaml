@@ -29,6 +29,3 @@ minimumReleaseAgeExclude:
   - astro-breadcrumbs
   - astro-matomo
   - js-yaml
-
-patchedDependencies:
-  de-compromise: patches/de-compromise.patch
