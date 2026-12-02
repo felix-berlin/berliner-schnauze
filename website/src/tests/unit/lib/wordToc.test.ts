@@ -11,7 +11,7 @@ const model = (over: Record<string, unknown> = {}) =>
     stress: "erste Silbe",
     word: { berlinerisch: "Testwort", examples: [] },
     ...over,
-  }) as unknown as Parameters<typeof tocItems>[0];
+  }) as never;
 
 describe("tocItems", () => {
   it("returns the 7 entries of the spec in order, empty sections marked missing", () => {
@@ -65,24 +65,24 @@ describe("tocItems", () => {
 });
 
 describe("gapItems", () => {
-  it("lists every empty section with a form and the image entry without one", () => {
-    const gaps = gapItems({ ...model({ facts: [] }), images: 0 });
+  it("lists only empty sections that have a working contribution form", () => {
+    const gaps = gapItems(model({ facts: [] }));
     expect(gaps.map((g) => [g.title, g.contribute])).toEqual([
       ["Beispiel ergänzen", "example"],
       ["Wissenswertes ergänzen", "fact"],
       ["Wort verknüpfen", "related"],
-      ["Bild hinzufügen", undefined],
     ]);
     expect(gaps[0]?.text).toBe("Noch keen Satz, in dem „Testwort“ vorkommt");
-    // No invented explanation for the image entry (SPEC has none).
-    expect(gaps[3]).not.toHaveProperty("text");
   });
 
-  it("is empty for a full word", () => {
+  it("is empty for a full word and for a draft", () => {
     const full = model({
       related: [{ label: "a" }],
       word: { berlinerisch: "Testwort", examples: [{ example: "Satz" }] },
     });
-    expect(gapItems({ ...full, images: 1 })).toEqual([]);
+    expect(gapItems(full)).toEqual([]);
+    expect(
+      gapItems(model({ facts: [], word: { berlinerisch: "Testwort", examples: [] } }), true),
+    ).toEqual([]);
   });
 });

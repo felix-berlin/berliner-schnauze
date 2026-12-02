@@ -10,7 +10,7 @@
           >
           <span class="seal"><WordSeal :word="badge.word" :audio-url="badge.audioUrl" /></span>
         </div>
-        <span class="morse" aria-hidden="true">
+        <span v-if="symbols.length" class="morse" aria-hidden="true">
           <i v-for="(s, i) in symbols" :key="i" :data-sym="s.sym" />
         </span>
         <p v-if="badge.pos || badge.said !== undefined" class="meta">
@@ -48,7 +48,6 @@
         <ul class="gap-list">
           <li v-for="gap in gaps" :key="gap.title">
             <a
-              v-if="gap.contribute"
               class="gap"
               :href="`#${gap.id}`"
               :data-contribute="gap.contribute"
@@ -61,25 +60,34 @@
                 ><small v-if="gap.text" class="gap-text">{{ gap.text }}</small></span
               >
             </a>
-            <button v-else class="gap" aria-disabled="true" type="button">
-              <span class="plus" aria-hidden="true">+</span>
-              <span
-                ><b class="gap-title">{{ gap.title }}</b
-                ><small v-if="gap.text" class="gap-text">{{ gap.text }}</small></span
-              >
-            </button>
           </li>
         </ul>
       </div>
 
       <div class="tools">
-        <button class="tool" data-word-action="share" type="button">
+        <button :aria-disabled="!ready" class="tool" data-word-action="share" type="button">
           <Share2 aria-hidden="true" height="16" width="16" />
-          <span class="tool-text">Teilen</span><span class="tool-done">Link kopiert</span>
+          <span class="tool-text">Teilen</span><span class="tool-done">Link kopiert</span
+          ><span class="tool-failed">Ditt hat nich jeklappt.</span>
         </button>
-        <button class="tool" data-word-action="cite" type="button">
+        <button :aria-disabled="!ready" class="tool" data-word-action="cite" type="button">
           <Quote aria-hidden="true" height="16" width="16" />
           <span class="tool-text">Zitieren</span>
+        </button>
+        <!-- Opens the menu of WordActions (copy, learn more, report): an invoker of its popover, which anchors to this button. -->
+        <button
+          :aria-controls="menuId"
+          :aria-disabled="!ready"
+          :popovertarget="menuId"
+          :style="{ anchorName: `--${menuId}` }"
+          aria-expanded="false"
+          aria-haspopup="menu"
+          class="tool"
+          data-word-action="menu"
+          type="button"
+        >
+          <EllipsisVertical aria-hidden="true" height="16" width="16" />
+          <span class="tool-text">Mehr</span>
         </button>
       </div>
     </div>
@@ -88,14 +96,17 @@
 
 <script setup lang="ts">
 // Sidebar "Spickzettel" of the word page (wortseite-v22 SPEC §9) on the desktop, the tab bar on the tablet (§10, the
-// container query of _word-toc.scss shows only the nav there). Teilen and Zitieren run in WordActions ([data-word-action]),
-// the gap entries open their form through contributeTriggers ([data-contribute]).
-import type { GapItem, TocItem } from "@lib/wordToc.ts";
+// container query of _word-toc.scss shows only the nav there). Teilen, Zitieren and "Mehr" (the menu) run in
+// WordActions ([data-word-action]) and stay aria-disabled until it has mounted; the gap entries open their form
+// through contributeTriggers ([data-contribute]).
+import type { GapItem, TocItem, WordIdentity } from "@lib/wordToc.ts";
 
 import WordSeal from "@components/WordSeal.vue";
 import { morse } from "@lib/morse.ts";
+import { WORD_ACTIONS_READY } from "@lib/wordToc.ts";
 import { initScrollSpy } from "@utils/scrollSpy";
-import { useIntersectionObserver } from "@vueuse/core";
+import { useEventListener, useIntersectionObserver } from "@vueuse/core";
+import EllipsisVertical from "virtual:icons/lucide/ellipsis-vertical";
 import Quote from "virtual:icons/lucide/quote";
 import Share2 from "virtual:icons/lucide/share-2";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
@@ -104,13 +115,20 @@ const props = withDefaults(
   defineProps<{
     items: TocItem[];
     gaps?: GapItem[];
-    /** Wort-Ausweis: `said` is the "Sag ick selbst" share of the poll, only with votes. */
-    badge?: { word: string; article?: string; audioUrl?: string; pos?: string; said?: number };
+    /** Wort-Ausweis: `said` is the "Sag ick selbst" share of the poll in percent (0..100), only with votes. */
+    badge?: WordIdentity & { pos?: string; said?: number };
+    /** Slug of the word: names the menu popover of WordActions (`dropdown-word-actions-<slug>`). */
+    slug: string;
   }>(),
   { badge: undefined, gaps: () => [] },
 );
 
-const current = ref(props.items[0]?.id);
+const menuId = `dropdown-word-actions-${props.slug}`;
+const current = ref<string | undefined>(props.items[0]?.id);
+
+// No silent dead clicks: the buttons run in WordActions, a separate island that may hydrate later.
+const ready = ref(false);
+useEventListener(globalThis.document, WORD_ACTIONS_READY, () => (ready.value = true));
 const currentIndex = computed(() => props.items.findIndex((i) => i.id === current.value));
 const symbols = computed(() => (props.badge ? morse(props.badge.word).symbols : []));
 
@@ -132,7 +150,13 @@ watch(current, async () => {
 let stopSpy: () => void = () => {};
 
 onMounted(() => {
+  ready.value = document.querySelector(".c-word-actions") !== null;
   head.value = document.getElementById("bedeutung");
+  if (import.meta.env.DEV) {
+    if (!head.value) console.warn("[WordToc] #bedeutung is missing: the Wort-Ausweis never shows");
+    if (props.items.length && !props.items.some((i) => document.getElementById(i.id)))
+      console.warn("[WordToc] none of the sections exists: the scroll spy has nothing to follow");
+  }
   stopSpy = initScrollSpy({
     getSectionId: (link) => link.getAttribute("href")?.slice(1),
     linkSelector: "a",

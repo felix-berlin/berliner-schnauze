@@ -6,7 +6,7 @@
 // fehlt noch wat" and the actions; from 30rem (tablet, full width) only the nav as a row of text tabs.
 // Parts: .inner, .badge (.name-row, .name, .article, .seal, .morse, .meta, .said, .bar), .label, .list, .link (active:
 // aria-current="true", read: data-state="done"), .mark, .count, .missing, .gaps (.gap-list, .gap, .plus, .gap-title,
-// .gap-text), .tools (.tool, .tool-text, .tool-done; data-state="copied"). The page shell places and sticks it.
+// .gap-text), .tools (.tool, .tool-text, .tool-done, .tool-failed; data-state="copied" | "failed"). The page shell places and sticks it.
 @include mx.component("word-toc") {
   :scope {
     --_row: 2.25rem; // SPEC §9.2: rows 36px; the hit band below reaches 44px
@@ -88,8 +88,10 @@
     block-size: 4px;
     margin-block: var(--space-2) var(--space-3);
 
+    // Same minimum widths as the main underline (_morse-underline.scss): a long word overflows the 150px, never wraps.
     i {
       flex: 1 1 0;
+      min-inline-size: 3px;
       border-radius: var(--radius-pill);
       background: var(--color-accent-active);
       opacity: 0.8;
@@ -97,6 +99,7 @@
 
     [data-sym="dash"] {
       flex-grow: 3;
+      min-inline-size: 9px;
     }
   }
 
@@ -286,7 +289,7 @@
     align-items: flex-start;
     gap: var(--space-2);
     inline-size: 100%;
-    min-block-size: var(--size-tap-target); // an entry without an explanation line ("Bild hinzufügen") keeps 44px
+    min-block-size: var(--size-tap-target);
     padding: var(--space-1);
     border: 0;
     border-radius: var(--radius-sm);
@@ -300,11 +303,6 @@
 
     @include butler-mx.hover {
       background: var(--color-surface-chip);
-    }
-
-    &[aria-disabled="true"] {
-      cursor: not-allowed;
-      opacity: 0.7;
     }
   }
 
@@ -376,12 +374,20 @@
     }
   }
 
+  // Until WordActions has mounted (WordToc.vue) the buttons do nothing.
+  .tool[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+
   .tool-done,
-  .tool[data-state="copied"] .tool-text {
+  .tool-failed,
+  .tool[data-state] .tool-text {
     display: none;
   }
 
-  .tool[data-state="copied"] .tool-done {
+  .tool[data-state="copied"] .tool-done,
+  .tool[data-state="failed"] .tool-failed {
     display: inline;
   }
 

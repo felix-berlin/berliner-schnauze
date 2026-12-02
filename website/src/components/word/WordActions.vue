@@ -24,7 +24,8 @@
         </button>
       </div>
 
-      <!-- SPEC §8: Teilen and ⋮ only below the desktop; there the sidebar carries Teilen and Zitieren (data-word-action). -->
+      <!-- SPEC §8: Teilen and ⋮ only below the desktop; there the sidebar has Teilen, Zitieren and "Mehr" (data-word-action),
+           "Mehr" opens this very menu. -->
       <div class="tools">
         <button class="c-reaction" data-variant="pill" type="button" @click="share()">
           <component
@@ -192,6 +193,7 @@ import { menuItems, onMenuKeydown } from "@composables/useMenuKeys.ts";
 import { useWordReaction } from "@composables/useWordReaction.ts";
 import { OFFLINE_HINT } from "@lib/offlineHint.ts";
 import { formatCitation, type CitationFormat } from "@lib/wordCite.ts";
+import { WORD_ACTIONS_READY } from "@lib/wordToc.ts";
 import { openContributeForm } from "@stores/contribute.ts";
 import { trackEvent } from "@utils/analytics";
 import { reportError } from "@utils/reportError.ts";
@@ -209,7 +211,7 @@ import Share2 from "virtual:icons/lucide/share-2";
 import ThumbsDown from "virtual:icons/lucide/thumbs-down";
 import ThumbsUp from "virtual:icons/lucide/thumbs-up";
 import X from "virtual:icons/lucide/x";
-import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from "vue";
 
 const props = defineProps<{
   /** External article about the word (Wikipedia and the like); an entry of the menu. */
@@ -305,12 +307,18 @@ const copy = async (
   message: string,
   source: () => HTMLElement | null | Promise<HTMLElement | null>,
   onCopied?: () => void,
+  onFailed?: () => void,
 ): Promise<void> => {
   try {
     await navigator.clipboard.writeText(text);
     flash(what, message);
     onCopied?.();
-  } catch {
+  } catch (error) {
+    if (onFailed) {
+      reportError(new Error(`[share] clipboard write failed: ${props.url}`, { cause: error }));
+      onFailed();
+      return;
+    }
     // A fresh "kopiert" title hides the text span: bring it back before marking it.
     copied.value = null;
     await nextTick();
@@ -357,7 +365,8 @@ const share = async (from?: HTMLElement): Promise<void> => {
       return;
     }
   }
-  // Denied: the menu shows the link text; it is selected there so "Markiert" is true.
+  // Denied: the menu shows the link text; it is selected there so "Markiert" is true. The sidebar button has no
+  // visible menu to fall back to (the popover would sit on a hidden anchor): it shows the failure itself.
   await copy(
     props.url,
     "share",
@@ -370,11 +379,26 @@ const share = async (from?: HTMLElement): Promise<void> => {
     () => {
       trackLinkCopied();
       // The sidebar button shows "Link kopiert" itself (data-state, SPEC §9.4).
-      if (!from) return;
-      from.dataset["state"] = "copied";
-      setTimeout(() => delete from.dataset["state"], COPIED_MS);
+      if (from) setState(from, "copied");
     },
+    from
+      ? () => {
+          setState(from, "failed");
+          announce(FAILED);
+        }
+      : undefined,
   );
+};
+
+// data-state of a sidebar button ("copied" | "failed") for 2 s; a repeated click restarts the timer.
+let stateTimer: ReturnType<typeof setTimeout> | undefined;
+let stateButton: HTMLElement | undefined;
+const setState = (button: HTMLElement, state: "copied" | "failed"): void => {
+  clearTimeout(stateTimer);
+  if (stateButton && stateButton !== button) delete stateButton.dataset["state"];
+  stateButton = button;
+  button.dataset["state"] = state;
+  stateTimer = setTimeout(() => delete button.dataset["state"], COPIED_MS);
 };
 
 // --- menu (APG menu button) --------------------------------------------------------------------------
@@ -389,6 +413,9 @@ const closeMenu = (): void => popover.value?.close();
 
 // The toggle event arrives after the open: only then do the items exist to take the focus.
 const onPopoverToggle = async (open: boolean): Promise<void> => {
+  // The sidebar's "Mehr" button (an invoker of this popover) mirrors the state.
+  for (const b of document.querySelectorAll('[data-word-action="menu"]'))
+    b.setAttribute("aria-expanded", String(open));
   const at = enterAt;
   enterAt = null;
   if (!open || !at) return;
@@ -488,15 +515,25 @@ const report = async (): Promise<void> => {
 // and the opener takes the focus back when the citing panel closes (the ⋮ button is hidden on the desktop).
 useEventListener(globalThis.document, "click", (event: MouseEvent) => {
   const button = (event.target as Element | null)?.closest<HTMLElement>("[data-word-action]");
-  if (!button) return;
-  if (button.dataset["wordAction"] === "share") void share(button);
+  if (!button || button.getAttribute("aria-disabled") === "true") return;
+  const action = button.dataset["wordAction"];
+  // "Mehr" is a popovertarget invoker: the browser opens and toggles the menu, anchored to this button.
+  if (action === "menu") {
+    if (event.detail === 0) enterAt = "first";
+  } else if (action === "share") void share(button);
   else void openCite(button);
 });
+
+// The sidebar waits for this before it enables its buttons.
+onMounted(() => document.dispatchEvent(new CustomEvent(WORD_ACTIONS_READY)));
 
 // --- reactions ---------------------------------------------------------------------------------------
 const { count, current, pending, react } = useWordReaction(() => props.wordId);
 
-onBeforeUnmount(() => clearTimeout(timer));
+onBeforeUnmount(() => {
+  clearTimeout(timer);
+  clearTimeout(stateTimer);
+});
 </script>
 
 <style lang="scss">

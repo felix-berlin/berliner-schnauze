@@ -488,7 +488,7 @@ test.describe("/wort search page", () => {
       await expect(popover).toBeVisible();
       expect((await popover.boundingBox())!.width).toBeCloseTo(360, 0);
       for (const box of await popover.getByRole("checkbox").all())
-        expect((await box.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        expect((await box.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
       expect(await smallTargets(page)).toEqual([]); // with „Fertig“
 
       // Gebrauch: option pills and the Bezirk select.

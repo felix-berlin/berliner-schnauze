@@ -138,7 +138,7 @@ describe("WordPage mobile bar", () => {
     const html = await render({ model });
     expect(html).toContain("WordToc");
     expect(html).toContain("Beispiel ergänzen");
-    expect(html).toContain("Bild hinzufügen");
+    expect(html).not.toContain("Bild hinzufügen");
     expect(html).toContain("&quot;word&quot;:[0,&quot;Testwort&quot;]");
   });
 

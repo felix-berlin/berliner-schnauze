@@ -1,10 +1,13 @@
 // @vitest-environment node
 import { linkIntro } from "@utils/homeIntro.ts";
+import { JSDOM } from "jsdom";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { createAstroRender } from "../../helpers";
 
 const text = "Über {count} Wörter. Von Atze bis Zicke, mit Atze und Zickenkrieg.";
+const textContent = (html: string) =>
+  new JSDOM(html).window.document.body.textContent?.replace(/\s+/g, " ") ?? "";
 
 describe("linkIntro", () => {
   it("replaces {count} with the German formatted number", () => {
@@ -75,14 +78,13 @@ describe("HomeIntro.astro and BrowseChips.astro", () => {
         { lemma: "Drittwort", slug: "drittwort" },
       ],
     });
-    const text = html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
-    expect(text).toContain("Probier mal Erstwort, Zweitwort oder Drittwort");
+    expect(textContent(html)).toContain("Probier mal Erstwort, Zweitwort oder Drittwort");
     expect(html).toContain('<a href="/wort/zweitwort">Zweitwort</a>');
     const one = await chips({
       browseLinks: [],
       tryWords: [{ lemma: "Erstwort", slug: "erstwort" }],
     });
-    expect(one.replace(/<[^>]+>/g, "").replace(/\s+/g, " ")).toContain("Probier mal Erstwort");
+    expect(textContent(one)).toContain("Probier mal Erstwort");
   });
 
   it("keeps the stöber chips, drops a random chip and drops an empty row", async () => {

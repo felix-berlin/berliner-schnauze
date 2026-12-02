@@ -56,7 +56,7 @@
   }
 
   // SPEC §3.2: Fira 800 capitals, like the section titles of the start page; 24px mobile, 22px tablet, 26px desktop.
-  .o-word-section .title {
+  .o-word-section > .rail > .title {
     margin: 0 auto 0 0;
     font-family: var(--font-condensed);
     font-size: var(--font-size-2xl);
@@ -76,13 +76,13 @@
   }
 
   // "1.285 Stimmen", "4 Jeschichten" (SPEC §6): 14px --t3.
-  .o-word-section .count {
+  .o-word-section > .rail > .count {
     font-size: var(--font-size-md);
     color: var(--color-text-muted);
   }
 
   // "+ Ergänzen" (SPEC §5, §14): an orange text button, 44px tap target, 32px on the desktop.
-  .o-word-section .add {
+  .o-word-section > .rail > .add {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);

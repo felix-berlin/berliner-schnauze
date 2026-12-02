@@ -44,7 +44,7 @@ for (const dark of [false, true]) {
         "href",
         "#bedeutung",
       );
-      await expect(badge.getByText(/jesagt \d+ %/)).toBeVisible();
+      await expect(badge.getByText(/jesagt \d+\s+%/)).toBeVisible();
 
       // The rail heading of a long section stays at the top while its content scrolls (SPEC §3.1).
       const heading = page.getByRole("heading", { level: 2, name: "Verwandte Wörter" });
@@ -59,7 +59,9 @@ for (const dark of [false, true]) {
       await toc.getByRole("button", { name: "Zitieren" }).click();
       await expect(page.getByRole("region", { name: "Zitieren" })).toBeVisible();
       // The page end shows the reactions only: Teilen and ⋮ live in the sidebar (SPEC §8).
-      await expect(page.getByRole("button", { name: "Mehr" })).toBeHidden();
+      await expect(
+        page.locator("main .c-word-actions").getByRole("button", { name: "Mehr" }),
+      ).toBeHidden();
       await expect(page.getByText("War ditt hilfreich?")).toBeVisible();
       await expect(page.getByText("Steht in")).toBeVisible();
     });
@@ -185,13 +187,14 @@ for (const dark of [false, true]) {
 
 test.describe("Morse underline (SPEC §13)", () => {
   test("shows the tooltip on hover", async ({ page }) => {
+    if (!(await page.evaluate(() => matchMedia("(hover: hover)").matches))) test.skip();
     await open(page, FULL, 1280);
     await underline(page).hover();
     await expect(underline(page).getByText("„Abjang“ in Morsezeichen")).toBeVisible();
   });
 
-  test("runs while the pronunciation plays", async ({ page }) => {
-    // A playback that never ends: the state must not depend on decoding the seed's file.
+  test("keeps looping until the pronunciation duration is known", async ({ page }) => {
+    // A playback that never reports progress: do not freeze on its first symbol while duration is unknown.
     await page.addInitScript(() => {
       HTMLMediaElement.prototype.play = () => Promise.resolve();
     });
@@ -199,7 +202,8 @@ test.describe("Morse underline (SPEC §13)", () => {
     await expect(page.locator("h1").locator("xpath=ancestor::astro-island[@ssr]")).toHaveCount(0);
     await expect(underline(page)).not.toHaveAttribute("data-state", "run");
     await page.locator("h1").locator("..").getByRole("button", { name: "Abjang anhören" }).click();
-    await expect(underline(page)).toHaveAttribute("data-state", "run");
+    await expect(underline(page)).toHaveAttribute("data-loop", "");
+    await expect(underline(page)).not.toHaveAttribute("data-state", "run");
   });
 
   test.describe("reduced motion", () => {

@@ -114,6 +114,36 @@ describe("initScrollSpy", () => {
     expect(onActivate).toHaveBeenCalledWith(linkA, document.querySelector(".nav"));
   });
 
+  it("marks a clicked link active immediately, before the observer catches a fragment jump", () => {
+    document.body.innerHTML = `
+      <nav class="nav"><a href="#a">A</a><a href="#b"><span>B</span></a></nav>
+      <section id="a"></section><section id="b"></section>
+    `;
+    const onActivate = vi.fn();
+    const stop = initScrollSpy({
+      activeClass: "is-active",
+      getSectionId: (link) => link.getAttribute("href")?.slice(1),
+      linkSelector: "a",
+      navSelector: ".nav",
+      onActivate,
+    });
+    const linkA = document.querySelector('a[href="#a"]')!;
+    const linkB = document.querySelector('a[href="#b"]')!;
+    linkA.click();
+    document.querySelector("nav span")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    getObserverCallback()([
+      {
+        boundingClientRect: { top: 0 },
+        isIntersecting: true,
+        target: document.getElementById("a"),
+      },
+    ]);
+    expect(linkA.classList.contains("is-active")).toBe(false);
+    expect(linkB.classList.contains("is-active")).toBe(true);
+    expect(onActivate).toHaveBeenLastCalledWith(linkB, document.querySelector(".nav"));
+    stop();
+  });
+
   it("swaps the active class when a different section becomes current", () => {
     document.body.innerHTML = `
       <nav class="nav">

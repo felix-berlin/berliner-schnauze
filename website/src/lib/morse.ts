@@ -1,4 +1,4 @@
-// Morse underline of a word (docs/design/wortseite-v22 SPEC §13; mock generator `_morse_ul.py`).
+// Morse underline of a word (wortseite-v22 SPEC §13, a design handoff that is not in the repo; mock generator `_morse_ul.py`).
 // Times are in units: dot 1, dash 3, gap inside a letter 1, between letters 3, between words 7, 8 at the loop's end.
 
 /** One unit in the idle loop (SPEC §13). */
@@ -7,7 +7,7 @@ export const UNIT_MS = 150;
 export const END_UNITS = 8;
 
 // International table A-Z plus Ä, Ö, Ü. ß has no ITU code: it is written as SS (owner decision), which
-// `toUpperCase()` already does. Characters outside the table (hyphen, apostrophe, digits) are skipped.
+// `toUpperCase()` already does. The word is normalised to NFC first, so a decomposed Ä (A + U+0308) maps too. Characters outside the table (hyphen, apostrophe, digits) are skipped.
 export const MORSE: Readonly<Record<string, string>> = {
   A: ".-",
   B: "-...",
@@ -61,7 +61,7 @@ export function morse(word: string): Morse {
   const letters: Morse["letters"] = [];
   let t = 0;
   let pause = 0; // pending pause before the next letter: 0 at the start, 3 between letters, 7 after a space
-  for (const letter of word.toUpperCase()) {
+  for (const letter of word.normalize("NFC").toUpperCase()) {
     if (/\s/u.test(letter)) {
       if (pause) pause = 7;
       continue;

@@ -9,7 +9,14 @@
       <IconPause v-if="playing" />
       <IconPlay v-else />
     </button>
-    <audio ref="audio" :src="audioUrl" preload="none" @ended="finish"></audio>
+    <audio
+      ref="audio"
+      :src="audioUrl"
+      preload="none"
+      @ended="finish"
+      @error="onError"
+      @pause="finish"
+    ></audio>
   </span>
 </template>
 
@@ -26,7 +33,7 @@ const props = defineProps<{
   word: string;
   audioUrl?: string;
 }>();
-// progress: playback position 0..1 for the Morse underline (wortseite-v22 SPEC §13); 0 while the duration is unknown.
+// progress: playback position 0..1 for the Morse underline (wortseite-v22 SPEC §13); only emitted for a finite duration.
 const emit = defineEmits<{ play: []; progress: [value: number]; end: [] }>();
 
 const audio = useTemplateRef<HTMLAudioElement>("audio");
@@ -36,15 +43,26 @@ const { pause: stopTicks, resume: startTicks } = useRafFn(
   () => {
     const el = audio.value;
     const d = el?.duration;
-    emit("progress", el && d && Number.isFinite(d) ? el.currentTime / d : 0);
+    // A stream or a file without a known length has no position: no event, the underline keeps looping.
+    if (el && d && Number.isFinite(d)) emit("progress", Math.min(1, el.currentTime / d));
   },
   { immediate: false },
 );
 
 const finish = (): void => {
   stopTicks();
+  // pause also fires after ended and after our own pause(): emit "end" once per run.
+  if (!playing.value) return;
   playing.value = false;
   emit("end");
+};
+
+// The file broke while loading or playing (play() may already have resolved).
+const onError = (): void => {
+  if (!playing.value) return;
+  finish();
+  reportError(new Error(`[seal] audio error: ${props.audioUrl}`));
+  createToastNotify({ message: "Die Aufnahme lässt sich nich abspielen.", status: "error" });
 };
 
 async function toggle(): Promise<void> {

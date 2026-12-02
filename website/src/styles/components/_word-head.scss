@@ -12,7 +12,7 @@
     position: relative;
     container: word-head / inline-size;
     // The Morse bar of a very long word may run past the word (SPEC §13), never past the page; clip only sideways, so
-    // the Morse tooltip below the word stays visible (overflow: hidden used to cut it off).
+    // the Morse tooltip below the word stays visible.
     overflow-x: clip;
     border-block-end: 2px solid var(--color-text-strong);
   }

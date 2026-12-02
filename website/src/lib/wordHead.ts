@@ -18,7 +18,7 @@ export const eyebrow = ({
 }: {
   rising?: { percent: number };
   trend?: { rank: number };
-  wotd?: unknown;
+  wotd?: { date: string };
 }): Eyebrow | undefined => {
   if (wotd)
     return { detail: "heute", href: "/#wort-des-tages", label: "Wort des Tages", variant: "wotd" };

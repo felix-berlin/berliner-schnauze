@@ -1,6 +1,6 @@
 # Website details
 
-Moved verbatim from `website/CLAUDE.md`.
+Expanded details for topics summarized in `website/CLAUDE.md`.
 
 ## Cache clearing
 
@@ -10,13 +10,13 @@ Moved verbatim from `website/CLAUDE.md`.
 
 - **Jeschichten (word stories)**: `word/WordStories.vue` (`client:visible`, list, reactions, form) → `GET/POST /api/stories` (`pages/api/stories/`), `GET /api/stories/mine` (the visitor's reactions and own pending submissions), `/api/comment-votes` (reactions: "Jenau!" / "Kenn ick anders"), `/api/comment-reports` (report one Jeschichte) → Payload `comments`/`comment-votes`/`comment-reports` (the collections keep their old names). A new Jeschichte is stored `pending` and published only after review; a link in text or name keeps it pending anyway; reports auto-hide; hooks mail the editors (`notifyEditors`, not awaited). The comment collections are login-only, so their site queries (like the `word-feedback` ones) skip `siteRead()`: default overrideAccess, own `status` filter, always `depth: 0`. Own submissions live per device in localStorage (`lib/ownSubmissions.ts`), there is no server-side marker. The old `/api/comments` endpoints (replies, pseudonyms, edit and delete by key) are gone; the reply rows are deleted on deploy by the migration `20261123_191000_remove_comment_replies` (no export: take a database backup first); `payload/src/scripts/removeCommentReplies.ts` (export first, `--delete` after) repeats it.
 
-## Word page v18: islands, E2E, design files
+## Word page v22 (v18 base): islands, E2E, design files
 
-- **Islands:** `WordToc` (`client:idle`, scroll-spy; desktop sidebar "Spickzettel" with Wort-Ausweis after the head, Morse markers, "fehlt", the gap box (`gapItems` in `lib/wordToc.ts`) and Teilen/Zitieren buttons (`data-word-action`, run by `WordActions`); tablet text tab bar; hidden on mobile), `WordActions` ("War ditt hilfreich?" at the page end: reactions, share and menu on the shared `DropdownPopover` (share and menu hidden on the desktop), citing in three formats via `lib/wordCite.ts`), `WordPoll` (`client:visible`, states vote / questions / result, change and delete; storage rules of the word feedback bullet above), `WordStories`, `ContributeForm` (example, fact, related word, Jeschichte; store `stores/contribute.ts`, endpoints `/api/contribute`, `/api/reports`, `/api/stories`, all behind `captchaGate`). Triggers elsewhere on the page use `data-contribute` (`word/contributeTriggers.ts`). Record tooltips and the mobile bar are wired by `word/recordTooltips.ts` / `mobileBar.ts` and re-attach on every `ClientRouter` navigation.
+- **Islands:** `WordLemma` (`client:visible`, headword, audio and Morse underline), `WordToc` (`client:idle`, scroll-spy; desktop sidebar "Spickzettel" with Wort-Ausweis after the head, Morse markers, "fehlt", the gap box (`gapItems` in `lib/wordToc.ts`) and Teilen/Zitieren/Mehr buttons (`data-word-action`, run by `WordActions`); tablet text tab bar; hidden on mobile), `WordActions` ("War ditt hilfreich?" at the page end: reactions, share and the `DropdownPopover` menu; on desktop the sidebar's "Mehr" button opens that same menu, citing in three formats via `lib/wordCite.ts`), `WordPoll` (`client:visible`, states vote / questions / result, change and delete; storage rules of the word feedback bullet above), `WordStories`, `ContributeForm` (example, fact, related word, Jeschichte; store `stores/contribute.ts`, endpoints `/api/contribute`, `/api/reports`, `/api/stories`, all behind `captchaGate`). `MorseUnderline` is rendered inside `WordLemma`; `WordSeal` is its audio control, not a separate island. Triggers elsewhere on the page use `data-contribute` (`word/contributeTriggers.ts`). Record tooltips and the mobile bar are wired by `word/recordTooltips.ts` / `mobileBar.ts` and re-attach on every `ClientRouter` navigation.
 
 - **E2E:** `src/tests/e2e/word-v18.spec.ts` (poll, menu, citing, report, forms, 390/834 px, keyboard, reduced motion, 300 ms skeleton, images, axe) and `word-v18-sweep.spec.ts` (overflow, headings, 44px targets, legacy `#kommentare` links, draft preview); run against a fresh build, the specs block service workers (a stale one serves old CSS). Baselines of the word page and home are in `visual-baseline.spec.ts` (placeholder images, so they check layout only).
 
-- **Design files:** the v18 handoff (SPEC, boards, mocks) is not in the repo; the SCSS comments cite it as "v18 handoff SPEC §n". The old v3 spec was removed. A bare "SPEC §n" in the word page styles means that v18 handoff SPEC.
+- **Design files:** `docs/superpowers/specs/2026-11-22-wortseite-v18-design.md` records the v18 implementation decisions. The current page also follows the v22 handoff; its asset zip is a local work artifact and is not committed. In current word-page code and styles, bare "SPEC §n" references mean the v22 handoff unless marked `v18`; comments that cite the v18 design document are historical implementation notes.
 
 ## Start page
 

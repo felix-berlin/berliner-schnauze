@@ -36,6 +36,7 @@ describe("eyebrow", () => {
   it("puts the rank of a popular word into the text", () => {
     expect(eyebrow({ rising: { percent: 40 }, trend: { rank: 3 } })).toMatchObject({
       detail: "Platz 3",
+      href: "/wort",
       label: "Gerade beliebt",
       variant: "trend",
     });

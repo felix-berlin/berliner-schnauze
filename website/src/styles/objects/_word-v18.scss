@@ -12,7 +12,7 @@
   }
 
   // Word page ground (SPEC §4 `--color-warm-ground`): a flat beige/blue-black, no dot grid. Scoped to this page: the site-wide
-  // body keeps its tokens. Value: `color.word.ground` in tokens/semantic.*.tokens.json.
+  // body keeps its tokens. Value: `color.warm.ground` in tokens/semantic.*.tokens.json.
   html:has(.o-word-v18) {
     --color-surface-ground: var(--color-warm-ground);
   }
@@ -248,7 +248,7 @@
     }
   }
 
-  // Decorative first letter of the IPA behind the page (mock .w17__init; direct child only: the word seal has its own .initial): tablet and desktop only, fixed to the viewport
+  // Decorative first letter of the IPA behind the page (mock .w17__init; direct child of the page shell): tablet and desktop only, fixed to the viewport
   // foot, tilted, faded out towards the bottom. Fixed boxes add no scrollable overflow; the page cards cover it.
   .o-word-v18 > .initial {
     display: none;
@@ -290,7 +290,7 @@
     }
   }
 
-  // Jeschichten (SPEC §8.1): two stories below the "word" breakpoint, three from it. The same breakpoint drives the
+  // Jeschichten (SPEC §6): one story below the "word" breakpoint, two from it. The same breakpoint drives the
   // count in WordStories.vue; this rule only avoids the flash before the island hydrates.
   @include mx.breakpoint("word", "max") {
     .o-word-v18 [data-narrow-hidden] {

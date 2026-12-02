@@ -1,8 +1,9 @@
 <template>
   <span
+    v-if="code.symbols.length"
     class="c-morse-underline"
     aria-hidden="true"
-    :data-state="playing ? 'run' : undefined"
+    :data-state="running ? 'run' : undefined"
     :data-loop="loop ? '' : undefined"
     :style="{
       '--_loop': `${loopMs(code)}ms`,
@@ -15,7 +16,7 @@
       :key="n"
       :data-sym="s.sym"
       :data-gap="s.gap"
-      :data-state="!playing || n > now ? undefined : n === now ? 'now' : 'on'"
+      :data-state="!running || n > now ? undefined : n === now ? 'now' : 'on'"
       :style="{ '--_dl': `${s.start * UNIT_MS}ms` }"
     ></i>
     <!-- Only where a pointer can hover (SPEC §13); rendered after mount, so the h1 text in the server HTML stays the word. -->
@@ -43,12 +44,13 @@ import { computed } from "vue";
 
 const props = defineProps<{
   word: string;
-  /** The pronunciation is playing: the loop stops and the symbols follow `progress`. */
+  /** The pronunciation is playing; with a `progress` the loop stops and the symbols follow it. */
   playing?: boolean;
-  /** Playback position, 0..1 of the audio's duration. */
+  /** Playback position, 0..1 of the audio's duration; unset while it is unknown (the loop keeps running). */
   progress?: number;
 }>();
 
+const clamp01 = (n: number): number => (Number.isFinite(n) ? Math.min(Math.max(n, 0), 1) : 0);
 const code = computed(() => morse(props.word));
 const canHover = useMediaQuery("(hover: hover)");
 const reducedMotion = usePreferredReducedMotion();
@@ -62,8 +64,9 @@ const onShare = (units: number) =>
   `${Math.round((units / (code.value.units + END_UNITS)) * 10000) / 100}%`;
 
 // While playing, the unit is the audio's duration / all units: progress maps onto the symbols' start times.
+const running = computed(() => props.playing && props.progress !== undefined);
 const now = computed(() => {
-  const t = Math.min(Math.max(props.progress ?? 0, 0), 1) * code.value.units;
+  const t = clamp01(props.progress ?? 0) * code.value.units;
   return code.value.symbols.findLastIndex((s) => s.start <= t);
 });
 </script>

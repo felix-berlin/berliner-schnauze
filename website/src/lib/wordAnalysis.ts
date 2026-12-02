@@ -33,6 +33,10 @@ export const formKlangRows = ({
 /** SPEC §11: one dot is 2 % frequency in German; a letter without a known frequency keeps one dot. */
 const DOT_PERCENT = 2;
 
+/** One condition for the "Form und Klang" section and its sidebar entry, so they never disagree. */
+export const hasFormKlang = (model: Parameters<typeof formKlangRows>[0]): boolean =>
+  formKlangRows(model).length > 0;
+
 export const numbers = ({ syllables, word }: WordPageModel) => {
   const letters = word.berlinerisch.split("").filter((ch) => LETTER_RE.test(ch));
   const { consonants, vowels } = countLetters(word.berlinerisch);

@@ -18,7 +18,7 @@ import WordNetworkCard from '@components/word/WordNetworkCard.astro';
 import WordNumbers from '@components/word/WordNumbers.astro';
 import WordReportLine from '@components/word/WordReportLine.astro';
 import WordToc from '@components/word/WordToc.vue';
-import { formKlangRows } from '@lib/wordAnalysis.ts';
+import { formKlangRows, hasFormKlang } from '@lib/wordAnalysis.ts';
 import { gapItems, tocItems } from '@lib/wordToc.ts';
 import { posBadge, resolvePos } from '@utils/wordPos.ts';
 import type { WordPageModel } from '@services/payload/wordPage.ts';
@@ -75,7 +75,7 @@ const themes = model.word.themen;
   <!-- No JS, no form: the contribute buttons stay hidden until this flag is set (see _word-v18.scss). -->
   <script is:inline>document.documentElement.dataset.js = '';</script>
   <div class='toc'>
-    <WordToc client:idle badge={badge} gaps={gapItems({ ...model, images: images.length })} items={tocItems(model, draft)} />
+    <WordToc client:idle badge={badge} gaps={gapItems(model, draft)} items={tocItems(model, draft)} slug={model.word.slug} />
   </div>
 
   <div class='main'>
@@ -109,7 +109,7 @@ const themes = model.word.themen;
     <div class='anchor' id='wissenswertes'><slot name='wissenswertes'><WordFactsCard word={model.word.berlinerisch} slug={model.word.slug} facts={model.facts} book={model.book} /></slot></div>
     <div class='anchor' id='verwandt'><slot name='verwandt'><WordNetworkCard model={model} /></slot></div>
 
-    {(Astro.slots.has('analyse') || formKlang.length > 0) && (
+    {hasFormKlang(model) && (
       <div class='anchor' id='analyse'><slot name='analyse'><WordAnalysisCard id='analyse' title='Form und Klang' rows={formKlang} /></slot></div>
     )}
     <div class='anchor' id='zahlen'><slot name='zahlen'><WordNumbers model={model} /></slot></div>

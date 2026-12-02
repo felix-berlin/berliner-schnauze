@@ -93,7 +93,7 @@ describe("WordSeal", () => {
     start();
     await flushPromises();
     await vi.advanceTimersByTimeAsync(50);
-    expect(lastProgress(w)).toBe(0); // duration unknown
+    expect(w.emitted("progress")).toBeUndefined(); // duration unknown: the underline keeps looping
   });
 
   it("reports the playback position as a share of the duration", async () => {
@@ -115,6 +115,31 @@ describe("WordSeal", () => {
     const count = w.emitted("progress")?.length ?? 0;
     await vi.advanceTimersByTimeAsync(200);
     expect(w.emitted("progress")?.length ?? 0).toBe(count);
+    expect(w.get("button").attributes("aria-label")).toBe("Kiez anhören");
+    expect(w.emitted("end")).toHaveLength(1);
+  });
+
+  it("stops when the audio is paused outside the play button", async () => {
+    const w = seal();
+    await w.get("button").trigger("click");
+    await flushPromises();
+    await w.get("audio").trigger("pause");
+    const count = w.emitted("progress")?.length ?? 0;
+    await vi.advanceTimersByTimeAsync(200);
+    expect(w.emitted("progress")?.length ?? 0).toBe(count);
+    expect(w.get("button").attributes("aria-label")).toBe("Kiez anhören");
+    expect(w.emitted("end")).toHaveLength(1);
+  });
+
+  it("reports a media error after playback started and returns to rest", async () => {
+    const w = seal();
+    await w.get("button").trigger("click");
+    await flushPromises();
+    await w.get("audio").trigger("error");
+    expect(reportError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "[seal] audio error: /kiez.mp3" }),
+    );
+    expect(createToastNotify).toHaveBeenCalledWith(expect.objectContaining({ status: "error" }));
     expect(w.get("button").attributes("aria-label")).toBe("Kiez anhören");
     expect(w.emitted("end")).toHaveLength(1);
   });
