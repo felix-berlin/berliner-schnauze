@@ -44,7 +44,7 @@
     inset-inline-end: var(--space-2);
     padding: 2px var(--space-2); // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §4.5: 2px block padding, no token
     border-radius: var(--radius-xs);
-    background: var(--color-surface-overlay);
+    background: var(--color-warm-scrim);
     color: var(--color-text-on-overlay);
     font-size: var(--font-size-label);
     line-height: 1.4;

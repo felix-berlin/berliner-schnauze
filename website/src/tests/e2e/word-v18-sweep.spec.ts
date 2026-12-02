@@ -134,7 +134,8 @@ test.describe("content variants", () => {
     await page.goto("/wort/wa");
     await expect(page.locator("h1")).toContainText("wa");
     await expect(page.locator("#bedeutung")).toBeVisible();
-    await expect(page.locator("#analyse")).toBeAttached();
+    // Form und Klang has no rows for it, so the section is not rendered (wortseite-v22 SPEC §7).
+    await expect(page.locator("#analyse")).toHaveCount(0);
     await expect(page.locator("#jeschichten")).toBeAttached();
   });
 
@@ -175,7 +176,8 @@ test.describe("content variants", () => {
     page.on("request", (r) => /\.wav(\?|$)/.test(r.url()) && audioRequests.push(r.url()));
     await settle(page, "anmachen", 1280);
 
-    const play = page.getByRole("button", { name: "anmachen anhören" });
+    // The head's button; the sidebar's Wort-Ausweis has the same one once the head scrolled away.
+    const play = page.locator(".c-word-head").getByRole("button", { name: "anmachen anhören" });
     // WebKit loads the file up front although preload is "none".
     if (browserName !== "webkit") expect(audioRequests).toHaveLength(0);
     await play.click();

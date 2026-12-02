@@ -1,7 +1,6 @@
 import type { WordPageModel } from "@services/payload/wordPage.ts";
 
 import { countLetters, GERMAN_LETTER_FREQ } from "@utils/wordHelper.ts";
-import { posBadge, resolvePos } from "@utils/wordPos.ts";
 import { isVowelChar, LETTER_RE } from "payload-app/word-derived";
 
 /** One analysis row (SPEC §11): a label and a plain text or a list of links. A row with neither is never built. */
@@ -16,22 +15,17 @@ export const GENUS: Record<string, string> = { das: "neutral", der: "maskulin", 
 const rows = (candidates: AnalysisRow[]): AnalysisRow[] =>
   candidates.filter((r) => r.text || r.links?.length);
 
-/** Wortart reads the same field as the head badge. */
-export const grammarRows = ({ grammar, word }: WordPageModel): AnalysisRow[] => {
-  const pos = resolvePos(word.wordTypes[0]?.name, word.derived.nlpTags);
-  const genus = word.article && GENUS[word.article.toLowerCase()];
-  return rows([
-    { label: "Wortart", ...(pos && { text: posBadge(pos.pos, pos.auto).text }) },
-    { label: "Genus", ...(genus && { text: `${genus}, ${word.article} ${word.berlinerisch}` }) },
-    { label: "Plural", ...(grammar.plural && { text: grammar.plural }) },
-    { label: "Verkleinerung", ...(grammar.diminutive && { links: [grammar.diminutive] }) },
-  ]);
-};
-
-export const klangRows = ({ ipa, rhymes, stress, syllables }: WordPageModel): AnalysisRow[] =>
+/**
+ * "Form und Klang" (wortseite-v22 SPEC §7): only what the head does not show already. Wortart, Genus, Plural,
+ * Silben and Lautschrift stand in the grammar line, so they never appear here. No rows, no section.
+ */
+export const formKlangRows = ({
+  grammar,
+  rhymes,
+  stress,
+}: Pick<WordPageModel, "grammar" | "rhymes" | "stress">): AnalysisRow[] =>
   rows([
-    { label: "Silben", ...(syllables.length > 0 && { text: syllables.join("·") }) },
-    { label: "Lautschrift", ...(ipa && { text: ipa }) },
+    { label: "Verkleinerung", ...(grammar.diminutive && { links: [grammar.diminutive] }) },
     { label: "Betonung", ...(stress && { text: stress }) },
     { label: "Reimt sich auf", ...(rhymes.length > 0 && { links: rhymes }) },
   ]);

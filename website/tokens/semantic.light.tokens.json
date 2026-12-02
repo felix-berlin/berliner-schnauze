@@ -453,6 +453,25 @@
           "hex": "#2b333b",
           "alpha": 0.14
         }
+      },
+      "community-line": {
+        "$type": "color",
+        "$description": "SPEC §6: d-bl at 30 % over the ground, rules on the community surface",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.729412, 0.760784, 0.784314],
+          "hex": "#bac2c8"
+        }
+      },
+      "scrim": {
+        "$type": "color",
+        "$description": "SPEC §4.5: black at 55 % behind the image counter",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0, 0, 0],
+          "hex": "#000000",
+          "alpha": 0.55
+        }
       }
     },
     "ipa": {

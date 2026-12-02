@@ -8,6 +8,8 @@ import { test, expect, type Page, type Route } from "@playwright/test";
 test.use({ serviceWorkers: "block" });
 
 const WORD = "/wort/anmachen";
+// The ⋮ menu sits at the page end below the desktop only (wortseite-v22 SPEC §8); its tests run on the tablet.
+const TABLET = 834;
 
 const stubTurnstile = (page: Page) =>
   page.addInitScript(() => {
@@ -150,7 +152,7 @@ test.describe("actions menu", () => {
   });
 
   test("copies the link and shows the confirmation", async ({ page }) => {
-    await open(page);
+    await open(page, WORD, TABLET);
     await page.getByRole("button", { name: "Mehr" }).click();
     const menu = page.getByRole("menu", { name: "Mehr" });
     await menu.getByRole("menuitem", { name: /Link kopieren/ }).click();
@@ -159,7 +161,7 @@ test.describe("actions menu", () => {
   });
 
   test("cites in three formats and copies the citation", async ({ page }) => {
-    await open(page);
+    await open(page, WORD, TABLET);
     await page.getByRole("button", { name: "Mehr" }).click();
     await page.getByRole("menuitem", { name: /Zitieren/ }).click();
     const cite = page.getByRole("region", { name: "Zitieren" });
@@ -176,7 +178,7 @@ test.describe("actions menu", () => {
 
 test.describe("report", () => {
   test("scrolls to the report line and focuses the first choice", async ({ page }) => {
-    await open(page);
+    await open(page, WORD, TABLET);
     await page.getByRole("button", { name: "Mehr" }).click();
     await page.getByRole("menuitem", { name: /Fehler melden/ }).click();
     const form = page.locator("#contribute-error");
@@ -307,7 +309,7 @@ test.describe("mobile 390px", () => {
 });
 
 test.describe("tablet 834px", () => {
-  test("pill bar sticks and marks the section, map first, two Jeschichten, 44px targets", async ({
+  test("tab bar sticks and marks the section, map first, two Jeschichten, 44px targets", async ({
     page,
   }) => {
     await open(page, WORD, 834);
@@ -344,7 +346,7 @@ test.describe("keyboard", () => {
   test("the menu opens by keys, arrows move, Escape closes and returns the focus", async ({
     page,
   }) => {
-    await open(page);
+    await open(page, WORD, TABLET);
     const more = page.getByRole("button", { name: "Mehr" });
     await more.focus();
     await page.keyboard.press("Enter");
@@ -362,7 +364,7 @@ test.describe("keyboard", () => {
   });
 
   test("the citation tabs follow the arrow keys", async ({ page }) => {
-    await open(page);
+    await open(page, WORD, TABLET);
     await page.getByRole("button", { name: "Mehr" }).click();
     await page.getByRole("menuitem", { name: /Zitieren/ }).click();
     const tabs = page.getByRole("region", { name: "Zitieren" }).getByRole("tab");
@@ -406,7 +408,7 @@ test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
   test("opening a form and the menu runs no animation", async ({ page }) => {
-    await open(page);
+    await open(page, WORD, TABLET);
     await page.getByRole("button", { name: "Mehr" }).click();
     const durations = await page.evaluate(() =>
       [".c-word-actions [role=menu]", ".c-word-actions"].flatMap((s) =>

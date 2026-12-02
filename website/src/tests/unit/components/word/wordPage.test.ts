@@ -83,7 +83,6 @@ describe("WordPage mobile bar", () => {
     expect(html).not.toContain("Sprachliche Analyse");
     expect(html).not.toMatch(/<h3[^>]*>(Beispiele|Jeschichten|Wissenswertes)/);
     expect(html).toMatch(/<h2[^>]*>Jeschichten<\/h2>/);
-    expect(html).toContain('id="analyse"');
     expect(await render({ draft: true, model })).not.toContain("Aus der Community");
   });
 
@@ -103,10 +102,44 @@ describe("WordPage mobile bar", () => {
     expect(await render({ draft: true, model })).not.toMatch(/&quot;wordId&quot;:\[0,\d/);
   });
 
-  it("does not take a grid cell for a card without rows", async () => {
+  it("renders one Form und Klang section only with rows (SPEC §7)", async () => {
     const html = await render({ model });
-    expect(html).not.toContain('id="grammatik"'); // no Grammatik rows in this model
-    expect(html).toContain('id="klang"');
+    expect(html).not.toContain('id="analyse"'); // no diminutive, stress or rhymes in this model
+    expect(html).not.toContain('id="grammatik"');
+    expect(html).not.toContain('id="klang"');
+    const full = await render({ model: { ...model, stress: "erste Silbe" } as WordPageModel });
+    expect(full).toContain('id="analyse"');
+    expect(full).toMatch(/<h2[^>]*>Form und Klang<\/h2>/);
+    expect(full).toContain("Betonung");
+  });
+
+  it("ends with War ditt hilfreich? and the Steht in line of the topics (SPEC §8)", async () => {
+    const html = await render({
+      model: {
+        ...model,
+        word: {
+          ...model.word,
+          themen: [
+            { name: "Thema Eins", slug: "thema-eins" },
+            { name: "Thema Zwei", slug: "thema-zwei" },
+          ],
+        },
+      } as WordPageModel,
+    });
+    const end = html.slice(html.indexOf('class="end"'), html.indexOf('id="fehler"'));
+    expect(end).toContain("WordActions");
+    expect(end).toContain("Steht in");
+    expect(end).toContain('href="/themen/thema-eins"');
+    expect(end).toMatch(/Thema Eins<\/a>, <a/);
+    expect(await render({ model })).not.toContain("Steht in");
+  });
+
+  it("gives the sidebar the Wort-Ausweis and the gaps (SPEC §9)", async () => {
+    const html = await render({ model });
+    expect(html).toContain("WordToc");
+    expect(html).toContain("Beispiel ergänzen");
+    expect(html).toContain("Bild hinzufügen");
+    expect(html).toContain("&quot;word&quot;:[0,&quot;Testwort&quot;]");
   });
 
   it("mounts the Jeschichten card with its count and the report form, and wires the triggers", async () => {

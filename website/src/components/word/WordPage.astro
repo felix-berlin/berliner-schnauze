@@ -18,8 +18,9 @@ import WordNetworkCard from '@components/word/WordNetworkCard.astro';
 import WordNumbers from '@components/word/WordNumbers.astro';
 import WordReportLine from '@components/word/WordReportLine.astro';
 import WordToc from '@components/word/WordToc.vue';
-import { grammarRows, klangRows } from '@lib/wordAnalysis.ts';
-import { tocItems } from '@lib/wordToc.ts';
+import { formKlangRows } from '@lib/wordAnalysis.ts';
+import { gapItems, tocItems } from '@lib/wordToc.ts';
+import { posBadge, resolvePos } from '@utils/wordPos.ts';
 import type { WordPageModel } from '@services/payload/wordPage.ts';
 import { voiceSources } from '@composables/useVoicePlayer.ts';
 import { toWordImages } from '@utils/wordImages.ts';
@@ -37,8 +38,7 @@ interface Props {
 }
 
 const { draft = false, model, words = [] } = Astro.props;
-const grammar = grammarRows(model);
-const klang = klangRows(model);
+const formKlang = formKlangRows(model);
 const voices = voiceSources(model.word.berlinerischAudio);
 // Decorative first sound of the IPA (stress and bracket marks skipped); without IPA the first letter of the word.
 const initial = [...(model.word.ipa || model.word.berlinerisch)].find((ch) => /[\p{Ll}\p{Lu}\p{Lo}]/u.test(ch));
@@ -52,6 +52,16 @@ const lightboxImages = await Promise.all(
 );
 // The canonical URL the page head will carry at /wort/<slug> (also on the preview route), for sharing and citing.
 const url = canonicalUrl(routeToWord(model.word.slug), Astro.site ?? new URL(Astro.url.origin));
+// Wort-Ausweis of the sidebar (SPEC §9.1): the word type as in the grammar line, "jesagt" only with votes.
+const pos = resolvePos(model.word.wordTypes[0]?.name, model.word.derived.nlpTags);
+const badge = {
+  word: model.word.berlinerisch,
+  ...(model.word.article && { article: model.word.article }),
+  ...((voices.m ?? voices.w) && { audioUrl: voices.m ?? voices.w }),
+  ...(pos && { pos: posBadge(pos.pos, pos.auto).text }),
+  ...(!draft && model.poll.total > 0 && { said: model.poll.shares.selbst }),
+};
+const themes = model.word.themen;
 ---
 
 <!--
@@ -65,7 +75,7 @@ const url = canonicalUrl(routeToWord(model.word.slug), Astro.site ?? new URL(Ast
   <!-- No JS, no form: the contribute buttons stay hidden until this flag is set (see _word-v18.scss). -->
   <script is:inline>document.documentElement.dataset.js = '';</script>
   <div class='toc'>
-    <WordToc client:idle items={tocItems(model, draft)} />
+    <WordToc client:idle badge={badge} gaps={gapItems({ ...model, images: images.length })} items={tocItems(model, draft)} />
   </div>
 
   <div class='main'>
@@ -99,21 +109,23 @@ const url = canonicalUrl(routeToWord(model.word.slug), Astro.site ?? new URL(Ast
     <div class='anchor' id='wissenswertes'><slot name='wissenswertes'><WordFactsCard word={model.word.berlinerisch} slug={model.word.slug} facts={model.facts} book={model.book} /></slot></div>
     <div class='anchor' id='verwandt'><slot name='verwandt'><WordNetworkCard model={model} /></slot></div>
 
-    {/* Grammatik and Klang until they merge into "Form und Klang" (SPEC §7); the wrapper keeps the old #analyse anchor. */}
-    <div class='anchor' id='analyse'>
-      {(Astro.slots.has('grammatik') || grammar.length > 0) && (
-        <div class='anchor' id='grammatik'><slot name='grammatik'><WordAnalysisCard id='grammatik' title='Grammatik' rows={grammar} /></slot></div>
-      )}
-      {(Astro.slots.has('klang') || klang.length > 0) && (
-        <div class='anchor' id='klang'><slot name='klang'><WordAnalysisCard id='klang' title='Klang' rows={klang} /></slot></div>
-      )}
-    </div>
+    {(Astro.slots.has('analyse') || formKlang.length > 0) && (
+      <div class='anchor' id='analyse'><slot name='analyse'><WordAnalysisCard id='analyse' title='Form und Klang' rows={formKlang} /></slot></div>
+    )}
     <div class='anchor' id='zahlen'><slot name='zahlen'><WordNumbers model={model} /></slot></div>
-    {/* TODO(wortseite): reactions, share and the more menu move into "War ditt hilfreich?" (SPEC §8, next task). */}
-    <div class='actions' data-slot>
-      <slot name='actions'>
-        <WordActions client:idle learnMore={model.word.learnMore || undefined} meaning={translationTexts(model.word)[0]} slug={model.word.slug} updatedAt={model.updatedAt} url={url} word={model.word.berlinerisch} wordId={draft ? undefined : model.word.id} />
-      </slot>
+    {/* Page end (SPEC §8): "War ditt hilfreich?" (Teilen and ⋮ only below the desktop), then the topics. */}
+    <div class='end'>
+      <div class='actions' data-slot>
+        <slot name='actions'>
+          <WordActions client:idle learnMore={model.word.learnMore || undefined} meaning={translationTexts(model.word)[0]} slug={model.word.slug} updatedAt={model.updatedAt} url={url} word={model.word.berlinerisch} wordId={draft ? undefined : model.word.id} />
+        </slot>
+      </div>
+      {themes.length > 0 && (
+        <p class='topics'>
+          <span class='topics-label'>Steht in</span>
+          {themes.map((t, i) => (<Fragment>{i > 0 && ', '}<a class='c-textlink' data-variant='inline' href={`/themen/${t.slug}`}>{t.name}</a></Fragment>))}
+        </p>
+      )}
     </div>
     <div class='anchor' id='fehler'><slot name='fehler'><WordReportLine word={model.word.berlinerisch} slug={model.word.slug} /></slot></div>
     <slot name='weiter'><WordLinks words={words} excludeSlug={model.word.slug} /></slot>

@@ -1,43 +1,38 @@
 @use "@styles/mixins" as mx;
 @use "@sass-butler/mixins" as butler-mx;
 
-// Table of contents of the word page v18 (WordToc.vue). The root is the container: below 30rem wide (the
-// 220px desktop column) it is a rail with dots, from 30rem (tablet, full width) a horizontal pill bar.
-// Parts .inner, .label, .list, .link (active: aria-current="true"), .dot, .count; earlier entries carry
-// data-state="done". The page shell places and sticks it.
+// Sidebar "Spickzettel" of the word page (WordToc.vue, wortseite-v22 SPEC §9) and the tablet tab bar (§10). The root is
+// the container: below 30rem wide (the 220px desktop column) the sidebar with Wort-Ausweis, "Auf dieser Seite", "Hier
+// fehlt noch wat" and the actions; from 30rem (tablet, full width) only the nav as a row of text tabs.
+// Parts: .inner, .badge (.name-row, .name, .article, .seal, .morse, .meta, .said, .bar), .label, .list, .link (active:
+// aria-current="true", read: data-state="done"), .mark, .count, .missing, .gaps (.gap-list, .gap, .plus, .gap-title,
+// .gap-text), .tools (.tool, .tool-text, .tool-done; data-state="copied"). The page shell places and sticks it.
 @include mx.component("word-toc") {
   :scope {
-    --_pill-pad: 0.875rem; // SPEC §3: pill padding 0 14px, the exact middle of two space steps
-    --_row: 2.25rem; // mock .w12__toc a: rows about 36px; the hit band below reaches 44px
+    --_row: 2.25rem; // SPEC §9.2: rows 36px; the hit band below reaches 44px
     --_reach: calc((var(--size-tap-target) - var(--_row)) / 2);
+    --_ease-pop: cubic-bezier(0.3, 1.4, 0.6, 1); // SPEC §9.2: the marker's width change
 
     container: word-toc / inline-size;
   }
 
   .inner {
-    background: var(--color-surface-sheet);
-    border-radius: var(--radius-sm);
-    box-shadow: var(--shadow-paper-lift);
-    padding-block: var(--space-3);
+    display: grid;
+    gap: var(--space-5); // SPEC §9: 22px between the blocks, the exact middle: the smaller step
 
     @container word-toc (inline-size >= 30rem) {
-      padding: 0;
-      background: none;
-      box-shadow: none;
-      border-radius: 0;
+      display: block;
     }
   }
 
-  .label {
-    padding: 0 var(--space-4) var(--space-2);
+  // --- Wort-Ausweis (§9.1) --------------------------------------------------------------------------
+  .badge {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock .w19__id: 18px, no token
+    padding-block-end: 1.125rem;
+    border-block-end: 1px solid var(--color-warm-line);
 
-    // mock .w10__toc small: 13px capitals, 2px tracking, muted, regular weight
-    .title {
-      margin: 0;
-      font-size: var(--font-size-label);
-      letter-spacing: 2px; // mock, no token
-      text-transform: uppercase;
-      color: var(--color-text-muted);
+    @include butler-mx.feature("motion") {
+      animation: word-toc-in var(--duration-base) ease both; // SPEC §9.1: 250ms from above
     }
 
     @container word-toc (inline-size >= 30rem) {
@@ -45,44 +40,122 @@
     }
   }
 
-  .list {
+  .name-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .name {
+    display: inline-flex;
+    align-items: baseline;
+    min-block-size: var(--size-tap-target);
+    min-inline-size: var(--size-tap-target);
+    font-family: var(--font-family-body);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §9.1: 28px, no token
+    font-size: 1.75rem;
+    font-weight: var(--font-weight-bold);
+    line-height: 1.1;
+    color: var(--color-text-strong);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+
+    @include butler-mx.hover {
+      color: var(--color-text-accent);
+    }
+  }
+
+  .article {
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-regular);
+    color: var(--color-text-muted);
+  }
+
+  .seal {
+    // SPEC §9.1: play 40px; the seal button is half the box (its 44px tap minimum stays)
+    --word-seal-size: 5rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §9.1, one-off
+  }
+
+  // Static Morse bar (SPEC §9.1, §13): 150px x 4px, dot 1 : dash 3, gap 3px, orange at 80 %.
+  .morse {
+    display: flex;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §9.1: 3px gap, no token
+    gap: 3px;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §9.1: 150px wide, one-off
+    inline-size: 150px;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §9.1: 4px high, no token
+    block-size: 4px;
+    margin-block: var(--space-2) var(--space-3);
+
+    i {
+      flex: 1 1 0;
+      border-radius: var(--radius-pill);
+      background: var(--color-accent-active);
+      opacity: 0.8;
+    }
+
+    [data-sym="dash"] {
+      flex-grow: 3;
+    }
+  }
+
+  .meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin: 0;
+  }
+
+  .said {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--font-size-label);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+  }
+
+  .bar {
     position: relative;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §9.1: 40x5px, one-off
+    inline-size: 40px;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §9.1: 40x5px, one-off
+    block-size: 5px;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-card3, var(--color-surface-wash));
+
+    i {
+      position: absolute;
+      inset: 0 auto 0 0;
+      border-radius: inherit;
+      background: var(--d-bl);
+    }
+  }
+
+  // --- Auf dieser Seite (§9.2) / tablet tabs (§10) --------------------------------------------------------
+  .label {
+    margin-block-end: var(--space-1);
+
+    @container word-toc (inline-size >= 30rem) {
+      display: none;
+    }
+  }
+
+  .list {
     margin: 0;
     padding: 0;
     list-style: none;
 
-    // Rail behind the dots (solid, mock .w16) and the orange progress line on top of it.
-    &::before,
-    &::after {
-      content: "";
-      position: absolute;
-      inset-block: calc(var(--_row) / 2); // first and last dot centre
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- centre of the 16px dot minus half the 2px line, no token
-      inset-inline-start: calc(var(--space-4) + 7px);
-      border-inline-start: 2px solid var(--color-border-card);
-    }
-
-    &::after {
-      border-inline-start-color: var(--color-accent-active);
-      transform-origin: top;
-      transform: scaleY(var(--toc-progress, 0));
-
-      @include butler-mx.feature("motion") {
-        transition: transform var(--duration-base) var(--ease-standard);
-      }
-    }
-
+    // SPEC §10: text tabs, gap 22px, one scrollable row.
     @container word-toc (inline-size >= 30rem) {
       display: flex;
-      gap: var(--space-2);
+      gap: var(--space-5);
       overflow-x: auto;
-      // scroll alternative: the active pill scrolls itself into view and every pill is focusable
+      // scroll alternative: the active tab scrolls itself into view and every tab is focusable
       scrollbar-width: none;
-
-      &::before,
-      &::after {
-        display: none;
-      }
 
       li {
         flex: none;
@@ -93,77 +166,71 @@
   .link {
     position: relative;
     display: grid;
-    grid-template-columns: 1rem 1fr auto;
+    grid-template-columns: 1.75rem 1fr auto; // SPEC §9.2: 28px marker column
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
     min-block-size: var(--_row);
-    // mock .w10__toc a: a 4px bar on the left edge, orange on the active row; the padding keeps the dots in place
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- the 4px bar width, no token
-    padding-inline: calc(var(--space-4) - 4px) var(--space-4);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: 4px bar, no border-width token
-    border-inline-start: 4px solid transparent;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock .w12__toc a: 15.2px, no token
-    font-size: 0.95rem;
+    font-size: var(--font-size-md);
     color: var(--color-text-body);
     text-decoration: none;
 
     // Looks 36px, hits 44px.
     @include mx.hit-band("block");
     @include butler-mx.hover {
-      color: var(--color-text-accent);
-      background: var(--color-surface-card3, var(--color-surface-wash));
+      color: var(--color-text-strong);
     }
 
     &[aria-current="true"] {
       font-weight: var(--font-weight-bold);
       color: var(--color-text-strong);
-      background: var(--color-surface-card3, var(--color-surface-wash));
-      border-inline-start-color: var(--color-accent-active);
     }
 
+    // SPEC §10: 44px text tab, active 700 ink with a 3px orange line at the bottom (forced colors: base outline).
     @container word-toc (inline-size >= 30rem) {
-      --_row: 2.5rem; // SPEC §3: pill 40px, hit band to 44px
-
       display: inline-flex;
       gap: var(--space-1);
-      padding-inline: var(--_pill-pad);
-      border: 1px solid var(--color-border-card);
-      border-radius: var(--radius-pill);
-      background: var(--color-surface-sheet);
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock pill: 15px, no token
-      font-size: 0.9375rem;
+      min-block-size: var(--size-tap-target);
       white-space: nowrap;
 
-      @include butler-mx.hover {
-        background: var(--color-surface-sheet);
-        color: inherit;
+      &::before {
+        display: none;
       }
 
       &[aria-current="true"] {
-        background: var(--color-text-strong);
-        border-color: var(--color-text-strong);
-        color: var(--color-surface-sheet);
+        // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §10: 3px line, no token
+        box-shadow: inset 0 -3px 0 var(--color-accent-active);
       }
     }
   }
 
-  .dot {
-    box-sizing: border-box;
-    position: relative;
-    inline-size: 1rem;
-    block-size: 1rem;
-    border: 2px solid var(--color-text-muted);
+  // Morse marker (SPEC §9.2): hollow dot unread, filled dot read, an orange dash for the current section.
+  .mark {
+    justify-self: start;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §9.2: 7px dot, no token
+    inline-size: 7px;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §9.2: 7px dot, no token
+    block-size: 7px;
     border-radius: var(--radius-pill);
-    background: var(--color-surface-sheet);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §9.2: 1.5px ring, no token
+    box-shadow: inset 0 0 0 1.5px var(--color-text-muted);
+
+    @include butler-mx.feature("motion") {
+      transition: inline-size var(--duration-base) var(--_ease-pop);
+    }
 
     .link[data-state="done"] & {
       background: var(--color-text-muted);
     }
 
+    .link:hover & {
+      background: var(--color-text-muted);
+    }
+
     .link[aria-current="true"] & {
-      border-color: var(--color-accent-active);
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §9.2: 22px dash, no token
+      inline-size: 22px;
+      box-shadow: none;
       background: var(--color-accent-active);
-      outline: 4px solid var(--color-surface-wash-strong); // mock: 4px ring, orange at 25 %
     }
 
     @container word-toc (inline-size >= 30rem) {
@@ -173,14 +240,152 @@
 
   .count {
     font-size: var(--font-size-label);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+  }
+
+  // SPEC §9.2: dashed means "still missing" on the whole page.
+  .missing {
+    padding-inline: var(--space-1);
+    border: 1px dashed var(--color-text-muted);
+    border-radius: var(--radius-pill);
+    font-size: var(--font-size-label); // SPEC 12px; the floor of the page is 13px
+    line-height: 1.3;
     color: var(--color-text-muted);
 
-    .link[aria-current="true"] & {
-      color: inherit;
+    @container word-toc (inline-size >= 30rem) {
+      display: none;
     }
+  }
+
+  // --- Hier fehlt noch wat (§9.3) -------------------------------------------------------------------------
+  .gaps {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §9.3: 14px, no token
+    padding: 0.875rem;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list, function-disallowed-list -- colour inventory: SPEC §9.3 rim 1.5px orange at 55 %, no token
+    border: 1.5px dashed color-mix(in srgb, var(--color-accent-active) 55%, transparent);
+    border-radius: var(--radius-sm);
 
     @container word-toc (inline-size >= 30rem) {
-      font-size: var(--font-size-md);
+      display: none;
+    }
+  }
+
+  .gap-list {
+    display: grid;
+    gap: 2px; // stylelint-disable-line declaration-property-value-disallowed-list -- mock .w19__gap ul, no token
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .gap {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    inline-size: 100%;
+    padding: var(--space-1);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: start;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+
+    @include butler-mx.hover {
+      background: var(--color-surface-chip);
+    }
+
+    &[aria-disabled="true"] {
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+  }
+
+  .plus {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §9.3: 22px circle, no token
+    inline-size: 22px;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §9.3: 22px circle, no token
+    block-size: 22px;
+    border-radius: var(--radius-pill);
+    // stylelint-disable-next-line function-disallowed-list -- colour inventory: SPEC §9.3 orange at 16 %, no token
+    background: color-mix(in srgb, var(--color-accent-active) 16%, transparent);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-accent);
+  }
+
+  .gap-title {
+    display: block;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-bold);
+    line-height: 1.3;
+    color: var(--color-text-strong);
+  }
+
+  .gap-text {
+    display: block;
+    font-size: var(--font-size-label);
+    line-height: 1.35;
+    color: var(--color-text-muted);
+  }
+
+  // --- Aktionen (§9.4) ------------------------------------------------------------------------------------
+  .tools {
+    display: grid;
+    padding-block-start: var(--space-2); // SPEC §9.4: 10px, the nearer step
+    border-block-start: 1px solid var(--color-warm-line);
+
+    @container word-toc (inline-size >= 30rem) {
+      display: none;
+    }
+  }
+
+  .tool {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--_row);
+    padding: 0 var(--space-1);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    font: inherit;
+    font-size: var(--font-size-md);
+    letter-spacing: inherit;
+    color: var(--color-text-body);
+    cursor: pointer;
+
+    @include mx.hit-band("block");
+    @include butler-mx.hover {
+      color: var(--color-text-strong);
+      background: var(--color-surface-chip);
+    }
+
+    svg {
+      color: var(--color-text-muted);
+    }
+  }
+
+  .tool-done,
+  .tool[data-state="copied"] .tool-text {
+    display: none;
+  }
+
+  .tool[data-state="copied"] .tool-done {
+    display: inline;
+  }
+
+  @keyframes word-toc-in {
+    from {
+      opacity: 0;
+      translate: 0 -6px;
     }
   }
 }

@@ -3,9 +3,9 @@
 
 // Word page shell (WordPage.astro, v18 with the v22 sections): the grid of table of contents + main column, the
 // anchor targets and the community surface. Mobile: one column, no table of contents. From the "word" breakpoint (808px) the
-// table of contents is a sticky pill bar above the column (tablet); from "desktop" (1000px) a 220px sticky
-// column left of it. Parts: .toc (wrapper of the WordToc island), .main, .anchor, .community (.community-label, .surface), .actions.
-// The pill bar needs a header that scrolls away (SPEC §3: top: 0), so the site header is static here.
+// table of contents is a sticky tab bar (wortseite-v22 SPEC §10) above the column (tablet); from "desktop" (1000px) a 220px sticky
+// column left of it. Parts: .toc (wrapper of the WordToc island), .main, .anchor, .community (.community-label, .surface), .end (.actions, .topics, .topics-label).
+// The tab bar needs a header that scrolls away (SPEC §3: top: 0), so the site header is static here.
 @layer objects {
   html:has(.o-word-v18) .o-header {
     position: static;
@@ -43,7 +43,7 @@
     --_max-width: 1208px;
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3: anchors land 16px below the top (mobile, desktop)
     --_anchor: var(--space-4);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3: tablet anchors clear the pill bar, 72px
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3: tablet anchors clear the tab bar, 72px
     --_anchor-bar: 4.5rem;
 
     display: grid;
@@ -57,7 +57,7 @@
     // SPEC §3: 96px below the content on mobile (the sticky bar covers the end)
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3: 96px, no space token that large
     padding: var(--space-4) var(--space-4) 6rem;
-    // The page column (u-max-body-width) pads its sides; the wrap owns its padding so the pill bar can run edge to edge.
+    // The page column (u-max-body-width) pads its sides; the wrap owns its padding so the tab bar can run edge to edge.
     margin-inline: calc(-1 * var(--page-gutter));
 
     > * {
@@ -96,10 +96,10 @@
       position: sticky;
       inset-block-start: 0;
       z-index: var(--z-sticky);
-      // Full bleed up to the viewport edge; the padding keeps the pills on the column.
+      // Full bleed up to the viewport edge; the padding keeps the tabs on the column.
       margin-inline: calc(-1 * var(--space-6));
       margin-block-end: var(--space-4);
-      padding: var(--space-3) var(--space-6);
+      padding: 0 var(--space-6); // SPEC §10: the 44px tabs are the bar's height
       background: var(--color-surface-ground);
       border-block-end: 1px solid var(--color-border-card);
     }
@@ -107,6 +107,7 @@
       inset-block-start: var(--space-4);
       margin: 0;
       padding: 0;
+      border: 0;
       background: none;
       box-shadow: none;
       // A long list on a short window scrolls inside the column instead of being cut off.
@@ -205,14 +206,44 @@
     // SPEC §6: the Jeschichten half starts with a 1px rule.
     > .anchor + .anchor {
       // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §6: 1px hairline
-      --word-section-rule: 1px solid var(--color-warm-line);
+      --word-section-rule: 1px solid var(--color-warm-community-line);
     }
   }
 
-  // Reactions, share and the more menu at the page end until "War ditt hilfreich?" (SPEC §8) replaces them.
-  .o-word-v18 .main > .actions {
-    padding-block: var(--space-6);
+  // Page end (SPEC §8): "War ditt hilfreich?" (WordActions) and the "Steht in" line, full width, no rail.
+  .o-word-v18 .end {
+    padding-block-start: var(--space-6);
     border-block-start: 1px solid var(--color-warm-line);
+  }
+
+  .o-word-v18 .topics {
+    // SPEC §8: theme links ink, a 1px --line underline 4px below, orange on hover
+    --textlink-color: var(--color-text-strong);
+    --textlink-decoration-style: solid;
+    --textlink-decoration-color: var(--color-warm-line);
+    --textlink-decoration-thickness: 1px; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §8: 1px, no token
+    --textlink-underline-offset: 4px; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §8, no token
+
+    margin: 0;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §8: 20px 0 4px, no token for 20px
+    padding: 1.25rem 0 var(--space-1); // the rule above is the one below "War ditt hilfreich?"
+    font-size: var(--font-size-md);
+    color: var(--color-text-muted);
+
+    :hover {
+      --textlink-color: var(--color-text-accent);
+    }
+  }
+
+  .o-word-v18 .topics-label {
+    margin-inline-end: var(--space-2);
+  }
+
+  // SPEC §8/§9: Teilen and ⋮ sit in the sidebar on the desktop, so the page end shows only the reactions there.
+  @include mx.breakpoint("desktop") {
+    .o-word-v18 .end {
+      --word-actions-tools-display: none;
+    }
   }
 
   // Decorative first letter of the IPA behind the page (mock .w17__init; direct child only: the word seal has its own .initial): tablet and desktop only, fixed to the viewport

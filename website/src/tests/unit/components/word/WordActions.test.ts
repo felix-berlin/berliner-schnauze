@@ -616,11 +616,54 @@ describe("WordActions lifecycle", () => {
   });
 
   it("registers no document listener of its own for the menu (light dismiss is native)", async () => {
-    const add = vi.spyOn(document, "addEventListener");
     wrapper = await mountIt();
+    // Mounting adds the click delegation of the sidebar buttons; opening the menu must add nothing.
+    const add = vi.spyOn(document, "addEventListener");
     await openMenu(wrapper);
     expect(add.mock.calls.filter(([type]) => type === "click" || type === "keydown")).toEqual([]);
     add.mockRestore();
+  });
+});
+
+describe("WordActions sidebar buttons (wortseite-v22 SPEC §9.4)", () => {
+  const sidebarButton = (action: string) => {
+    const b = document.createElement("button");
+    b.dataset["wordAction"] = action;
+    document.body.append(b);
+    return b;
+  };
+
+  it("Zitieren in the sidebar opens the citing panel and takes the focus back on close", async () => {
+    wrapper = await mountIt();
+    const button = sidebarButton("cite");
+    button.click();
+    await flushPromises();
+    expect(wrapper.find('[role="region"]').exists()).toBe(true);
+    await wrapper.get('button[aria-label="Zitieren schließen"]').trigger("click");
+    await flushPromises();
+    expect(wrapper.find('[role="region"]').exists()).toBe(false);
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("Teilen in the sidebar copies the link and marks that button for 2 s", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    clipboard(writeText);
+    wrapper = await mountIt();
+    const button = sidebarButton("share");
+    button.click();
+    await flushPromises();
+    expect(writeText).toHaveBeenCalledWith(URL_);
+    expect(button.dataset["state"]).toBe("copied");
+    vi.advanceTimersByTime(2100);
+    expect(button.dataset["state"]).toBeUndefined();
+  });
+
+  it("asks War ditt hilfreich? only with reactions", async () => {
+    wrapper = await mountIt();
+    expect(wrapper.text()).toContain("War ditt hilfreich?");
+    wrapper.unmount();
+    wrapper = await mountIt({ wordId: undefined });
+    expect(wrapper.text()).not.toContain("War ditt hilfreich?");
   });
 });
 

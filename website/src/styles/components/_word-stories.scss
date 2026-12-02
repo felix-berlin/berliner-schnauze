@@ -23,7 +23,7 @@
     // wortseite-v22 SPEC §6: no box in the box, one row with a rule below
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §6: 18px, no token
     padding: 0 0 1.125rem;
-    border-block-end: 1px solid var(--color-warm-line);
+    border-block-end: 1px solid var(--color-warm-community-line); // SPEC §6: d-bl 30 %
     // SPEC §8.1: the icon of the "Erzähl’s" button sits 2.5px higher, no token at that size
     --button-icon-translate: 0 -2.5px; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §8.1: optical offset
   }
