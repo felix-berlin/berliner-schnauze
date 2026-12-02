@@ -193,9 +193,6 @@ overrides:
   mongoose: ^9.12.1
   undici@6: ^6.29.1
 
-patchedDependencies:
-  de-compromise: 2fdf628b7409d1cd71d57e9d9a60ff0e004ea596b4fdb6c394f8db542e227047
-
 importers:
 
   .:
@@ -265,7 +262,7 @@ importers:
         version: 10.1.0
       de-compromise:
         specifier: ^0.2.0
-        version: 0.2.0(patch_hash=2fdf628b7409d1cd71d57e9d9a60ff0e004ea596b4fdb6c394f8db542e227047)(rollup@4.68.3)
+        version: 0.2.0(rollup@4.68.3)
       graphql:
         specifier: ^16.8.1
         version: 16.15.0
@@ -380,7 +377,7 @@ importers:
         version: 0.42.0
       de-compromise:
         specifier: ^0.2.0
-        version: 0.2.0(patch_hash=2fdf628b7409d1cd71d57e9d9a60ff0e004ea596b4fdb6c394f8db542e227047)(rollup@4.68.3)
+        version: 0.2.0(rollup@4.68.3)
       hyphenation.de:
         specifier: ^0.2.1
         version: 0.2.1
@@ -14696,7 +14693,7 @@ snapshots:
 
   dateformat@4.6.3: {}
 
-  de-compromise@0.2.0(patch_hash=2fdf628b7409d1cd71d57e9d9a60ff0e004ea596b4fdb6c394f8db542e227047)(rollup@4.68.3):
+  de-compromise@0.2.0(rollup@4.68.3):
     dependencies:
       compromise: 14.21.0
       efrt: 2.9.1
