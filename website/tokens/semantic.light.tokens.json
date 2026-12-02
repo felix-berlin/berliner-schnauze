@@ -425,8 +425,8 @@
       "muted": {
         "$value": {
           "colorSpace": "srgb",
-          "components": [0.372549, 0.419608, 0.466667],
-          "hex": "#5f6b77"
+          "components": [0.290196, 0.329412, 0.368627],
+          "hex": "#4a545e"
         }
       },
       "quiet": {
@@ -435,6 +435,14 @@
           "colorSpace": "srgb",
           "components": [0.32549, 0.368627, 0.411765],
           "hex": "#535e69"
+        }
+      },
+      "community": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.854902, 0.847059, 0.827451],
+          "hex": "#dad8d3"
         }
       },
       "line": {
@@ -646,6 +654,14 @@
       "colorSpace": "srgb",
       "components": [0.239216, 0.435294, 0.611765],
       "hex": "#3d6f9c"
+    }
+  },
+  "d-bl-text": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [0.184314, 0.352941, 0.501961],
+      "hex": "#2f5a80"
     }
   },
   "d-ye": {

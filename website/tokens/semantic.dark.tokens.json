@@ -434,6 +434,14 @@
           "hex": "#a8b2bc"
         }
       },
+      "community": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.160784, 0.2, 0.235294],
+          "hex": "#29333c"
+        }
+      },
       "line": {
         "$type": "color",
         "$value": {
@@ -640,6 +648,10 @@
       "components": [0.560784, 0.705882, 0.839216],
       "hex": "#8fb4d6"
     }
+  },
+  "d-bl-text": {
+    "$type": "color",
+    "$value": "{d-bl}"
   },
   "d-ye": {
     "$type": "color",
