@@ -7,7 +7,7 @@ import { formKlangRows } from "@lib/wordAnalysis.ts";
 export type TocItem = { id: string; label: string; count?: number; missing?: true };
 
 /** An entry of "Hier fehlt noch wat" (SPEC §9.3): jumps to `id` and opens the form of `contribute`. */
-export type GapItem = { id: string; title: string; text: string; contribute?: ContributeType };
+export type GapItem = { id: string; title: string; text?: string; contribute?: ContributeType };
 
 type TocModel = Pick<
   WordPageModel,
@@ -81,9 +81,7 @@ export const gapItems = (
         },
       ]
     : []),
-  // TODO(wortseite): there is no image form yet (v18 non-goal), so the entry has no form and stays aria-disabled; its
-  // note is not in the SPEC and follows the "Einsprechen" button.
-  ...(model.images === 0
-    ? [{ id: "bedeutung", text: "Kommt bald! Det is noch in Arbeit.", title: "Bild hinzufügen" }]
-    : []),
+  // TODO(wortseite): there is no image form yet (v18 non-goal), so the entry has no form and stays aria-disabled; the
+  // SPEC has no explanation line for it, so it shows the title only.
+  ...(model.images === 0 ? [{ id: "bedeutung", title: "Bild hinzufügen" }] : []),
 ];

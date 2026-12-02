@@ -284,6 +284,7 @@
     align-items: flex-start;
     gap: var(--space-2);
     inline-size: 100%;
+    min-block-size: var(--size-tap-target); // an entry without an explanation line ("Bild hinzufügen") keeps 44px
     padding: var(--space-1);
     border: 0;
     border-radius: var(--radius-sm);

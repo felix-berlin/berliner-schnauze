@@ -74,6 +74,8 @@ describe("gapItems", () => {
       ["Bild hinzufügen", undefined],
     ]);
     expect(gaps[0]?.text).toBe("Noch keen Satz, in dem „Testwort“ vorkommt");
+    // No invented explanation for the image entry (SPEC has none).
+    expect(gaps[3]).not.toHaveProperty("text");
   });
 
   it("is empty for a full word", () => {

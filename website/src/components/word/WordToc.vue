@@ -58,14 +58,14 @@
               <span class="plus" aria-hidden="true">+</span>
               <span
                 ><b class="gap-title">{{ gap.title }}</b
-                ><small class="gap-text">{{ gap.text }}</small></span
+                ><small v-if="gap.text" class="gap-text">{{ gap.text }}</small></span
               >
             </a>
             <button v-else class="gap" aria-disabled="true" type="button">
               <span class="plus" aria-hidden="true">+</span>
               <span
                 ><b class="gap-title">{{ gap.title }}</b
-                ><small class="gap-text">{{ gap.text }}</small></span
+                ><small v-if="gap.text" class="gap-text">{{ gap.text }}</small></span
               >
             </button>
           </li>

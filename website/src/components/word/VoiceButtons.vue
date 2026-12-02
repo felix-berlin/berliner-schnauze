@@ -4,8 +4,8 @@
       v-for="voice in voices"
       :key="voice.label"
       :aria-pressed="isVoicePlaying(voice.key)"
-      class="c-choice c-voice-buttons__button"
-      data-variant="pill"
+      class="c-choice"
+      data-variant="voice"
       type="button"
       @click="toggleVoice(voice.key, voice.src, wordId)"
     >

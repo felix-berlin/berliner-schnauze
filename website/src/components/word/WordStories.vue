@@ -54,7 +54,7 @@
               v-for="r in REACTIONS"
               :key="r.value"
               class="c-reaction"
-              data-variant="pill compact"
+              data-variant="pill vote"
               type="button"
               :aria-disabled="!online || busy.has(s.id)"
               :aria-label="`${r.label}, ${count(s, r.value)}`"

@@ -21,7 +21,7 @@ const gap = {
 ---
 
 <!--
-  Beispiele card (SPEC §6). Wrapper-owned anchor (WordPage), so the card renders no id. The audio pills are the
+  Beispiele card (SPEC §6). Wrapper-owned anchor (WordPage), so the card renders no id. The voice buttons are the
   existing VoiceButtons island (only when a file exists); "Einsprechen" does not exist yet: aria-disabled, the
   tooltip is the shared v-tooltip (attached by the script below).
 -->
@@ -47,8 +47,8 @@ const gap = {
                 <VoiceButtons order='wm' aria-label={`Beispiel ${index + 1} anhören`} client:visible sources={sources} />
               )}
               <span class='record'>
-                <button class='c-button' data-record data-variant='pill dashed' type='button' aria-disabled='true' data-tip-lead='Kommt bald.' data-tip='Einsprechen is noch in Arbeit.' aria-describedby={tip}>
-                  <span class='plus' aria-hidden='true'>+</span> Einsprechen
+                <button class='add' data-record type='button' aria-disabled='true' data-tip-lead='Kommt bald.' data-tip='Einsprechen is noch in Arbeit.' aria-describedby={tip}>
+                  <span aria-hidden='true'>+</span> <span class='label'>Einsprechen</span>
                 </button>
                 <span class='u-sr-only' id={tip}>Kommt bald. Einsprechen is noch in Arbeit.</span>
               </span>

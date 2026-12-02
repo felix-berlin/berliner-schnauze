@@ -64,6 +64,47 @@ for (const dark of [false, true]) {
       await expect(page.getByText("Steht in")).toBeVisible();
     });
 
+    test("desktop 1280: exactly two pills remain, the thumbs (SPEC §14, §15, §20)", async ({
+      page,
+    }) => {
+      await open(page, FULL, 1280);
+      // A pill: a box with a name (text or aria-label; the Morse dashes and the sidebar's section stroke are decoration)
+      // with border-radius >= height / 2, wider than tall (a round play button is the audio sign, not a pill) and a
+      // visible rim or fill.
+      const pills = await page.locator("main").evaluate((main) => {
+        const visible = (c: string) => c !== "transparent" && !/rgba\(.*,\s*0\)$/.test(c);
+        return [...main.querySelectorAll<HTMLElement>("*")]
+          .filter((el) => {
+            const box = el.getBoundingClientRect();
+            if (box.height === 0 || el.checkVisibility({ visibilityProperty: true }) === false)
+              return false;
+            if (
+              el.closest('[aria-hidden="true"]') ||
+              !(el.getAttribute("aria-label") || el.textContent?.trim())
+            )
+              return false;
+            const css = getComputedStyle(el);
+            const radius = parseFloat(css.borderTopLeftRadius);
+            const rim =
+              parseFloat(css.borderTopWidth) > 0 &&
+              css.borderTopStyle !== "none" &&
+              visible(css.borderTopColor);
+            return (
+              radius >= box.height / 2 &&
+              box.width > box.height + 1 &&
+              (rim || visible(css.backgroundColor))
+            );
+          })
+          .map((el) => {
+            const { height, width } = el.getBoundingClientRect();
+            const name = el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 30);
+            return `${el.tagName.toLowerCase()}.${el.className} (${el.parentElement?.className}) ${Math.round(width)}x${Math.round(height)} ${name}`;
+          });
+      });
+      expect(pills).toHaveLength(2);
+      expect(pills.join(" ")).toMatch(/Daumen hoch.*Daumen runter|Daumen runter.*Daumen hoch/);
+    });
+
     test("desktop 1280: empty sections say fehlt and the gaps open their form", async ({
       page,
     }) => {
