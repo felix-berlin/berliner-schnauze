@@ -1,0 +1,183 @@
+@use "@styles/mixins" as mx;
+
+// Section of the word page (SectionCard.astro, wortseite-v22 SPEC §3.1, §5): no card, a 1px rule on top, the header
+// (h2, count, "+ Ergänzen") as the rail. Mobile: one column, the header one row above the content. Tablet: rail 150px
+// next to the content. Desktop: rail 200px, sticky. It is page layout per viewport, hence an object with breakpoints.
+// Parts: .rail (.title, .count, .add), .extra, .gap (.gap-box, .text), .body, .footer.
+// Public (set by the page shell, e.g. the community surface): --word-section-padding, --word-section-rule.
+@layer objects {
+  .o-word-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3.1: 28px 0 34px, no tokens
+    padding: var(--word-section-padding, 1.75rem 0 2.125rem);
+    border-block-start: var(--word-section-rule, 1px solid var(--color-warm-line));
+
+    > * {
+      min-inline-size: 0;
+    }
+
+    @include mx.breakpoint("word") {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3.1: tablet rail 150px
+      grid-template-columns: 150px minmax(0, 1fr);
+      column-gap: 1.75rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §3.1: 28px
+
+      > * {
+        grid-column: 2;
+      }
+    }
+    @include mx.breakpoint("desktop") {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3.1: desktop rail 200px
+      grid-template-columns: 200px minmax(0, 1fr);
+      column-gap: 2.5rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §3.1: 40px
+    }
+  }
+
+  .o-word-section > .rail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-4);
+    margin-block-end: var(--space-4); // SPEC §11: 14px, nearest step
+
+    @include mx.breakpoint("word") {
+      grid-column: 1;
+      grid-row: 1 / span 40; // next to every content row (SPEC §5)
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-3);
+      margin: 0;
+    }
+    @include mx.breakpoint("desktop") {
+      position: sticky;
+      inset-block-start: var(--space-4);
+      align-self: start;
+    }
+  }
+
+  // SPEC §3.2: Fira 800 capitals, like the section titles of the start page; 24px mobile, 22px tablet, 26px desktop.
+  .o-word-section .title {
+    margin: 0 auto 0 0;
+    font-family: var(--font-condensed);
+    font-size: var(--font-size-2xl);
+    font-weight: 800; // SPEC §3.2: Fira 800, no token between bold and black
+    line-height: 1.02;
+    letter-spacing: 0.3px; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §3.2, no token
+    text-transform: uppercase;
+    color: var(--color-text-strong);
+
+    @include mx.breakpoint("word") {
+      margin: 0;
+      font-size: 1.375rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §3.2: 22px tablet
+    }
+    @include mx.breakpoint("desktop") {
+      font-size: 1.625rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §3.2: 26px desktop
+    }
+  }
+
+  // "1.285 Stimmen", "4 Jeschichten" (SPEC §6): 14px --t3.
+  .o-word-section .count {
+    font-size: var(--font-size-md);
+    color: var(--color-text-muted);
+  }
+
+  // "+ Ergänzen" (SPEC §5, §14): an orange text button, 44px tap target, 32px on the desktop.
+  .o-word-section .add {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: var(--size-tap-target);
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--font-size-md);
+    font-weight: 600; // SPEC §5: 600, no weight token between regular and bold
+    letter-spacing: 0;
+    color: var(--color-text-accent);
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §5, no token
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-accent-active);
+      outline-offset: 3px; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §18: 3px offset
+    }
+
+    @include mx.breakpoint("desktop") {
+      min-block-size: var(--space-8);
+    }
+  }
+
+  // Open form and the visitor's own open suggestions (contribute script): above the content, in place of the gap.
+  .o-word-section > .extra {
+    display: grid;
+    gap: var(--space-3);
+
+    // Only the form or the chip list take room; the empty mount points take none.
+    &:has([id^="contribute-"], [data-own] > *) {
+      padding-block-end: var(--space-4);
+    }
+  }
+
+  .o-word-section[data-state="form-open"] > .gap {
+    display: none;
+  }
+
+  // Gap hint (v18 SPEC §4 "Lücken-Hinweis"): transparent box with a dashed rim, text left, button right; it stacks
+  // when the content column is narrow.
+  .o-word-section > .gap {
+    container: word-section-gap / inline-size;
+  }
+
+  .o-word-section .gap-box {
+    --button-gap: var(--space-1);
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC mock .w18__gap: 20px 22px, no token
+    padding: 1.25rem 1.375rem;
+    // SPEC mock: 1.5px dashed rim in --t3 at 55 %
+    border: 1.5px dashed color-mix(in srgb, var(--color-text-muted) 55%, transparent); // stylelint-disable-line declaration-property-value-disallowed-list, function-disallowed-list -- SPEC mock .w18__gap rim: 1.5px, t3 at 55 %, no token
+    border-radius: var(--radius-sm);
+
+    @container word-section-gap (inline-size >= 36rem) {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .text {
+      margin: 0;
+      line-height: 1.6;
+      color: var(--color-text-strong);
+    }
+  }
+
+  .o-word-section > .body {
+    overflow-wrap: break-word;
+  }
+
+  .o-word-section > .footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    padding-block-start: var(--space-3);
+  }
+
+  // Without JS the contribute buttons would do nothing: hidden until WordPage sets html[data-js].
+  html:not([data-js]) .o-word-section {
+    .add {
+      display: none;
+    }
+
+    .gap-box {
+      --button-display: none; // c-button reads it
+    }
+  }
+}

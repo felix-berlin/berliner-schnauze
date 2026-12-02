@@ -11,7 +11,7 @@ export type AnalysisRow = {
   text?: string;
 };
 
-const GENUS: Record<string, string> = { das: "neutral", der: "maskulin", die: "feminin" };
+export const GENUS: Record<string, string> = { das: "neutral", der: "maskulin", die: "feminin" };
 
 const rows = (candidates: AnalysisRow[]): AnalysisRow[] =>
   candidates.filter((r) => r.text || r.links?.length);

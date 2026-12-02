@@ -1,77 +1,31 @@
 @use "@styles/mixins" as mx;
 
-// Word images (v18 handoff SPEC §3/§5; mock: Mobile2 strip, Desktop3 .bs-heroimg,
-// bundle.css "Image strip"). The page renders the section twice: data-variant="strip" below the
-// hero, data-variant="hero" inside it. Parts .strip (figures, .open buttons) and the textlink.
-// Every image is 4:3 on purpose (cropped, whatever the source ratio).
-// Public: --word-images-strip-display, --word-images-hero-display (which copy shows: set by the word-head
-// container query at inline-size >= 35rem, _word-head.scss), --word-images-column, --word-images-row
-// (placement in the hero grid).
+// Word image of the head (wortseite-v22 SPEC §4.5): the first image at 4:3 with radius 2px, no surface behind it,
+// no thumbnails; with more than one image the counter "1 von n" at the bottom right. Parts: .open (the button that
+// opens the Lightbox), .count, figcaption (credit).
 @include mx.component("word-images") {
   :scope {
-    --_focus-room: 0.3125rem; // room for the 2px dashed focus ring (offset 2px) that overflow-x would clip
-    --textlink-font-size: var(--font-size-label);
-
+    display: flex;
     flex-direction: column;
-    align-items: flex-start;
     gap: var(--space-2);
-    grid-column: var(--word-images-column, auto);
-    grid-row: var(--word-images-row, auto);
+    margin: 0;
   }
 
-  :scope[data-variant="strip"] {
-    display: var(--word-images-strip-display, flex);
-  }
-
-  :scope[data-variant="hero"] {
-    container: hero-images / inline-size;
-    display: var(--word-images-hero-display, none);
-    gap: var(--space-4); // mock .w16 .w10__gal: gap 16px
-  }
-
-  // Credit line: 13px, the SPEC minimum (the typography class has 12px).
+  // Credit line: 13px, the SPEC minimum.
   figcaption {
     font-size: var(--font-size-label);
     color: var(--color-text-muted);
   }
 
-  .strip {
-    display: flex;
-    align-self: stretch;
-    gap: var(--space-3);
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    // scroll alternative: every item is focusable and focus scrolls it into view (browser-ui-theming guide)
-    scrollbar-width: none;
-    // The negative margin keeps the layout while the padding gives the focus ring room.
-    margin: calc(-1 * var(--_focus-room));
-    padding: var(--_focus-room);
-    scroll-padding-inline: var(--_focus-room);
-
-    > figure {
-      --_basis: 82%; // one-off: the next image peeks in
-
-      flex: 0 0 var(--_basis);
-      scroll-snap-align: start;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-1);
-    }
-
-    > figure:only-child {
-      flex-basis: 100%;
-    }
-  }
-
   .open {
+    position: relative;
     display: block;
     inline-size: 100%;
     padding: 0;
     border: 0;
     background: none;
     cursor: zoom-in;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xxs);
     overflow: hidden;
 
     img {
@@ -83,40 +37,16 @@
     }
   }
 
-  :scope[data-variant="hero"] {
-    .strip {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr)); // mock .w10__thumbs: 4 squares, 8px apart
-      gap: var(--space-2);
-      overflow: visible;
-
-      > figure {
-        flex: none;
-      }
-
-      > figure:first-child {
-        grid-column: 1 / -1;
-      }
-
-      > figure:not(:first-child) figcaption {
-        display: none;
-      }
-    }
-
-    .open {
-      box-shadow: var(--shadow-paper-lift);
-    }
-
-    // Thumbnails: squares (mock .w10__thumbs button, 83px at 1280).
-    .strip > figure:not(:first-child) .open img {
-      aspect-ratio: 1;
-    }
-  }
-
-  // Very narrow image column: two tiles per row (below 14rem the 4 squares would fall under 44px).
-  @container hero-images (inline-size < 14rem) {
-    :scope[data-variant="hero"] .strip {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+  // SPEC §4.5: 13px white on a dark scrim, radius 3px, 10px from the corner.
+  .count {
+    position: absolute;
+    inset-block-end: var(--space-2);
+    inset-inline-end: var(--space-2);
+    padding: 2px var(--space-2); // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §4.5: 2px block padding, no token
+    border-radius: var(--radius-xs);
+    background: var(--color-surface-overlay);
+    color: var(--color-text-on-overlay);
+    font-size: var(--font-size-label);
+    line-height: 1.4;
   }
 }

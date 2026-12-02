@@ -116,7 +116,7 @@ test.describe("poll", () => {
 
     // Change: back into the questions.
     await poll(page).getByRole("button", { name: "ändern" }).click();
-    await expect(poll(page).getByRole("heading", { level: 4 }).first()).toBeFocused();
+    await expect(poll(page).getByRole("heading", { level: 3 }).first()).toBeFocused();
     await poll(page).getByRole("button", { name: "Ergebnis zeigen" }).click();
     await expect(poll(page).getByRole("heading", { name: "Wat sagen alle?" })).toBeVisible();
 
@@ -278,9 +278,9 @@ test.describe("contribute forms", () => {
 });
 
 test.describe("mobile 390px", () => {
-  test("two Jeschichten, closed analysis, list first, action bar", async ({ page }) => {
+  test("one Jeschichte, closed analysis, list first, action bar", async ({ page }) => {
     await open(page, WORD, 390);
-    await expect(page.locator(".c-word-stories .list .item:visible")).toHaveCount(2);
+    await expect(page.locator(".c-word-stories .list .item:visible")).toHaveCount(1);
     await expect(page.getByRole("button", { name: /Alle 5 Jeschichten lesen/ })).toBeVisible();
 
     // Analysis: closed <details>, opens on click, the content shows.
@@ -307,7 +307,7 @@ test.describe("mobile 390px", () => {
 });
 
 test.describe("tablet 834px", () => {
-  test("pill bar sticks and marks the section, map first, three Jeschichten, 44px targets", async ({
+  test("pill bar sticks and marks the section, map first, two Jeschichten, 44px targets", async ({
     page,
   }) => {
     await open(page, WORD, 834);
@@ -327,7 +327,7 @@ test.describe("tablet 834px", () => {
     await expect(toc.locator('a[aria-current="true"]')).toContainText("Jeschichten");
     await expect(page.locator("#jeschichten")).toBeInViewport();
 
-    await expect(page.locator(".c-word-stories .list .item:visible")).toHaveCount(3);
+    await expect(page.locator(".c-word-stories .list .item:visible")).toHaveCount(2);
     const area = await voteSay(page);
     await expect(area.locator("details.map")).toHaveAttribute("open", "");
 
@@ -473,19 +473,15 @@ test.describe("client navigation", () => {
 test.describe("images", () => {
   const IMAGES = "/wort/akademiebusen";
 
-  for (const [width, variant] of [
-    [390, "strip"],
-    [834, "hero"],
-    [1280, "hero"],
-  ] as const) {
-    test(`shows the ${variant} copy at ${width}px and the lightbox opens, closes with Esc and returns the focus`, async ({
+  for (const width of [390, 834, 1280]) {
+    test(`shows one image with its counter at ${width}px and the lightbox opens, closes with Esc and returns the focus`, async ({
       page,
     }) => {
       await open(page, IMAGES, width);
-      const images = page.locator(`.c-word-images[data-variant="${variant}"]`);
+      const images = page.locator(".c-word-images");
+      await expect(images).toHaveCount(1);
       await expect(images).toBeVisible();
-      await expect(page.locator(`.c-word-images:not([data-variant="${variant}"])`)).toBeHidden();
-      const first = images.locator("button.open").first();
+      const first = images.getByRole("button", { name: /^Bild 1 von \d+: / });
       const box = await first.locator("img").boundingBox();
       // Every width: the image keeps 4:3 and never stretches to the height of the head column (design feedback).
       expect(Math.abs((box?.width ?? 0) / (box?.height ?? 1) - 4 / 3)).toBeLessThan(0.05);

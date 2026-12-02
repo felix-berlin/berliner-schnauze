@@ -107,7 +107,7 @@ for (const [kind, slug] of Object.entries(WORDS)) {
                 const b = pseudo(el, "::before");
                 const a = pseudo(el, "::after");
                 return {
-                  chip: el.matches("button.add, a.trend, .themes a"),
+                  chip: el.matches("button.add"),
                   h: Math.max(r.height, b.h, a.h),
                   inline:
                     el.matches("a") &&
@@ -117,8 +117,8 @@ for (const [kind, slug] of Object.entries(WORDS)) {
                   w: Math.max(r.width, b.w, a.w),
                 };
               })
-              // Allow-list: an inline link in running text (WCAG 2.5.8) and the chips SPEC §4.3 fixes below 44px (§17: the
-              // "+ Ergänzen" pill 36px, the theme chip 30px, the trend badge; all 8px apart).
+              // Allow-list: an inline link in running text (WCAG 2.5.8) and the "+ Ergänzen" text button, 32px on the
+              // desktop (wortseite-v22 SPEC §5).
               .filter((c) => !c.inline && !c.chip && (c.w < 44 || c.h < 44))
               .map((c) => `${c.name} ${Math.round(c.w)}x${Math.round(c.h)}`)
           );
@@ -142,10 +142,12 @@ test.describe("content variants", () => {
     page,
   }) => {
     await page.goto("/wort/alex");
-    await expect(page.locator(".c-word-badges .trend")).toContainText(/Platz 1/);
+    await expect(page.locator(".c-word-head")).toContainText(/Gerade beliebt\s*Platz 1/);
     await expect(page.locator(".c-word-head")).toContainText("Berolinismus");
     await page.goto("/wort/wa");
-    await expect(page.locator(".c-word-badges .trend")).toHaveCount(0);
+    await expect(
+      page.locator(".c-word-head").getByRole("link", { name: "Gerade beliebt" }),
+    ).toHaveCount(0);
   });
 
   test("audio: the seal and an example voice play, no request before the first click", async ({
@@ -263,7 +265,9 @@ test.describe("draft preview (existing preview cookie flow)", () => {
 
     // alex is in the Top 10 and has the public blocks, so the contrast proves the draft really hides them.
     await page.goto("/wort/alex");
-    await expect(page.locator(".c-word-badges .trend")).toBeVisible();
+    await expect(
+      page.locator(".c-word-head").getByRole("link", { name: "Gerade beliebt" }),
+    ).toBeVisible();
     await expect(page.locator("#sagste")).toBeAttached();
     await expect(page.locator("#jeschichten")).toBeAttached();
     const id = await page.locator('meta[name="word-pulse"]').getAttribute("content");
@@ -280,7 +284,9 @@ test.describe("draft preview (existing preview cookie flow)", () => {
     await expect(page.locator("h1")).toContainText("Alex");
     await hydrate(page);
 
-    await expect(page.locator(".c-word-badges .trend")).toHaveCount(0);
+    await expect(
+      page.locator(".c-word-head").getByRole("link", { name: "Gerade beliebt" }),
+    ).toHaveCount(0);
     await expect(page.locator("#sagste")).toHaveCount(0);
     await expect(page.locator("#jeschichten")).toHaveCount(0);
     await expect(page.locator(".c-word-poll")).toHaveCount(0);

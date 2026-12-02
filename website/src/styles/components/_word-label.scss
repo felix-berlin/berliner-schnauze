@@ -1,18 +1,17 @@
 @use "@styles/mixins" as mx;
 
-// The one label of the word page v18 (SPEC §4.2): 13px, 700, 1.5px tracking, capitals, muted. Used for
-// "Bedeutung", "O-Ton", the table of contents heading and every later card label. Root only, no parts.
+// The one label of the word page (wortseite-v22 SPEC §3.2, replaces v18 §4.2): sentence case, 15px, 600, .2px tracking,
+// muted. Used for "O-Ton", "Frage der Woche", the table of contents heading and every section label. Root only, no parts.
 @include mx.component("word-label") {
   :scope {
-    // SPEC §4.2: 1.5px tracking, no tracking token
-    --_tracking: 1.5px;
+    // SPEC §3.2: .2px tracking, no tracking token
+    --_tracking: 0.2px;
 
     margin: 0;
-    font-size: var(--font-size-label);
-    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-md);
+    font-weight: 600; // SPEC §3.2: 600, no weight token between regular and bold
     letter-spacing: var(--_tracking);
     line-height: 1.4;
-    text-transform: uppercase;
     color: var(--color-text-muted);
   }
 }

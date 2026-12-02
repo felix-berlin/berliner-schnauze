@@ -1,10 +1,10 @@
 @use "@styles/mixins" as mx;
 @use "@sass-butler/mixins" as butler-mx;
 
-// Word page v18 shell (WordPage.astro): the grid of table of contents + main column, the band headings
-// and the anchor targets. Mobile: one column, no table of contents. From the "word" breakpoint (808px) the
+// Word page shell (WordPage.astro, v18 with the v22 sections): the grid of table of contents + main column, the
+// anchor targets and the community surface. Mobile: one column, no table of contents. From the "word" breakpoint (808px) the
 // table of contents is a sticky pill bar above the column (tablet); from "desktop" (1000px) a 220px sticky
-// column left of it. Parts: .toc (wrapper of the WordToc island), .main, .band, .anchor.
+// column left of it. Parts: .toc (wrapper of the WordToc island), .main, .anchor, .community (.community-label, .surface), .actions.
 // The pill bar needs a header that scrolls away (SPEC §3: top: 0), so the site header is static here.
 @layer objects {
   html:has(.o-word-v18) .o-header {
@@ -75,6 +75,10 @@
       // SPEC §3: reactions and the action row are 36px on the desktop (the hit band keeps 44px).
       // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: 36px, no token
       --word-control-block: 2.25rem;
+      // wortseite-v22 SPEC §4: head columns 1.9fr 1fr and a 13rem IPA outline on the desktop (tablet keeps 3fr 2fr, 8rem).
+      --word-head-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §4: 13rem outline glyph, one-off
+      --word-head-ipa-size: 13rem;
 
       margin-inline: auto;
       grid-template-columns: var(--_toc-width) minmax(0, 1fr);
@@ -115,7 +119,6 @@
     container: word-main / inline-size;
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
     min-inline-size: 0;
 
     @include mx.breakpoint("word") {
@@ -123,17 +126,6 @@
     }
     @include mx.breakpoint("desktop") {
       padding-block-start: 0;
-    }
-  }
-
-  // Grammatik and Klang: stacked with 8px (the closed folds) below 808px, side by side from there (SPEC §3).
-  .o-word-v18 .pair {
-    display: grid;
-    gap: var(--space-2);
-
-    @include mx.breakpoint("word") {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-4);
     }
   }
 
@@ -158,51 +150,69 @@
   .o-word-v18 .anchor {
     scroll-margin-block-start: var(--_anchor);
 
-    // Card paddings (SPEC §3: 24/28/32); the 28px of the tablet is written out as in _word-head.scss.
-
-    --section-card-gutter: var(--space-6);
-    --section-card-header-block: var(--space-6);
-
     @include mx.breakpoint("word") {
       scroll-margin-block-start: var(--_anchor-bar);
-
-      // stylelint-disable declaration-property-value-disallowed-list -- SPEC §3: tablet card padding 28px, as in _word-head.scss
-      --section-card-gutter: 1.75rem;
-      --section-card-header-block: 1.75rem;
-      // stylelint-enable declaration-property-value-disallowed-list
     }
     @include mx.breakpoint("desktop") {
       scroll-margin-block-start: var(--_anchor);
-
-      --section-card-gutter: var(--space-8);
-      --section-card-header-block: var(--space-8);
     }
   }
 
-  // Band heading (h2): Fira 700, capitals, a rule to the right edge.
-  .o-word-v18 .band {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    // SPEC §3 mock: 48px (mobile) / 64px (tablet, desktop) above a band, less the 16px gap of .main
-    margin-block: var(--space-8) 0;
-    font-family: var(--font-condensed);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3: 28px on mobile, no token
-    font-size: 1.75rem;
-    font-weight: var(--font-weight-bold);
-    text-transform: uppercase;
-    color: var(--color-text-strong);
+  // wortseite-v22 SPEC §3.1: the head ends in a 2px rule, so the first section after it has no rule of its own.
+  .o-word-v18 #bedeutung + .anchor {
+    --word-section-rule: none;
+  }
 
-    &::after {
-      content: "";
-      flex: 1;
-      border-block-start: 1px solid var(--color-border-card);
-    }
+  // Community surface (SPEC §6): "Sagste det noch?" and Jeschichten on one tinted surface, its label 30px above it.
+  .o-word-v18 .community {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §6/§11: 36px around, 40px above on mobile
+    margin-block: 2.5rem 2.25rem;
 
     @include mx.breakpoint("word") {
-      margin-block-start: var(--space-12);
-      font-size: var(--font-size-4xl);
+      margin-block-start: 2.25rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §6: 36px
     }
+  }
+
+  .o-word-v18 .community-label {
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-condensed);
+    font-size: 1.0625rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §6: 17px, no token
+    font-weight: 600; // SPEC §6: Fira 600, no weight token between regular and bold
+    letter-spacing: 0.3px; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §6, no token
+    color: var(--d-bl-text);
+  }
+
+  .o-word-v18 .surface {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §6: 32px 24px 30px, no token for 30px
+    --word-section-padding: var(--space-8) var(--space-6) 1.875rem;
+    --word-section-rule: none;
+
+    border-radius: var(--radius-md);
+    background: var(--color-warm-community);
+
+    @include mx.breakpoint("word", "max") {
+      --word-section-padding: var(--space-6) var(--space-4) var(--space-6);
+    }
+    @include mx.breakpoint("word") {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §10: tablet 24px 20px 26px
+      --word-section-padding: var(--space-6) var(--space-5) 1.625rem;
+    }
+    @include mx.breakpoint("desktop") {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §6: 32px 24px 30px
+      --word-section-padding: var(--space-8) var(--space-6) 1.875rem;
+    }
+
+    // SPEC §6: the Jeschichten half starts with a 1px rule.
+    > .anchor + .anchor {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §6: 1px hairline
+      --word-section-rule: 1px solid var(--color-warm-line);
+    }
+  }
+
+  // Reactions, share and the more menu at the page end until "War ditt hilfreich?" (SPEC §8) replaces them.
+  .o-word-v18 .main > .actions {
+    padding-block: var(--space-6);
+    border-block-start: 1px solid var(--color-warm-line);
   }
 
   // Decorative first letter of the IPA behind the page (mock .w17__init; direct child only: the word seal has its own .initial): tablet and desktop only, fixed to the viewport

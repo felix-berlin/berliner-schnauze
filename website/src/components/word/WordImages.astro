@@ -5,65 +5,42 @@ import type { WordImage } from '@utils/wordImages.ts';
 
 interface Props {
   images: WordImage[];
-  /** strip: below the head's grid. hero: in its image column. Both are in the page, CSS shows one (see below). */
-  placement: 'strip' | 'hero';
 }
 
-// Which copy shows is decided by the word-head container query (inline-size >= 35rem, _word-head.scss), not by a
-// viewport breakpoint. Every image is shown at 4:3 on purpose (CSS aspect-ratio crops, whatever the source ratio).
-const { images, placement } = Astro.props;
-const hero = placement === 'hero';
-const widths = hero ? [220, 330, 440, 660] : [320, 480, 640, 800];
-// sizes approximate the rendered width of the first image (measured at 607..1600px): the hero column is 40% of the head
-// minus its 24px padding on both sides; the head is the viewport minus the page shell (about 47px with a classic
-// scrollbar), and from 1000px the 220px table of contents plus gaps take another ~300px, until the column caps at ~356px.
-const sizes = hero ? '(max-width: 999px) calc(40vw - 67px), (max-width: 1250px) calc(40vw - 190px), 360px' : '82vw';
-// Both copies are in the HTML and CSS hides one. Every <img> is lazy (a lazy image in a display:none copy is never fetched),
-// the visible copy's first image is the LCP candidate: a media-scoped preload fetches it early on its own viewport only.
-const first = images[0];
+// wortseite-v22 SPEC §4.5: only the first image, 4:3 (CSS crops whatever the source ratio), no thumbnails. With more than
+// one image a counter "1 von n" sits on it; a click opens the Lightbox, which pages through all of them (§19.1 decision).
+const { images } = Astro.props;
+const [first] = images;
+const widths = [320, 480, 640, 800];
+// Below the "word" breakpoint the image spans the head (viewport minus 2 x 16px); from there it is the head's image
+// column, which tops out around 360px.
+const sizes = '(max-width: 807px) calc(100vw - 32px), 360px';
+// One copy only, so its first image is the LCP candidate on every viewport.
 const preload = first
   ? await getImage({ format: 'webp', height: first.height, sizes, src: first.src, width: first.width, widths })
   : undefined;
-// A <link media> cannot see the head's container query. The head is the viewport minus the page shell (2 x 16px wrap
-// padding, plus up to 15px of classic scrollbar) below 1000px and wider than 35rem (560px) from there on, so the switch
-// lies between 592px and 607px of viewport. Each copy is preloaded only outside that band; inside it nothing is preloaded
-// and the lazy <img> alone fetches the copy that shows. Keep in step with _word-head.scss and objects/_word-v18.scss.
-const preloadMedia = hero ? '(min-width: 608px)' : '(max-width: 591.98px)';
 ---
 
-{preload?.srcSet.attribute && (
-  <link rel='preload' as='image' imagesrcset={preload.srcSet.attribute} imagesizes={sizes} media={preloadMedia} fetchpriority='high' />
+{first && (
+  <Fragment>
+    {preload?.srcSet.attribute && (
+      <link rel='preload' as='image' imagesrcset={preload.srcSet.attribute} imagesizes={sizes} fetchpriority='high' />
+    )}
+    <figure class='c-word-images'>
+      <button
+        class='open'
+        type='button'
+        data-lightbox-index='0'
+        aria-label={`Bild 1 von ${images.length}: ${first.alt}`}
+      >
+        <Image alt='' format='webp' height={first.height} sizes={sizes} src={first.src} width={first.width} widths={widths} />
+        {images.length > 1 && <span class='count' aria-hidden='true'>1 von {images.length}</span>}
+      </button>
+      {first.credit && (
+        <figcaption>
+          Foto: <Fragment set:html={first.credit} />
+        </figcaption>
+      )}
+    </figure>
+  </Fragment>
 )}
-
-<section class='c-word-images' data-variant={placement} aria-label='Bilder'>
-  <div class='strip'>
-    {
-      images.map((image, i) => (
-        <figure>
-          <button
-            class='open'
-            type='button'
-            data-lightbox-index={i}
-            aria-label={`Bild ${i + 1} von ${images.length} vergrößern: ${image.alt}`}
-          >
-            <Image
-              alt=''
-              format='webp'
-              height={image.height}
-              loading='lazy'
-              sizes={sizes}
-              src={image.src}
-              width={image.width}
-              widths={widths}
-            />
-          </button>
-          {image.credit && (
-            <figcaption class='t-small'>
-              Foto: <Fragment set:html={image.credit} />
-            </figcaption>
-          )}
-        </figure>
-      ))
-    }
-  </div>
-</section>

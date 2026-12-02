@@ -11,8 +11,7 @@ const audio = bar("audio");
 
 const SKELETON_HTML =
   `<div class="c-word-skeleton" role="status" aria-busy="true" aria-label="Wort wird jeladen">` +
-  `<div class="card">${bar("title")}` +
-  `<div class="badges">${badge}${badge}</div>` +
+  `<div class="card">${badge}${bar("title")}` +
   `${bar("line")}${bar("line", "inline-size:80%")}</div>` +
   `${audio}${audio}${card()}${card()}</div>`;
 

@@ -70,6 +70,39 @@ describe("WordPage mobile bar", () => {
     expect(await render({ model })).toContain('id="sagste"');
   });
 
+  it("puts poll and Jeschichten on one community surface with its label, no bands (wortseite-v22 SPEC §2, §6)", async () => {
+    const html = await render({ model });
+    const community = html.slice(
+      html.indexOf('class="community"'),
+      html.indexOf('id="wissenswertes"'),
+    );
+    expect(community).toContain("Aus der Community");
+    expect(community).toContain('id="sagste"');
+    expect(community).toContain('id="jeschichten"');
+    expect(html).not.toContain("Im Gebrauch");
+    expect(html).not.toContain("Sprachliche Analyse");
+    expect(html).not.toMatch(/<h3[^>]*>(Beispiele|Jeschichten|Wissenswertes)/);
+    expect(html).toMatch(/<h2[^>]*>Jeschichten<\/h2>/);
+    expect(html).toContain('id="analyse"');
+    expect(await render({ draft: true, model })).not.toContain("Aus der Community");
+  });
+
+  it("mounts the actions at the page end with the canonical URL, the meaning and the update date", async () => {
+    const html = await render({
+      model: {
+        ...model,
+        word: { ...model.word, translations: [{ translation: "Prüfung" }] },
+      } as WordPageModel,
+    });
+    const end = html.slice(html.indexOf('id="zahlen"'), html.indexOf('id="fehler"'));
+    expect(end).toContain("WordActions");
+    expect(end).toMatch(/&quot;url&quot;:\[0,&quot;https?:\/\/[^&]+\/wort\/testwort&quot;\]/);
+    expect(end).toContain("&quot;meaning&quot;:[0,&quot;Prüfung&quot;]");
+    expect(end).toContain("&quot;updatedAt&quot;:[0,&quot;2026-01-01T00:00:00.000Z&quot;]");
+    expect(end).toContain("&quot;wordId&quot;:[0,42]");
+    expect(await render({ draft: true, model })).not.toMatch(/&quot;wordId&quot;:\[0,\d/);
+  });
+
   it("does not take a grid cell for a card without rows", async () => {
     const html = await render({ model });
     expect(html).not.toContain('id="grammatik"'); // no Grammatik rows in this model
@@ -116,14 +149,15 @@ describe("WordPage images", () => {
     },
   } as unknown as WordPageModel;
 
-  it("puts the strip and the hero copy into the head and mounts the lightbox", async () => {
+  it("puts one image into the head and mounts the lightbox", async () => {
     const html = await render({ model: withImages });
     const head = html.slice(html.indexOf("c-word-head"), html.indexOf('id="beispiele"'));
     expect(head).toContain('data-variant="images"');
-    expect(head.match(/c-word-images/g)?.length).toBe(2);
+    expect(head.match(/c-word-images/g)?.length).toBe(1);
     expect(head).toContain("Foto: ");
+    expect(head).toContain("1 von 2");
     expect(html).toContain("Lightbox");
-    expect(html).toContain('data-lightbox-index="1"');
+    expect(html).toContain('data-lightbox-index="0"');
   });
 
   it("renders no images block and no lightbox without images, the head stays single-column", async () => {
