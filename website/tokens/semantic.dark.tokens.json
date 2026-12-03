@@ -159,6 +159,51 @@
         }
       }
     },
+    "skeleton": {
+      "base": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [1, 1, 1],
+          "hex": "#ffffff",
+          "alpha": 0.08
+        }
+      },
+      "hi": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [1, 1, 1],
+          "hex": "#ffffff",
+          "alpha": 0.15
+        }
+      },
+      "card-base": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [1, 1, 1],
+          "hex": "#ffffff",
+          "alpha": 0.07
+        }
+      },
+      "blue-base": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.560784, 0.705882, 0.839216],
+          "hex": "#8fb4d6",
+          "alpha": 0.22
+        }
+      },
+      "blue-hi": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.560784, 0.705882, 0.839216],
+          "hex": "#8fb4d6",
+          "alpha": 0.36
+        }
+      },
+      "flash": {
+        "$value": "{color.orange.500}"
+      }
+    },
     "accent": {
       "solid": {
         "$value": "{color.orange.600}"

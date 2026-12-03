@@ -82,6 +82,12 @@
     --color-scrollbar-track: light-dark(var(--color-orange-200), var(--color-ink-100));
     --color-shadow-soft: rgb(0 0 0 / 8%);
     --color-shadow-strong: rgb(0 0 0 / 16%);
+    --color-skeleton-base: light-dark(rgb(43 51 59 / 9%), rgb(255 255 255 / 8%));
+    --color-skeleton-blue-base: light-dark(rgb(61 111 156 / 22%), rgb(143 180 214 / 22%));
+    --color-skeleton-blue-hi: light-dark(rgb(61 111 156 / 36%), rgb(143 180 214 / 36%));
+    --color-skeleton-card-base: light-dark(rgb(43 51 59 / 7%), rgb(255 255 255 / 7%));
+    --color-skeleton-flash: var(--color-orange-500);
+    --color-skeleton-hi: light-dark(rgb(43 51 59 / 16%), rgb(255 255 255 / 15%));
     --color-status-danger: var(--color-danger);
     --color-status-gold: var(--color-gold);
     --color-status-success: var(--color-success);

@@ -1,0 +1,192 @@
+@use "@sass-butler/mixins" as butler-mx;
+
+// Placeholders (sk) v1, from the skeleton-v1 handoff (code/sk.css), ported to the design-system gate:
+// semantic tokens (color.skeleton.*), logical properties, motion inside butler-mx.feature("motion"). The handoff's
+// .sk-fx class on <html> is not needed (motion follows prefers-reduced-motion like every effect of the site), and
+// .sk-text--in is .sk-text-inline (class names carry no `--`). Utilities, not an @scope component: the sk-* classes
+// sit inside other components' markup and slots, which an @scope boundary would cut off.
+// Rule 1: structure is real, only data is a placeholder. Rule 2: placeholders inherit the typography (a .sk-text in
+// an h1 is one h1 line high). Rule 3: no pill radius, only audio/avatar round. Rule 4: one shared light edge for all
+// placeholders (fixed background), no per-box animation. Rule 5: show placeholders after 250 ms only.
+@layer utilities {
+  .sk-scope {
+    --_base: var(--color-skeleton-base);
+    --_hi: var(--color-skeleton-hi);
+    --_bar: 0.62em; // bar height relative to the font: roughly x-height to cap height
+    --_delay: 250ms; // SPEC rule 5, also kept in SkScope (props.delay)
+    --_sweep: 1.8s; // slower than every duration token: the light edge reads as idle
+    --_fade-in: 0.2s; // no token between --duration-fast and --duration-base
+    --_fade-real: 0.16s;
+  }
+
+  .sk-on-blue {
+    --_base: var(--color-skeleton-blue-base);
+    --_hi: var(--color-skeleton-blue-hi);
+  }
+
+  .sk-on-card {
+    --_base: var(--color-skeleton-card-base);
+  }
+
+  .sk {
+    border-radius: var(--radius-xxs);
+    color: transparent;
+    user-select: none;
+    pointer-events: none;
+    background: var(--_base);
+    forced-color-adjust: none; // forced colors would paint the bars as page background: they would vanish
+  }
+
+  // Text line: the box is one full line high (1lh), the bar sits in the middle. Width via --w (ch or %).
+  .sk-text {
+    display: block;
+    inline-size: var(--w, 100%);
+    max-inline-size: 100%;
+    block-size: var(--_bar);
+    margin-block: calc((1lh - var(--_bar)) / 2);
+  }
+
+  .sk-text-inline {
+    display: inline-block;
+    vertical-align: -0.04em;
+    margin-block: 0;
+  }
+
+  // Paragraph: n lines, the last one shorter (--last)
+  .sk-lines {
+    display: block;
+  }
+
+  .sk-lines > .sk-text:last-child {
+    inline-size: var(--last, 62%);
+  }
+
+  // Media with a fixed aspect ratio (--r)
+  .sk-box {
+    display: block;
+    inline-size: 100%;
+    aspect-ratio: var(--r, 4 / 3);
+  }
+
+  // Round: play, avatar (--s)
+  .sk-dot {
+    --_round: 50%;
+
+    display: inline-block;
+    flex: none;
+    inline-size: var(--s, 40px);
+    block-size: var(--s, 40px);
+    border-radius: var(--_round);
+  }
+
+  // Digit, e.g. a counter "12" (--digits)
+  .sk-num {
+    display: inline-block;
+    inline-size: calc(var(--digits, 2) * 0.6em);
+    block-size: var(--_bar);
+    vertical-align: -0.04em;
+  }
+
+  // Column, e.g. charts (--cw, --h)
+  .sk-col {
+    display: block;
+    inline-size: var(--cw, 14px);
+    block-size: var(--h, 60px);
+    align-self: end;
+  }
+
+  // Loading indicator with character: Morse "WART" (.-- .- .-. -), once per page
+  .sk-morse {
+    --_gap: 0.045em;
+    --_min: 5px; // a symbol stays visible at small font sizes
+    --_group: 0.13em; // extra space between letters
+
+    display: flex;
+    gap: var(--_gap);
+    align-items: center;
+    inline-size: var(--w, 4.2em);
+    block-size: 0.07em;
+    min-block-size: var(--_min);
+  }
+
+  .sk-morse > i {
+    display: block;
+    block-size: 100%;
+    border-radius: var(--radius-pill);
+    background: var(--_hi);
+    flex: 1 1 0;
+  }
+
+  .sk-morse > i.l {
+    flex: 3 1 0;
+  }
+
+  .sk-morse > i.g {
+    margin-inline-start: var(--_group);
+  }
+
+  @keyframes sk-in {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes sk-sweep {
+    from {
+      background-position: 120vw 0;
+    }
+
+    to {
+      background-position: -120vw 0;
+    }
+  }
+  @keyframes sk-m {
+    0%,
+    100% {
+      background: var(--_hi);
+      transform: none;
+    }
+
+    6%,
+    22% {
+      background: var(--color-skeleton-flash);
+      transform: scaleY(1.5);
+    }
+
+    30% {
+      background: var(--_hi);
+      transform: none;
+    }
+  }
+
+  // The first-render fade and the light edge only run while busy; reduced motion leaves the bars still.
+  @include butler-mx.feature("motion") {
+    .sk-scope[aria-busy="true"] .sk-morse {
+      animation: sk-in var(--_fade-in) var(--_delay) both;
+    }
+
+    .sk-scope[aria-busy="true"] .sk {
+      --_edge: 240vw; // one edge sweeps over all placeholders (fixed attachment), wider than any viewport
+
+      background: linear-gradient(100deg, var(--_base) 0 42%, var(--_hi) 50%, var(--_base) 58% 100%)
+        fixed;
+      background-size: var(--_edge) 100%;
+      animation:
+        sk-in var(--_fade-in) var(--_delay) both,
+        sk-sweep var(--_sweep) var(--_delay) linear infinite;
+    }
+
+    .sk-scope[aria-busy="true"] .sk-morse > i {
+      --_period: 2.4s; // one Morse run: WART plus a pause
+
+      animation: sk-m var(--_period) calc(var(--_delay) + var(--dl)) linear infinite;
+    }
+
+    .sk-scope[aria-busy="false"] .sk-real {
+      animation: sk-in var(--_fade-real) ease-out both;
+    }
+  }
+}

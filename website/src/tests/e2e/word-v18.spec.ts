@@ -432,14 +432,14 @@ test.describe("reduced motion", () => {
   });
 });
 
-test.describe("loading skeleton (SPEC §15)", () => {
-  test("appears only after 300 ms of a slow client navigation", async ({ page }) => {
+test.describe("loading skeleton (skeleton v1 SPEC §4, §9)", () => {
+  test("appears only after 250 ms of a slow client navigation", async ({ page }) => {
     await open(page);
     await page.route("**/wort/ab", async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       await route.continue();
     });
-    const skeleton = page.getByLabel("Wort wird jeladen");
+    const skeleton = page.locator(".c-word-skeleton");
     const requested = page.waitForRequest("**/wort/ab");
     await page.evaluate(() => {
       const a = document.createElement("a");
@@ -450,8 +450,27 @@ test.describe("loading skeleton (SPEC §15)", () => {
     await requested;
     await expect(skeleton).toHaveCount(0);
     await expect(skeleton).toBeVisible();
+    await expect(skeleton.getByRole("status")).toHaveText("Eintrag lädt …");
     await expect(page).toHaveURL(/\/wort\/ab$/, { timeout: 15_000 });
-    await expect(skeleton).toHaveCount(0);
+    await expect(skeleton).toHaveCount(0, { timeout: 2000 });
+  });
+
+  test("reduced motion: the placeholders stand still", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page);
+    await page.route("**/wort/ab", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await page.evaluate(() => {
+      const a = document.createElement("a");
+      a.href = "/wort/ab";
+      document.body.append(a);
+      a.click();
+    });
+    const skeleton = page.locator(".c-word-skeleton");
+    await expect(skeleton).toBeVisible();
+    expect(await skeleton.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
   });
 });
 
