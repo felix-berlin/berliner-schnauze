@@ -331,12 +331,12 @@ describe("WordStories reactions, edge cases", () => {
         ? { body: { pending: [], reactions: {} } }
         : { ok: false };
     const w = await mountIt();
-    const region = w.find("[role=status]");
+    const region = w.find("p[role=status]");
     expect(region.exists()).toBe(true);
     expect(region.text()).toBe("");
     await react(w, 0, "Jenau!").trigger("click");
     await flushPromises();
-    expect(w.find("[role=status]").text()).toBe("Ditt hat nich jeklappt.");
+    expect(w.find("p[role=status]").text()).toBe("Ditt hat nich jeklappt.");
   });
 });
 
@@ -418,7 +418,7 @@ describe("WordStories coverage gaps", () => {
     await react(w, 0, "Jenau!").trigger("click");
     await flushPromises();
     expect(react(w, 0, "Jenau!").text()).toContain("4");
-    expect(w.find("[role=status]").text()).toBe("Ditt hat nich jeklappt.");
+    expect(w.find("p[role=status]").text()).toBe("Ditt hat nich jeklappt.");
   });
 
   it("shows a client error of a reaction with its own text and a bare failure with the generic one", async () => {
@@ -430,7 +430,7 @@ describe("WordStories coverage gaps", () => {
     const w = await mountIt();
     await react(w, 0, "Jenau!").trigger("click");
     await flushPromises();
-    expect(w.find("[role=status]").text()).toBe("Ditt hat nich jeklappt.");
+    expect(w.find("p[role=status]").text()).toBe("Ditt hat nich jeklappt.");
   });
 
   it("copes with an own-state answer without reactions or pending, and cuts a long pending text", async () => {

@@ -1,8 +1,12 @@
+import { reportError } from "@utils/reportError";
+
 // Loading placeholder of the word page (skeleton v1 SPEC §6): the pages are server-rendered, so it only exists for
 // client navigation (ClientRouter). The layer is added after SKELETON_DELAY_MS, so a quick or cached load never
 // shows one. Once shown, it stays at least SKELETON_MIN_VISIBLE_MS, also across the swap.
 export const SKELETON_DELAY_MS = 250;
 export const SKELETON_MIN_VISIBLE_MS = 300;
+// A layer that nothing removes (a hanging request, an aborted navigation) must not cover the page for good.
+export const SKELETON_MAX_VISIBLE_MS = 10_000;
 
 // Vue and the placeholder markup load on the first navigation to a word, not with every page.
 const load = () => Promise.all([import("vue"), import("@components/word/WordSkeleton.vue")]);
@@ -23,8 +27,11 @@ export const initWordLoading = (): (() => void) => {
   let shownAt = 0;
   let navigation = 0; // a layer that finishes loading for an older navigation is dropped
   const remove = (layer: Layer | undefined): void => {
-    layer?.unmount();
-    layer?.el.remove();
+    try {
+      layer?.unmount();
+    } finally {
+      layer?.el.remove();
+    }
   };
   const clear = (): void => {
     navigation += 1;
@@ -32,23 +39,38 @@ export const initWordLoading = (): (() => void) => {
     clearTimeout(leave);
     remove(shown);
     shown = undefined;
+    shownAt = 0;
   };
   const onBefore = (event: Event & { formData?: unknown; to?: URL }): void => {
     clear();
     if (event.formData || !event.to?.pathname.startsWith("/wort/")) return;
     const mine = navigation;
-    const ready = load(); // starts now, so it is there when the delay is over
+    // The placeholder is an enhancement: a chunk that fails to load (offline, stale hash after a deploy) means no
+    // layer, reported once, never an unhandled rejection.
+    const ready = load().catch((error: unknown) => {
+      reportError(error, "Word loading placeholder failed to load");
+      return undefined;
+    });
     timer = setTimeout(() => {
-      // The layer covers the page, so it waits for the delay itself (the layer sets --_delay to 0).
-      void ready.then(([{ createApp }, { default: WordSkeleton }]) => {
-        if (mine !== navigation) return;
+      // The layer covers the page, so it waits for the delay itself (the markup sets --_delay to 0).
+      void ready.then((modules) => {
+        if (!modules || mine !== navigation) return;
+        const [{ createApp }, { default: WordSkeleton }] = modules;
         const el = document.createElement("div");
         el.className = "c-word-skeleton-layer";
         const app = createApp(WordSkeleton);
-        app.mount(el);
-        document.body.append(el);
-        shown = { el, unmount: () => app.unmount() };
+        const layer: Layer = { el, unmount: () => app.unmount() };
+        try {
+          app.mount(el);
+          document.body.append(el);
+        } catch (error) {
+          remove(layer);
+          reportError(error, "Word loading placeholder failed to mount");
+          return;
+        }
+        shown = layer;
         shownAt = Date.now();
+        leave = setTimeout(clear, SKELETON_MAX_VISIBLE_MS);
       });
     }, SKELETON_DELAY_MS);
   };
@@ -61,6 +83,7 @@ export const initWordLoading = (): (() => void) => {
       document.body.append(layer.el);
       navigation += 1;
       clearTimeout(timer);
+      clearTimeout(leave);
       leave = setTimeout(() => {
         remove(layer);
         if (shown === layer) shown = undefined;

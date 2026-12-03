@@ -1,5 +1,10 @@
 // @vitest-environment jsdom
-import { initWordLoading, SKELETON_DELAY_MS, SKELETON_MIN_VISIBLE_MS } from "@utils/wordLoading";
+import {
+  initWordLoading,
+  SKELETON_DELAY_MS,
+  SKELETON_MAX_VISIBLE_MS,
+  SKELETON_MIN_VISIBLE_MS,
+} from "@utils/wordLoading";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const navigate = (pathname: string, extra: object = {}) =>
@@ -73,6 +78,43 @@ describe("word page loading skeleton", () => {
     await advance(SKELETON_DELAY_MS + SKELETON_MIN_VISIBLE_MS);
     swap();
     expect(skeleton()).toBeNull();
+  });
+
+  it("a swap after the timer fired but before the chunk is in drops the layer", async () => {
+    navigate("/wort/anmachen");
+    vi.advanceTimersByTime(SKELETON_DELAY_MS);
+    swap();
+    await vi.dynamicImportSettled();
+    await advance(0);
+    expect(layers()).toHaveLength(0);
+  });
+
+  it("a newer navigation while the chunk loads wins: exactly one layer", async () => {
+    navigate("/wort/a");
+    vi.advanceTimersByTime(SKELETON_DELAY_MS);
+    navigate("/wort/b");
+    await vi.dynamicImportSettled();
+    await advance(SKELETON_DELAY_MS);
+    expect(layers()).toHaveLength(1);
+  });
+
+  it("a navigation during the minimum hold removes the held layer at once", async () => {
+    navigate("/wort/anmachen");
+    await advance(SKELETON_DELAY_MS + 100);
+    swap();
+    expect(layers()).toHaveLength(1);
+    navigate("/magazin");
+    expect(layers()).toHaveLength(0);
+    await advance(SKELETON_MIN_VISIBLE_MS);
+    expect(layers()).toHaveLength(0);
+  });
+
+  it("a layer nothing removes goes after the maximum", async () => {
+    navigate("/wort/anmachen");
+    await advance(SKELETON_DELAY_MS);
+    expect(layers()).toHaveLength(1);
+    await advance(SKELETON_MAX_VISIBLE_MS);
+    expect(layers()).toHaveLength(0);
   });
 
   it("ignores other pages and form submits", async () => {

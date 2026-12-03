@@ -1,7 +1,8 @@
 <template>
-  <component :is="as" class="sk-scope" :aria-busy="busy">
-    <!-- One announcement per load; the placeholders themselves are mute. -->
-    <span v-if="busy" class="u-sr-only" role="status">{{ label }}</span>
+  <component :is="as" class="sk-scope" :aria-busy="busy" :style="{ '--_delay': `${delay}ms` }">
+    <!-- One announcement per load: the region is always there and only its text changes, so it is announced.
+         The placeholders themselves are mute. -->
+    <span class="u-sr-only" role="status">{{ busy ? label : "" }}</span>
     <slot v-if="showSkeleton" name="skeleton" />
     <div v-else-if="!busy && $slots.default" class="sk-real"><slot /></div>
   </component>
@@ -31,7 +32,11 @@ watch(
   () => props.busy,
   (busy) => {
     clearTimeout(timer);
-    if (busy) {
+    if (busy && props.delay <= 0) {
+      // No wait: the first frame already has the placeholder.
+      shownAt = Date.now();
+      showSkeleton.value = true;
+    } else if (busy) {
       timer = setTimeout(() => {
         shownAt = Date.now();
         showSkeleton.value = true;

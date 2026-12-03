@@ -1,6 +1,7 @@
 <template>
-  <div class="c-word-skeleton sk-scope u-max-body-width" aria-busy="true">
-    <span class="u-sr-only" role="status">Eintrag lädt …</span>
+  <div class="c-word-skeleton sk-scope u-max-body-width" aria-busy="true" style="--_delay: 0ms">
+    <!-- The text arrives after mounting: a live region is only announced when its text changes. -->
+    <span class="u-sr-only" role="status">{{ status }}</span>
     <!-- The real v22 page shell, head and section rail with placeholders for the data (skeleton v1 SPEC §6). -->
     <article class="o-word-v18">
       <div class="toc">
@@ -140,7 +141,7 @@
 <script setup lang="ts">
 // Loading layer of the word page for client navigation (utils/wordLoading.ts). It reuses the real page shell, so the
 // grid, rail and head match the word page (wortseite-v22) and nothing jumps at the swap. The layer waits for the
-// delay itself, so there is no SkScope timing here. The two object sheets are the ones WordPage.astro imports too.
+// delay itself (--_delay is 0 inline: the utilities layer would beat a component rule), so there is no SkScope timing here. The two object sheets are the ones WordPage.astro imports too.
 import "@styles/objects/_word-section.scss";
 import "@styles/objects/_word-v18.scss";
 import SkBox from "@components/sk/SkBox.vue";
@@ -149,6 +150,12 @@ import SkLines from "@components/sk/SkLines.vue";
 import SkMorse from "@components/sk/SkMorse.vue";
 import SkNum from "@components/sk/SkNum.vue";
 import SkText from "@components/sk/SkText.vue";
+import { onMounted, ref } from "vue";
+
+const status = ref("");
+onMounted(() => {
+  status.value = "Eintrag lädt …";
+});
 
 const TOC = [
   "Bedeutung",

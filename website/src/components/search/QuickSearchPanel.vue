@@ -31,7 +31,7 @@
 
     <div class="body">
       <SearchLoadState v-if="failed" :online="online" @retry="retry" />
-      <!-- Shown by the panel after 300 ms (SPEC §21.5), so SkScope adds no second delay. -->
+      <!-- Shown by the panel after 300 ms (SPEC §21.5), so SkScope runs with delay 0 (JS timer and CSS fade-in). -->
       <SkScope
         v-else-if="skeleton"
         class="skeleton"

@@ -19,7 +19,7 @@ import SkNum from "@components/sk/SkNum.vue";
 import SkScope from "@components/sk/SkScope.vue";
 import SkText from "@components/sk/SkText.vue";
 
-// The parent decides when it shows (300 ms without an answer), so SkScope adds no second delay.
+// The parent decides when it shows (300 ms without an answer), so SkScope runs with delay 0 (JS timer and CSS fade-in).
 // Different widths so the rows do not look stamped; invented, not real words.
 const WORDS = ["7ch", "9ch", "6ch"];
 const MEANINGS = ["30ch", "24ch", "34ch"];

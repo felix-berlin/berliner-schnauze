@@ -13,7 +13,7 @@
     --_base: var(--color-skeleton-base);
     --_hi: var(--color-skeleton-hi);
     --_bar: 0.62em; // bar height relative to the font: roughly x-height to cap height
-    --_delay: 250ms; // SPEC rule 5, also kept in SkScope (props.delay)
+    --_delay: 250ms; // SPEC rule 5; SkScope sets it inline from its delay prop, so JS and CSS stay in step
     --_sweep: 1.8s; // slower than every duration token: the light edge reads as idle
     --_fade-in: 0.2s; // no token between --duration-fast and --duration-base
     --_fade-real: 0.16s;
@@ -190,7 +190,7 @@
     }
 
     .sk-scope[aria-busy="true"] .sk-morse > i {
-      --_period: 2.4s; // one Morse run: WART plus a pause
+      --_period: 2.4s; // handoff value; the last symbol starts later (3.3 s), so symbols repeat out of order after the first run, TODO(skeleton): ask the designer for the loop length (41 units = 4.5 s)
 
       animation: sk-m var(--_period) calc(var(--_delay) + var(--dl)) linear infinite;
     }
