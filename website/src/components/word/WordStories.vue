@@ -68,6 +68,18 @@
       </li>
     </ol>
 
+    <!-- More stories load below the ones shown: two placeholders in the real list grid (skeleton SPEC §6). -->
+    <SkScope :busy="loading" label="Weitere Jeschichten laden …">
+      <template #skeleton>
+        <ol class="list">
+          <li v-for="n in 2" :key="n" class="item">
+            <SkLines :n="3" last="44%" />
+            <div class="meta"><SkDot :size="24" /><SkText w="14ch" inline /></div>
+          </li>
+        </ol>
+      </template>
+    </SkScope>
+
     <p v-if="!online && items.length" class="note">{{ OFFLINE_HINT }}</p>
     <p v-if="ownFailed" class="note">Deine eijenen Jeschichten konnten nich jeladen werden.</p>
     <p class="note u-sr-only-empty" role="status">{{ note }}</p>
@@ -90,6 +102,10 @@
 
 <script setup lang="ts">
 import BerlinerBaer from "@components/kalle/BerlinerBaer.vue";
+import SkDot from "@components/sk/SkDot.vue";
+import SkLines from "@components/sk/SkLines.vue";
+import SkScope from "@components/sk/SkScope.vue";
+import SkText from "@components/sk/SkText.vue";
 import ContributeForm from "@components/word/ContributeLazy.vue";
 import { useGuardedAction } from "@composables/useGuardedAction.ts";
 import { BEZIRK_NAMES } from "@lib/bezirkNames.ts";

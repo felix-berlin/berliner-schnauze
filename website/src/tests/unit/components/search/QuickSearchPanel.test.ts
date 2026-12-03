@@ -372,9 +372,10 @@ describe("QuickSearchPanel: typing (SPEC §21.2, §23)", () => {
     const w = mountPanel();
     await field(w).setValue("quark");
     await settle(200);
-    expect(w.find('[aria-label="Treffer werden jeladen"]').exists()).toBe(false);
+    expect(w.find(".skeleton").exists()).toBe(false);
     await settle(200);
-    expect(w.find('[aria-label="Treffer werden jeladen"]').exists()).toBe(true);
+    expect(w.find(".skeleton").attributes("aria-busy")).toBe("true");
+    expect(w.find(".skeleton").text()).toContain("Treffer laden …");
     expect(w.text()).not.toContain("Keene Treffer");
   });
 
@@ -387,7 +388,7 @@ describe("QuickSearchPanel: typing (SPEC §21.2, §23)", () => {
     await type(w, "quarkw");
     await settle(400);
     expect(w.text()).toContain("Quarkwolke");
-    expect(w.find('[aria-label="Treffer werden jeladen"]').exists()).toBe(false);
+    expect(w.find(".skeleton").exists()).toBe(false);
   });
 
   it("reopening starts with an empty field", async () => {
