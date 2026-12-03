@@ -1,7 +1,7 @@
 @use "@styles/mixins" as mx;
 @use "@sass-butler/mixins" as butler-mx;
 
-// Grammatik / Klang card (SPEC §11, WordAnalysisCard.astro). Parts: .wide (the SectionCard; the page shows it from the "word" breakpoint through
+// Grammatik / Klang card (SPEC §11, WordAnalysisCard.astro). Parts: .wide (the SectionCard; the page shows it from the "word-page" breakpoint through
 // --word-analyse-wide-display / --word-analyse-fold-display, a component has no viewport query), .fold (a closed <details> below that: .title, .chevron) and .fold-body (the rows are the word-rows component). The unused look is display: none so nothing is read twice.
 @include mx.component("word-analyse") {
   :scope {

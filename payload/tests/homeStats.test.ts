@@ -5,73 +5,11 @@ import {
   agePercents,
   districtValue,
   estimatedSayShare,
-  morseRing,
   typicalWord,
   type AgeGroup,
   type UsageCounts,
 } from "../src/lib/homeStats";
 import { MIN_GROUP } from "../src/lib/wordFeedback";
-
-describe("morseRing", () => {
-  it("counts the marks of the word", () => {
-    expect(morseRing("KIEZ")).toHaveLength(10);
-    expect(morseRing("SCHRIPPE")).toHaveLength(20); // the last letters do not fit the arc
-  });
-
-  it('maps dot to "dot" and dash to "dash"', () => {
-    // K -.-  I ..  E .  Z --..
-    expect(morseRing("KIEZ").map((m) => m.sym)).toEqual([
-      "dash",
-      "dot",
-      "dash",
-      "dot",
-      "dot",
-      "dot",
-      "dash",
-      "dash",
-      "dot",
-      "dot",
-    ]);
-  });
-
-  it("places a single dot by its arc length", () => {
-    // E = one dot of 8 plus the closing gap 9: t = 17, centre at 4, angle -90 + 360 * 4 / 17
-    expect(morseRing("E")).toEqual([{ sym: "dot", x: 94.808, y: 45.848, angle: 84.706 }]);
-  });
-
-  it("keeps a gap between neighbouring marks of every word", () => {
-    for (const word of ["KIEZ", "SCHRIPPE", "Kodderschnauze", "Bolle", "Lausepavilion"]) {
-      const marks = morseRing(word);
-      const px = marks.map((m) => ({
-        x: (m.x / 100) * 120,
-        y: (m.y / 100) * 120,
-        half: (m.sym === "dot" ? 8 : 18) / 2,
-      }));
-      px.forEach((a, n) => {
-        const b = px[(n + 1) % px.length];
-        // centre distance minus both half lengths (a chord, so it slightly undercounts a curved dash)
-        expect(Math.hypot(a.x - b.x, a.y - b.y) - a.half - b.half).toBeGreaterThan(2);
-      });
-    }
-  });
-
-  it("handles umlauts and ß", () => {
-    expect(morseRing("Äh")).toHaveLength(8);
-    expect(morseRing("ß")).toHaveLength(7);
-  });
-
-  it("skips characters outside the table", () => {
-    expect(morseRing("-’")).toEqual([]);
-    expect(morseRing("")).toEqual([]);
-    expect(morseRing("a b-c")).toEqual(morseRing("abc"));
-  });
-
-  it("caps at whole letters from the start of the word", () => {
-    const ring = morseRing("Kodderschnauze");
-    expect(ring.length).toBeGreaterThan(0);
-    expect(ring.length).toBeLessThan(35);
-  });
-});
 
 describe("ageGroup", () => {
   it("merges the eight ages into four groups", () => {

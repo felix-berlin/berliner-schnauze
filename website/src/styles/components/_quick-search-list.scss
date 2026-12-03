@@ -110,15 +110,30 @@
     color: var(--color-accent-active);
   }
 
-  .tile[data-variant="play"] {
+  // Pill rule (wortseite-v22 SPEC §17): audio has its own sign, the round play button; the other tiles
+  // (clock, KI, list) stay square, they are no buttons.
+  .tile[data-variant="play"],
+  .row:is(:hover, [aria-selected="true"]) .tile[data-variant="play"] {
+    border: 1px solid var(--color-warm-line);
+    border-radius: var(--radius-pill); // a circle on the square tile
+    background: var(--color-warm-sheet);
     color: var(--color-text-strong);
     cursor: pointer;
-    transition: background-color var(--duration-fast) var(--ease-standard);
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard);
 
     @include butler-mx.hover {
+      border-color: var(--color-accent-solid);
       background: var(--color-accent-solid);
       color: var(--color-text-on-active);
     }
+  }
+
+  .row[aria-selected="true"] .tile[data-variant="play"] {
+    border-color: var(--color-accent-solid);
+    background: var(--color-accent-solid);
+    color: var(--color-text-on-active);
   }
 
   .text {

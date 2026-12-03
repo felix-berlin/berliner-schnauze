@@ -148,13 +148,13 @@ describe("DropdownPopover.vue", () => {
     expect(wrapper.find("[popover]").attributes("style")).toContain("position-anchor:");
   });
 
-  it("anchor-name on trigger matches position-anchor on panel", () => {
+  it("anchor-name on trigger matches position-anchor fallback on panel", () => {
     const wrapper = mount(DropdownPopover);
     const triggerStyle = wrapper.find("span[data-slot]").attributes("style") ?? "";
     const panelStyle = wrapper.find("[popover]").attributes("style") ?? "";
     const anchorName = triggerStyle.match(/anchor-name:\s*([^;]+)/)?.[1]?.trim();
     expect(anchorName).toBeTruthy();
-    expect(panelStyle).toContain(`position-anchor: ${anchorName}`);
+    expect(panelStyle).toContain(`position-anchor: var(--dropdown-popover-anchor, ${anchorName})`);
   });
 
   // --- Props: placement, offset ---

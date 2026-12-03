@@ -43,7 +43,7 @@
         v-for="(s, i) in shown"
         :key="s.id"
         class="item"
-        :data-narrow-hidden="(!expanded && i >= 2) || undefined"
+        :data-narrow-hidden="(!expanded && i >= 1) || undefined"
         :tabindex="i === limit ? -1 : undefined"
       >
         <blockquote class="quote">„{{ s.text }}“</blockquote>
@@ -54,7 +54,7 @@
               v-for="r in REACTIONS"
               :key="r.value"
               class="c-reaction"
-              data-variant="pill compact"
+              data-variant="pill vote"
               type="button"
               :aria-disabled="!online || busy.has(s.id)"
               :aria-label="`${r.label}, ${count(s, r.value)}`"
@@ -138,13 +138,15 @@ const pending = ref<{ id: number; text: string }[]>([]);
 const note = ref("");
 const ownFailed = ref(false);
 
-// The query only counts once mounted: setup() already sees the client value, which would differ from the server markup (three). The "word" breakpoint (808px) of the page shell,
-// which also hides the third story before hydration (objects/_word-v18.scss): SPEC §3, mobile 2, from tablet 3.
-const NARROW = "(width < 50.5rem)";
+// The query only counts once mounted: setup() already sees the client value, which would differ from the server
+// markup (two stories).
+// The "word-page" breakpoint (768px) of the page shell also hides the second story before hydration
+// (objects/_word-v18.scss). wortseite-v22 SPEC §6: mobile 1 story, tablet and up 2.
+const NARROW = "(width < 48rem)";
 const narrow = useMediaQuery(NARROW);
 const mounted = ref(false);
 const mobile = computed(() => mounted.value && narrow.value);
-const limit = computed(() => (mobile.value ? 2 : 3));
+const limit = computed(() => (mobile.value ? 1 : 2));
 const expanded = ref(false);
 const loading = ref(false);
 const shown = computed(() => (expanded.value ? items.value : items.value.slice(0, limit.value)));

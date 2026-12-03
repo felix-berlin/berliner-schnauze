@@ -17,7 +17,7 @@ const { id, rows, title } = Astro.props;
 
 {/*
   Grammatik / Klang card (SPEC §11). One markup, two looks: a card with a heading and the rows from the
-  main column's 760px up (= viewport 808px), a closed <details> below. The unused one is display: none, so
+  the "word-page" breakpoint up (viewport 768px), a closed <details> below. The unused one is display: none, so
   nothing is read twice. No heading inside the summary (JAWS/TalkBack drop it).
 */}
 {rows.length > 0 && (

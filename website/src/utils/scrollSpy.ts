@@ -38,6 +38,9 @@ export function initScrollSpy({
   if (!sections.length) return () => {};
 
   let current: HTMLAnchorElement | null = null;
+  let clickedId: string | undefined;
+  let clickFallbackTimer: number | undefined;
+  let scrollIdleTimer: number | undefined;
   const setActive = (id: string) => {
     const next = links.get(id) ?? null;
     if (next === current) return;
@@ -49,12 +52,46 @@ export function initScrollSpy({
     if (next) onActivate?.(next, nav);
   };
 
+  // IntersectionObserver can lag behind a fragment jump, especially when the target is short or near the page end.
+  // Mark an explicitly chosen section immediately; the observer resumes tracking as the visitor scrolls.
+  const onNavClick = (event: MouseEvent) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const link = target.closest<HTMLAnchorElement>(linkSelector);
+    if (!link || !nav.contains(link)) return;
+    const id = getSectionId(link);
+    if (!id || !links.has(id)) return;
+    clickedId = id;
+    if (clickFallbackTimer !== undefined) window.clearTimeout(clickFallbackTimer);
+    clickFallbackTimer = window.setTimeout(() => {
+      clickedId = undefined;
+      clickFallbackTimer = undefined;
+    }, 1200);
+    setActive(id);
+  };
+  nav.addEventListener("click", onNavClick);
+
+  const onScroll = () => {
+    if (!clickedId) return;
+    if (scrollIdleTimer !== undefined) window.clearTimeout(scrollIdleTimer);
+    scrollIdleTimer = window.setTimeout(() => {
+      clickedId = undefined;
+      scrollIdleTimer = undefined;
+      if (clickFallbackTimer !== undefined) window.clearTimeout(clickFallbackTimer);
+      clickFallbackTimer = undefined;
+    }, 150);
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+
   const observer = new IntersectionObserver(
     (entries) => {
       const visible = entries
         .filter((entry) => entry.isIntersecting)
         .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-      if (visible[0]?.target.id) setActive(visible[0].target.id);
+      const clicked = visible.find((entry) => entry.target.id === clickedId);
+      if (clickedId && !clicked) return;
+      const id = clicked?.target.id ?? visible[0]?.target.id;
+      if (id) setActive(id);
     },
     { rootMargin },
   );
@@ -63,6 +100,10 @@ export function initScrollSpy({
   observers.set(navSelector, observer);
   // Returns a stop function (a component unmounting under ClientRouter must not leave the observer on detached nodes).
   return () => {
+    nav.removeEventListener("click", onNavClick);
+    window.removeEventListener("scroll", onScroll);
+    if (clickFallbackTimer !== undefined) window.clearTimeout(clickFallbackTimer);
+    if (scrollIdleTimer !== undefined) window.clearTimeout(scrollIdleTimer);
     observer.disconnect();
     if (observers.get(navSelector) === observer) observers.delete(navSelector);
   };

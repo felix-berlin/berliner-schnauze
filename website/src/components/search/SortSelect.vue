@@ -1,9 +1,9 @@
 <template>
   <label class="c-sort-select">
     <IconSort class="icon" aria-hidden="true" />
-    <span class="text" :class="{ 'u-sr-only': compact }">Sortieren</span>
+    <span class="text" :class="{ 'u-sr-only': compact }">Sortiert nach</span>
     <select
-      aria-label="Sortieren"
+      aria-label="Sortiert nach"
       :value="effectiveSort(state)"
       @change="emit('update', { sort: ($event.target as HTMLSelectElement).value as SortKey })"
     >
@@ -29,7 +29,7 @@ import { defineAsyncComponent } from "vue";
 
 defineProps<{
   state: SearchState;
-  /** Hide the „Sortieren“ text visually (a crowded bar). */ compact?: boolean;
+  /** Hide the „Sortiert nach“ text visually (a crowded bar). */ compact?: boolean;
 }>();
 const emit = defineEmits<{ update: [patch: Partial<SearchState>] }>();
 

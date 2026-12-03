@@ -312,7 +312,7 @@ describe("SearchApp", () => {
     history.replaceState(null, "", "/wort?q=aal");
     const w = mountApp({ state: state({ q: "aal" }) });
     const row = w.get("[data-meta]").element.parentElement!;
-    const select = row.querySelector<HTMLSelectElement>('select[aria-label="Sortieren"]')!;
+    const select = row.querySelector<HTMLSelectElement>('select[aria-label="Sortiert nach"]')!;
     select.value = "neu";
     select.dispatchEvent(new Event("change"));
     await flushPromises();

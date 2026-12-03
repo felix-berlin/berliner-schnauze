@@ -4,7 +4,7 @@
 // Verwandte Wörter card body (SPEC §10). The root is the container: below 36rem the list .all grouped by
 // relation, from there the SVG .net inside .tablet, the visually hidden .net-list (visible while it has focus)
 // and the .rest list. Further: .written (similar spelling) and .neighbours (.tiles, .tile, .now).
-// Pills: .pills (li with a link or span and a small note). SVG parts: .curve, .center, .center-text, .ring, .word, .relation.
+// Lists: .list (li with a link or span and a small note). SVG parts: .curve, .center, .center-text, .ring, .word, .relation.
 @include mx.component("word-netz") {
   :scope {
     --_hidden: 1px; // size of the visually hidden clip, not a scale step
@@ -20,20 +20,18 @@
     gap: var(--space-2);
   }
 
-  .pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
+  // SPEC §15: a list with a line under each entry and the word underlined, no pills.
+  .list {
     margin: 0 0 var(--space-2);
     padding: 0;
     list-style: none;
 
-    // The link or text carries the padding, so the whole pill is the 44px touch target.
     li {
-      display: inline-flex;
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      background: var(--color-surface-chip);
-      border-radius: var(--radius-pill);
+      column-gap: var(--space-2);
+      border-block-end: 1px solid var(--color-warm-line);
     }
 
     a,
@@ -41,20 +39,22 @@
       display: inline-flex;
       align-items: center;
       min-block-size: var(--size-tap-target);
-      padding-inline: var(--space-4);
     }
 
     a {
       font-weight: var(--font-weight-bold);
       color: var(--color-text-strong);
-    }
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-decoration-color: var(--color-warm-line);
+      text-underline-offset: 4px; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §15, no token
 
-    :is(a, span):has(+ small) {
-      padding-inline-end: var(--space-2);
+      &:hover {
+        text-decoration-color: var(--color-accent-active);
+      }
     }
 
     small {
-      padding-inline-end: var(--space-4);
       font-size: var(--font-size-md);
       color: var(--color-text-muted);
     }

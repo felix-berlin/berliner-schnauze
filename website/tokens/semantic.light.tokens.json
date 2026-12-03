@@ -425,8 +425,8 @@
       "muted": {
         "$value": {
           "colorSpace": "srgb",
-          "components": [0.372549, 0.419608, 0.466667],
-          "hex": "#5f6b77"
+          "components": [0.290196, 0.329412, 0.368627],
+          "hex": "#4a545e"
         }
       },
       "quiet": {
@@ -437,6 +437,14 @@
           "hex": "#535e69"
         }
       },
+      "community": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.854902, 0.847059, 0.827451],
+          "hex": "#dad8d3"
+        }
+      },
       "line": {
         "$type": "color",
         "$value": {
@@ -444,6 +452,25 @@
           "components": [0.168627, 0.2, 0.231373],
           "hex": "#2b333b",
           "alpha": 0.14
+        }
+      },
+      "community-line": {
+        "$type": "color",
+        "$description": "SPEC §6: d-bl at 30 % over the ground, rules on the community surface",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.729412, 0.760784, 0.784314],
+          "hex": "#bac2c8"
+        }
+      },
+      "scrim": {
+        "$type": "color",
+        "$description": "SPEC §4.5: black at 55 % behind the image counter",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0, 0, 0],
+          "hex": "#000000",
+          "alpha": 0.55
         }
       }
     },
@@ -646,6 +673,14 @@
       "colorSpace": "srgb",
       "components": [0.239216, 0.435294, 0.611765],
       "hex": "#3d6f9c"
+    }
+  },
+  "d-bl-text": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [0.184314, 0.352941, 0.501961],
+      "hex": "#2f5a80"
     }
   },
   "d-ye": {

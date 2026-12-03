@@ -1,0 +1,16 @@
+// "aus der Community" marker (wortseite-v22 SPEC §14/§18): 13px blue text, the 7px dot is decoration in ::before.
+@mixin community-marker {
+  font-size: var(--font-size-label);
+  color: var(--d-bl-text);
+
+  &::before {
+    content: "";
+    display: inline-block;
+    inline-size: 7px; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §14: 7px dot, no token
+    block-size: 7px; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §14: 7px dot, no token
+    margin-inline-end: 0.35rem; // stylelint-disable-line declaration-property-value-disallowed-list -- mock .w10__comm, no token
+    border-radius: var(--radius-pill);
+    background: var(--d-bl);
+    vertical-align: 0.08em;
+  }
+}

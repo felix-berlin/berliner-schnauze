@@ -20,7 +20,7 @@ import { fetchHome } from '@services/payload/home.ts';
 import { fetchAllWords } from '@services/payload/words.ts';
 import { SITE_URL } from 'astro:env/client';
 import { defaultOgImage } from '@utils/defaultOgImage';
-import { jsonLd, seoData } from '@utils/helpers';
+import { jsonLd, randomElement, routeToWord, seoData } from '@utils/helpers';
 import { homeDescription, homeJsonLd } from '@utils/homeJsonLd';
 
 // Old share links (/?q=…) pointed at the search that used to live here. Redirect only real page loads:
@@ -46,6 +46,8 @@ const [home, words, stats] = await Promise.all([
 
 // Lemma -> slug of the published words: the intro and the article link only words that exist.
 const linkable = new Map(words.map((w) => [w.berlinerisch, w.slug]));
+// Picked per render like WordLinks; the page cache keeps one pick for its minute.
+const randomHref = words.length > 0 ? routeToWord(randomElement(words).slug) : undefined;
 
 const MIN_LIST = 3; // SPEC §19: below three entries a list drops
 const popular = stats?.popular ?? [];
@@ -80,7 +82,7 @@ Astro.cache?.set({ maxAge: 60, swr: 300 });
       <HomeIntro intro={home.intro} wordCount={home.wordCount} linkable={linkable} />
       {home.word && <WordOfTheDayStage client:visible word={home.word} />}
       <HomeSearch client:load />
-      <BrowseChips tryWords={home.tryWords} browseLinks={home.browseLinks} />
+      <BrowseChips tryWords={home.tryWords} browseLinks={home.browseLinks} randomHref={randomHref} />
     </div>
   </section>
 

@@ -1,6 +1,7 @@
 <template>
   <div ref="root" class="c-word-actions">
     <div class="row">
+      <p v-if="wordId !== undefined" class="question">War ditt hilfreich?</p>
       <div
         v-if="wordId !== undefined"
         aria-label="Wie findste ditt Wort?"
@@ -23,113 +24,123 @@
         </button>
       </div>
 
-      <button class="c-reaction" data-variant="pill" type="button" @click="share">
-        <component
-          :is="copied === 'share' ? Check : Share2"
-          aria-hidden="true"
-          height="18"
-          width="18"
-        />
-        {{ copied === "share" ? "Link kopiert" : "Teilen" }}
-      </button>
+      <!-- SPEC §8: Teilen and ⋮ only below the desktop; there the sidebar has Teilen, Zitieren and "Mehr" (data-word-action),
+           "Mehr" opens this very menu. -->
+      <div class="tools">
+        <button
+          class="c-reaction"
+          data-variant="pill"
+          :style="{ display: 'var(--word-actions-tool-display, inline-flex)' }"
+          type="button"
+          @click="share()"
+        >
+          <component
+            :is="copied === 'share' ? Check : Share2"
+            aria-hidden="true"
+            height="18"
+            width="18"
+          />
+          {{ copied === "share" ? "Link kopiert" : "Teilen" }}
+        </button>
 
-      <DropdownPopover
-        ref="popover"
-        :name="`word-actions-${slug}`"
-        placement="top-end"
-        theme="bare"
-        @toggle="onPopoverToggle"
-      >
-        <template #default="{ triggerProps }">
-          <button
-            v-bind="triggerProps"
-            ref="trigger"
-            aria-haspopup="menu"
-            aria-label="Mehr"
-            class="c-reaction"
-            data-variant="pill"
-            type="button"
-            @click="onTriggerClick"
-            @keydown="onTriggerKey"
-          >
-            <EllipsisVertical aria-hidden="true" height="18" width="18" />
-          </button>
-        </template>
-        <template #panel>
-          <div
-            ref="menu"
-            aria-label="Mehr"
-            class="c-word-actions-menu"
-            role="menu"
-            @keydown="(e) => onMenuKeydown(e, menu, closeMenu)"
-          >
-            <button class="item" role="menuitem" tabindex="-1" type="button" @click="copyLink">
-              <component
-                :is="copied === 'link' ? Check : LinkIcon"
-                aria-hidden="true"
-                class="ico"
-                height="18"
-                width="18"
-              />
-              <span class="text">
-                <b class="title">{{ copied === "link" ? "Link kopiert" : "Link kopieren" }}</b>
-                <span class="sub">
-                  <template v-if="copied === 'link'">Jetzt einfügen, wo de willst</template>
-                  <span v-else ref="linkText" class="pick">{{ displayUrl }}</span>
-                </span>
-              </span>
-            </button>
-            <button class="item" role="menuitem" tabindex="-1" type="button" @click="copyWord">
-              <component
-                :is="copied === 'word' ? Check : Copy"
-                aria-hidden="true"
-                class="ico"
-                height="18"
-                width="18"
-              />
-              <span class="text">
-                <b class="title">{{ copied === "word" ? "Wort kopiert" : "Wort kopieren" }}</b>
-                <span class="sub">
-                  <template v-if="copied === 'word'">Jetzt einfügen, wo de willst</template>
-                  <template v-else
-                    >„<span ref="wordText" class="pick">{{ wordCopy }}</span>“ als Text</template
-                  >
-                </span>
-              </span>
-            </button>
-            <a
-              v-if="learnMore"
-              :href="learnMore"
-              class="item"
-              rel="noopener noreferrer"
-              role="menuitem"
-              tabindex="-1"
-              target="_blank"
+        <DropdownPopover
+          ref="popover"
+          :name="`word-actions-${slug}`"
+          placement="top-end"
+          theme="bare"
+          @toggle="onPopoverToggle"
+        >
+          <template #default="{ triggerProps }">
+            <button
+              v-bind="triggerProps"
+              ref="trigger"
+              aria-haspopup="menu"
+              aria-label="Mehr"
+              class="c-reaction"
+              data-variant="pill"
+              type="button"
+              @click="onTriggerClick"
+              @keydown="onTriggerKey"
             >
-              <ExternalLink aria-hidden="true" class="ico" height="18" width="18" />
-              <span class="text">
-                <b class="title">Erfahre mehr über dieses Wort</b>
-                <span class="sub">{{ learnMoreHost }}</span>
-              </span>
-            </a>
-            <button class="item" role="menuitem" tabindex="-1" type="button" @click="openCite">
-              <Quote aria-hidden="true" class="ico" height="18" width="18" />
-              <span class="text">
-                <b class="title">Zitieren</b>
-                <span class="sub">Quellenangabe für Schule, Uni oder Artikel</span>
-              </span>
+              <EllipsisVertical aria-hidden="true" height="18" width="18" />
             </button>
-            <hr class="rule" />
-            <button class="item" role="menuitem" tabindex="-1" type="button" @click="report">
-              <Flag aria-hidden="true" class="ico" height="18" width="18" />
-              <span class="text">
-                <b class="title">Fehler melden</b>
-                <span class="sub">Zu diesem Wort, wird jeprüft</span>
-              </span>
-            </button>
-          </div>
-        </template>
-      </DropdownPopover>
+          </template>
+          <template #panel>
+            <div
+              ref="menu"
+              aria-label="Mehr"
+              class="c-word-actions-menu"
+              role="menu"
+              @keydown="(e) => onMenuKeydown(e, menu, closeMenu)"
+            >
+              <button class="item" role="menuitem" tabindex="-1" type="button" @click="copyLink">
+                <component
+                  :is="copied === 'link' ? Check : LinkIcon"
+                  aria-hidden="true"
+                  class="ico"
+                  height="18"
+                  width="18"
+                />
+                <span class="text">
+                  <b class="title">{{ copied === "link" ? "Link kopiert" : "Link kopieren" }}</b>
+                  <span class="sub">
+                    <template v-if="copied === 'link'">Jetzt einfügen, wo de willst</template>
+                    <span v-else ref="linkText" class="pick">{{ displayUrl }}</span>
+                  </span>
+                </span>
+              </button>
+              <button class="item" role="menuitem" tabindex="-1" type="button" @click="copyWord">
+                <component
+                  :is="copied === 'word' ? Check : Copy"
+                  aria-hidden="true"
+                  class="ico"
+                  height="18"
+                  width="18"
+                />
+                <span class="text">
+                  <b class="title">{{ copied === "word" ? "Wort kopiert" : "Wort kopieren" }}</b>
+                  <span class="sub">
+                    <template v-if="copied === 'word'">Jetzt einfügen, wo de willst</template>
+                    <template v-else
+                      >„<span ref="wordText" class="pick">{{ wordCopy }}</span>“ als Text</template
+                    >
+                  </span>
+                </span>
+              </button>
+              <a
+                v-if="learnMore"
+                :href="learnMore"
+                class="item"
+                rel="noopener noreferrer"
+                role="menuitem"
+                tabindex="-1"
+                target="_blank"
+              >
+                <ExternalLink aria-hidden="true" class="ico" height="18" width="18" />
+                <span class="text">
+                  <b class="title">Erfahre mehr über dieses Wort</b>
+                  <span class="sub">{{ learnMoreHost }}</span>
+                </span>
+              </a>
+              <button class="item" role="menuitem" tabindex="-1" type="button" @click="openCite()">
+                <Quote aria-hidden="true" class="ico" height="18" width="18" />
+                <span class="text">
+                  <b class="title">Zitieren</b>
+                  <span class="sub">Quellenangabe für Schule, Uni oder Artikel</span>
+                </span>
+              </button>
+              <hr class="rule" />
+              <button class="item" role="menuitem" tabindex="-1" type="button" @click="report">
+                <Flag aria-hidden="true" class="ico" height="18" width="18" />
+                <span class="text">
+                  <b class="title">Fehler melden</b>
+                  <span class="sub">Zu diesem Wort, wird jeprüft</span>
+                </span>
+              </button>
+            </div>
+          </template>
+        </DropdownPopover>
+      </div>
     </div>
 
     <p v-if="!online && wordId !== undefined" class="note">{{ OFFLINE_HINT }}</p>
@@ -188,6 +199,7 @@ import { menuItems, onMenuKeydown } from "@composables/useMenuKeys.ts";
 import { useWordReaction } from "@composables/useWordReaction.ts";
 import { OFFLINE_HINT } from "@lib/offlineHint.ts";
 import { formatCitation, type CitationFormat } from "@lib/wordCite.ts";
+import { WORD_ACTIONS_READY } from "@lib/wordToc.ts";
 import { openContributeForm } from "@stores/contribute.ts";
 import { trackEvent } from "@utils/analytics";
 import { reportError } from "@utils/reportError.ts";
@@ -205,7 +217,7 @@ import Share2 from "virtual:icons/lucide/share-2";
 import ThumbsDown from "virtual:icons/lucide/thumbs-down";
 import ThumbsUp from "virtual:icons/lucide/thumbs-up";
 import X from "virtual:icons/lucide/x";
-import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from "vue";
 
 const props = defineProps<{
   /** External article about the word (Wikipedia and the like); an entry of the menu. */
@@ -301,12 +313,18 @@ const copy = async (
   message: string,
   source: () => HTMLElement | null | Promise<HTMLElement | null>,
   onCopied?: () => void,
+  onFailed?: () => void,
 ): Promise<void> => {
   try {
     await navigator.clipboard.writeText(text);
     flash(what, message);
     onCopied?.();
-  } catch {
+  } catch (error) {
+    if (onFailed) {
+      reportError(new Error(`[share] clipboard write failed: ${props.url}`, { cause: error }));
+      onFailed();
+      return;
+    }
     // A fresh "kopiert" title hides the text span: bring it back before marking it.
     copied.value = null;
     await nextTick();
@@ -331,7 +349,7 @@ const copyWord = () =>
   );
 
 // --- share -----------------------------------------------------------------------------------------
-const share = async (): Promise<void> => {
+const share = async (from?: HTMLElement): Promise<void> => {
   if (typeof navigator.share === "function") {
     let shared = false;
     try {
@@ -353,7 +371,8 @@ const share = async (): Promise<void> => {
       return;
     }
   }
-  // Denied: the menu shows the link text; it is selected there so "Markiert" is true.
+  // Denied: the menu shows the link text; it is selected there so "Markiert" is true. The sidebar button has no
+  // visible menu to fall back to (the popover would sit on a hidden anchor): it shows the failure itself.
   await copy(
     props.url,
     "share",
@@ -363,20 +382,46 @@ const share = async (): Promise<void> => {
       await nextTick();
       return linkText.value;
     },
-    trackLinkCopied,
+    () => {
+      trackLinkCopied();
+      // The sidebar button shows "Link kopiert" itself (data-state, SPEC §9.4).
+      if (from) setState(from, "copied");
+    },
+    from
+      ? () => {
+          setState(from, "failed");
+          announce(FAILED);
+        }
+      : undefined,
   );
+};
+
+// data-state of a sidebar button ("copied" | "failed") for 2 s; a repeated click restarts the timer.
+let stateTimer: ReturnType<typeof setTimeout> | undefined;
+let stateButton: HTMLElement | undefined;
+const setState = (button: HTMLElement, state: "copied" | "failed"): void => {
+  clearTimeout(stateTimer);
+  if (stateButton && stateButton !== button) delete stateButton.dataset["state"];
+  stateButton = button;
+  button.dataset["state"] = state;
+  stateTimer = setTimeout(() => delete button.dataset["state"], COPIED_MS);
 };
 
 // --- menu (APG menu button) --------------------------------------------------------------------------
 // DropdownPopover owns open state, light dismiss, Esc and the focus return; this part adds the menu keys.
 const popover = useTemplateRef<InstanceType<typeof DropdownPopover>>("popover");
 const citeOpen = ref(false);
+/** The sidebar button that opened the citing panel; null for the ⋮ menu. */
+let opener: HTMLElement | null = null;
 let enterAt: "first" | "last" | null = null;
 
 const closeMenu = (): void => popover.value?.close();
 
 // The toggle event arrives after the open: only then do the items exist to take the focus.
 const onPopoverToggle = async (open: boolean): Promise<void> => {
+  // The sidebar's "Mehr" button (an invoker of this popover) mirrors the state.
+  for (const b of document.querySelectorAll('[data-word-action="menu"]'))
+    b.setAttribute("aria-expanded", String(open));
   const at = enterAt;
   enterAt = null;
   if (!open || !at) return;
@@ -425,7 +470,8 @@ const citation = computed(() =>
   }),
 );
 
-const openCite = async (): Promise<void> => {
+const openCite = async (from?: HTMLElement): Promise<void> => {
+  opener = from ?? null;
   closeMenu();
   today.value = new Date();
   citeOpen.value = true;
@@ -435,7 +481,8 @@ const openCite = async (): Promise<void> => {
 
 const closeCite = (): void => {
   citeOpen.value = false;
-  trigger.value?.focus();
+  ((opener?.checkVisibility?.() ?? opener) ? opener : trigger.value)?.focus();
+  opener = null;
 };
 
 const copyCite = () => copy(citation.value, "cite", "Kopiert", () => citeText.value);
@@ -469,10 +516,30 @@ const report = async (): Promise<void> => {
     ?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
 };
 
+// --- sidebar (SPEC §9.4) -------------------------------------------------------------------------------
+// The desktop sidebar has its own Teilen and Zitieren buttons ([data-word-action]); they run the same code here,
+// and the opener takes the focus back when the citing panel closes (the ⋮ button is hidden on the desktop).
+useEventListener(globalThis.document, "click", (event: MouseEvent) => {
+  const button = (event.target as Element | null)?.closest<HTMLElement>("[data-word-action]");
+  if (!button || button.getAttribute("aria-disabled") === "true") return;
+  const action = button.dataset["wordAction"];
+  // "Mehr" is a popovertarget invoker: the browser opens and toggles the menu, anchored to this button.
+  if (action === "menu") {
+    if (event.detail === 0) enterAt = "first";
+  } else if (action === "share") void share(button);
+  else void openCite(button);
+});
+
+// The sidebar waits for this before it enables its buttons.
+onMounted(() => document.dispatchEvent(new CustomEvent(WORD_ACTIONS_READY)));
+
 // --- reactions ---------------------------------------------------------------------------------------
 const { count, current, pending, react } = useWordReaction(() => props.wordId);
 
-onBeforeUnmount(() => clearTimeout(timer));
+onBeforeUnmount(() => {
+  clearTimeout(timer);
+  clearTimeout(stateTimer);
+});
 </script>
 
 <style lang="scss">

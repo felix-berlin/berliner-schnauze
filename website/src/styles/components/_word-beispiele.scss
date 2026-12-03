@@ -1,7 +1,7 @@
 @use "@styles/mixins" as mx;
 
 // Beispiele card body (SPEC §6): an ordered list; each .item has .quote (.sentence), .plain (label + translation), .by (credit),
-// and .actions (the audio pills island plus .record with the disabled "Einsprechen" button ; its tooltip is the shared v-tooltip, attached by the card script).
+// and .actions (the voice buttons island plus .record with the disabled "Einsprechen" text button .add (.label); its tooltip is the shared v-tooltip, attached by the card script).
 @include mx.component("word-beispiele") {
   :scope {
     --_gap: var(--space-4);
@@ -44,8 +44,8 @@
 
   .by {
     margin: 0;
-    font-size: var(--font-size-label);
-    color: var(--color-text-muted);
+
+    @include mx.community-marker;
   }
 
   .actions {
@@ -53,14 +53,34 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §15: gap 6px 14px, no token
+    gap: 6px 14px;
   }
 
-  // Dashed pill "+ Einsprechen" (mock .w17__vadd): a c-button (pill dashed), aria-disabled (focusable), does nothing yet.
-  .record {
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: padding 0 .9rem 0 .6rem
-    --button-padding: 0 0.9rem 0 0.6rem;
-    --button-gap: var(--space-2);
-    --button-plus-color: var(--color-text-muted);
+  // "+ Einsprechen" (SPEC §15, mock .w17__vadd): muted text with a dashed underline, aria-disabled (focusable), does
+  // nothing yet.
+  .add {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: var(--size-tap-target);
+    padding: 0 0 0 0.2rem; // stylelint-disable-line declaration-property-value-disallowed-list -- mock .w17__vadd, no token
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--font-size-md);
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-accent-active);
+      outline-offset: 3px; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §18: 3px offset
+    }
+
+    .label {
+      text-decoration: underline dashed;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px; // stylelint-disable-line declaration-property-value-disallowed-list -- mock .w17__vadd, no token
+    }
   }
 }

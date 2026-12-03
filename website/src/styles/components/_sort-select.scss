@@ -1,12 +1,16 @@
 @use "@styles/mixins" as mx;
+@use "@sass-butler/mixins" as butler-mx;
 
-// Sort pill (docs/design/suche-v1/SPEC.md §6.3): .icon, .text („Sortieren“) and a native select drawn as a pill.
+// Sort control (docs/design/suche-v1/SPEC.md §6.3, pill rule of wortseite-v22 SPEC §17): .icon, .text
+// („Sortiert nach“) and a native select without border or fill, so it does not read as one more filter chip.
+// Native appearance: none, not base-select (Firefox has none); the arrow is a CSS chevron on the right.
 // Public: --sort-select-height (mobile row: 44px, SPEC §3).
 @include mx.component("sort-select") {
   :scope {
     --_height: 2.5rem; // SPEC §6.3 pill 40px
     --_text: 0.9375rem; // mock .s1__sort 15px
     --_arrow: 5px; // mock select chevron
+    --_arrow-room: 22px; // SPEC §17 padding 0 22px 0 4px: room for the chevron
 
     display: inline-flex;
     align-items: center;
@@ -17,21 +21,39 @@
 
   select {
     min-block-size: var(--sort-select-height, var(--_height));
-    padding-inline: var(--space-4) var(--space-8);
-    border: 1px solid var(--color-warm-line);
-    border-radius: var(--radius-pill);
-    background-color: var(--color-warm-sheet);
+    padding-block: 0;
+    padding-inline: var(--space-1) var(--_arrow-room);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background-color: transparent;
     background-image:
       linear-gradient(45deg, transparent 50%, currentcolor 50%),
       linear-gradient(135deg, currentcolor 50%, transparent 50%);
     background-position:
-      calc(100% - 19px) 50%,
-      calc(100% - 14px) 50%;
+      calc(100% - 9px) 52%,
+      calc(100% - 4px) 52%;
     background-size: var(--_arrow) var(--_arrow);
     background-repeat: no-repeat;
     font: inherit;
+    font-weight: 600; // SPEC §17: 600, no weight token between regular and bold
     color: var(--color-text-strong);
     appearance: none;
     cursor: pointer;
+    transition: color var(--duration-fast) var(--ease-standard);
+
+    @include butler-mx.hover {
+      color: var(--color-text-accent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-accent-active);
+      outline-offset: 2px;
+    }
+  }
+
+  // The select is transparent, so the native list would fall back to a light canvas in dark mode.
+  option {
+    background-color: var(--color-surface-field);
+    color: var(--color-text-strong);
   }
 }

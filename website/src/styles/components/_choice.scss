@@ -4,8 +4,8 @@
 // Auswahl (v18 handoff SPEC): one answer out of several. State via aria-pressed.
 // Variant tile (data-variant="tile"): poll answer (SPEC §7): borderless card2 tile, 72px, round dashed icon, parts .icon and .text.
 // Variant answer: poll answer, flat borderless card2 tile (bold, no icon).
-// Variant pill (data-variant="pill"): voice button (SPEC §6): 36px pill on card2 with a 26px play circle (.icon), a hit band
-// reaches 44px.
+// Variant voice (data-variant="voice"): voice button (wortseite-v22 SPEC §15): a 30px round play (.icon) plus the word,
+// no background, a hit band reaches 44px.
 // Variant chip (SPEC §4.3 "Chip (Auswahl)"): 36px pill on the card surface with a 44px hit band; pressed = ink rim and
 // text in the card colour on an ink ground (mock + state boards; not the orange fill).
 // Variant segment: one chip of a small connected control (36px look, 44px hit band; neighbours
@@ -157,48 +157,59 @@
     }
   }
 
-  :scope[data-variant~="pill"] {
-    --_h: 2.25rem; // SPEC §4.3 / mock .w17__vb: 36px, no token
+  :scope[data-variant~="voice"] {
+    --_h: 1.875rem; // SPEC §15: 30px round play, no token
     --_reach: calc((var(--size-tap-target) - var(--_h)) / 2);
 
     position: relative;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock .w17__vb: gap .45rem, no token
+    gap: 0.45rem;
     min-block-size: var(--_h);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock .w17__vb: padding 0 .9rem 0 .4rem
-    padding: 0 0.9rem 0 0.4rem;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock .w17__vb: padding 0 .6rem 0 0
+    padding: 0 0.6rem 0 0;
     border: 0;
-    border-radius: var(--radius-pill);
-    background: var(--color-surface-chip);
+    background: none;
     color: var(--color-text-strong);
     font-size: var(--font-size-md);
     letter-spacing: 0;
 
-    // Looks 36px, hits 44px.
+    // Looks 30px, hits 44px.
     @include mx.hit-band;
     @include butler-mx.hover {
       &:not(:disabled, [aria-disabled="true"]) {
         box-shadow: none;
-        background: var(--color-surface-card3, var(--color-surface-chip));
+        background: none;
+
+        .icon {
+          background: var(--color-accent-solid);
+          color: var(--color-text-on-accent);
+        }
       }
     }
 
     &[aria-pressed="true"] {
-      background: var(--color-accent-solid);
-      color: var(--color-text-on-accent);
+      background: none;
+      color: var(--color-text-accent);
       font-weight: inherit;
     }
 
     .icon {
-      inline-size: 1.625rem; // mock: 26px circle
-      block-size: 1.625rem;
+      inline-size: var(--_h);
+      block-size: var(--_h);
       border: 0;
       border-radius: var(--radius-pill);
       background: var(--color-text-strong);
       color: var(--color-surface-sheet);
+
+      // The icon set draws outlines (path or rect fill="none"); the mock has solid glyphs.
+      svg :is(path, rect) {
+        fill: currentColor;
+      }
     }
 
     &[aria-pressed="true"] .icon {
-      background: var(--color-text-on-accent);
-      color: var(--color-accent-solid);
+      background: var(--color-accent-solid);
+      color: var(--color-text-on-accent);
     }
   }
 

@@ -5,31 +5,37 @@ import Idiom from "virtual:icons/lucide/message-circle";
 import Short from "virtual:icons/lucide/move-horizontal";
 import Rhyme from "virtual:icons/lucide/music";
 import Random from "virtual:icons/lucide/rotate-cw";
+import Shuffle from "virtual:icons/lucide/shuffle";
 
 interface Props {
   tryWords: HomeTryWord[];
   browseLinks: BrowseLink[];
+  /** Link of the "Zufälliges Wort" row, picked by the page; without it the row drops. */
+  randomHref?: string;
 }
 
-const { tryWords, browseLinks } = Astro.props;
+const { tryWords, browseLinks, randomHref } = Astro.props;
 const icons = { audio: Audio, idiom: Idiom, random: Random, rhyme: Rhyme, short: Short };
+// Pill rule (wortseite-v22 SPEC §16): the random word has its own row, so a CMS "random" chip is left out.
+const chips = browseLinks.filter((link) => link.icon !== "random");
+/** "Schrippe, Stulle, Späti oder jwd": commas, "oder" before the last word. */
+const joiner = (i: number) => (i === 0 ? "" : i === tryWords.length - 1 ? " oder " : ", ");
 ---
 
 {
-  (tryWords.length > 0 || browseLinks.length > 0) && (
+  (tryWords.length > 0 || chips.length > 0 || randomHref) && (
     <div class="c-home-browse">
       {tryWords.length > 0 && (
         <p class="try">
-          Probier mal:
-          {tryWords.map((w) => (
-            <a href={`/wort/${w.slug}`}>{w.lemma}</a>
-          ))}
+          Probier mal{" "}
+          {/* One line: Astro would put a space between the separator and the link. */}
+          {tryWords.map((w, i) => <>{joiner(i)}<a href={`/wort/${w.slug}`}>{w.lemma}</a></>)}
         </p>
       )}
-      {browseLinks.length > 0 && (
+      {chips.length > 0 && (
         <p class="links">
           <span>Oder stöber mal:</span>
-          {browseLinks.map((link) => {
+          {chips.map((link) => {
             const Icon = icons[link.icon];
             return (
               <a href={link.href}>
@@ -38,6 +44,20 @@ const icons = { audio: Audio, idiom: Idiom, random: Random, rhyme: Rhyme, short:
               </a>
             );
           })}
+        </p>
+      )}
+      {randomHref && (
+        <p class="random">
+          <a
+            href={randomHref}
+            data-track-content
+            data-content-name="Random Word CTA"
+            data-content-piece="Zufälliges Wort"
+            data-content-target={randomHref}
+          >
+            <Shuffle width="16" height="16" aria-hidden="true" />
+            Zufälliges Wort
+          </a>
         </p>
       )}
     </div>

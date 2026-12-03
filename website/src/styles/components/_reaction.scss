@@ -5,7 +5,7 @@
 // Part .count (the number; fixed minimum width, so the count arriving does not shift the row).
 // Variants (space-separated): pill = SPEC §4.3 "Reaktion" (word page: thumbs, Teilen, the ⋮ button, story votes),
 // 36px look on the desktop (--word-control-block, set by the page shell) and 44px elsewhere, the hit band always
-// reaches 44px; compact (with pill) = the 13px story vote.
+// reaches 44px; vote (with pill) = the 13px story vote, a pill only once pressed.
 // Public: --reaction-padding-inline, --reaction-disabled-cursor.
 @include mx.component("reaction") {
   :scope {
@@ -88,17 +88,32 @@
     }
   }
 
-  :scope[data-variant~="compact"] {
+  // Story vote (wortseite-v22 SPEC §14/§15): muted text with the count in ink; the pill rim only after the own vote.
+  :scope[data-variant~="vote"] {
     gap: var(--space-1);
     min-inline-size: 0;
-    color: var(--color-text-body);
+    padding-inline: 0.1rem; // stylelint-disable-line declaration-property-value-disallowed-list -- mock .w18__rx, no token
+    border-color: transparent;
+    color: var(--color-text-muted);
     font-size: var(--font-size-label);
     font-weight: inherit;
 
     @include butler-mx.hover {
-      &:not(:disabled, [aria-disabled="true"]) {
-        border-color: var(--color-accent-active);
+      &:not(:disabled, [aria-disabled="true"], [aria-pressed="true"]) {
+        border-color: transparent;
+        color: var(--color-text-strong);
       }
+    }
+
+    .count {
+      color: var(--color-text-strong);
+    }
+
+    &[aria-pressed="true"] {
+      padding-inline: 0.7rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §15: 0 .7rem, no token
+      border-color: var(--color-accent-active);
+      background: transparent;
+      color: var(--color-text-strong);
     }
   }
 }

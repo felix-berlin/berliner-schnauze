@@ -2,7 +2,7 @@
 @use "@sass-butler/mixins" as butler-mx;
 
 // Word of the day on the start page (docs/design/startseite-v20/SPEC.md §5, §16, §19).
-// Parts: .ipa (outline behind everything), .eye, .lemma-row (.lemma of .letter, .art, the word seal),
+// Parts: .ipa (outline behind everything), .eye, .lemma-row (.lemma of .letter and the Morse underline, .art, the play button),
 // .meaning, .example, .no-audio, .go. The inline --i (letter index) and --chars (lemma length) feed
 // the stagger and the fitted lemma size.
 // Reveal: the load animation runs unless the root has data-reveal="wait"; the page's observer
@@ -92,6 +92,8 @@
   }
 
   .lemma {
+    position: relative; // holds the Morse underline (wortseite-v22 SPEC §13)
+    display: inline-block;
     // Long words shrink to fit the row (SPEC §19: 3.5rem floor), short ones keep the full size.
     // TODO(startseite): replaces §19's 12vw, which would undercut §4.5's 5.5rem for short words on mobile.
     --_fit: clamp(3.5rem, 166cqi / var(--chars, 1), var(--_lemma));
