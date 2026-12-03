@@ -9,6 +9,6 @@
     inset: var(--site-header-height, 0) 0 0;
     z-index: var(--_z);
     overflow: hidden;
-    background: var(--color-surface-skeleton);
+    background: var(--color-warm-ground); // the ground of the word page it stands in for
   }
 }

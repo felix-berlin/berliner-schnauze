@@ -121,6 +121,16 @@
     flex: 3 1 0;
   }
 
+  // Under the parent word (a positioned box), like the Morse underline of the word page.
+  .sk-morse-under {
+    --_drop: -0.14em;
+    --_indent: 0.04em;
+
+    position: absolute;
+    inset-inline-start: var(--_indent);
+    inset-block-end: var(--_drop);
+  }
+
   .sk-morse > i.g {
     margin-inline-start: var(--_group);
   }

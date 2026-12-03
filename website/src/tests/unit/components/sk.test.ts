@@ -1,7 +1,6 @@
 import SkLines from "@components/sk/SkLines.vue";
 import SkMorse from "@components/sk/SkMorse.vue";
 import SkScope from "@components/sk/SkScope.vue";
-import { morseSymbols } from "@utils/morse";
 import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -59,22 +58,20 @@ describe("SkLines", () => {
   });
 });
 
-describe("morse", () => {
-  it("WART is 9 symbols: .-- .- .-. - (the SPEC says 10, the mock and the letters give 9)", () => {
-    const s = morseSymbols("WART", 110);
-    expect(s.map((x) => (x.long ? "-" : ".")).join("")).toBe(".--" + ".-" + ".-." + "-");
-    expect(s.filter((x) => x.gap)).toHaveLength(3);
+describe("SkMorse", () => {
+  it("WART is 9 symbols: .-- .- .-. - (the SPEC says 10, the letters and the mock give 9)", () => {
+    const w = mount(SkMorse);
+    const marks = w.findAll("i").map((i) => (i.classes("l") ? "-" : "."));
+    expect(marks.join("")).toBe(".--" + ".-" + ".-." + "-");
+    expect(w.findAll("i.g")).toHaveLength(3);
   });
 
-  it("follows the schedule: dot 1 + pause 1, dash 3 + pause 1, letter +2 (unit 110 ms)", () => {
-    const d = morseSymbols("WART", 110).map((x) => x.delayMs / 110);
-    expect(d).toEqual([0, 2, 6, 12, 14, 20, 22, 26, 30]);
-  });
-
-  it("SkMorse is hidden from screen readers and renders every symbol", () => {
+  it("follows the SPEC schedule at 110 ms per unit and is hidden from screen readers", () => {
     const w = mount(SkMorse);
     expect(w.attributes("aria-hidden")).toBe("true");
-    expect(w.findAll("i")).toHaveLength(9);
-    expect(w.findAll("i")[1].attributes("style")).toContain("--dl: 220ms");
+    const delays = w
+      .findAll("i")
+      .map((i) => Number.parseInt(i.attributes("style")!.match(/--dl: (\d+)ms/)![1], 10));
+    expect(delays.map((d) => d / 110)).toEqual([0, 2, 6, 12, 14, 20, 22, 26, 30]);
   });
 });

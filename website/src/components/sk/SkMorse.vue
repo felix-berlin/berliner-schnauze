@@ -3,16 +3,18 @@
     <i
       v-for="(s, i) in symbols"
       :key="i"
-      :class="{ l: s.long, g: s.gap }"
-      :style="{ '--dl': `${s.delayMs}ms` }"
+      :class="{ l: s.sym === 'dash', g: !!s.gap }"
+      :style="{ '--dl': `${s.start * UNIT_MS}ms` }"
     />
   </span>
 </template>
 
 <script setup lang="ts">
-import { morseSymbols } from "@utils/morse";
+import { morse } from "@lib/morse";
 
-// At most one per page, below the word (SPEC §3).
+// At most one per page, below the word (skeleton SPEC §3). The symbols come from the same function as the Morse
+// underline of the word page (lib/morse.ts), only with the SPEC's unit of 110 ms instead of 150.
 withDefaults(defineProps<{ w?: string }>(), { w: "4.2em" });
-const symbols = morseSymbols("WART", 110);
+const UNIT_MS = 110;
+const symbols = morse("WART").symbols;
 </script>
