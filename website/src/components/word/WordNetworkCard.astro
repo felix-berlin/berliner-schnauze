@@ -61,7 +61,7 @@ const gap = {
           {groups(model.related).map((g) => (
             <Fragment>
               <p class='c-word-label'>{g.label}</p>
-              <ul class='pills'>
+              <ul class='list'>
                 {g.items.map((r) => (
                   <li>{r.url ? <a href={r.url}>{r.label}</a> : <span>{r.label}</span>}
                     {(r.note || r.contributor) && <small>{r.note}{r.note && r.contributor && ' · '}{r.contributor && `vorjeschlagen von ${r.contributor.name ?? 'aus der Community'}`}</small>}</li>
@@ -99,7 +99,7 @@ const gap = {
               {groups(rest).map((g) => (
                 <Fragment>
                   <p class='c-word-label'>{g.label}</p>
-                  <ul class='pills'>
+                  <ul class='list'>
                     {g.items.map((r) => (
                       <li>{r.url ? <a href={r.url}>{r.label}</a> : <span>{r.label}</span>}{r.note && <small>{r.note}</small>}</li>
                     ))}

@@ -1,12 +1,7 @@
 // @vitest-environment node
 import type { WordPageModel } from "@services/payload/wordPage.ts";
 
-import WordBadges from "@components/word/WordBadges.vue";
 import { beforeAll, describe, expect, it } from "vitest";
-import { createSSRApp } from "vue";
-import { renderToString } from "vue/server-renderer";
-
-import { vTooltip } from "@/directives/tooltip";
 
 import { createAstroRender } from "../../helpers";
 
@@ -40,11 +35,6 @@ const model = (over: Partial<WordPageModel> = {}) =>
     },
     ...over,
   }) as unknown as WordPageModel;
-
-const badges = (props: Record<string, unknown>) =>
-  renderToString(
-    createSSRApp(WordBadges, { slug: "testwort", ...props }).directive("tooltip", vTooltip),
-  );
 
 describe("WordOTon.astro", () => {
   let render: (props: Record<string, unknown>) => Promise<string>;
@@ -93,49 +83,27 @@ describe("WordHead.astro", () => {
     expect(html).toContain("2 weitere Jeschichten");
   });
 
-  it("passes trend and word of the day on to the badges", async () => {
+  it("shows one Augenbraue: the word of the day wins over the trend, as text without pill or tooltip", async () => {
     const html = await render({
-      model: model({
-        trend: { rank: 7, views7: 5 },
-        wotd: { date: "2026-11-22" },
-      }),
+      model: model({ trend: { rank: 7, views7: 5 }, wotd: { date: "2026-11-22" } }),
     });
-    expect(html).toContain("Gerade beliebt · Platz 7");
-    expect(html).toContain("Wort des Tages");
+    expect(html).toMatch(
+      /<p class="eyebrow" data-variant="wotd">\s*<a href="\/#wort-des-tages">Wort des Tages<\/a>\s*<span class="detail">heute<\/span>/,
+    );
+    expect(html).not.toContain("Gerade beliebt");
+    expect(html).not.toContain("tooltip");
   });
 
-  it("mounts the actions with the canonical word URL, the meaning and the update date, no per-visitor data", async () => {
-    const html = await render({
-      model: model({
-        updatedAt: "2026-01-05T10:00:00.000Z",
-        word: { ...model().word, id: 7 } as never,
-      }),
-    });
-    expect(html).toContain("WordActions.vue");
-    expect(html).toMatch(/&quot;url&quot;:\[0,&quot;https?:\/\/[^&]+\/wort\/testwort&quot;\]/);
-    expect(html).not.toContain("wort-v18");
-    expect(html).toContain("&quot;meaning&quot;:[0,&quot;Prüfung&quot;]");
-    expect(html).toContain("&quot;updatedAt&quot;:[0,&quot;2026-01-05T10:00:00.000Z&quot;]");
-    expect(html).toContain("&quot;wordId&quot;:[0,7]");
+  it("shows the trend rank in the Augenbraue without a word of the day", async () => {
+    const html = await render({ model: model({ trend: { rank: 7, views7: 5 } }) });
+    expect(html).toMatch(
+      /<a href="\/wort">Gerade beliebt<\/a>\s*<span class="detail">Platz 7<\/span>/,
+    );
   });
 
-  it("gives a draft preview no word id (no reactions)", async () => {
-    const html = await render({
-      draft: true,
-      model: model({ updatedAt: "2026-01-05T10:00:00.000Z" }),
-    });
-    expect(html).not.toMatch(/&quot;wordId&quot;:\[0,\d/);
-  });
-
-  it("lists further meanings, the IPA, the kind and the same-meaning words with joiners, links and notes", async () => {
+  it("numbers the meanings: translations[0] as the big Kurztext, further ones as plain entries", async () => {
     const html = await render({
       model: model({
-        related: [
-          { label: "Eins", note: "ugs.", relation: "gleich", url: "/wort/eins" },
-          { label: "Zwei", relation: "gleich" },
-          { label: "Drei", relation: "gleich", url: "/wort/drei" },
-          { label: "Anders", relation: "gegenteil" },
-        ],
         word: {
           ...model().word,
           berolinismus: true,
@@ -144,54 +112,58 @@ describe("WordHead.astro", () => {
         } as never,
       }),
     });
-    expect(html).toContain("<li>Probe</li>");
+    expect(html).toMatch(
+      /<ol class="meanings">\s*<li><span class="short">Prüfung<\/span><\/li>\s*<li>Probe<\/li>\s*<\/ol>/,
+    );
     expect(html).toContain("[tɛstvɔʁt]");
-    expect(html).toContain("Substantiv · Berolinismus");
-    expect(html).toMatch(/Gleiche Bedeutung wie\s+<a href="\/wort\/eins">Eins<\/a>/);
-    expect(html).toContain("(ugs.)");
-    expect(html).toContain(", Zwei");
-    expect(html).toMatch(/ und\s*<a href="\/wort\/drei">Drei<\/a>/);
-    expect(html).not.toContain("Anders</a>");
+    expect(html).not.toContain("Bedeutung");
   });
 
-  it("leaves out meaning, meta and themes of a word without them", async () => {
+  it("writes the grammar line as text parts, the separators come from CSS", async () => {
     const html = await render({
       model: model({
-        word: { ...model().word, themen: [], translations: [], wordTypes: [] } as never,
+        grammar: { plural: "Testwörter" },
+        word: { ...model().word, berolinismus: true } as never,
       }),
     });
-    expect(html).not.toContain("Bedeutung");
-    expect(html).not.toContain("themes");
+    expect(html).toMatch(
+      /<span class="part">Substantiv, feminin<\/span>\s*<span class="part"><span class="label">Plural <\/span>Testwörter<\/span>\s*<span class="part">Berolinismus<\/span>/,
+    );
+    expect(html).not.toMatch(/class="grammar"[^]*·/);
+  });
+
+  it("drops themes, same-meaning words and the action row from the head (wortseite-v22 SPEC §4)", async () => {
+    const html = await render({
+      model: model({
+        related: [{ label: "Eins", relation: "gleich", url: "/wort/eins" }],
+        updatedAt: "2026-01-05T10:00:00.000Z",
+      }),
+    });
+    expect(html).not.toContain("Testthema");
+    expect(html).not.toContain("Gleiche Bedeutung");
+    expect(html).not.toContain("WordActions");
+  });
+
+  it("leaves out meanings, eyebrow, grammar and IPA of a word without them", async () => {
+    const html = await render({
+      model: model({
+        word: { ...model().word, article: null, translations: [], wordTypes: [] } as never,
+      }),
+    });
+    expect(html).not.toContain('class="meanings"');
+    expect(html).not.toContain('class="eyebrow"');
+    expect(html).not.toContain('class="grammar"');
     expect(html).not.toContain("ipa");
   });
 
-  it("shows the word as h1 with its article, the syllables and the meaning", async () => {
-    const html = await render({ model: model({ stress: "erste Silbe" }) });
+  it("shows the word as h1 with its article and the outline IPA as decoration only", async () => {
+    const html = await render({
+      model: model({ word: { ...model().word, ipa: "tɛst" } as never }),
+    });
     expect(html).toMatch(/<h1[^>]*>[\s\S]*Testwort/);
     expect(html).toContain(", die");
-    expect(html).toContain("Prüfung");
-    expect(html).toContain("Testthema");
-  });
-});
-
-describe("WordBadges.vue", () => {
-  it("renders nothing without data", async () => {
-    expect(await badges({})).not.toContain("<a");
-  });
-
-  // The tooltip text itself is built on the client by v-tooltip (see wordBadges.test.ts).
-  it("shows the trend badge text for the beliebt trend", async () => {
-    const html = await badges({ trend: { rank: 4, views7: 120 } });
-    expect(html).toContain("Gerade beliebt · Platz 4");
-  });
-
-  it("renders the word of the day and the trend together", async () => {
-    const html = await badges({
-      trend: { rank: 4, views7: 120 },
-      wotd: { date: "2026-11-22" },
-    });
-    expect(html).toContain("Wort des Tages");
-    expect(html).toContain("heute");
-    expect(html).toContain("Gerade beliebt · Platz 4");
+    expect(html).toMatch(
+      /<div class="deco" aria-hidden="true"><p class="ipa-bg">\[tɛst\]<\/p><\/div>/,
+    );
   });
 });

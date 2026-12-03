@@ -30,12 +30,12 @@ const story = (id: number, extra: Record<string, unknown> = {}) => ({
 const items = (n: number, from = 1) => Array.from({ length: n }, (_, i) => story(from + i));
 
 type Route = (url: string, init?: RequestInit) => unknown;
-// The page shell's "word" breakpoint: 808px = 50.5rem, a viewport query (`width < 50.5rem`).
+// The page shell's "word-page" breakpoint: 768px = 48rem, a viewport query (`width < 48rem`).
 const removed = vi.fn();
 const viewport = (width: number) =>
   vi.stubGlobal("matchMedia", (query: string) => ({
     addEventListener() {},
-    matches: query === "(width < 50.5rem)" && width < 808,
+    matches: query === "(width < 48rem)" && width < 768,
     removeEventListener: removed,
   }));
 
@@ -89,13 +89,13 @@ describe("WordStories list", () => {
     expect(w.text()).not.toContain("lesen");
   });
 
-  it("shows three stories and expands in place, loading page 2 without repeating the featured story", async () => {
+  it("shows two stories and expands in place, loading page 2 without repeating the featured story", async () => {
     route = (url) => {
       if (url.startsWith("/api/stories/mine")) return { body: { pending: [], reactions: {} } };
       return { body: { hasMore: false, items: [story(50), story(51), story(99)], page: 2 } };
     };
     const w = await mountIt({ featured: story(99), items: items(20), total: 24 });
-    expect(w.findAll("li.item")).toHaveLength(3);
+    expect(w.findAll("li.item")).toHaveLength(2);
     const all = w.find("button.all");
     expect(all.text()).toBe("Alle 24 Jeschichten lesen");
     await all.trigger("click");
@@ -106,14 +106,14 @@ describe("WordStories list", () => {
     expect(w.find("button.all").exists()).toBe(false);
   });
 
-  it("follows the 808px breakpoint: two stories below it, three from it", async () => {
-    viewport(700); // tablet portrait below the "word" breakpoint, still two
+  it("follows the word-page breakpoint: one story below it, two from it (wortseite-v22 SPEC §6)", async () => {
+    viewport(700); // tablet portrait below the "word-page" breakpoint, still one
+    expect((await mountIt({ items: items(5) })).findAll("li.item")).toHaveLength(1);
+    viewport(768);
     expect((await mountIt({ items: items(5) })).findAll("li.item")).toHaveLength(2);
-    viewport(808);
-    expect((await mountIt({ items: items(5) })).findAll("li.item")).toHaveLength(3);
   });
 
-  it("renders three stories in the first (hydration) render even on a narrow viewport, two after mount", async () => {
+  it("renders two stories in the first (hydration) render even on a narrow viewport, one after mount", async () => {
     viewport(390);
     const w = mount(WordStories, {
       attachTo: document.body,
@@ -126,25 +126,25 @@ describe("WordStories list", () => {
       },
     });
     // No await: the DOM is still the first render, the one the server markup must equal.
-    expect(w.findAll("li.item")).toHaveLength(3);
-    await flushPromises();
     expect(w.findAll("li.item")).toHaveLength(2);
+    await flushPromises();
+    expect(w.findAll("li.item")).toHaveLength(1);
   });
 
-  it("keeps the third story reachable on mobile: two shown, the button reveals all three", async () => {
+  it("keeps the other stories reachable on mobile: one shown, the button reveals all three", async () => {
     viewport(390);
     const w = await mountIt({ items: items(3) });
-    expect(w.findAll("li.item")).toHaveLength(2);
+    expect(w.findAll("li.item")).toHaveLength(1);
     await w.find("button.all").trigger("click");
     await flushPromises();
     expect(w.findAll("li.item")).toHaveLength(3);
     expect(w.find("button.all").exists()).toBe(false);
   });
 
-  it("marks the third collapsed story for the breakpoint rule and removes the media listener on unmount", async () => {
+  it("marks the second collapsed story for the breakpoint rule and removes the media listener on unmount", async () => {
     const w = await mountIt({ items: items(3) });
-    expect(w.findAll("li.item")[2]!.attributes("data-narrow-hidden")).toBeDefined();
-    expect(w.findAll("li.item")[1]!.attributes("data-narrow-hidden")).toBeUndefined();
+    expect(w.findAll("li.item")[1]!.attributes("data-narrow-hidden")).toBeDefined();
+    expect(w.findAll("li.item")[0]!.attributes("data-narrow-hidden")).toBeUndefined();
     w.unmount();
     // VueUse registers the listener (passive) and removes it with the same options.
     expect(removed).toHaveBeenCalledWith("change", expect.any(Function), { passive: true });
@@ -288,7 +288,7 @@ describe("WordStories reactions, edge cases", () => {
   it("works without the own state when /mine fails", async () => {
     route = (url) => (url.startsWith("/api/stories/mine") ? { ok: false } : {});
     const w = await mountIt();
-    expect(w.findAll("li.item")).toHaveLength(3);
+    expect(w.findAll("li.item")).toHaveLength(2);
     expect(react(w, 0, "Jenau!").attributes("aria-pressed")).toBe("false");
     expect(w.text()).not.toContain("Wird jeprüft");
     expect(w.text()).toContain("Deine eijenen Jeschichten konnten nich jeladen werden.");
@@ -475,11 +475,11 @@ describe("WordStories coverage gaps", () => {
 
   it("moves focus to the first story that arrived when only the further pages bring new ones", async () => {
     route = voteRoute(() => ({ body: { hasMore: false, items: [story(50)], page: 2 } }));
-    const w = await mountIt({ items: items(3), total: 4 });
+    const w = await mountIt({ items: items(2), total: 3 });
     await w.find("button.all").trigger("click");
     await flushPromises();
-    expect(w.findAll("li.item")).toHaveLength(4);
-    expect(document.activeElement).toBe(w.findAll("li.item")[3]!.element);
+    expect(w.findAll("li.item")).toHaveLength(3);
+    expect(document.activeElement).toBe(w.findAll("li.item")[2]!.element);
   });
 
   it("hides the status line for the offline hint without stories", async () => {

@@ -18,12 +18,18 @@
           aria-hidden="true"
           :style="{ '--i': i }"
           >{{ letter }}</span
-        >
+        ><MorseUnderline :word="word.lemma" :playing="playing" :progress="progress" />
       </h2>
       <span v-if="word.article || word.wordType" class="art"
         >, {{ word.article || word.wordType }}</span
       >
-      <WordSeal :word="word.lemma" :morse="word.morse" :audio-url="word.audioUrl" />
+      <WordSeal
+        :word="word.lemma"
+        :audio-url="word.audioUrl"
+        @play="((playing = true), (progress = 0))"
+        @progress="progress = $event"
+        @end="playing = false"
+      />
     </div>
     <p class="meaning">{{ word.meaning }}</p>
     <p v-if="word.example" class="example">
@@ -52,13 +58,17 @@
 <script setup lang="ts">
 import type { HomeWord } from "@services/payload/home.ts";
 
+import MorseUnderline from "@components/MorseUnderline.vue";
 import WordSeal from "@components/WordSeal.vue";
-import { defineAsyncComponent } from "vue";
+import { defineAsyncComponent, ref } from "vue";
 
 const IconMic = defineAsyncComponent(() => import("virtual:icons/lucide/mic"));
 const IconArrowRight = defineAsyncComponent(() => import("virtual:icons/lucide/arrow-right"));
 
 defineProps<{ word: HomeWord }>();
+
+const playing = ref(false);
+const progress = ref(0);
 </script>
 
 <style lang="scss">

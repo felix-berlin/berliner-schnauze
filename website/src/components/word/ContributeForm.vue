@@ -521,8 +521,10 @@ onMounted(() => {
 const cancel = (): void => {
   dropPendingCaptcha();
   closeContributeForm(props.type);
-  // The trigger lives outside this island (SectionCard, WordReportLine): hand the focus back to the first visible one.
-  const selector = props.type === "error" ? "[data-report]" : `[data-contribute="${props.type}"]`;
+  // The trigger lives outside this island (SectionCard, WordReportLine): hand the focus back to the first visible one,
+  // the section's own button rather than the sidebar gap entry (data-toc), which may sit far from the form.
+  const selector =
+    props.type === "error" ? "[data-report]" : `[data-contribute="${props.type}"]:not([data-toc])`;
   void nextTick(() =>
     [...document.querySelectorAll<HTMLElement>(selector)]
       .find((el) => el.checkVisibility?.() ?? true)

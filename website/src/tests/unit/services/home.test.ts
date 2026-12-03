@@ -88,8 +88,6 @@ describe("fetchHome", () => {
     const home = await load();
     expect(home.wordCount).toBe(3);
     expect(home.word).not.toBeNull();
-    expect(home.word!.morse.length).toBeGreaterThanOrEqual(1);
-    expect(home.word!.morse.length).toBeLessThanOrEqual(28);
     expect(home.word!.dateLabel).toBe("Samstag, 21. November");
     expect(home.poll).toMatchObject({ totalVotes: 7 });
     expect(home.poll!.slug).not.toBe(home.word!.slug);

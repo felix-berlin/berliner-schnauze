@@ -1,10 +1,6 @@
-import type { MorseMark } from "payload-app/home-stats";
-
 import WordSeal from "@components/WordSeal.vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-import { vTooltip } from "@/directives/tooltip";
 
 const { createToastNotify, reportError } = vi.hoisted(() => ({
   createToastNotify: vi.fn(),
@@ -13,18 +9,10 @@ const { createToastNotify, reportError } = vi.hoisted(() => ({
 vi.mock("@stores/toastNotify.ts", () => ({ createToastNotify }));
 vi.mock("@utils/reportError.ts", () => ({ reportError }));
 
-const mark = (sym: MorseMark["sym"]): MorseMark => ({ angle: 0, sym, x: 50, y: 5 });
-// Invented ring: three marks.
-const morse = [mark("dash"), mark("dot"), mark("dot")];
-
 const seal = (props: Partial<InstanceType<typeof WordSeal>["$props"]> = {}) =>
-  mount(WordSeal, {
-    global: { directives: { tooltip: vTooltip } },
-    props: { audioUrl: "/kiez.mp3", morse, word: "Kiez", ...props },
-  });
+  mount(WordSeal, { props: { audioUrl: "/kiez.mp3", word: "Kiez", ...props } });
 
-const onMarks = (w: ReturnType<typeof seal>) =>
-  w.findAll("i[data-sym]").filter((i) => i.attributes("data-state") !== undefined).length;
+const lastProgress = (w: ReturnType<typeof seal>) => w.emitted("progress")?.at(-1)?.[0];
 
 describe("WordSeal", () => {
   beforeEach(() => {
@@ -37,14 +25,15 @@ describe("WordSeal", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders one mark per morse sign inside a ring labelled with the word", () => {
+  it("is a plain play button: no Morse ring, no initial", () => {
     const w = seal();
-    const marks = w.findAll("i[data-sym]");
-    expect(marks).toHaveLength(3);
-    expect(marks.map((i) => i.attributes("data-sym"))).toEqual(["dash", "dot", "dot"]);
-    const ring = marks[0]!.element.parentElement!;
-    expect(ring.getAttribute("aria-label")).toBe("Morsecode von Kiez");
-    expect(ring.getAttribute("tabindex")).toBe("0");
+    expect(w.findAll("button")).toHaveLength(1);
+    expect(w.find("i").exists()).toBe(false);
+    expect(w.text()).toBe("");
+  });
+
+  it("renders nothing without audio", () => {
+    expect(seal({ audioUrl: undefined }).html()).toBe("<!--v-if-->");
   });
 
   it("loads the audio only on click", () => {
@@ -64,7 +53,6 @@ describe("WordSeal", () => {
     expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled();
     expect(button.attributes("aria-label")).toBe("Kiez anhören");
     expect(w.emitted("end")).toHaveLength(1);
-    expect(onMarks(w)).toBe(0);
   });
 
   it("stays quiet when a pause cuts the load off", async () => {
@@ -89,23 +77,10 @@ describe("WordSeal", () => {
     );
     expect(createToastNotify).toHaveBeenCalledWith(expect.objectContaining({ status: "error" }));
     expect(w.get("button").attributes("aria-label")).toBe("Kiez anhören");
-    expect(onMarks(w)).toBe(0);
+    expect(w.emitted("end")).toHaveLength(1);
   });
 
-  it("lights the marks one after another at 120 ms while the duration is unknown", async () => {
-    const w = seal();
-    await w.get("button").trigger("click");
-    await flushPromises();
-    expect(onMarks(w)).toBe(1);
-    await vi.advanceTimersByTimeAsync(120);
-    expect(onMarks(w)).toBe(2);
-    await vi.advanceTimersByTimeAsync(120);
-    expect(onMarks(w)).toBe(3);
-    // only the current mark is "now"
-    expect(w.findAll('i[data-state="now"]')).toHaveLength(1);
-  });
-
-  it("starts the marks only when playback starts, not on the click", async () => {
+  it("reports progress only once playback starts, not on the click", async () => {
     let start!: () => void;
     vi.mocked(HTMLMediaElement.prototype.play).mockReturnValue(
       new Promise<void>((resolve) => (start = resolve)),
@@ -114,50 +89,58 @@ describe("WordSeal", () => {
     await w.get("button").trigger("click");
     // slow connection: the file is still loading
     await vi.advanceTimersByTimeAsync(1000);
-    expect(onMarks(w)).toBe(0);
+    expect(w.emitted("progress")).toBeUndefined();
     start();
     await flushPromises();
-    expect(onMarks(w)).toBe(1);
-    await vi.advanceTimersByTimeAsync(120);
-    expect(onMarks(w)).toBe(2);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(w.emitted("progress")).toBeUndefined(); // duration unknown: the underline keeps looping
   });
 
-  it("spreads the marks over the audio duration once it is known", async () => {
+  it("reports the playback position as a share of the duration", async () => {
     const w = seal();
     const audio = w.get("audio").element as HTMLAudioElement;
-    Object.defineProperty(audio, "duration", { configurable: true, value: 3 });
+    Object.defineProperty(audio, "duration", { configurable: true, value: 2 });
+    Object.defineProperty(audio, "currentTime", { configurable: true, value: 0.5 });
     await w.get("button").trigger("click");
     await flushPromises();
-    await vi.advanceTimersByTimeAsync(120);
-    expect(onMarks(w)).toBe(1); // 1 s per mark, not 120 ms
-    Object.defineProperty(audio, "currentTime", { configurable: true, value: 1.1 });
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(onMarks(w)).toBe(2);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(lastProgress(w)).toBe(0.25);
   });
 
-  it("returns to rest when the audio ends", async () => {
+  it("stops reporting when the audio ends", async () => {
     const w = seal();
     await w.get("button").trigger("click");
     await flushPromises();
     await w.get("audio").trigger("ended");
+    const count = w.emitted("progress")?.length ?? 0;
+    await vi.advanceTimersByTimeAsync(200);
+    expect(w.emitted("progress")?.length ?? 0).toBe(count);
     expect(w.get("button").attributes("aria-label")).toBe("Kiez anhören");
     expect(w.emitted("end")).toHaveLength(1);
-    expect(onMarks(w)).toBe(0);
   });
 
-  it("shows the initial instead of a button without audio, the ring stays", () => {
-    const w = seal({ audioUrl: undefined });
-    expect(w.find("button").exists()).toBe(false);
-    expect(w.find("audio").exists()).toBe(false);
-    const initial = w.get('[aria-hidden="true"]:not(span)');
-    expect(initial.text()).toBe("K");
-    expect(w.findAll("i[data-sym]")).toHaveLength(3);
-    expect(seal({ audioUrl: undefined, initial: "Q" }).text()).toContain("Q");
+  it("stops when the audio is paused outside the play button", async () => {
+    const w = seal();
+    await w.get("button").trigger("click");
+    await flushPromises();
+    await w.get("audio").trigger("pause");
+    const count = w.emitted("progress")?.length ?? 0;
+    await vi.advanceTimersByTimeAsync(200);
+    expect(w.emitted("progress")?.length ?? 0).toBe(count);
+    expect(w.get("button").attributes("aria-label")).toBe("Kiez anhören");
+    expect(w.emitted("end")).toHaveLength(1);
   });
 
-  it("renders an empty ring without a crash for a word without morse letters", () => {
-    const w = seal({ morse: [], word: "-" });
-    expect(w.findAll("i[data-sym]")).toHaveLength(0);
-    expect(w.find("button").exists()).toBe(true);
+  it("reports a media error after playback started and returns to rest", async () => {
+    const w = seal();
+    await w.get("button").trigger("click");
+    await flushPromises();
+    await w.get("audio").trigger("error");
+    expect(reportError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "[seal] audio error: /kiez.mp3" }),
+    );
+    expect(createToastNotify).toHaveBeenCalledWith(expect.objectContaining({ status: "error" }));
+    expect(w.get("button").attributes("aria-label")).toBe("Kiez anhören");
+    expect(w.emitted("end")).toHaveLength(1);
   });
 });
