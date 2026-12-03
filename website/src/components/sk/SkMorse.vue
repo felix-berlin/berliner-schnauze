@@ -9,12 +9,16 @@
   </span>
 </template>
 
-<script setup lang="ts">
+<script lang="ts">
 import { morse } from "@lib/morse";
 
+// Constant: computed once per module, not per instance.
+const UNIT_MS = 110;
+const symbols = morse("WART").symbols;
+</script>
+
+<script setup lang="ts">
 // At most one per page, below the word (skeleton SPEC §3). The symbols come from the same function as the Morse
 // underline of the word page (lib/morse.ts), only with the SPEC's unit of 110 ms instead of 150.
 withDefaults(defineProps<{ w?: string }>(), { w: "4.2em" });
-const UNIT_MS = 110;
-const symbols = morse("WART").symbols;
 </script>

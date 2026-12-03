@@ -27,21 +27,18 @@ const props = withDefaults(
 const showSkeleton = ref(false);
 let shownAt = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
+const show = (): void => {
+  shownAt = Date.now();
+  showSkeleton.value = true;
+};
 
 watch(
   () => props.busy,
   (busy) => {
     clearTimeout(timer);
-    if (busy && props.delay <= 0) {
-      // No wait: the first frame already has the placeholder.
-      shownAt = Date.now();
-      showSkeleton.value = true;
-    } else if (busy) {
-      timer = setTimeout(() => {
-        shownAt = Date.now();
-        showSkeleton.value = true;
-      }, props.delay);
-    } else if (showSkeleton.value) {
+    if (busy && props.delay <= 0) show(); // no wait: the first frame already has the placeholder
+    else if (busy) timer = setTimeout(show, props.delay);
+    else if (showSkeleton.value) {
       const left = props.minVisible - (Date.now() - shownAt);
       if (left > 0) timer = setTimeout(() => (showSkeleton.value = false), left);
       else showSkeleton.value = false;
