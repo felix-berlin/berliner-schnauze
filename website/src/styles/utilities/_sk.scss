@@ -13,7 +13,7 @@
     --_base: var(--color-skeleton-base);
     --_hi: var(--color-skeleton-hi);
     --_bar: 0.62em; // bar height relative to the font: roughly x-height to cap height
-    --_delay: 250ms; // SPEC rule 5; SkScope sets it inline from its delay prop, so JS and CSS stay in step
+    --_delay-default: 250ms; // SPEC rule 5; a consumer sets --_delay (SkScope inline from its delay prop), any layer wins
     --_sweep: 1.8s; // slower than every duration token: the light edge reads as idle
     --_fade-in: 0.2s; // no token between --duration-fast and --duration-base
     --_fade-real: 0.16s;
@@ -121,6 +121,10 @@
     flex: 3 1 0;
   }
 
+  .sk-morse > i.g {
+    margin-inline-start: var(--_group);
+  }
+
   // Under the parent word (a positioned box), like the Morse underline of the word page.
   .sk-morse-under {
     --_drop: -0.14em;
@@ -131,19 +135,6 @@
     inset-block-end: var(--_drop);
   }
 
-  .sk-morse > i.g {
-    margin-inline-start: var(--_group);
-  }
-
-  @keyframes sk-in {
-    from {
-      opacity: 0;
-    }
-
-    to {
-      opacity: 1;
-    }
-  }
   @keyframes sk-sweep {
     from {
       background-position: 120vw 0;
@@ -175,7 +166,7 @@
   // The first-render fade and the light edge only run while busy; reduced motion leaves the bars still.
   @include butler-mx.feature("motion") {
     .sk-scope[aria-busy="true"] .sk-morse {
-      animation: sk-in var(--_fade-in) var(--_delay) both;
+      animation: fade-in var(--_fade-in) var(--_delay, var(--_delay-default)) both;
     }
 
     .sk-scope[aria-busy="true"] .sk {
@@ -185,18 +176,19 @@
         fixed;
       background-size: var(--_edge) 100%;
       animation:
-        sk-in var(--_fade-in) var(--_delay) both,
-        sk-sweep var(--_sweep) var(--_delay) linear infinite;
+        fade-in var(--_fade-in) var(--_delay, var(--_delay-default)) both,
+        sk-sweep var(--_sweep) var(--_delay, var(--_delay-default)) linear infinite;
     }
 
     .sk-scope[aria-busy="true"] .sk-morse > i {
       --_period: 2.4s; // handoff value; the last symbol starts later (3.3 s), so symbols repeat out of order after the first run, TODO(skeleton): ask the designer for the loop length (41 units = 4.5 s)
 
-      animation: sk-m var(--_period) calc(var(--_delay) + var(--dl)) linear infinite;
+      animation: sk-m var(--_period) calc(var(--_delay, var(--_delay-default)) + var(--dl)) linear
+        infinite;
     }
 
     .sk-scope[aria-busy="false"] .sk-real {
-      animation: sk-in var(--_fade-real) ease-out both;
+      animation: fade-in var(--_fade-real) ease-out both;
     }
   }
 }

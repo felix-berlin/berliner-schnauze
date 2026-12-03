@@ -1,5 +1,5 @@
 <template>
-  <div class="c-word-skeleton sk-scope u-max-body-width" aria-busy="true" style="--_delay: 0ms">
+  <div class="c-word-skeleton sk-scope u-max-body-width" aria-busy="true">
     <!-- The text arrives after mounting: a live region is only announced when its text changes. -->
     <span class="u-sr-only" role="status">{{ status }}</span>
     <!-- The real v22 page shell, head and section rail with placeholders for the data (skeleton v1 SPEC §6). -->
@@ -45,94 +45,56 @@
           </div>
         </header>
 
-        <section class="o-word-section">
-          <header class="rail">
-            <h2 class="title">Beispiele</h2>
-            <button class="add" type="button" aria-disabled="true" tabindex="-1">
-              <span class="plus" aria-hidden="true">+</span> Ergänzen
-            </button>
-          </header>
-          <div class="body">
-            <div v-for="n in 2" :key="n" class="entry">
-              <SkLines :n="2" last="70%" /><SkText w="24ch" />
-            </div>
+        <WordSkeletonSection title="Beispiele" add>
+          <div v-for="n in 2" :key="n" class="entry">
+            <SkLines :n="2" last="70%" /><SkText w="24ch" />
           </div>
-        </section>
+        </WordSkeletonSection>
 
         <div class="community">
           <p class="community-label">Aus der Community</p>
           <div class="surface sk-on-blue">
-            <section class="o-word-section">
-              <header class="rail">
-                <h2 class="title">Sagste det noch?</h2>
-                <span class="count"><SkText w="9ch" inline /></span>
-              </header>
-              <div class="body poll">
-                <div v-for="w in POLL" :key="w" class="poll-row">
-                  <SkText :w="w" /><span class="sk bar" /><SkNum :digits="2" />
-                </div>
+            <WordSkeletonSection title="Sagste det noch?" kind="poll">
+              <template #count><SkText w="9ch" inline /></template>
+              <div v-for="w in POLL" :key="w" class="poll-row">
+                <SkText :w="w" /><span class="sk bar" /><SkNum :digits="2" />
               </div>
-            </section>
-            <section class="o-word-section">
-              <header class="rail">
-                <h2 class="title">Jeschichten</h2>
-                <span class="count"><SkText w="11ch" inline /></span>
-              </header>
-              <div class="body">
-                <div v-for="n in 2" :key="n" class="entry">
-                  <SkLines :n="3" last="44%" />
-                  <div class="by"><SkDot :size="24" /><SkText w="14ch" inline /></div>
-                </div>
+            </WordSkeletonSection>
+            <WordSkeletonSection title="Jeschichten">
+              <template #count><SkText w="11ch" inline /></template>
+              <div v-for="n in 2" :key="n" class="entry">
+                <SkLines :n="3" last="44%" />
+                <div class="by"><SkDot :size="24" /><SkText w="14ch" inline /></div>
               </div>
-            </section>
+            </WordSkeletonSection>
           </div>
         </div>
 
-        <section class="o-word-section">
-          <header class="rail">
-            <h2 class="title">Wissenswertes</h2>
-            <button class="add" type="button" aria-disabled="true" tabindex="-1">
-              <span class="plus" aria-hidden="true">+</span> Ergänzen
-            </button>
-          </header>
-          <div class="body"><SkLines :n="3" last="60%" /><SkLines :n="2" last="35%" /></div>
-        </section>
+        <WordSkeletonSection title="Wissenswertes" add>
+          <SkLines :n="3" last="60%" /><SkLines :n="2" last="35%" />
+        </WordSkeletonSection>
 
-        <section class="o-word-section">
-          <header class="rail">
-            <h2 class="title">Verwandte Wörter</h2>
-            <button class="add" type="button" aria-disabled="true" tabindex="-1">
-              <span class="plus" aria-hidden="true">+</span> Ergänzen
-            </button>
-          </header>
-          <div class="body net">
-            <div v-for="n in 4" :key="n" class="node"><SkText w="8ch" /><SkText w="11ch" /></div>
-          </div>
-        </section>
+        <WordSkeletonSection title="Verwandte Wörter" add kind="net">
+          <div v-for="n in 4" :key="n" class="node"><SkText w="8ch" /><SkText w="11ch" /></div>
+        </WordSkeletonSection>
 
-        <section class="o-word-section">
-          <header class="rail"><h2 class="title">Form und Klang</h2></header>
-          <div class="body facts">
-            <div v-for="w in FACTS" :key="w" class="fact"><SkText w="10ch" /><SkText :w="w" /></div>
-          </div>
-        </section>
+        <WordSkeletonSection title="Form und Klang" kind="facts">
+          <div v-for="w in FACTS" :key="w" class="fact"><SkText w="10ch" /><SkText :w="w" /></div>
+        </WordSkeletonSection>
 
-        <section class="o-word-section">
-          <header class="rail"><h2 class="title">In Zahlen</h2></header>
-          <div class="body">
-            <div class="cols">
-              <span
-                v-for="(h, i) in COLUMNS"
-                :key="i"
-                class="sk sk-col"
-                :style="{ '--h': `${h}px` }"
-              />
-            </div>
-            <div class="kv">
-              <div v-for="n in 4" :key="n"><SkNum :digits="1" /><SkText w="9ch" /></div>
-            </div>
+        <WordSkeletonSection title="In Zahlen">
+          <div class="cols">
+            <span
+              v-for="(h, i) in COLUMNS"
+              :key="i"
+              class="sk sk-col"
+              :style="{ '--h': `${h}px` }"
+            />
           </div>
-        </section>
+          <div class="kv">
+            <div v-for="n in 4" :key="n"><SkNum :digits="1" /><SkText w="9ch" /></div>
+          </div>
+        </WordSkeletonSection>
       </div>
     </article>
   </div>
@@ -141,7 +103,7 @@
 <script setup lang="ts">
 // Loading layer of the word page for client navigation (utils/wordLoading.ts). It reuses the real page shell, so the
 // grid, rail and head match the word page (wortseite-v22) and nothing jumps at the swap. The layer waits for the
-// delay itself (--_delay is 0 inline: the utilities layer would beat a component rule), so there is no SkScope timing here. The two object sheets are the ones WordPage.astro imports too.
+// delay itself (the component style sets --_delay to 0), so there is no SkScope timing here. The two object sheets are the ones WordPage.astro imports too.
 import "@styles/objects/_word-section.scss";
 import "@styles/objects/_word-v18.scss";
 import SkBox from "@components/sk/SkBox.vue";
@@ -150,6 +112,7 @@ import SkLines from "@components/sk/SkLines.vue";
 import SkMorse from "@components/sk/SkMorse.vue";
 import SkNum from "@components/sk/SkNum.vue";
 import SkText from "@components/sk/SkText.vue";
+import WordSkeletonSection from "@components/word/WordSkeletonSection.vue";
 import { onMounted, ref } from "vue";
 
 const status = ref("");

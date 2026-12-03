@@ -8,7 +8,7 @@ export const SKELETON_MIN_VISIBLE_MS = 300;
 // A layer that nothing removes (a hanging request, an aborted navigation) must not cover the page for good.
 export const SKELETON_MAX_VISIBLE_MS = 10_000;
 
-// Vue and the placeholder markup load on the first navigation to a word, not with every page.
+// Vue and the placeholder markup load once the delay is over, not with every page or every fast navigation.
 const load = () => Promise.all([import("vue"), import("@components/word/WordSkeleton.vue")]);
 
 let teardown: (() => void) | undefined;
@@ -33,10 +33,13 @@ export const initWordLoading = (): (() => void) => {
       layer?.el.remove();
     }
   };
-  const clear = (): void => {
+  const stop = (): void => {
     navigation += 1;
     clearTimeout(timer);
     clearTimeout(leave);
+  };
+  const clear = (): void => {
+    stop();
     remove(shown);
     shown = undefined;
     shownAt = 0;
@@ -47,12 +50,13 @@ export const initWordLoading = (): (() => void) => {
     const mine = navigation;
     // The placeholder is an enhancement: a chunk that fails to load (offline, stale hash after a deploy) means no
     // layer, reported once, never an unhandled rejection.
-    const ready = load().catch((error: unknown) => {
-      reportError(error, "Word loading placeholder failed to load");
-      return undefined;
-    });
     timer = setTimeout(() => {
-      // The layer covers the page, so it waits for the delay itself (the markup sets --_delay to 0).
+      // Loaded only now: a page that answers within the delay never pays for the chunk. The layer covers the page,
+      // so it waits for the delay itself (the component style sets --_delay to 0).
+      const ready = load().catch((error: unknown) => {
+        reportError(error, "Word loading placeholder failed to load");
+        return undefined;
+      });
       void ready.then((modules) => {
         if (!modules || mine !== navigation) return;
         const [{ createApp }, { default: WordSkeleton }] = modules;
@@ -81,9 +85,7 @@ export const initWordLoading = (): (() => void) => {
     if (shown && left > 0) {
       const layer = shown;
       document.body.append(layer.el);
-      navigation += 1;
-      clearTimeout(timer);
-      clearTimeout(leave);
+      stop();
       leave = setTimeout(() => {
         remove(layer);
         if (shown === layer) shown = undefined;
