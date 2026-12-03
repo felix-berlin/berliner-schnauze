@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.4.1](https://github.com/felix-berlin/berliner-schnauze/compare/v6.4.0...v6.4.1) (2026-12-03)
+
+### Bug Fixes
+
+* **word:** clip long Morse underline on the start page ([6b260ef](https://github.com/felix-berlin/berliner-schnauze/commit/6b260ef82499baed3aca00d88b0b1ea9013f7e89))
+
 # [6.4.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.3.0...v6.4.0) (2026-12-03)
 
 ### Bug Fixes
