@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.4.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.3.0...v6.4.0) (2026-12-03)
+
+### Bug Fixes
+
+* **skeleton:** review fixes for the placeholder framework ([6318567](https://github.com/felix-berlin/berliner-schnauze/commit/6318567ec092b6003cb71835c3473e95b2e58707))
+
+### Features
+
+* **skeleton:** add sk placeholder framework and replace the old skeletons ([d1fe3d5](https://github.com/felix-berlin/berliner-schnauze/commit/d1fe3d592a12d6305a54ae4e70ca1a6f5621a7e6))
+* **skeleton:** word page layer on the v22 shell, SkMorse from lib/morse ([e1bc7c9](https://github.com/felix-berlin/berliner-schnauze/commit/e1bc7c9b0c7391ef2a4444b3fbffc23c89c9c9ff))
+
 # [6.3.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.2.2...v6.3.0) (2026-12-03)
 
 ### Bug Fixes
