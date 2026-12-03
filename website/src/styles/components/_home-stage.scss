@@ -89,6 +89,9 @@
     flex-wrap: wrap;
     gap: var(--space-5);
     align-items: center;
+    // The Morse bar of a long lemma may run past the word (min. symbol widths, SPEC §13), never past the page; clip only
+    // sideways, so the Morse tooltip below the word stays visible (same as .c-word-head).
+    overflow-x: clip;
   }
 
   .lemma {
