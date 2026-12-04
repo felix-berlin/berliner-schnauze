@@ -9,7 +9,6 @@ import { fetchAllWords, type SiteWord, translationTexts } from "@services/payloa
 import { BERLIN, berlinDayKey } from "@utils/berlinTime.ts";
 import { reportAndFallback, reportError } from "@utils/reportError.ts";
 import { pickWordOfTheDay } from "@utils/wordOfTheDay.ts";
-import { type MorseMark, morseRing } from "payload-app/home-stats";
 import { htmlToText } from "payload-app/html-text";
 import { lexicalToHtml } from "payload-app/lexical-html";
 import { hasLexicalText } from "payload-app/routes";
@@ -25,8 +24,6 @@ export type HomeWord = {
   meaning: string;
   example?: { text: string; translation?: string };
   audioUrl?: string;
-  /** Morse ring marks of the lemma, capped by morseRing. */
-  morse: MorseMark[];
   /** German date in Europe/Berlin, e.g. "Samstag, 21. November". */
   dateLabel: string;
 };
@@ -137,7 +134,6 @@ const toHomeWord = (word: SiteWord, now: Date): HomeWord => {
     ...opt("ipa", word.ipa),
     lemma: word.berlinerisch,
     meaning: meaning(word),
-    morse: morseRing(word.berlinerisch),
     slug: word.slug,
     ...opt("wordType", word.wordTypes[0]?.name),
   };

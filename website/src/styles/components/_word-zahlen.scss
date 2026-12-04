@@ -84,6 +84,11 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);
     margin: 0;
+
+    // wortseite-v22 SPEC §10: on the tablet the chart stands above and the four figures share one row.
+    @container word-zahlen (30rem <= inline-size < 40rem) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
   }
 
   .figure {

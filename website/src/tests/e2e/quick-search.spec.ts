@@ -230,6 +230,25 @@ test.describe("quick search, desktop", () => {
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before);
   });
 
+  test("the play tile is round, the other tiles stay square (wortseite-v22 SPEC §17)", async ({
+    page,
+  }) => {
+    await visit(page, "/wort/anmachen", ["abjang"]);
+    await openDialog(page);
+    // The history entry's clock tile is no button: square.
+    const clock = dialog(page).locator(".row .tile").first();
+    await expect(clock).toBeVisible();
+    const radius = (el: Element) => parseFloat(getComputedStyle(el).borderTopLeftRadius);
+    expect(await clock.evaluate(radius)).toBeLessThan(16);
+    await search(page, "abjang");
+    const play = dialog(page).locator('.tile[data-variant="play"]').first();
+    await expect(play).toBeVisible();
+    const box = (await play.boundingBox())!;
+    expect(await play.evaluate(radius)).toBeGreaterThanOrEqual(box.height / 2);
+    expect(Math.round(box.width)).toBe(32);
+    expect(Math.round(box.height)).toBe(32);
+  });
+
   test("a click on a row keeps the focus in the field", async ({ page }) => {
     await visit(page);
     await openDialog(page);

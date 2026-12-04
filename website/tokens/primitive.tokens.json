@@ -431,7 +431,7 @@
         "$value": "var(--font-berliner)"
       },
       "body": {
-        "$value": "var(--font-berlin)"
+        "$value": "var(--font-punkt), var(--font-berlin)"
       }
     },
     "weight": {

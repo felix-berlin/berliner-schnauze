@@ -31,15 +31,21 @@
 
     <div class="body">
       <SearchLoadState v-if="failed" :online="online" @retry="retry" />
-      <div
+      <!-- Shown by the panel after 300 ms (SPEC §21.5), so SkScope runs with delay 0 (JS timer and CSS fade-in). -->
+      <SkScope
         v-else-if="skeleton"
         class="skeleton"
-        role="progressbar"
-        aria-busy="true"
-        aria-label="Treffer werden jeladen"
+        :busy="true"
+        :delay="0"
+        :min-visible="0"
+        label="Treffer laden …"
       >
-        <div v-for="n in 4" :key="n" class="bone"><i /><i /></div>
-      </div>
+        <template #skeleton>
+          <div v-for="n in 4" :key="n" class="bone">
+            <SkText w="6.875rem" /><SkText w="min(20rem, 100%)" />
+          </div>
+        </template>
+      </SkScope>
       <div v-if="!skeleton && !failed && view?.mode === 'none'" class="none">
         <BerlinerBaer mood="blank" :size="84" />
         <div>
@@ -115,6 +121,8 @@
 import type { SearchState } from "@lib/search/state";
 
 import BerlinerBaer from "@components/kalle/BerlinerBaer.vue";
+import SkScope from "@components/sk/SkScope.vue";
+import SkText from "@components/sk/SkText.vue";
 import { useAiAvailability } from "@composables/useAiAvailability";
 import { useSearchHistory } from "@composables/useSearchHistory";
 import { useSearchIndex } from "@composables/useSearchIndex";

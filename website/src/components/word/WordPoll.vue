@@ -1,14 +1,9 @@
 <template>
-  <section
-    ref="root"
-    class="c-section-card c-word-poll"
-    data-variant="sheet v18"
-    aria-labelledby="word-poll-title"
-  >
-    <div class="header">
-      <h3 id="word-poll-title" class="title">Sagste det noch?</h3>
+  <section ref="root" class="o-word-section c-word-poll" aria-labelledby="word-poll-title">
+    <header class="rail">
+      <h2 id="word-poll-title" class="title">Sagste det noch?</h2>
       <span class="count">{{ total ? plural(total) : "Noch keene Stimme" }}</span>
-    </div>
+    </header>
 
     <div class="body" role="group" aria-label="Sagste det noch?" :aria-busy="pending">
       <!-- Persistent live regions: their content comes and goes, the elements stay. -->
@@ -106,7 +101,7 @@
           <span v-for="s in segments" :key="s.step" class="segment" :data-state="s.state" />
         </span>
         <div class="progress">
-          <h4 class="question" data-autofocus tabindex="-1">{{ QUESTIONS[step] }}</h4>
+          <h3 class="question" data-autofocus tabindex="-1">{{ QUESTIONS[step] }}</h3>
           <span class="c-word-label" aria-hidden="true"
             >Schritt {{ stepIndex + 1 }} von {{ steps.length }}</span
           >
@@ -189,7 +184,7 @@
       <div v-else class="result" :aria-busy="refreshing">
         <div class="columns">
           <div class="all">
-            <h4 class="h" data-autofocus tabindex="-1">Wat sagen alle?</h4>
+            <h3 class="h" data-autofocus tabindex="-1">Wat sagen alle?</h3>
             <UsageDots
               :dots="result.matrix.map((usage, i) => ({ mine: i === ownIndex, usage }))"
               variant="matrix"
@@ -207,7 +202,7 @@
           </div>
 
           <div v-if="regions.length || ages.length" class="who">
-            <h4 class="h">Wer sagt’s noch?</h4>
+            <h3 class="h">Wer sagt’s noch?</h3>
             <template v-for="g in groups" :key="g.id">
               <p v-if="g.rows.length" :id="`word-poll-${g.id}`" class="c-word-label">
                 {{ g.label }}

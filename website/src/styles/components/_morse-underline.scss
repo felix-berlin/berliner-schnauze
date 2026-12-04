@@ -1,0 +1,220 @@
+@use "@styles/mixins" as mx;
+@use "@sass-butler/mixins" as butler-mx;
+
+// Morse underline under a word (wortseite-v22 SPEC §13, mock `_morse_ul.py`): one i[data-sym="dot"|"dash"] per
+// symbol (data-gap "letter" | "word" opens a letter or word), plus the hover tooltip .tip (.head, .letters of
+// .letter > b + .bars, .foot). The parent word is the positioned box (position: relative; inline-block).
+// State: root data-state="run" while the audio plays (symbols data-state "on" | "now"); data-loop = idle loop allowed.
+// Inline: --_loop (loop length), --_on-dot / --_on-dash (lit share of a loop), --_dl (symbol start).
+@include mx.component("morse-underline") {
+  :scope {
+    --_hit: 12px; // SPEC: hit area 12px above and below the bar
+    // SPEC geometry in em of the word, below every space token
+    --_inset: 0.04em;
+    --_drop: -0.02em;
+    --_gap: 0.045em;
+    --_gap-letter: 0.13em;
+    --_gap-word: 0.35em;
+    --_start: 1.2s; // the loop starts after the word's own entrance (SPEC), choreography, not a duration token
+    --_lift: -0.06em; // a lit symbol rises and stretches (SPEC keyframes)
+    --_fade: 1.2%; // a lit symbol falls back within 1.2% of a loop (mock keyframes)
+    // linear() holds the lit start state for the symbol's own length, then falls back to rest.
+    --_ease-dot: linear(0, 0 var(--_on-dot), 1 calc(var(--_on-dot) + var(--_fade)), 1);
+    --_ease-dash: linear(0, 0 var(--_on-dash), 1 calc(var(--_on-dash) + var(--_fade)), 1);
+
+    position: absolute;
+    inset-inline: var(--_inset);
+    inset-block-end: var(--_drop);
+    display: flex;
+    align-items: center;
+    gap: var(--_gap);
+    block-size: max(0.07em, 5px); // SPEC: .07em, at least 5px
+    cursor: help;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      inset-block: calc(-1 * var(--_hit));
+    }
+  }
+
+  :scope > i {
+    display: block;
+    flex: 1 1 0;
+    min-inline-size: 3px; // SPEC: long words keep a visible dot, the bar may outgrow the word, never wraps
+    block-size: 100%;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-active);
+    opacity: 0.7;
+    transform-origin: center bottom;
+    translate: 0;
+    scale: 1;
+    transition: opacity var(--duration-fast) var(--ease-standard);
+
+    &[data-sym="dash"] {
+      flex-grow: 3;
+      min-inline-size: 9px; // as above, dash
+    }
+
+    &[data-gap="letter"] {
+      margin-inline-start: var(--_gap-letter);
+    }
+
+    &[data-gap="word"] {
+      margin-inline-start: var(--_gap-word);
+    }
+  }
+
+  :scope[data-loop]:not([data-state="run"]) > i {
+    @include butler-mx.feature("motion") {
+      animation: morse-underline-blink var(--_loop) var(--_ease-dot)
+        calc(var(--_start) + var(--_dl)) infinite;
+
+      &[data-sym="dash"] {
+        animation-timing-function: var(--_ease-dash);
+      }
+    }
+  }
+
+  // Playing: all dim, the played ones lit, the current one stretched.
+  :scope[data-state="run"] > i {
+    opacity: 0.3;
+
+    &[data-state] {
+      opacity: 1;
+    }
+
+    @include butler-mx.feature("motion") {
+      transition:
+        opacity var(--duration-fast) var(--ease-standard),
+        translate var(--duration-fast) var(--ease-standard),
+        scale var(--duration-fast) var(--ease-standard);
+
+      &[data-state="now"] {
+        translate: 0 var(--_lift);
+        scale: 1 1.5;
+      }
+    }
+  }
+
+  :scope:hover > i {
+    opacity: 1;
+  }
+
+  .tip {
+    --_below: 14px; // SPEC: 14px below the bar
+    --_top: calc(100% + var(--_below));
+    --_arrow: 12px; // mock arrow, 18px from the start edge, half of it sticks out
+    --_arrow-start: 18px;
+    --_arrow-top: -6px;
+    --_bridge: 100%;
+
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: var(--_top);
+    z-index: var(--z-sticky);
+    display: grid;
+    gap: var(--space-2);
+    inline-size: max-content;
+    max-inline-size: min(22.5rem, 80vw); // SPEC: min(360px, 80vw)
+    padding: var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--color-text-strong); // the "ink-strong" / "card" pair of the ink tooltip
+    box-shadow: var(--shadow-paper-lift);
+    color: var(--color-surface-sheet);
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-regular);
+    line-height: 1.45;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: normal;
+    opacity: 0;
+    visibility: hidden;
+    cursor: auto;
+
+    @include butler-mx.feature("motion") {
+      translate: 0 var(--space-1);
+      transition:
+        opacity var(--duration-fast) var(--ease-standard),
+        translate var(--duration-fast) var(--ease-standard),
+        visibility var(--duration-fast);
+    }
+
+    // Arrow at the start edge (SPEC).
+    &::before {
+      content: "";
+      position: absolute;
+      inset-inline-start: var(--_arrow-start);
+      inset-block-start: var(--_arrow-top);
+      inline-size: var(--_arrow);
+      block-size: var(--_arrow);
+      border-radius: var(--radius-xxs);
+      background: inherit;
+      rotate: 45deg;
+    }
+
+    // Bridges the gap to the bar, so the pointer can move onto the tooltip (WCAG 1.4.13 hoverable).
+    &::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      inset-block-end: var(--_bridge);
+      block-size: var(--_below);
+    }
+  }
+
+  :scope:hover .tip {
+    opacity: 1;
+    visibility: visible;
+    translate: 0;
+  }
+
+  .head {
+    font-weight: var(--font-weight-bold);
+  }
+
+  .letters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .letter {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-1);
+
+    b {
+      font-size: var(--font-size-md);
+      font-weight: var(--font-weight-bold);
+    }
+  }
+
+  .bars {
+    --_bar-gap: 3px; // mock spacing between bars
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--_bar-gap);
+
+    i {
+      --_bar: 4px; // SPEC: dot 4x4, dash 12x4
+
+      display: block;
+      inline-size: var(--_bar);
+      block-size: var(--_bar);
+      border-radius: var(--radius-xxs);
+      background: var(--color-accent-active);
+
+      &[data-sym="dash"] {
+        inline-size: calc(3 * var(--_bar));
+      }
+    }
+  }
+
+  .foot {
+    opacity: 0.8;
+  }
+}

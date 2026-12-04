@@ -8,12 +8,12 @@ interface Props {
   knowledgeHtml?: string;
   soundRules: HomeSoundRule[];
   wordCount: number;
-  /** Published lemma -> slug, built by the page; only these words become chips. */
+  /** Published lemma -> slug, built by the page; only these words are listed. */
   linkable: ReadonlyMap<string, string>;
 }
 
-// TODO(startseite): the "Typisch Berlin" chips are the mock's list; no CMS field holds them yet.
-const TYPICAL = ["Schrippe", "Stulle", "Bulette", "Kiez", "Späti", "jwd", "Atze", "Molle"];
+// Owner decision (wortseite-v22 SPEC §16, §19.4): a fixed list in code, no word of "Probier mal" twice.
+const TYPICAL = ["Bulette", "Atze", "Molle", "dufte", "Kladderadatsch", "Muckefuck"];
 
 const { knowledgeHtml, soundRules, wordCount, linkable } = Astro.props;
 const [lead, more] = splitKnowledge(withCount(knowledgeHtml ?? "", wordCount));
@@ -78,10 +78,10 @@ const typical = TYPICAL.filter((lemma) => linkable.has(lemma));
             {typical.length > 0 && (
               <>
                 <p class="label">Typisch Berlin</p>
+                {/* Pill rule (SPEC §14): navigation is text, a comma list instead of chips. */}
                 <p class="tags">
-                  {typical.map((lemma) => (
-                    <a href={`/wort/${linkable.get(lemma)}`}>{lemma}</a>
-                  ))}
+                  {/* One line: Astro would put a space before the comma. */}
+                  {typical.map((lemma, i) => <>{i > 0 && ", "}<a href={`/wort/${linkable.get(lemma)}`}>{lemma}</a></>)}
                 </p>
               </>
             )}

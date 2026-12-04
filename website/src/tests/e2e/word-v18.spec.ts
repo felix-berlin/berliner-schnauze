@@ -8,6 +8,8 @@ import { test, expect, type Page, type Route } from "@playwright/test";
 test.use({ serviceWorkers: "block" });
 
 const WORD = "/wort/anmachen";
+// The ⋮ menu sits at the page end below the desktop only (wortseite-v22 SPEC §8); its tests run on the tablet.
+const TABLET = 834;
 
 const stubTurnstile = (page: Page) =>
   page.addInitScript(() => {
@@ -116,7 +118,7 @@ test.describe("poll", () => {
 
     // Change: back into the questions.
     await poll(page).getByRole("button", { name: "ändern" }).click();
-    await expect(poll(page).getByRole("heading", { level: 4 }).first()).toBeFocused();
+    await expect(poll(page).getByRole("heading", { level: 3 }).first()).toBeFocused();
     await poll(page).getByRole("button", { name: "Ergebnis zeigen" }).click();
     await expect(poll(page).getByRole("heading", { name: "Wat sagen alle?" })).toBeVisible();
 
@@ -150,7 +152,7 @@ test.describe("actions menu", () => {
   });
 
   test("copies the link and shows the confirmation", async ({ page }) => {
-    await open(page);
+    await open(page, WORD, TABLET);
     await page.getByRole("button", { name: "Mehr" }).click();
     const menu = page.getByRole("menu", { name: "Mehr" });
     await menu.getByRole("menuitem", { name: /Link kopieren/ }).click();
@@ -159,7 +161,7 @@ test.describe("actions menu", () => {
   });
 
   test("cites in three formats and copies the citation", async ({ page }) => {
-    await open(page);
+    await open(page, WORD, TABLET);
     await page.getByRole("button", { name: "Mehr" }).click();
     await page.getByRole("menuitem", { name: /Zitieren/ }).click();
     const cite = page.getByRole("region", { name: "Zitieren" });
@@ -176,7 +178,7 @@ test.describe("actions menu", () => {
 
 test.describe("report", () => {
   test("scrolls to the report line and focuses the first choice", async ({ page }) => {
-    await open(page);
+    await open(page, WORD, TABLET);
     await page.getByRole("button", { name: "Mehr" }).click();
     await page.getByRole("menuitem", { name: /Fehler melden/ }).click();
     const form = page.locator("#contribute-error");
@@ -278,9 +280,9 @@ test.describe("contribute forms", () => {
 });
 
 test.describe("mobile 390px", () => {
-  test("two Jeschichten, closed analysis, list first, action bar", async ({ page }) => {
+  test("one Jeschichte, closed analysis, list first, action bar", async ({ page }) => {
     await open(page, WORD, 390);
-    await expect(page.locator(".c-word-stories .list .item:visible")).toHaveCount(2);
+    await expect(page.locator(".c-word-stories .list .item:visible")).toHaveCount(1);
     await expect(page.getByRole("button", { name: /Alle 5 Jeschichten lesen/ })).toBeVisible();
 
     // Analysis: closed <details>, opens on click, the content shows.
@@ -307,7 +309,7 @@ test.describe("mobile 390px", () => {
 });
 
 test.describe("tablet 834px", () => {
-  test("pill bar sticks and marks the section, map first, three Jeschichten, 44px targets", async ({
+  test("tab bar sticks and marks the section, map first, two Jeschichten, 44px targets", async ({
     page,
   }) => {
     await open(page, WORD, 834);
@@ -327,7 +329,7 @@ test.describe("tablet 834px", () => {
     await expect(toc.locator('a[aria-current="true"]')).toContainText("Jeschichten");
     await expect(page.locator("#jeschichten")).toBeInViewport();
 
-    await expect(page.locator(".c-word-stories .list .item:visible")).toHaveCount(3);
+    await expect(page.locator(".c-word-stories .list .item:visible")).toHaveCount(2);
     const area = await voteSay(page);
     await expect(area.locator("details.map")).toHaveAttribute("open", "");
 
@@ -344,7 +346,7 @@ test.describe("keyboard", () => {
   test("the menu opens by keys, arrows move, Escape closes and returns the focus", async ({
     page,
   }) => {
-    await open(page);
+    await open(page, WORD, TABLET);
     const more = page.getByRole("button", { name: "Mehr" });
     await more.focus();
     await page.keyboard.press("Enter");
@@ -362,7 +364,7 @@ test.describe("keyboard", () => {
   });
 
   test("the citation tabs follow the arrow keys", async ({ page }) => {
-    await open(page);
+    await open(page, WORD, TABLET);
     await page.getByRole("button", { name: "Mehr" }).click();
     await page.getByRole("menuitem", { name: /Zitieren/ }).click();
     const tabs = page.getByRole("region", { name: "Zitieren" }).getByRole("tab");
@@ -406,7 +408,7 @@ test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
   test("opening a form and the menu runs no animation", async ({ page }) => {
-    await open(page);
+    await open(page, WORD, TABLET);
     await page.getByRole("button", { name: "Mehr" }).click();
     const durations = await page.evaluate(() =>
       [".c-word-actions [role=menu]", ".c-word-actions"].flatMap((s) =>
@@ -432,14 +434,14 @@ test.describe("reduced motion", () => {
   });
 });
 
-test.describe("loading skeleton (SPEC §15)", () => {
-  test("appears only after 300 ms of a slow client navigation", async ({ page }) => {
+test.describe("loading skeleton (skeleton v1 SPEC §4, §9)", () => {
+  test("appears only after 250 ms of a slow client navigation", async ({ page }) => {
     await open(page);
     await page.route("**/wort/ab", async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       await route.continue();
     });
-    const skeleton = page.getByLabel("Wort wird jeladen");
+    const skeleton = page.locator(".c-word-skeleton");
     const requested = page.waitForRequest("**/wort/ab");
     await page.evaluate(() => {
       const a = document.createElement("a");
@@ -450,8 +452,27 @@ test.describe("loading skeleton (SPEC §15)", () => {
     await requested;
     await expect(skeleton).toHaveCount(0);
     await expect(skeleton).toBeVisible();
+    await expect(skeleton.getByRole("status")).toHaveText("Eintrag lädt …");
     await expect(page).toHaveURL(/\/wort\/ab$/, { timeout: 15_000 });
-    await expect(skeleton).toHaveCount(0);
+    await expect(skeleton).toHaveCount(0, { timeout: 2000 });
+  });
+
+  test("reduced motion: the placeholders stand still", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page);
+    await page.route("**/wort/ab", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await page.evaluate(() => {
+      const a = document.createElement("a");
+      a.href = "/wort/ab";
+      document.body.append(a);
+      a.click();
+    });
+    const skeleton = page.locator(".c-word-skeleton");
+    await expect(skeleton).toBeVisible();
+    expect(await skeleton.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
   });
 });
 
@@ -473,19 +494,15 @@ test.describe("client navigation", () => {
 test.describe("images", () => {
   const IMAGES = "/wort/akademiebusen";
 
-  for (const [width, variant] of [
-    [390, "strip"],
-    [834, "hero"],
-    [1280, "hero"],
-  ] as const) {
-    test(`shows the ${variant} copy at ${width}px and the lightbox opens, closes with Esc and returns the focus`, async ({
+  for (const width of [390, 834, 1280]) {
+    test(`shows one image with its counter at ${width}px and the lightbox opens, closes with Esc and returns the focus`, async ({
       page,
     }) => {
       await open(page, IMAGES, width);
-      const images = page.locator(`.c-word-images[data-variant="${variant}"]`);
+      const images = page.locator(".c-word-images");
+      await expect(images).toHaveCount(1);
       await expect(images).toBeVisible();
-      await expect(page.locator(`.c-word-images:not([data-variant="${variant}"])`)).toBeHidden();
-      const first = images.locator("button.open").first();
+      const first = images.getByRole("button", { name: /^Bild 1 von \d+: / });
       const box = await first.locator("img").boundingBox();
       // Every width: the image keeps 4:3 and never stretches to the height of the head column (design feedback).
       expect(Math.abs((box?.width ?? 0) / (box?.height ?? 1) - 4 / 3)).toBeLessThan(0.05);

@@ -13,7 +13,6 @@ const data = {
     dateLabel: "Samstag, 21. November",
     lemma: "Testwort",
     meaning: "ein erfundenes Wort",
-    morse: [],
     slug: "testwort",
   },
 } as unknown as HomeData;

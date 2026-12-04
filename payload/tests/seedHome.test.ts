@@ -41,13 +41,7 @@ describe("seedHome", () => {
     expect(home.intro).toContain("{count}");
     expect(home.intro).not.toContain("1.700");
     expect(home.knowledge).toBeTruthy();
-    expect(home.browseLinks?.map((l) => l.icon)).toEqual([
-      "audio",
-      "idiom",
-      "short",
-      "rhyme",
-      "random",
-    ]);
+    expect(home.browseLinks?.map((l) => l.icon)).toEqual(["audio", "idiom", "short", "rhyme"]);
     expect(JSON.stringify(home.knowledge)).toContain('"url":"/wort/ick"');
     expect(JSON.stringify(home.knowledge)).toContain('"url":"/wort/spaeti"');
     expect(JSON.stringify(home.knowledge)).not.toContain("Übersicht rechts");

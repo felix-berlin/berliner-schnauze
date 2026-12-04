@@ -43,6 +43,8 @@ vi.mock("@stores/wordFeedback.ts", async () => {
 
 const pulse = vi.hoisted(() => ({ report: vi.fn() }));
 vi.mock("@utils/wordPulse.ts", () => ({ reportWord: pulse.report }));
+const errors = vi.hoisted(() => ({ report: vi.fn() }));
+vi.mock("@utils/reportError.ts", () => ({ reportError: errors.report }));
 const analytics = vi.hoisted(() => ({ track: vi.fn() }));
 vi.mock("@utils/analytics", () => ({ trackEvent: analytics.track }));
 
@@ -616,11 +618,54 @@ describe("WordActions lifecycle", () => {
   });
 
   it("registers no document listener of its own for the menu (light dismiss is native)", async () => {
-    const add = vi.spyOn(document, "addEventListener");
     wrapper = await mountIt();
+    // Mounting adds the click delegation of the sidebar buttons; opening the menu must add nothing.
+    const add = vi.spyOn(document, "addEventListener");
     await openMenu(wrapper);
     expect(add.mock.calls.filter(([type]) => type === "click" || type === "keydown")).toEqual([]);
     add.mockRestore();
+  });
+});
+
+describe("WordActions sidebar buttons (wortseite-v22 SPEC §9.4)", () => {
+  const sidebarButton = (action: string) => {
+    const b = document.createElement("button");
+    b.dataset["wordAction"] = action;
+    document.body.append(b);
+    return b;
+  };
+
+  it("Zitieren in the sidebar opens the citing panel and takes the focus back on close", async () => {
+    wrapper = await mountIt();
+    const button = sidebarButton("cite");
+    button.click();
+    await flushPromises();
+    expect(wrapper.find('[role="region"]').exists()).toBe(true);
+    await wrapper.get('button[aria-label="Zitieren schließen"]').trigger("click");
+    await flushPromises();
+    expect(wrapper.find('[role="region"]').exists()).toBe(false);
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("Teilen in the sidebar copies the link and marks that button for 2 s", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    clipboard(writeText);
+    wrapper = await mountIt();
+    const button = sidebarButton("share");
+    button.click();
+    await flushPromises();
+    expect(writeText).toHaveBeenCalledWith(URL_);
+    expect(button.dataset["state"]).toBe("copied");
+    vi.advanceTimersByTime(2100);
+    expect(button.dataset["state"]).toBeUndefined();
+  });
+
+  it("asks War ditt hilfreich? only with reactions", async () => {
+    wrapper = await mountIt();
+    expect(wrapper.text()).toContain("War ditt hilfreich?");
+    wrapper.unmount();
+    wrapper = await mountIt({ wordId: undefined });
+    expect(wrapper.text()).not.toContain("War ditt hilfreich?");
   });
 });
 
@@ -806,5 +851,86 @@ describe("WordActions coverage gaps", () => {
     await flushPromises();
     expect(anchor.scrollIntoView).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
     vi.unstubAllGlobals();
+  });
+});
+
+describe("WordActions sidebar buttons (desktop)", () => {
+  const sidebar = (): { menu: HTMLButtonElement; share: HTMLButtonElement } => {
+    const host = document.createElement("div");
+    host.innerHTML =
+      '<button data-word-action="share" type="button">Teilen</button>' +
+      '<button data-word-action="menu" style="anchor-name: --word-toc-testwort" popovertarget="dropdown-word-actions-testwort" aria-expanded="false" type="button">Mehr</button>';
+    document.body.append(host);
+    return {
+      menu: host.querySelector('[data-word-action="menu"]')!,
+      share: host.querySelector('[data-word-action="share"]')!,
+    };
+  };
+
+  it("announces itself once mounted, for the sidebar to enable its buttons", async () => {
+    const ready = vi.fn();
+    document.addEventListener("word-actions:ready", ready);
+    wrapper = await mountIt();
+    document.removeEventListener("word-actions:ready", ready);
+    expect(ready).toHaveBeenCalledTimes(1);
+  });
+
+  it("Mehr opens the same menu with every entry and mirrors aria-expanded", async () => {
+    wrapper = await mountIt({ learnMore: "https://de.wikipedia.org/wiki/Abjang" });
+    const { menu } = sidebar();
+    menu.click();
+    await flushPromises();
+    expect(wrapper.find('[role="menu"]').exists()).toBe(true);
+    expect(items(wrapper).map((i) => i.find("b").text())).toEqual([
+      "Link kopieren",
+      "Wort kopieren",
+      "Erfahre mehr über dieses Wort",
+      "Zitieren",
+      "Fehler melden",
+    ]);
+    expect(menu.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("a disabled sidebar button does nothing", async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "share", { configurable: true, value: share });
+    wrapper = await mountIt();
+    const { share: button } = sidebar();
+    button.setAttribute("aria-disabled", "true");
+    button.click();
+    await flushPromises();
+    expect(share).not.toHaveBeenCalled();
+  });
+
+  it("shows a denied clipboard on the pressed button, reports it and opens no menu", async () => {
+    clipboard(() => Promise.reject(new DOMException("denied", "NotAllowedError")));
+    wrapper = await mountIt();
+    const { share } = sidebar();
+    share.click();
+    await flushPromises();
+    expect(share.dataset["state"]).toBe("failed");
+    expect(errors.report).toHaveBeenCalledWith(
+      expect.objectContaining({ message: expect.stringContaining("[share]") }),
+    );
+    expect(wrapper.find('[role="menu"]').exists()).toBe(false);
+    expect(live().textContent).toBe("Ditt hat nich jeklappt.");
+    vi.advanceTimersByTime(2000);
+    expect(share.dataset["state"]).toBeUndefined();
+  });
+
+  it("a repeated click restarts the 2 s state instead of clearing it early", async () => {
+    clipboard(vi.fn().mockResolvedValue(undefined));
+    wrapper = await mountIt();
+    const { share } = sidebar();
+    share.click();
+    await flushPromises();
+    expect(share.dataset["state"]).toBe("copied");
+    vi.advanceTimersByTime(1500);
+    share.click();
+    await flushPromises();
+    vi.advanceTimersByTime(1000);
+    expect(share.dataset["state"]).toBe("copied");
+    vi.advanceTimersByTime(1000);
+    expect(share.dataset["state"]).toBeUndefined();
   });
 });
