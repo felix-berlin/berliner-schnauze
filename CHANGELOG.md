@@ -2,6 +2,44 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.4.1](https://github.com/felix-berlin/berliner-schnauze/compare/v6.4.0...v6.4.1) (2026-12-03)
+
+### Bug Fixes
+
+* **word:** clip long Morse underline on the start page ([6b260ef](https://github.com/felix-berlin/berliner-schnauze/commit/6b260ef82499baed3aca00d88b0b1ea9013f7e89))
+
+# [6.4.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.3.0...v6.4.0) (2026-12-03)
+
+### Bug Fixes
+
+* **skeleton:** review fixes for the placeholder framework ([6318567](https://github.com/felix-berlin/berliner-schnauze/commit/6318567ec092b6003cb71835c3473e95b2e58707))
+
+### Features
+
+* **skeleton:** add sk placeholder framework and replace the old skeletons ([d1fe3d5](https://github.com/felix-berlin/berliner-schnauze/commit/d1fe3d592a12d6305a54ae4e70ca1a6f5621a7e6))
+* **skeleton:** word page layer on the v22 shell, SkMorse from lib/morse ([e1bc7c9](https://github.com/felix-berlin/berliner-schnauze/commit/e1bc7c9b0c7391ef2a4444b3fbffc23c89c9c9ff))
+
+# [6.3.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.2.2...v6.3.0) (2026-12-03)
+
+### Bug Fixes
+
+* **search:** give the sort select list a themed background ([1930a62](https://github.com/felix-berlin/berliner-schnauze/commit/1930a62c53d1e70537e343da6f0aea4ff2358f3d))
+* **word:** address PR review findings ([aca6b53](https://github.com/felix-berlin/berliner-schnauze/commit/aca6b53e2980be7831cd9fdd3ab0103a6281cbaa))
+* **word:** render the morse tooltip and loop state only after mount ([85072bf](https://github.com/felix-berlin/berliner-schnauze/commit/85072bfe5de32e7d342baff8ac1794c27503fea8))
+* **word:** restore the desktop Mehr menu and keep the sidebar scrollable ([1ee0063](https://github.com/felix-berlin/berliner-schnauze/commit/1ee0063fd72d3e898d480d78d0e69a928bb4ca17))
+* **word:** show the sidebar scrollbar only on hover or focus ([9df78a6](https://github.com/felix-berlin/berliner-schnauze/commit/9df78a690d178c1340934e1c85027f22f6fb142c))
+* **word:** start the tablet layout and tab bar at 768px ([39a6066](https://github.com/felix-berlin/berliner-schnauze/commit/39a6066eda933ab2257c60b03e000d267e3e181c))
+* **word:** tidy the Spickzettel sidebar ([01b3494](https://github.com/felix-berlin/berliner-schnauze/commit/01b349426eb12b511eaefcc7ee5e700b7c01447b))
+
+### Features
+
+* **dev:** add word page v22 tokens and middle dot font ([a9bbe30](https://github.com/felix-berlin/berliner-schnauze/commit/a9bbe307e0a11f9fdfa9e3cc7576dcf41b515705)), closes [#4a545e](https://github.com/felix-berlin/berliner-schnauze/issues/4a545e) [#a8b2bc](https://github.com/felix-berlin/berliner-schnauze/issues/a8b2bc) [#2f5a80](https://github.com/felix-berlin/berliner-schnauze/issues/2f5a80)
+* **search:** apply the pill rule to the start page, search and quick search ([3a2ee98](https://github.com/felix-berlin/berliner-schnauze/commit/3a2ee982694d7549d92168748f981e25a4ea6f7c))
+* **word:** add Form und Klang, the page end, the Spickzettel sidebar and tablet tabs ([5f8873f](https://github.com/felix-berlin/berliner-schnauze/commit/5f8873fe369a03e6aaafd3858a15d2f90a2a7c00))
+* **word:** apply the pill rule to the word page ([65f5340](https://github.com/felix-berlin/berliner-schnauze/commit/65f53402810921aa332a3a7453c4608f23e61f82))
+* **word:** rebuild the word page as dictionary sections with a new head ([dad6b34](https://github.com/felix-berlin/berliner-schnauze/commit/dad6b34f40a3aa4fe75da970af4df9745ac92f83))
+* **word:** replace the morse ring with a morse underline under the word ([fab8492](https://github.com/felix-berlin/berliner-schnauze/commit/fab8492f2b08fabf48d046691e1f0eb99752e2c5))
+
 ## [6.2.2](https://github.com/felix-berlin/berliner-schnauze/compare/v6.2.1...v6.2.2) (2026-12-02)
 
 ### Bug Fixes

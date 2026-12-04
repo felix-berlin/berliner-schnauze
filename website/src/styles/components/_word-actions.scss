@@ -1,8 +1,9 @@
 @use "@styles/mixins" as mx;
 @use "@sass-butler/mixins" as butler-mx;
 
-// Action row of the word head (SPEC §5, §5.1, §5.2): Daumen hoch/runter, Teilen, the ⋮ menu and the citing panel
-// below the row. Parts: .row, .reactions, .note, .cite (.head, .heading, .tabs, .tabpanel, .hint, .quote, .send, .foot).
+// "War ditt hilfreich?" at the page end (wortseite-v22 SPEC §8): the question, Daumen hoch/runter, Teilen, the ⋮ menu
+// (opens upwards) and the citing panel below the row. Public: --word-actions-tools-display, --word-actions-tool-display
+// (the page hides Teilen and the inline ⋮ trigger on the desktop, where the sidebar has them). Parts: .row, .question, .reactions, .tools, .note, .cite (.head, .heading, .tabs, .tabpanel, .hint, .quote, .send, .foot).
 // Reactions, Teilen and the ⋮ button are c-reaction pills; the menu is c-word-actions-menu inside a DropdownPopover
 // (theme bare, placement top-end), both slot content the scope of this file does not reach.
 @include mx.component("word-actions") {
@@ -11,15 +12,34 @@
     position: relative;
   }
 
+  // SPEC §8: one row, gap 16px, a rule below; it may wrap on mobile.
   .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §8: 18px, no token
+    padding-block-end: 1.125rem;
+    border-block-end: 1px solid var(--color-warm-line);
+  }
+
+  .question {
+    margin: 0;
+    font-size: var(--font-size-base);
+    font-weight: 600; // SPEC §8: 600, no weight token between regular and bold
+    color: var(--color-text-strong);
+  }
+
+  .reactions,
+  .tools {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
   }
 
-  .reactions {
-    display: contents;
+  .tools {
+    display: var(--word-actions-tools-display, flex);
   }
 
   .note {

@@ -32,10 +32,13 @@
     }
   }
 
-  .source,
-  .by {
+  .source {
     font-size: var(--font-size-label);
     color: var(--color-text-muted);
+  }
+
+  .by {
+    @include mx.community-marker;
   }
 
   .book {

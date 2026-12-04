@@ -16,7 +16,7 @@
     --_track: 2px; // .label letter spacing (mock)
     --_chevron: 12px;
     --_sound: 5.5rem; // mock column of the sound pair
-    --_chip: 36px; // SPEC §17 chip height (WCAG 2.5.8 exception with the 8px gap)
+    --_tags: 0.9375rem; // wortseite-v22 SPEC §16 "Typisch Berlin" 15px
     --_strike-overhang: -2px; // the stroke reaches past the word (mock)
     --_strike-y: 55%; // stroke height in the word (mock)
     --_strike: 500ms; // SPEC §16 correction stroke
@@ -223,25 +223,23 @@
     }
   }
 
+  // Pill rule (wortseite-v22 SPEC §16): "Typisch Berlin" is a comma list of text links.
   .tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
     margin: 0;
+    font-size: var(--_tags);
+    line-height: 1.7;
+    color: var(--color-warm-quiet);
 
     a {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: var(--_chip);
-      padding-inline: var(--space-3);
-      border-radius: var(--radius-pill);
-      background: var(--color-warm-card2);
-      font-size: var(--font-size-md);
       color: var(--color-text-strong);
-      transition: background-color var(--duration-fast) var(--ease-standard);
+      text-decoration: underline;
+      text-decoration-color: var(--color-warm-line);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+      transition: text-decoration-color var(--duration-fast) var(--ease-standard);
 
       @include butler-mx.hover {
-        background: var(--color-warm-card3);
+        text-decoration-color: var(--color-accent-active);
       }
     }
   }

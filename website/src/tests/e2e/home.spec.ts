@@ -140,7 +140,9 @@ test.describe("Startseite v20 (/)", () => {
     await expect(page.locator("details.faq summary h3")).toHaveCount(6);
   });
 
-  test("reduced motion: keine laufende Animation außer Morse-Marker", async ({ page }) => {
+  test("reduced motion: keine laufende Animation, auch nicht die Morse-Leiste", async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.reload();
     await hydrate(page);
@@ -152,10 +154,51 @@ test.describe("Startseite v20 (/)", () => {
           (a) => a.playState === "running" && Number(a.effect!.getComputedTiming().duration) > 1,
         )
         .map((a) => (a.effect as KeyframeEffect | null)?.target)
-        .filter((el) => el && !el.closest("[class*='seal']"))
+        .filter(Boolean)
         .map((el) => (el as Element).className),
     );
     expect(running).toEqual([]);
+  });
+
+  test("Pillen-Regel: nur die Stöber-Chips sind Pillen (wortseite-v22 SPEC §14, §16, §20)", async ({
+    page,
+  }) => {
+    await hydrate(page);
+    // Same pill test as word-v22.spec.ts: a named box with border-radius >= height / 2, wider than tall (a round play
+    // button is the audio sign) and a visible rim or fill.
+    const pills = await page.locator("main").evaluate((main) => {
+      const visible = (c: string) => c !== "transparent" && !/rgba\(.*,\s*0\)$/.test(c);
+      return [...main.querySelectorAll<HTMLElement>("*")]
+        .filter((el) => {
+          const box = el.getBoundingClientRect();
+          if (box.height === 0 || el.checkVisibility({ visibilityProperty: true }) === false)
+            return false;
+          if (
+            el.closest('[aria-hidden="true"]') ||
+            !(el.getAttribute("aria-label") || el.textContent?.trim())
+          )
+            return false;
+          const css = getComputedStyle(el);
+          const rim =
+            parseFloat(css.borderTopWidth) > 0 &&
+            css.borderTopStyle !== "none" &&
+            visible(css.borderTopColor);
+          return (
+            parseFloat(css.borderTopLeftRadius) >= box.height / 2 &&
+            box.width > box.height + 1 &&
+            (rim || visible(css.backgroundColor))
+          );
+        })
+        .map((el) => `${el.parentElement?.className} > ${el.textContent?.trim().slice(0, 30)}`);
+    });
+    expect(pills.length).toBeGreaterThan(0);
+    expect(pills.filter((p) => !p.startsWith("links >"))).toEqual([]);
+    // „Zufälliges Wort“ is its own text row, not a chip.
+    const browse = page.locator(".c-home-browse");
+    await expect(browse.locator(".links")).not.toContainText(/Zuf/);
+    await expect(
+      browse.locator(".random").getByRole("link", { name: "Zufälliges Wort" }),
+    ).toHaveAttribute("href", /^\/wort\/[^/]+$/);
   });
 
   test("kein Text unter 13px im main", async ({ page }) => {

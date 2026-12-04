@@ -130,7 +130,7 @@ Datenfarben nur für Daten, nie für Bedienelemente.
 
 Orange (`--orange-500/600`, `--color-accent-text`) steht nur für:
 - primäre Buttons, Hover- und Fokuszustände, aktiver Reiter-Strich
-- Lemma des Wort des Tages, Wortsiegel, Korrektur-Strich
+- Lemma des Wort des Tages, Play-Knopf, Korrektur-Strich
 - Spiel-Band, Sprechblase im Themen-Register (Hover), Magazin-Zitat
 
 Alles Dekorative ist `--t3` oder `--color-ink-strong`: Rangziffern, Register-Nummern 01–06, Initialen im Wissens- und Magazin-Text, Icons in Umfrage, Stöber-Chips, Mitnehmen-Leiste und „Noch keene Hörprobe“. Diese Icons werden erst beim Hover orange.
@@ -156,7 +156,7 @@ Alles Dekorative ist `--t3` oder `--color-ink-strong`: Rangziffern, Register-Num
 
 ### 4.6 Form
 
-- Radius höchstens 4px. Ausnahmen: Pillen (`999px`) für Chips und „Noch keene Hörprobe“, Kreise (Wortsiegel, FAQ-Plus, Lösch-Kreuz), Sprechblase `18px`.
+- Radius höchstens 4px. Ausnahmen: Pillen (`999px`) für Chips und „Noch keene Hörprobe“, Kreise (Play-Knopf, FAQ-Plus, Lösch-Kreuz), Sprechblase `18px`.
 - Einziger Schatten für erhöhte Flächen: `--paper-lift`. Vorschlagsliste zusätzlich `0 18px 40px rgb(0 0 0 / 28%)`, Spielkarte `0 20px 40px rgb(0 0 0 / 22%)`, Sprechblase `0 16px 32px`.
 - Linien durchgezogen. Gestrichelt nur für: sekundäre Buttons, Umfrage-Icon-Ring, „Noch keene Hörprobe“, Mitmachen-Kasten, leere Punkte (als Ring).
 
@@ -171,7 +171,7 @@ Reihenfolge im DOM und auf allen Breakpoints gleich:
 3. **Lemma-Zeile** `.h18__lem` (flex, gap 1.25rem, wrap):
    - h2 mit dem Wort, jeder Buchstabe ein `span` (`aria-hidden`), das h2 trägt `aria-label="{Wort}"`
    - Artikel/Wortart („, der“) in `--t3`
-   - **Wortsiegel** (§5.1)
+   - **Play-Knopf** (§5.1), unter dem Wort im h2 die **Morse-Unterstreichung**
 4. **Bedeutung** `.h18__bed`, dann **Beispiel** kursiv mit hochdeutscher Übersetzung darunter in `--t3`.
 5. Nur ohne Hörprobe: Pille „**Noch keene Hörprobe.** Sprichste „{Wort}“ ein?“ (§5.2).
 6. Textlink „Zum Wort →“ mit 2px Orange-Unterstrich.
@@ -180,45 +180,16 @@ Reihenfolge im DOM und auf allen Breakpoints gleich:
 
 **Lautschrift als Bühne:** Hinter allem steht die IPA des Worts („[kiːts]“) als Kontur: `color: transparent; -webkit-text-stroke: 2px var(--color-ink-strong); opacity: .1`, Desktop 26rem rechts unten angeschnitten, Mobil 8rem bei `top: 250px` (hinter dem Lemma), `opacity: .07`. `aria-hidden`, `pointer-events: none`. Fehlt die Lautschrift, entfällt die Kontur.
 
-### 5.1 Wortsiegel mit Morse-Ring
+### 5.1 Play-Knopf und Morse-Unterstreichung
 
-Kreis 120px (Mobil 84px), in der Mitte der Play-Button 60px (Mobil 44px), Fläche `--orange-600`, Icon weiß. Um den Button liegt ein Ring aus Morsezeichen des Worts.
+> **Ersetzt durch Wortseite v22 §13** (`handoff/wortseite-v22/SPEC.md`, Teil B). Der Morse-Ring um den Play-Knopf und der Anfangsbuchstabe im Siegel sind entfallen.
 
-**Ring berechnen** (für jedes Wort, gleiches Verfahren wie die Wortseite v17):
-
-```js
-// MORSE: Tabelle A–Z, Ä .-.-, Ö ---., Ü ..--, ß ...--..; andere Zeichen überspringen
-let t = 0; const units = []; const seq = [];
-[...word.toUpperCase()].forEach((ch, li) => {
-  const code = MORSE[ch]; if (!code) return;
-  if (units.length) t += 0.9;                 // Abstand zwischen Buchstaben
-  for (const sym of code) { units.push(t + 0.5); seq.push(sym === '.' ? 'd' : 'l'); t += 1; }
-});
-t += 0.9;                                     // Lücke am Ringschluss
-const pos = units.map(u => {
-  const a = -90 + 360 * u / t, r = a * Math.PI / 180;
-  return { left: 50 + 45 * Math.cos(r) + '%', top: 50 + 45 * Math.sin(r) + '%', rotate: a + 90 + 'deg' };
-});
-```
-
-| Zeichen | Desktop | Mobil |
-|---|---|---|
-| Punkt `i.d` | 8×8, rund | 6×6 |
-| Strich `i.l` | 18×6, Radius 3 | 12×4 |
-| Farbe | `--orange-500` | |
-
-**Verhalten:**
-- Ruhe: Ring dreht sich langsam (60s pro Umdrehung, linear).
-- Abspielen: Ring hält an, alle Zeichen auf `opacity: .25`. Synchron zur Wiedergabe werden die Zeichen nacheinander voll (`.on`). Das aktuelle Zeichen bekommt einen Schein `0 0 0 3px` in Orange 35 %. Im Mock 120ms pro Zeichen. **Im Code an die Audiodauer koppeln:** `dauer / anzahlZeichen`.
-- Ende oder erneuter Klick: zurück in Ruhe, Button wieder „Play“.
-- Button-Label: „{Wort} anhören“ / „Anhalten“.
-- Hover: `--orange-700`, `scale(1.06)`. Aktiv: `scale(.94)`.
-
-**Lange Wörter:** Bei mehr als 28 Zeichen im Ring wird es eng. `TODO(startseite):` Regel festlegen (Vorschlag: nur so viele Buchstaben morsen, wie unter 28 Zeichen passen, ab dem Wortanfang).
+- **Play-Knopf** (`WordSeal.vue`): schlichter runder Knopf, 60px (Mobil 44px), Fläche `--orange-600`, Icon weiß. Label „{Wort} anhören“ / „Anhalten“. Hover `scale(1.06)`, aktiv `scale(.94)`. Ende oder erneuter Klick: zurück in Ruhe.
+- **Morse-Unterstreichung** (`MorseUnderline.vue`, Tabelle und Takt in `website/src/lib/morse.ts`): Leiste aus Punkten und Strichen unter dem Wort im h2, Ruhe-Schleife im Morse-Takt (Einheit 150ms), beim Abspielen im Takt der Aussprache, Tooltip nur bei Hover. ß wird als SS gemorst, Zeichen ohne Morse entfallen, ein Leerzeichen ist eine Wortpause. Lange Wörter: Die Leiste darf über das Wort hinausragen und bricht nie um.
 
 ### 5.2 Ohne Hörprobe (`audio="nein"`)
 
-- Im Siegel statt des Buttons der **Anfangsbuchstabe** (`.h20__sk`, Fira 800, 3rem / Mobil 2.1rem, `--color-ink-strong`, `aria-hidden`). Der Ring bleibt und dreht sich.
+- Kein Play-Knopf. Die Morse-Unterstreichung bleibt.
 - Unter dem Beispiel die Pille `a.h20__noaud` (gestrichelt, `999px`, Icon Mikrofon) mit Link zum Einsprechen für genau dieses Wort. Hover: Rand durchgezogen Orange, Fläche `--card2`.
 
 ---
@@ -458,7 +429,7 @@ Alle Zustände stehen auf den Boards `StartV20Zustaende*`.
 | Sekundär-Button (gestrichelt) | Rand durchgezogen Orange, Fläche `--card2` | Ring | `scale(.98)` |
 | Weißer Button (Spiel-Band) | wie Default | Ring weiß | `#ffd3c0`, `scale(.98)` |
 | Nee/Ja (Spiel) | weiß gefüllt, Text `--orange-700` | Ring weiß | `scale(.97)` |
-| Play im Siegel | `--orange-700`, `scale(1.06)` | Ring | `scale(.94)`, spielt: Pause-Icon |
+| Play-Knopf | `--orange-700`, `scale(1.06)` | Ring | `scale(.94)`, spielt: Pause-Icon |
 | Suchfeld | – | Orange-Schein 3px | Suchen-Button `scale(.96)` |
 | Probier-Chips (Wörter) | Fläche `--card3` | Ring | `scale(.96)` |
 | Stöber-Chips (mit Icon) | Rand Orange, Fläche `--card2`, Icon Orange | Ring | `scale(.96)` |
@@ -483,8 +454,7 @@ Einblendungen laufen **beim ersten Sichtbarwerden** des Abschnitts (Intersection
 |---|---|---|---|---|
 | Wort des Tages, Buchstaben | Laden | `translateY(45%) → 0`, Opazität, je Buchstabe +70ms | 0,7s | `cubic-bezier(.2,.8,.2,1)` |
 | Bedeutung, Beispiel, „Zum Wort“ | Laden | `translateY(14px)`, Opazität, Start 0,35s | 0,6s | ease |
-| Siegel-Zeichen | Laden | `scale(0 → 1)`, je Zeichen +40ms, Start 0,5s | 0,35s | `cubic-bezier(.3,1.5,.6,1)` |
-| Siegel-Ring | dauerhaft | Drehung 360° | 60s | linear, pausiert beim Abspielen |
+| Morse-Unterstreichung | dauerhaft | Zeichen leuchten im Morse-Takt (Wortseite v22 §13) | Wortlänge | Start 1,2s, hält beim Abspielen an |
 | IPA-Kontur | Laden | Opazität, danach Drift `translateX(-2.5%)` | 1,4s / 18s | ease-in-out, alternate |
 | Korrektur-Strich | sichtbar | `scaleX(0 → 1)` von links, Start 0,25s | 0,5s | `cubic-bezier(.6,0,.3,1)` |
 | Abschnitts-h2 | sichtbar | `h19-up`, Start 0,55s | 0,5s | ease |
@@ -502,7 +472,7 @@ Einblendungen laufen **beim ersten Sichtbarwerden** des Abschnitts (Intersection
 
 `@keyframes` stehen im Mock unter `h19-*`.
 
-**`prefers-reduced-motion: reduce`:** alle Einblendungen, Drehung, Drift, Wackeln, Wippen und die Karten-Welle aus. Alles steht sofort im Endzustand. Die Morse-Markierung beim Abspielen bleibt (sie zeigt den Fortschritt), aber ohne Schein. Hover-Übergänge bleiben.
+**`prefers-reduced-motion: reduce`:** alle Einblendungen, Drehung, Drift, Wackeln, Wippen und die Karten-Welle aus. Alles steht sofort im Endzustand. Die Morse-Unterstreichung läuft nicht in Schleife; beim Abspielen zeigt sie den Fortschritt ohne Strecken. Hover-Übergänge bleiben.
 
 **Leistung:** nur `transform`, `opacity` und `clip-path` animieren. Die 1091 Kartenpunkte als ein inline-SVG, die Animation per CSS-Variable, kein JS pro Punkt.
 
@@ -515,7 +485,7 @@ Einblendungen laufen **beim ersten Sichtbarwerden** des Abschnitts (Intersection
 - **Reiter** (Frisch, Ergebnis-Band): WAI-ARIA-Tabs-Muster, ←/→ zwischen Reitern, `tabindex="-1"` auf dem inaktiven, Panels `role="tabpanel"`.
 - **Umfrage:** `role="group" aria-label="Sagste det noch?"`. Nach der Stimme Fokus auf die Ergebnis-Überschrift, Ergebnis per `aria-live="polite"`.
 - **Spiel:** Buttons mit sichtbarem Text, `aria-keyshortcuts="ArrowLeft"` / `"ArrowRight"`, Auflösung `role="status"`.
-- **Siegel:** Der Ring ist `aria-hidden`. Der Play-Button hat ein wechselndes `aria-label`.
+- **Play und Morse:** Die Morse-Unterstreichung samt Tooltip ist `aria-hidden`. Der Play-Button hat ein wechselndes `aria-label`.
 - **Karte:** §11.1. Die Rangliste daneben enthält die wichtigsten Werte als Text.
 - **Altersprofil, Beliebt-Punkte:** Grafik `aria-hidden` oder `role="img"` mit Werten als Text (§11.2). Prozentzahl steht immer als Text daneben.
 - **Durchgestrichene Zeilen:** `aria-hidden="true"`.
@@ -543,8 +513,9 @@ Der Akzent `--orange-600` auf `--page` (4,8 : 1) nur für große Schrift oder fe
 | Komponente | Art | Hydration | Inhalt |
 |---|---|---|---|
 | `HomeIntro.astro` | Astro | – | H1, Erklärsatz |
-| `WordOfTheDayStage.vue` | Vue | `client:visible` | Lemma, IPA-Kontur, `WordSeal`, Bedeutung, Beispiel, ohne-Audio-Pille |
-| `WordSeal.vue` | Vue | (Kind) | Morse-Ring + Play, **gemeinsam mit der Wortseite v17** |
+| `WordOfTheDayStage.vue` | Vue | `client:visible` | Lemma mit `MorseUnderline`, IPA-Kontur, `WordSeal`, Bedeutung, Beispiel, ohne-Audio-Pille |
+| `WordSeal.vue` | Vue | (Kind) | runder Play-Knopf, **gemeinsam mit der Wortseite** |
+| `MorseUnderline.vue` | Vue | (Kind) | Morse-Unterstreichung + Tooltip, **gemeinsam mit der Wortseite** (Wortseite v22 §13) |
 | `HomeSearch.vue` | Vue | `client:load` | Combobox, Lösch-Kreuz, `/`-Taste |
 | `BrowseChips.astro` | Astro | – | Probier mal, Stöbern |
 | `HomePoll.vue` | Vue | `client:visible` | Kacheln, Ergebnis-Punkte, **gemeinsam mit der Wortseite** |
@@ -566,7 +537,7 @@ Seitenspezifische Klassen im Mock beginnen mit `.h18__`, `.h19__`, `.h20__`, `.t
 
 ## 19. Grenzfälle
 
-- **Sehr langes Wort des Tages** (z. B. „Kodderschnauze“, im Mock nicht gezeigt, Vorschlag): Lemma `font-size: clamp(3.5rem, 12vw, 10rem)`, Siegel bricht in die nächste Zeile (`flex-wrap`). Morse §5.1.
+- **Sehr langes Wort des Tages** (z. B. „Kodderschnauze“, im Mock nicht gezeigt, Vorschlag): Lemma `font-size: clamp(3.5rem, 12vw, 10rem)`, Play-Knopf bricht in die nächste Zeile (`flex-wrap`). Morse §5.1.
 - **Lange Bedeutung:** bis 2 Zeilen voll, danach normal umbrechen. Keine Kürzung.
 - **Themenname länger als die Zeile:** Umbruch erlaubt, Zähler bleibt rechts oben.
 - **Weniger als 6 Themen / 5 Listeneinträge:** zeigen, was da ist. Ab weniger als 3: Liste entfällt.
@@ -578,7 +549,7 @@ Seitenspezifische Klassen im Mock beginnen mit `.h18__`, `.h19__`, `.h20__`, `.t
 
 ## 20. Offene Punkte
 
-1. Morse-Regel für lange Wörter (§5.1).
+1. ~~Morse-Regel für lange Wörter (§5.1).~~ Erledigt mit Wortseite v22 §13: Unterstreichung statt Ring.
 2. Definition „Gerade beliebt“ / „Im Aufwind“ (§10).
 3. Mindestzahl Stimmen für die Altersliste (§11.2) und ob die Umfrage Bezirk und Altersgruppe **heute schon erhebt**. Falls nicht: Ergebnis-Band zunächst ausblenden und die Felder als optionale Angaben in der Umfrage ergänzen (eigener Auftrag, Datenschutz §11.3).
 4. Feld `typischerSatz` je Thema (§7) und Magazin-Felder `teaserZitat`, `teaserIpa` (§12.3).
@@ -593,7 +564,7 @@ Diese Punkte nicht selbst entscheiden: fragen oder die genannte Zwischenlösung 
 ## 21. Tests und Abnahme
 
 - **Vitest:**
-  - Morse-Ring: Anzahl und Positionen für „KIEZ“ (10 Zeichen) und „SCHRIPPE“ (25), Umlaute
+  - Morse (Wortseite v22 §13, `lib/morse.test.ts`): Folge, Startzeiten und Gesamtdauer für „Kiez“, Umlaute
   - Punkt-Radius/Opazität aus `v`, `clamp` an den Rändern
   - `MIN_GROUP`-Filter: Gruppen unter 10 erscheinen nicht
   - Altersprofil: `round(anteil / 10)` gefüllte Punkte

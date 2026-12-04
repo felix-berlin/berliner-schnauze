@@ -18,7 +18,6 @@ export default [
   "src/styles/components/_suggest-word-form.scss",
   "src/styles/components/_thema-detail.scss",
   "src/styles/components/_themen-overview.scss",
-  "src/styles/components/_voice-buttons.scss",
   "src/styles/objects/_error-page.scss",
   "src/styles/objects/_legal-pages.scss",
   "src/styles/pages/_changelog-detail.scss",

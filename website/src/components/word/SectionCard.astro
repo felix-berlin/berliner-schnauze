@@ -1,18 +1,18 @@
 ---
-import '@styles/components/_section-card.scss';
+import '@styles/objects/_word-section.scss';
 import ContributeLazy from '@components/word/ContributeLazy.vue';
 import type { ContributeType } from '@lib/contribute.ts';
 
 interface Props {
   id: string;
   title: string;
-  /** Replaces the body when the card has no content (SPEC §6/§9/§10): invitation text and the label of the outline button. */
+  /** Replaces the body when the section has no content (SPEC §6/§9/§10): invitation text and the label of the outline button. */
   gap?: { text: string; cta: string };
-  /** Renders the "Ergänzen" pill (only while the card has content) and the gap button; wired through `data-contribute` by `initContributeTriggers`. */
+  /** Renders "+ Ergänzen" (only while the section has content) and the gap button; wired through `data-contribute` by `initContributeTriggers`. */
   contribute?: ContributeType;
-  /** Slug of the word: with `contribute` the card mounts its form and the list of the visitor's own open suggestions. */
+  /** Slug of the word: with `contribute` the section mounts its form and the list of the visitor's own open suggestions. */
   slug?: string;
-  /** Text next to the title ("3 Jeschichten", "Noch keene"). */
+  /** Count under the title ("3 Jeschichten", "Noch keene"). */
   meta?: string;
 }
 
@@ -24,16 +24,20 @@ const footer = (await Astro.slots.render('footer'))?.trim();
 const headingId = `heading-${id}`;
 ---
 
-<section class='c-section-card' data-variant='sheet v18' data-form={contribute && slug ? contribute : undefined} aria-labelledby={headingId}>
-  <div class='header'>
-    <h3 class='title' id={headingId}>{title}</h3>
+<!--
+  A section of the word page (wortseite-v22 SPEC §5): the header (h2, count, add button) is the rail left of the
+  content on tablet and desktop, one row above it on mobile (objects/_word-section.scss).
+-->
+<section class='o-word-section' data-form={contribute && slug ? contribute : undefined} aria-labelledby={headingId}>
+  <header class='rail'>
+    <h2 class='title' id={headingId}>{title}</h2>
     {meta && <span class='count'>{meta}</span>}
     {contribute && !gap && (
-      <button class='c-button' data-variant='pill' type='button' data-contribute={contribute} aria-expanded='false'>
+      <button class='add' type='button' data-contribute={contribute} aria-expanded='false'>
         <span class='plus' aria-hidden='true'>+</span> Ergänzen
       </button>
     )}
-  </div>
+  </header>
   {contribute && slug && (
     <div class='extra'>
       <ContributeLazy client:idle type={contribute} word={slug} />

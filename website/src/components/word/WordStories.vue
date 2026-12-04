@@ -43,7 +43,7 @@
         v-for="(s, i) in shown"
         :key="s.id"
         class="item"
-        :data-narrow-hidden="(!expanded && i >= 2) || undefined"
+        :data-narrow-hidden="(!expanded && i >= 1) || undefined"
         :tabindex="i === limit ? -1 : undefined"
       >
         <blockquote class="quote">„{{ s.text }}“</blockquote>
@@ -54,7 +54,7 @@
               v-for="r in REACTIONS"
               :key="r.value"
               class="c-reaction"
-              data-variant="pill compact"
+              data-variant="pill vote"
               type="button"
               :aria-disabled="!online || busy.has(s.id)"
               :aria-label="`${r.label}, ${count(s, r.value)}`"
@@ -67,6 +67,18 @@
         </div>
       </li>
     </ol>
+
+    <!-- More stories load below the ones shown: two placeholders in the real list grid (skeleton SPEC §6). -->
+    <SkScope :busy="loading" label="Weitere Jeschichten laden …">
+      <template #skeleton>
+        <ol class="list">
+          <li v-for="n in 2" :key="n" class="item">
+            <SkLines :n="3" last="44%" />
+            <div class="meta"><SkDot :size="24" /><SkText w="14ch" inline /></div>
+          </li>
+        </ol>
+      </template>
+    </SkScope>
 
     <p v-if="!online && items.length" class="note">{{ OFFLINE_HINT }}</p>
     <p v-if="ownFailed" class="note">Deine eijenen Jeschichten konnten nich jeladen werden.</p>
@@ -90,6 +102,10 @@
 
 <script setup lang="ts">
 import BerlinerBaer from "@components/kalle/BerlinerBaer.vue";
+import SkDot from "@components/sk/SkDot.vue";
+import SkLines from "@components/sk/SkLines.vue";
+import SkScope from "@components/sk/SkScope.vue";
+import SkText from "@components/sk/SkText.vue";
 import ContributeForm from "@components/word/ContributeLazy.vue";
 import { useGuardedAction } from "@composables/useGuardedAction.ts";
 import { BEZIRK_NAMES } from "@lib/bezirkNames.ts";
@@ -138,13 +154,15 @@ const pending = ref<{ id: number; text: string }[]>([]);
 const note = ref("");
 const ownFailed = ref(false);
 
-// The query only counts once mounted: setup() already sees the client value, which would differ from the server markup (three). The "word" breakpoint (808px) of the page shell,
-// which also hides the third story before hydration (objects/_word-v18.scss): SPEC §3, mobile 2, from tablet 3.
-const NARROW = "(width < 50.5rem)";
+// The query only counts once mounted: setup() already sees the client value, which would differ from the server
+// markup (two stories).
+// The "word-page" breakpoint (768px) of the page shell also hides the second story before hydration
+// (objects/_word-v18.scss). wortseite-v22 SPEC §6: mobile 1 story, tablet and up 2.
+const NARROW = "(width < 48rem)";
 const narrow = useMediaQuery(NARROW);
 const mounted = ref(false);
 const mobile = computed(() => mounted.value && narrow.value);
-const limit = computed(() => (mobile.value ? 2 : 3));
+const limit = computed(() => (mobile.value ? 1 : 2));
 const expanded = ref(false);
 const loading = ref(false);
 const shown = computed(() => (expanded.value ? items.value : items.value.slice(0, limit.value)));

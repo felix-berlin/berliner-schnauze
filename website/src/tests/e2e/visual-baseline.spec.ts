@@ -53,8 +53,10 @@ const timeDependent = (page: Page) => [
   page.locator(".c-home-stage"),
   // Trend badge and numbers: rank and counts come from the last 7 days (the seed writes them relative to its
   // own day, and other specs' page views add to them). Footer dates: the seed stamps them.
-  // Word page: trend badges, number tiles, poll result, reaction counts and the Jeschichten (relative dates).
-  page.locator(".c-word-badges"),
+  // Word page: the Augenbraue (word of the day, trend), number tiles, poll result, reaction counts and the Jeschichten (relative dates).
+  page
+    .locator(".c-word-head p")
+    .filter({ has: page.getByRole("link", { name: /Wort des Tages|Gerade beliebt|Im Aufwind/ }) }),
   page.locator(".c-word-zahlen"),
   page.locator(".c-word-poll"),
   page.locator(".c-word-reactions"),

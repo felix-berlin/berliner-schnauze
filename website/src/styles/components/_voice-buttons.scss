@@ -1,36 +1,11 @@
-@layer legacy {
-  // Male/female voice choices (v18 handoff SPEC §5/§9): examples use them as they are.
-  .c-voice-buttons {
+@use "@styles/mixins" as mx;
+
+// Male/female voice buttons of an example (wortseite-v22 SPEC §15): round play plus the word, no pill.
+@include mx.component("voice-buttons") {
+  :scope {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-
-    &__button {
-      --choice-padding-inline: 0.75rem;
-
-      // The icon set draws outlines (path or rect fill="none"); the mock has solid glyphs.
-      svg :is(path, rect) {
-        fill: currentColor;
-      }
-    }
-  }
-
-  // Word block (mock: label left, voices in an equal two-column grid).
-  .c-word-audio {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding-inline: 0.25rem;
-
-    &__label {
-      flex-shrink: 0;
-      margin: 0;
-    }
-
-    &__voices {
-      flex: 1;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-    }
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §15: gap 6px 14px, no token
+    gap: 6px 14px;
   }
 }

@@ -1,6 +1,6 @@
 import type { WordPageModel } from "@services/payload/wordPage.ts";
 
-import { grammarRows, klangRows, numbers } from "@lib/wordAnalysis.ts";
+import { formKlangRows, numbers } from "@lib/wordAnalysis.ts";
 import { describe, expect, it } from "vitest";
 
 // Invented data only.
@@ -19,56 +19,33 @@ const model = (over: Partial<WordPageModel> = {}, word: Record<string, unknown> 
     ...over,
   }) as unknown as WordPageModel;
 
-describe("grammarRows", () => {
-  it("drops every row without a value", () => {
-    expect(grammarRows(model({}, { article: null })).map((r) => r.label)).toEqual(["Wortart"]);
+describe("formKlangRows", () => {
+  it("is empty without diminutive, stress and rhymes, so the section drops", () => {
+    expect(formKlangRows(model())).toEqual([]);
   });
 
-  it("builds Wortart, Genus, Plural and the Verkleinerung link", () => {
-    const rows = grammarRows(
+  it("builds Verkleinerung, Betonung and Reimt sich auf in this order", () => {
+    const rows = formKlangRows(
       model({
-        grammar: {
-          diminutive: { label: "Testwörtchen", url: "/wort/testwoertchen" },
-          plural: "die Testwörter",
-        },
-      }),
-    );
-    expect(rows.map((r) => r.label)).toEqual(["Wortart", "Genus", "Plural", "Verkleinerung"]);
-    expect(rows[1]).toMatchObject({ text: "neutral, das Testwort" });
-    expect(rows[3]?.links).toEqual([{ label: "Testwörtchen", url: "/wort/testwoertchen" }]);
-  });
-
-  it("reads the word type like the head: editorial first, else the guess marked geraten", () => {
-    const guessed = model({}, { derived: { nlpTags: [{ testwort: ["Nomen"] }] }, wordTypes: [] });
-    expect(grammarRows(guessed)[0]).toMatchObject({ text: "Nomen (geraten)" });
-  });
-
-  it("is empty when nothing is known", () => {
-    expect(grammarRows(model({}, { article: null, wordTypes: [] }))).toEqual([]);
-  });
-});
-
-describe("klangRows", () => {
-  it("omits the rhyme row without rhymes and the rows without a value", () => {
-    expect(klangRows(model()).map((r) => r.label)).toEqual(["Silben"]);
-  });
-
-  it("builds Silben, Lautschrift, Betonung and the rhyme links", () => {
-    const rows = klangRows(
-      model({
-        ipa: "[tɛst]",
+        grammar: { diminutive: { label: "Testwörtchen", url: "/wort/testwoertchen" } },
         rhymes: [{ label: "Reimwort", url: "/wort/reimwort" }],
         stress: "erste Silbe",
       }),
     );
-    expect(rows.map((r) => r.label)).toEqual([
-      "Silben",
-      "Lautschrift",
-      "Betonung",
-      "Reimt sich auf",
-    ]);
-    expect(rows[0]).toMatchObject({ text: "Test·wort" });
-    expect(rows[3]?.links).toEqual([{ label: "Reimwort", url: "/wort/reimwort" }]);
+    expect(rows.map((r) => r.label)).toEqual(["Verkleinerung", "Betonung", "Reimt sich auf"]);
+    expect(rows[0]?.links).toEqual([{ label: "Testwörtchen", url: "/wort/testwoertchen" }]);
+    expect(rows[1]).toMatchObject({ text: "erste Silbe" });
+    expect(rows[2]?.links).toEqual([{ label: "Reimwort", url: "/wort/reimwort" }]);
+  });
+
+  it("never shows Wortart, Genus, Plural, Silben or Lautschrift (they stand in the head)", () => {
+    const rows = formKlangRows(
+      model({ grammar: { plural: "die Testwörter" }, ipa: "[tɛst]", stress: "erste Silbe" }),
+    );
+    const labels = rows.map((r) => r.label);
+    for (const label of ["Wortart", "Genus", "Plural", "Silben", "Lautschrift"])
+      expect(labels).not.toContain(label);
+    expect(labels).toEqual(["Betonung"]);
   });
 });
 
