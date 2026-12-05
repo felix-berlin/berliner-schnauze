@@ -25,12 +25,17 @@
       Noch keene Jeschichte zu „{{ label }}“. Erzähl du die erste!
     </p>
 
-    <ul v-if="pending.length" class="c-word-own">
-      <li v-for="p in pending" :key="p.id" class="item">
-        <span class="chip">Wird jeprüft</span>
-        <span class="text">{{ preview(p.text) }}</span>
-      </li>
-    </ul>
+    <div v-if="pending.length" class="own-list">
+      <OwnStory
+        v-for="p in pending"
+        :id="String(p.id)"
+        :key="p.id"
+        :at="p.at"
+        :edit-key="p.editKey"
+        :text="p.text"
+        @deleted="dropPending(p.id)"
+      />
+    </div>
 
     <ol
       v-if="items.length"
@@ -54,6 +59,16 @@
           <blockquote class="quote">„{{ s.text }}“</blockquote>
           <div class="meta">
             <span class="by">{{ meta(s) }}</span>
+            <button
+              class="reply-btn"
+              type="button"
+              :aria-controls="`${uid}-reply-${s.id}`"
+              :aria-expanded="replying === s.id"
+              @click="toggleReply(s)"
+            >
+              <CornerDownRight aria-hidden="true" height="16" width="16" />
+              Antworten
+            </button>
             <span class="reactions" role="group" aria-label="Reaktionen">
               <button
                 v-for="r in REACTIONS"
@@ -75,6 +90,25 @@
               @copy="copyLink(s)"
               @report="openReport(s)"
             />
+          </div>
+          <StoryReplies
+            :replies="s.replies ?? []"
+            :reported="reported"
+            :reporting="reporting"
+            @copy="copyLink(s)"
+            @report="openReport($event)"
+          >
+            <template #form="{ reply }">
+              <StoryForm
+                mode="report"
+                :story-id="reply.id"
+                @cancel="closeReport(reply, s)"
+                @done="onReported(reply)"
+              />
+            </template>
+          </StoryReplies>
+          <div v-if="replying === s.id" :id="`${uid}-reply-${s.id}`" class="reply-form">
+            <StoryForm mode="reply" :story-id="s.id" @cancel="closeReply(s)" />
           </div>
           <StoryForm
             v-if="reporting === s.id"
@@ -127,19 +161,23 @@ import SkLines from "@components/sk/SkLines.vue";
 import SkScope from "@components/sk/SkScope.vue";
 import SkText from "@components/sk/SkText.vue";
 import ContributeForm from "@components/word/ContributeLazy.vue";
+import OwnStory from "@components/word/OwnStory.vue";
 import StoryForm from "@components/word/StoryForm.vue";
 import StoryMenu from "@components/word/StoryMenu.vue";
+import StoryReplies from "@components/word/StoryReplies.vue";
 import { useGuardedAction } from "@composables/useGuardedAction.ts";
 import { BEZIRK_NAMES } from "@lib/bezirkNames.ts";
 import { OFFLINE_HINT } from "@lib/offlineHint.ts";
+import { ownStories } from "@lib/ownStories.ts";
 import { readReported, rememberReported } from "@lib/reportedStories.ts";
-import { agoLabel, type Story } from "@lib/story.ts";
+import { agoLabel, type Reply, type Story } from "@lib/story.ts";
 import { resolveStoryHash } from "@lib/storyHash.ts";
 import { useStore } from "@nanostores/vue";
 import { openContributeForm, openForm } from "@stores/contribute.ts";
 import { createToastNotify } from "@stores/toastNotify.ts";
 import { reportError } from "@utils/reportError.ts";
-import { useMediaQuery } from "@vueuse/core";
+import { useEventListener, useMediaQuery } from "@vueuse/core";
+import CornerDownRight from "virtual:icons/lucide/corner-down-right";
 import MessageCircle from "virtual:icons/lucide/message-circle";
 import { computed, nextTick, onMounted, reactive, ref, useId, useTemplateRef } from "vue";
 
@@ -154,7 +192,6 @@ const props = defineProps<{
 }>();
 
 const FAILED = "Ditt hat nich jeklappt.";
-const PREVIEW = 80;
 const MAX_PAGES = 25;
 const REACTIONS = [
   { label: "Jenau!", value: 1 },
@@ -179,6 +216,7 @@ let page = 1;
 // form is open.
 const reported = ref<string[]>([]);
 const reporting = ref<null | string>(null);
+const replying = ref<null | string>(null);
 
 // `#story-<id>` link: the marked story, the count of older ones loaded to reach it (the separator sits above the first
 // of them), and the notice when it is gone.
@@ -189,7 +227,10 @@ const olderFrom = ref(0);
 const gone = ref(false);
 
 const mine = reactive<Record<string, -1 | 0 | 1>>({});
-const pending = ref<{ id: number; text: string }[]>([]);
+// Own stories still in review: from `/mine` (server, any device state) with the edit key and sending time of this
+// device when it holds them (`ownStories`, 5 minutes).
+type Pending = { at?: number; editKey?: string; id: number; text: string };
+const pending = ref<Pending[]>([]);
 const note = ref("");
 const ownFailed = ref(false);
 
@@ -225,7 +266,16 @@ onMounted(async () => {
     for (const [id, vote] of Object.entries(data.reactions ?? {})) {
       if (!touched.has(id)) mine[id] = vote;
     }
-    pending.value = data.pending ?? [];
+    const keys = ownStories();
+    const fromServer: Pending[] = (data.pending ?? []).map((p) => {
+      const key = keys.find((k) => k.id === String(p.id));
+      return Object.assign({}, p, key ? { at: key.at, editKey: key.editKey } : {});
+    });
+    // A story sent while the answer was on its way is already in the list.
+    pending.value = [
+      ...pending.value,
+      ...fromServer.filter((p) => !pending.value.some((q) => q.id === p.id)),
+    ];
   } catch (error) {
     // Own state is a convenience: without it nothing is pressed and no chip shows, but the visitor is told.
     ownFailed.value = true;
@@ -244,21 +294,46 @@ const copyLink = async (s: Story): Promise<void> => {
   }
 };
 
-const openReport = (s: Story): void => {
-  reporting.value = s.id;
+const openReport = (target: Pick<Reply | Story, "id">): void => {
+  reporting.value = target.id;
 };
 
-const closeReport = async (s: Story): Promise<void> => {
+// The focus goes back to the menu button of the story or reply the form belonged to.
+const closeReport = async (target: Pick<Reply | Story, "id">, story?: Story): Promise<void> => {
   reporting.value = null;
   await nextTick();
-  document.querySelector<HTMLElement>(`#story-${s.id} button[aria-haspopup]`)?.focus();
+  const host = story ? `#reply-${target.id}` : `#story-${target.id}`;
+  document.querySelector<HTMLElement>(`${host} button[aria-haspopup]`)?.focus();
 };
 
 // The status of the form stays until the visitor leaves the page; the menu reads "Jemeldet" from now on.
-const onReported = (s: Story): void => {
-  rememberReported(s.id);
-  reported.value = [...reported.value, s.id];
+const onReported = (target: Pick<Reply | Story, "id">): void => {
+  rememberReported(target.id);
+  reported.value = [...reported.value, target.id];
 };
+
+const toggleReply = (s: Story): void => {
+  replying.value = replying.value === s.id ? null : s.id;
+};
+
+const closeReply = async (s: Story): Promise<void> => {
+  replying.value = null;
+  await nextTick();
+  document.querySelector<HTMLElement>(`#story-${s.id} .reply-btn`)?.focus();
+};
+
+const dropPending = (id: number): void => {
+  pending.value = pending.value.filter((p) => p.id !== id);
+};
+
+// A story the form just sent shows at the top at once, with its edit window (and without waiting for a reload).
+useEventListener(globalThis.window, "bs:story-sent", (event: Event) => {
+  const { at, editKey, id, text } = (
+    event as CustomEvent<{ at: number; editKey: string; id: string; text: string }>
+  ).detail;
+  if (pending.value.some((p) => String(p.id) === id)) return;
+  pending.value = [{ at, editKey, id: Number(id), text }, ...pending.value];
+});
 
 // Loads pages until the linked story is in the list, then shows, focuses and marks it for a moment.
 const followHash = async (): Promise<void> => {
@@ -295,9 +370,6 @@ const followHash = async (): Promise<void> => {
     if (linked.value === id) linked.value = null;
   }, LINK_MARK_MS);
 };
-
-const preview = (text: string): string =>
-  text.length > PREVIEW ? `${text.slice(0, PREVIEW)}…` : text;
 
 const meta = (s: Story): string =>
   [
@@ -407,6 +479,5 @@ const focusFirstNew = async (): Promise<void> => {
 </script>
 
 <style lang="scss">
-@use "@styles/components/word-own";
 @use "@styles/components/word-stories";
 </style>

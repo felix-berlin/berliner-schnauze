@@ -108,6 +108,36 @@
     }
   }
 
+  // v23 SPEC §F: "Antworten" is a text button with an arrow (16px), 0.8125rem, 44px high.
+  .reply-btn {
+    display: inline-flex;
+    gap: var(--space-1);
+    align-items: center;
+    min-block-size: var(--size-tap-target);
+    padding: 0;
+    font: inherit;
+    font-size: var(--font-size-label); // SPEC §F: 0.8125rem, nearest step
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    cursor: pointer;
+
+    @include butler-mx.hover {
+      color: var(--color-text-strong);
+    }
+  }
+
+  // The reply form sits under its story, indented like the replies (SPEC §F).
+  .reply-form {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §F: margin 6px, no token
+    margin-inline-start: 0.375rem;
+  }
+
+  .own-list {
+    display: grid;
+    gap: var(--space-3);
+  }
+
   .quote {
     margin: 0;
     font-size: var(--font-size-md);

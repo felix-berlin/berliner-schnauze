@@ -373,8 +373,111 @@ describe("WordStories own pending", () => {
           }
         : {};
     const w = await mountIt();
-    expect(w.text()).toContain("Wird jeprüft");
+    expect(w.text()).toContain("Deine Jeschichte");
+    expect(w.text()).toContain("wird jeprüft");
     expect(w.text()).toContain("Meine <i>neue</i> Jeschichte");
+  });
+
+  it("offers Bearbeiten and Löschen when this device holds the edit key of a pending story", async () => {
+    const at = Date.now() - 30_000;
+    localStorage.setItem(
+      "bs-own-stories",
+      JSON.stringify([{ at, editKey: "k".repeat(43), id: "9", text: "Meine Jeschichte" }]),
+    );
+    route = (url) =>
+      url.startsWith("/api/stories/mine")
+        ? {
+            body: {
+              pending: [{ createdAt: new Date(at).toISOString(), id: 9, text: "Meine Jeschichte" }],
+              reactions: {},
+            },
+          }
+        : {};
+    const w = await mountIt();
+    expect(w.text()).toContain("Bearbeiten und Löschen noch");
+  });
+
+  it("puts a story sent just now at the top, with the edit window", async () => {
+    const w = await mountIt();
+    window.dispatchEvent(
+      new CustomEvent("bs:story-sent", {
+        detail: { at: Date.now(), editKey: "k".repeat(43), id: "12", text: "Ganz frisch" },
+      }),
+    );
+    await flushPromises();
+    expect(w.text()).toContain("Deine Jeschichte");
+    expect(w.text()).toContain("Ganz frisch");
+    expect(w.text()).toContain("Bearbeiten und Löschen noch");
+  });
+});
+
+describe("WordStories replies (v23 SPEC §F)", () => {
+  const settle = async () => {
+    await flushPromises();
+    await flushPromises();
+  };
+  const withReplies = (n: number) =>
+    items(2, 7).map((s, i) =>
+      Object.assign({}, s, {
+        replies:
+          i === 0
+            ? Array.from({ length: n }, (_, r) => ({
+                byOperator: r === 0,
+                createdAt: s.createdAt,
+                id: String(100 + r),
+                text: `Antwort ${r}`,
+              }))
+            : [],
+      }),
+    );
+
+  it("lists the replies under their story", async () => {
+    const w = await mountIt({ items: withReplies(3) });
+    const first = w.findAll("li.item")[0]!;
+    expect(first.findAll("li.reply")).toHaveLength(2);
+    expect(first.text()).toContain("1 weitere Antwort zeigen");
+    expect(first.text()).toContain("Wörterbuch");
+  });
+
+  it("opens the reply form under the story with the Antworten button and sends the parent id", async () => {
+    route = (url) =>
+      url.startsWith("/api/stories/mine")
+        ? { body: { pending: [], reactions: {} } }
+        : { body: { editKey: "k".repeat(43), id: 55, ok: true } };
+    const w = await mountIt({ items: items(2, 7) });
+    const item = w.findAll("li.item")[0]!;
+    const open = item.findAll("button").find((b) => b.text() === "Antworten")!;
+    expect(open.attributes("aria-expanded")).toBe("false");
+    await open.trigger("click");
+    await settle();
+    expect(open.attributes("aria-expanded")).toBe("true");
+    expect(item.text()).toContain("Antwort auf diese Jeschichte");
+    await item.find("textarea").setValue("Ditt kenn ick ooch");
+    await item.find("form").trigger("submit");
+    await settle();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/comments",
+      expect.objectContaining({
+        body: expect.stringContaining('"parentId":7'),
+      }),
+    );
+    expect(item.find("[role=status]").text()).toContain("Danke, is anjekommen.");
+  });
+
+  it("closes the reply form with Abbrechen and returns the focus to the Antworten button", async () => {
+    const w = await mountIt({ items: items(2, 7) });
+    const item = w.findAll("li.item")[0]!;
+    await item
+      .findAll("button")
+      .find((b) => b.text() === "Antworten")!
+      .trigger("click");
+    await settle();
+    await item.find("button[data-action=cancel]").trigger("click");
+    await settle();
+    expect(item.find("form").exists()).toBe(false);
+    expect(document.activeElement).toBe(
+      item.findAll("button").find((b) => b.text() === "Antworten")!.element,
+    );
   });
 });
 
@@ -450,7 +553,7 @@ describe("WordStories coverage gaps", () => {
     expect(w.find("p[role=status]").text()).toBe("Ditt hat nich jeklappt.");
   });
 
-  it("copes with an own-state answer without reactions or pending, and cuts a long pending text", async () => {
+  it("copes with an own-state answer without reactions or pending, and shows a long pending text in full", async () => {
     route = (url) => (url.startsWith("/api/stories/mine") ? { body: {} } : {});
     expect((await mountIt()).text()).not.toContain("Wird jeprüft");
     const long = "x".repeat(100);
@@ -466,8 +569,7 @@ describe("WordStories coverage gaps", () => {
           }
         : {};
     const w = await mountIt();
-    expect(w.text()).toContain(`${"x".repeat(80)}…`);
-    expect(w.text()).not.toContain("x".repeat(81));
+    expect(w.text()).toContain(long);
     expect(w.text()).toContain("kurz");
   });
 
