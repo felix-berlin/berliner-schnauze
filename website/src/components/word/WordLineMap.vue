@@ -11,20 +11,18 @@
       >
         <p class="label"><i class="mark" aria-hidden="true" />{{ line.label }}</p>
         <div class="wrap" :data-rows="rowsOf(line).length">
-          <ul
-            v-for="(row, i) in rowsOf(line)"
-            :key="i"
-            class="stations"
-            :data-second="i === 1 || undefined"
-          >
-            <li v-for="s in row" :key="s.name + (s.url ?? '')" class="station">
-              <a v-if="s.url" class="name" :href="s.url">{{ s.name }}</a>
-              <span v-else class="name">{{ s.name }}</span>
-              <small v-if="s.translation" class="translation">{{ s.translation }}</small>
-              <small v-if="s.credit" class="translation">{{ s.credit }}</small>
-            </li>
-          </ul>
-          <span v-if="rowsOf(line).length === 2" class="bend" aria-hidden="true" />
+          <template v-for="(row, i) in rowsOf(line)" :key="i">
+            <!-- Between the two rows: the second list is the last child of the wrap, CSS ends its line at the ring. -->
+            <span v-if="i === 1" class="bend" aria-hidden="true" />
+            <ul class="stations" :data-second="i === 1 || undefined">
+              <li v-for="s in row" :key="s.name + (s.url ?? '')" class="station">
+                <a v-if="s.url" class="name" :href="s.url">{{ s.name }}</a>
+                <span v-else class="name">{{ s.name }}</span>
+                <small v-if="s.translation" class="translation">{{ s.translation }}</small>
+                <small v-if="s.credit" class="translation">{{ s.credit }}</small>
+              </li>
+            </ul>
+          </template>
         </div>
       </div>
     </div>

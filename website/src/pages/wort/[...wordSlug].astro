@@ -209,9 +209,9 @@ const content = seoData({
 </script>
 
 <script>
-  // Old comment links (#kommentare, #antworten, #kommentar-<id>) now lead to the Jeschichten.
+  // Old comment links (#kommentare, #antworten) now lead to the Jeschichten; #kommentar-<id> leads to the story (WordStories).
   document.addEventListener('astro:page-load', () => {
-    if (!/^#(kommentare|antworten|kommentar-\d+)$/.test(location.hash)) return;
+    if (!/^#(kommentare|antworten)$/.test(location.hash)) return;
     history.replaceState(history.state, '', `${location.pathname}${location.search}#jeschichten`);
     document.getElementById('jeschichten')?.scrollIntoView();
   });

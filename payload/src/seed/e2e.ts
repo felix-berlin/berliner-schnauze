@@ -75,7 +75,8 @@ const THEMEN = [
 ] as const;
 
 type SeedWord = {
-  alternativeWords?: string[];
+  /** A plain string is a spelling variant; the full word shows all three kinds of the v23 head. */
+  alternativeWords?: (string | { kind: "family" | "short" | "spelling"; word: string })[];
   /** Grammatical article shown after the headword (", die"). */
   article?: string;
   /** Voices of the word itself; `exampleVoices` on the first example. */
@@ -183,6 +184,11 @@ const WORDS: SeedWord[] = [
       { relation: "gegenteil", slug: "ab" },
       { by: "Erfundene Person", relation: "verwandt", slug: "bolle" },
       { label: "Abjang machen", note: "erfundene Redewendung", relation: "redewendung" },
+    ],
+    alternativeWords: [
+      { kind: "spelling", word: "Abjank" },
+      { kind: "short", word: "Abj" },
+      { kind: "family", word: "Abjänge" },
     ],
     stress: "ˈAb",
     slug: "abjang",
@@ -522,7 +528,11 @@ export async function seedE2e(payload: Payload): Promise<void> {
   for (const w of WORDS) {
     const data: Partial<Word> & Record<string, unknown> = {
       _status: "published",
-      alternativeWords: (w.alternativeWords ?? []).map((alternativeWord) => ({ alternativeWord })),
+      alternativeWords: (w.alternativeWords ?? []).map((a) =>
+        typeof a === "string"
+          ? { alternativeWord: a, kind: "spelling" as const }
+          : { alternativeWord: a.word, kind: a.kind },
+      ),
       article: w.article ?? null,
       berlinerisch: w.berlinerisch,
       berlinerischAudio: audioRows(w.voices),

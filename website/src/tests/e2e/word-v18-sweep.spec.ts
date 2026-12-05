@@ -212,7 +212,8 @@ test.describe("seo", () => {
 });
 
 test.describe("legacy comment links", () => {
-  for (const hash of ["#kommentar-5", "#kommentare", "#antworten"]) {
+  // "#kommentar-<id>" now leads to the story itself (word-v18.spec.ts, "Jeschichten link").
+  for (const hash of ["#kommentare", "#antworten"]) {
     test(`${hash} lands on the Jeschichten`, async ({ page }) => {
       await page.goto(`/wort/anmachen${hash}`);
       await expect(page).toHaveURL(/#jeschichten$/);

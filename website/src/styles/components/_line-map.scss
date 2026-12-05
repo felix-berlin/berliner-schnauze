@@ -3,74 +3,11 @@
 
 // Linienplan der Verwandten Wörter (v23 SPEC §E, mock .ub): every relation is a line, its words are stations. Parts:
 // .plan (.row[data-type] with .label (.mark) and .wrap (.stations (.station (.name, .translation)), .bend)), .sort,
-// .more. Desktop: 4 stations per row, two rows joined by the bend, the hub column (36px) only with several lines
-// (:scope data-solo drops it). Narrow (< 36rem of column width) and opened ("Alle n zeigen", data-open) the lines run
-// vertically. Geometry is the mock's: ring 12px / border 2.5px, line 4px, hub ring 16px, row height 100px.
+// .more. Base = vertical (SPEC "Mobil": line 4px left, station padding 26px). From 36rem of column width, and not
+// opened ("Alle n zeigen", data-open), the lines run horizontally: 4 stations per row, two rows joined by the bend, the
+// hub column (36px) only with several lines (.plan[data-solo] drops it). Geometry is the mock's: ring 12px / border
+// 2.5px, line 4px, hub ring 16px, row height 100px.
 /* stylelint-disable declaration-property-value-disallowed-list -- v23 SPEC §E / mock .ub: exact line, ring and row geometry, no tokens at these sizes */
-@mixin vertical {
-  .plan {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .row {
-    grid-column: 1;
-    padding: 0 0 16px;
-
-    &::before,
-    &::after {
-      display: none;
-    }
-  }
-
-  .wrap {
-    padding-inline-end: 0;
-    margin-inline-start: 6px;
-  }
-
-  .bend {
-    display: none;
-  }
-
-  .stations,
-  .stations[data-second] {
-    display: block;
-    block-size: auto;
-
-    &[data-second]::before {
-      display: none;
-    }
-  }
-
-  .wrap[data-rows="2"] .stations {
-    block-size: auto;
-  }
-
-  .station {
-    padding: 2px 0 12px 26px;
-
-    &::before,
-    .stations:first-child &:first-child::before,
-    .wrap[data-rows="2"] .stations:first-child &:last-child::before {
-      inset: 0 auto 0 0;
-      inline-size: 4px;
-      block-size: auto;
-    }
-
-    &::after {
-      inset-inline-start: -4px;
-      inset-block-start: 6px;
-    }
-  }
-
-  .wrap > .stations:last-child .station:last-child::before,
-  .wrap > .stations:last-child .station:only-child::before {
-    display: block;
-    inset: 0 auto auto 0;
-    inline-size: 4px;
-    block-size: 12px;
-  }
-}
-
 @include mx.component("line-map") {
   :scope {
     container: line-map / inline-size;
@@ -78,22 +15,11 @@
     gap: var(--space-2);
   }
 
-  .plan {
-    display: grid;
-    grid-template-columns: 36px minmax(0, 1fr);
-    align-items: start;
-  }
-
-  .plan[data-solo] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .row {
     --_ring: var(--color-warm-ground);
 
     position: relative;
-    grid-column: 2;
-    padding: 4px 0 22px;
+    padding: 0 0 16px;
 
     &[data-type="gleich"] {
       --_lc: var(--color-line-gleich);
@@ -106,44 +32,6 @@
     &[data-type="verwandt"],
     &[data-type="redewendung"] {
       --_lc: var(--color-line-verwandt);
-    }
-
-    // The hub (Umsteigepunkt): a ring per line in the first column, a vertical join to the next one.
-    &::before {
-      position: absolute;
-      inset-block-start: 39px;
-      inset-inline-start: -30px;
-      z-index: 2;
-      box-sizing: border-box;
-      inline-size: 16px;
-      block-size: 16px;
-      content: "";
-      background: var(--_ring);
-      border: 2.5px solid var(--color-text-strong);
-      border-radius: 50%;
-    }
-
-    &::after {
-      position: absolute;
-      inset-block: 47px -39px;
-      inset-inline-start: -23.25px;
-      z-index: 1;
-      inline-size: 2.5px;
-      content: "";
-      background: var(--color-text-strong);
-    }
-
-    &:last-child::after {
-      display: none;
-    }
-  }
-
-  .plan[data-solo] .row {
-    grid-column: 1;
-
-    &::before,
-    &::after {
-      display: none;
     }
   }
 
@@ -168,60 +56,44 @@
 
   .wrap {
     position: relative;
-    padding-inline-end: 26px;
+    margin-inline-start: 6px;
   }
 
   .stations {
-    display: flex;
+    display: block;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .wrap[data-rows="2"] .stations {
-    block-size: 100px;
-  }
-
-  .stations[data-second] {
-    position: relative;
-
-    &::before {
-      position: absolute;
-      inset: 6px 0 auto;
-      block-size: 4px;
-      content: "";
-      background: var(--_lc);
-    }
-
-    .station::before {
-      display: none;
-    }
-  }
-
+  // Vertical: the line runs down the left edge of the list, the ring sits on it.
   .station {
     position: relative;
     box-sizing: border-box;
     display: grid;
-    flex: 0 0 25%;
     align-content: start;
     min-inline-size: 0;
     margin: 0;
-    padding: 24px 14px 0 0;
-    border: 0;
+    padding: 2px 0 12px 26px;
 
-    // The line behind the station, from its ring to the next one.
     &::before {
       position: absolute;
-      inset: 6px 0 auto;
-      block-size: 4px;
+      inset: 0 auto 0 0;
+      inline-size: 4px;
       content: "";
       background: var(--_lc);
     }
 
+    // The last station ends its line at the ring.
+    .stations:last-child &:last-child::before {
+      inset-block-end: auto;
+      block-size: 12px;
+    }
+
     &::after {
       position: absolute;
-      inset-block-start: 2px;
-      inset-inline-start: 0;
+      inset-block-start: 6px;
+      inset-inline-start: -4px;
       box-sizing: border-box;
       inline-size: 12px;
       block-size: 12px;
@@ -229,29 +101,6 @@
       background: var(--_ring);
       border: 2.5px solid var(--_lc);
       border-radius: 50%;
-    }
-
-    // The first station of the first line starts at the hub; the last one ends at its ring.
-    .plan:not([data-solo]) .row:first-child .wrap > .stations:first-child &:first-child::before {
-      inset-inline-start: -14px;
-    }
-
-    .wrap > .stations:last-child:not([data-second]) &:last-child::before {
-      inset-inline-end: auto;
-      inline-size: 6px;
-    }
-
-    .wrap > .stations:last-child:not([data-second]) &:only-child::before {
-      inset-inline-start: -14px;
-      inline-size: 20px;
-    }
-
-    .plan[data-solo] .wrap > .stations:last-child:not([data-second]) &:only-child::before {
-      display: none;
-    }
-
-    .wrap[data-rows="2"] .stations:first-child &:last-child::before {
-      inset-inline-end: 0;
     }
 
     &:has(a:hover)::after {
@@ -291,17 +140,8 @@
     -webkit-box-orient: vertical;
   }
 
-  // The bend joins the two rows at the right edge.
   .bend {
-    position: absolute;
-    inset-block-start: 6px;
-    inset-inline-end: 0;
-    box-sizing: border-box;
-    inline-size: 26px;
-    block-size: 98px;
-    border: 4px solid var(--_lc);
-    border-inline-start: 0;
-    border-radius: 0 24px 24px 0;
+    display: none;
   }
 
   .sort {
@@ -322,12 +162,148 @@
     cursor: pointer;
   }
 
-  @container line-map (inline-size < 36rem) {
-    @include vertical;
-  }
+  // Horizontal: from 36rem of column width, until the list is opened.
+  @container line-map (inline-size >= 36rem) {
+    .plan:not([data-open]) {
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr);
+      align-items: start;
 
-  :scope:has(.plan[data-open]) {
-    @include vertical;
+      &[data-solo] {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .row {
+        grid-column: 2;
+        padding: 4px 0 22px;
+
+        // The hub (Umsteigepunkt): a ring per line in the first column, a vertical join to the next one.
+        &::before {
+          position: absolute;
+          inset-block-start: 39px;
+          inset-inline-start: -30px;
+          z-index: 2;
+          box-sizing: border-box;
+          inline-size: 16px;
+          block-size: 16px;
+          content: "";
+          background: var(--_ring);
+          border: 2.5px solid var(--color-text-strong);
+          border-radius: 50%;
+        }
+
+        &::after {
+          position: absolute;
+          inset-block: 47px -39px;
+          inset-inline-start: -23.25px;
+          z-index: 1;
+          inline-size: 2.5px;
+          content: "";
+          background: var(--color-text-strong);
+        }
+
+        &:last-child::after {
+          display: none;
+        }
+      }
+
+      &[data-solo] .row {
+        grid-column: 1;
+
+        &::before,
+        &::after {
+          display: none;
+        }
+      }
+
+      .wrap {
+        margin-inline-start: 0;
+        padding-inline-end: 26px;
+      }
+
+      .wrap[data-rows="2"] .stations {
+        block-size: 100px;
+      }
+
+      .stations {
+        display: flex;
+      }
+
+      .stations[data-second] {
+        position: relative;
+
+        &::before {
+          position: absolute;
+          inset: 6px 0 auto;
+          block-size: 4px;
+          content: "";
+          background: var(--_lc);
+        }
+      }
+
+      .station {
+        flex: 0 0 25%;
+        padding: 24px 14px 0 0;
+
+        &::before {
+          inset: 6px 0 auto;
+          inline-size: auto;
+          block-size: 4px;
+        }
+
+        &::after {
+          inset-block-start: 2px;
+          inset-inline-start: 0;
+        }
+      }
+
+      .stations[data-second] .station::before {
+        display: none;
+      }
+
+      // The first station of the first line starts at the hub.
+      .row:first-child .wrap > .stations:first-child .station:first-child::before {
+        inset-inline-start: -14px;
+      }
+
+      &[data-solo] .row:first-child .wrap > .stations:first-child .station:first-child::before {
+        inset-inline-start: 0;
+      }
+
+      // The last station ends its line at the ring.
+      .wrap > .stations:last-child .station:last-child::before {
+        inset-inline-end: auto;
+        inline-size: 6px;
+        block-size: 4px;
+      }
+
+      .wrap > .stations:last-child .station:only-child::before {
+        inset-inline-start: -14px;
+        inline-size: 20px;
+      }
+
+      &[data-solo] .wrap > .stations:last-child .station:only-child::before {
+        display: none;
+      }
+
+      .wrap[data-rows="2"] .stations:first-child .station:last-child::before {
+        inset-inline-end: 0;
+        inline-size: auto;
+      }
+
+      .bend {
+        position: absolute;
+        inset-block-start: 6px;
+        inset-inline-end: 0;
+        box-sizing: border-box;
+        display: block;
+        inline-size: 26px;
+        block-size: 98px;
+        border: 4px solid var(--_lc);
+        border-inline-start: 0;
+        border-radius: 0 24px 24px 0;
+      }
+    }
   }
 }
 /* stylelint-enable declaration-property-value-disallowed-list */
