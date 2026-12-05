@@ -595,3 +595,80 @@ describe("WordStories actions (v23 SPEC §F)", () => {
     expect(w.findAll("[role=menuitem]").map((i) => i.text())).toContain("Jemeldet");
   });
 });
+
+describe("WordStories hash link (v23 SPEC §F)", () => {
+  const scrollIntoView = vi.fn();
+  beforeEach(() => {
+    scrollIntoView.mockReset();
+    Element.prototype.scrollIntoView = scrollIntoView;
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    history.replaceState(null, "", location.pathname);
+  });
+
+  it("scrolls to, focuses and marks a linked story, then lets the mark fade after 3 s", async () => {
+    history.replaceState(null, "", "#story-8");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const w = await mountIt({ items: items(3, 7) });
+    const item = w.find("#story-8");
+    expect(item.attributes("tabindex")).toBe("-1");
+    expect(document.activeElement).toBe(item.element);
+    expect(item.attributes("data-linked")).toBeDefined();
+    expect(item.text()).toContain("Verlinkte Jeschichte");
+    expect(scrollIntoView).toHaveBeenCalled();
+    vi.advanceTimersByTime(3000);
+    await flushPromises();
+    expect(item.attributes("data-linked")).toBeUndefined();
+    expect(item.text()).not.toContain("Verlinkte Jeschichte");
+  });
+
+  it("shows a story behind the collapsed two, without loading", async () => {
+    history.replaceState(null, "", "#story-9");
+    const w = await mountIt({ items: items(3, 7) });
+    expect(w.findAll("li.item")).toHaveLength(3);
+    expect(w.find("#story-9").exists()).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      expect.stringContaining("/api/stories?"),
+      expect.anything(),
+    );
+  });
+
+  it("loads further pages until it finds the story and names the older ones it loaded", async () => {
+    history.replaceState(null, "", "#story-45");
+    route = (url) => {
+      if (url.startsWith("/api/stories/mine")) return { body: { pending: [], reactions: {} } };
+      return url.includes("page=2")
+        ? { body: { hasMore: true, items: items(20, 21), page: 2 } }
+        : { body: { hasMore: false, items: items(5, 41), page: 3 } };
+    };
+    const w = await mountIt({ items: items(20, 1), total: 45 });
+    expect(fetchMock).toHaveBeenCalledWith("/api/stories?word=schrippe&page=2", expect.anything());
+    expect(fetchMock).toHaveBeenCalledWith("/api/stories?word=schrippe&page=3", expect.anything());
+    expect(w.find("#story-45").attributes("data-linked")).toBeDefined();
+    expect(w.text()).toContain("25 ältere Jeschichten mitjeladen");
+    expect(document.activeElement).toBe(w.find("#story-45").element);
+  });
+
+  it("maps the old #kommentar-<id> to #story-<id>", async () => {
+    history.replaceState(null, "", "#kommentar-8");
+    const w = await mountIt({ items: items(3, 7) });
+    expect(location.hash).toBe("#story-8");
+    expect(w.find("#story-8").attributes("data-linked")).toBeDefined();
+  });
+
+  it("says so and scrolls to the block when the story is gone", async () => {
+    history.replaceState(null, "", "#story-999");
+    const w = await mountIt({ items: items(3, 7) });
+    expect(w.text()).toContain("Die verlinkte Jeschichte jibt’s nich mehr.");
+    expect(scrollIntoView).toHaveBeenCalled();
+    expect(w.find("[data-linked]").exists()).toBe(false);
+  });
+
+  it("does nothing without a story hash", async () => {
+    history.replaceState(null, "", "#foo");
+    const w = await mountIt({ items: items(3, 7) });
+    expect(w.find("[data-linked]").exists()).toBe(false);
+    expect(w.text()).not.toContain("jibt’s nich mehr");
+  });
+});

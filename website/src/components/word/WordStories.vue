@@ -1,5 +1,5 @@
 <template>
-  <div class="c-word-stories">
+  <div ref="root" class="c-word-stories">
     <ContributeForm type="story" :word="word" :prompt="prompt" />
 
     <div v-if="!formOpen" class="prompt">
@@ -39,47 +39,52 @@
       class="list"
       :data-collapsed="!expanded || undefined"
     >
-      <li
-        v-for="(s, i) in shown"
-        :id="`story-${s.id}`"
-        :key="s.id"
-        class="item"
-        :data-narrow-hidden="(!expanded && i >= 1) || undefined"
-        :tabindex="i === limit ? -1 : undefined"
-      >
-        <blockquote class="quote">„{{ s.text }}“</blockquote>
-        <div class="meta">
-          <span class="by">{{ meta(s) }}</span>
-          <span class="reactions" role="group" aria-label="Reaktionen">
-            <button
-              v-for="r in REACTIONS"
-              :key="r.value"
-              class="c-reaction"
-              data-variant="pill vote"
-              type="button"
-              :aria-disabled="!online || busy.has(s.id)"
-              :aria-label="`${r.label}, ${count(s, r.value)}`"
-              :aria-pressed="mine[s.id] === r.value"
-              @click="react(s, r.value)"
-            >
-              {{ r.label }} <b class="count">{{ count(s, r.value) }}</b>
-            </button>
-          </span>
-          <StoryMenu
-            :reported="reported.includes(s.id)"
+      <template v-for="(s, i) in shown" :key="s.id">
+        <li v-if="olderLoaded && i === olderFrom" class="older" role="separator">
+          {{ olderLoaded }} ältere Jeschichten mitjeladen
+        </li>
+        <li
+          :id="`story-${s.id}`"
+          class="item"
+          :data-linked="linked === s.id || undefined"
+          :data-narrow-hidden="(!expanded && i >= 1) || undefined"
+          :tabindex="i === limit || linked === s.id ? -1 : undefined"
+        >
+          <p v-if="linked === s.id" class="linked-label">Verlinkte Jeschichte</p>
+          <blockquote class="quote">„{{ s.text }}“</blockquote>
+          <div class="meta">
+            <span class="by">{{ meta(s) }}</span>
+            <span class="reactions" role="group" aria-label="Reaktionen">
+              <button
+                v-for="r in REACTIONS"
+                :key="r.value"
+                class="c-reaction"
+                data-variant="pill vote"
+                type="button"
+                :aria-disabled="!online || busy.has(s.id)"
+                :aria-label="`${r.label}, ${count(s, r.value)}`"
+                :aria-pressed="mine[s.id] === r.value"
+                @click="react(s, r.value)"
+              >
+                {{ r.label }} <b class="count">{{ count(s, r.value) }}</b>
+              </button>
+            </span>
+            <StoryMenu
+              :reported="reported.includes(s.id)"
+              :story-id="s.id"
+              @copy="copyLink(s)"
+              @report="openReport(s)"
+            />
+          </div>
+          <StoryForm
+            v-if="reporting === s.id"
+            mode="report"
             :story-id="s.id"
-            @copy="copyLink(s)"
-            @report="openReport(s)"
+            @cancel="closeReport(s)"
+            @done="onReported(s)"
           />
-        </div>
-        <StoryForm
-          v-if="reporting === s.id"
-          mode="report"
-          :story-id="s.id"
-          @cancel="closeReport(s)"
-          @done="onReported(s)"
-        />
-      </li>
+        </li>
+      </template>
     </ol>
 
     <!-- More stories load below the ones shown: two placeholders in the real list grid (skeleton SPEC §6). -->
@@ -94,6 +99,7 @@
       </template>
     </SkScope>
 
+    <p v-if="gone" class="note">Die verlinkte Jeschichte jibt’s nich mehr.</p>
     <p v-if="!online && items.length" class="note">{{ OFFLINE_HINT }}</p>
     <p v-if="ownFailed" class="note">Deine eijenen Jeschichten konnten nich jeladen werden.</p>
     <p class="note u-sr-only-empty" role="status">{{ note }}</p>
@@ -128,6 +134,7 @@ import { BEZIRK_NAMES } from "@lib/bezirkNames.ts";
 import { OFFLINE_HINT } from "@lib/offlineHint.ts";
 import { readReported, rememberReported } from "@lib/reportedStories.ts";
 import { agoLabel, type Story } from "@lib/story.ts";
+import { resolveStoryHash } from "@lib/storyHash.ts";
 import { useStore } from "@nanostores/vue";
 import { openContributeForm, openForm } from "@stores/contribute.ts";
 import { createToastNotify } from "@stores/toastNotify.ts";
@@ -159,6 +166,7 @@ const { busy, online, run } = useGuardedAction();
 const $open = useStore(openForm);
 const formOpen = computed(() => $open.value === "story");
 const list = useTemplateRef<HTMLElement>("list");
+const root = useTemplateRef<HTMLElement>("root");
 
 const items = ref<Story[]>(props.initial.items.map((s) => ({ ...s })));
 const total = props.initial.total;
@@ -171,6 +179,14 @@ let page = 1;
 // form is open.
 const reported = ref<string[]>([]);
 const reporting = ref<null | string>(null);
+
+// `#story-<id>` link: the marked story, the count of older ones loaded to reach it (the separator sits above the first
+// of them), and the notice when it is gone.
+const LINK_MARK_MS = 3000;
+const linked = ref<null | string>(null);
+const olderLoaded = ref(0);
+const olderFrom = ref(0);
+const gone = ref(false);
 
 const mine = reactive<Record<string, -1 | 0 | 1>>({});
 const pending = ref<{ id: number; text: string }[]>([]);
@@ -196,6 +212,7 @@ const touched = new Set<string>();
 onMounted(async () => {
   mounted.value = true;
   reported.value = readReported();
+  void followHash();
   try {
     const res = await fetch(`/api/stories/mine?word=${encodeURIComponent(props.word)}`, {
       cache: "no-store",
@@ -241,6 +258,42 @@ const closeReport = async (s: Story): Promise<void> => {
 const onReported = (s: Story): void => {
   rememberReported(s.id);
   reported.value = [...reported.value, s.id];
+};
+
+// Loads pages until the linked story is in the list, then shows, focuses and marks it for a moment.
+const followHash = async (): Promise<void> => {
+  const id = resolveStoryHash(location.hash);
+  if (!id) return;
+  if (location.hash.startsWith("#kommentar-")) history.replaceState(null, "", `#story-${id}`);
+  const first = items.value.length;
+  while (!items.value.some((s) => s.id === id) && hasMore.value && page < MAX_PAGES) {
+    loading.value = true;
+    // oxlint-disable-next-line no-await-in-loop -- pages depend on each other (`hasMore`)
+    const ok = await loadPage();
+    loading.value = false;
+    if (!ok) break;
+  }
+  const index = items.value.findIndex((s) => s.id === id);
+  if (index < 0) {
+    // The featured story sits in the head of the card, not in this list.
+    if (id !== featuredId) gone.value = true;
+    await nextTick();
+    root.value?.scrollIntoView({ block: "start" });
+    return;
+  }
+  if (items.value.length > first) {
+    olderLoaded.value = items.value.length - first;
+    olderFrom.value = first;
+  }
+  if (index >= limit.value || olderLoaded.value) expanded.value = true;
+  linked.value = id;
+  await nextTick();
+  const el = document.getElementById(`story-${id}`);
+  el?.focus({ preventScroll: true });
+  el?.scrollIntoView({ block: "center" });
+  setTimeout(() => {
+    if (linked.value === id) linked.value = null;
+  }, LINK_MARK_MS);
 };
 
 const preview = (text: string): string =>

@@ -65,6 +65,49 @@
     }
   }
 
+  // v23 SPEC §F: a story opened by #story-<id> is marked for 3 s (the class goes away, the colours fade over the slow duration token, SPEC: 600 ms;
+  // reduced motion drops the transition globally). The SPEC's 13 % / 55 % orange tints map to the warm tint token.
+  .item {
+    transition:
+      background-color var(--duration-slow) ease-out,
+      outline-color var(--duration-slow) ease-out;
+    outline: 2px solid transparent;
+  }
+
+  .item[data-linked] {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §F: 12px overhang, no token
+    margin-inline: -0.75rem;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §F: 12px overhang, no token
+    padding-inline: 0.75rem;
+    background: var(--color-surface-tint-warm);
+    outline-color: var(--color-accent-active);
+    border-radius: var(--radius-sm);
+  }
+
+  .linked-label {
+    margin: 0 0 var(--space-1);
+    font-size: var(--font-size-label);
+    font-weight: 600; // SPEC §F: 600, no weight token between regular and bold
+    color: var(--color-text-strong);
+  }
+
+  // "n ältere Jeschichten mitjeladen": dashed rules left and right (SPEC §F).
+  .older {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    padding-block: var(--space-3);
+    font-size: var(--font-size-label);
+    color: var(--color-text-muted);
+
+    &::before,
+    &::after {
+      flex: 1;
+      content: "";
+      border-block-start: 1px dashed currentcolor;
+    }
+  }
+
   .quote {
     margin: 0;
     font-size: var(--font-size-md);
