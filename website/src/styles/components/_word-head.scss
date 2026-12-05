@@ -268,12 +268,29 @@
     }
   }
 
-  // SPEC §3.2: Kurztext of meaning 1, body font 700, 28px.
+  // SPEC §3.2: Kurztext of meaning 1, body font 700, 28px (v23 SPEC B: 1.5rem on mobile).
   .short {
-    font-size: 1.75rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §3.2: 28px, no token
+    font-size: 1.5rem; // stylelint-disable-line declaration-property-value-disallowed-list -- v23 SPEC B: 24px mobile, no token
     font-weight: var(--font-weight-bold);
     line-height: 1.15;
     color: var(--color-text-strong);
+
+    @container word-head (inline-size >= 35rem) {
+      font-size: 1.75rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §3.2: 28px, no token
+    }
+  }
+
+  // v23 SPEC B: text button behind the 5th of 7 or more meanings; 44px touch target, no pill.
+  .more {
+    min-block-size: var(--size-tap-target);
+    padding: 0;
+    font: inherit;
+    font-size: var(--font-size-md);
+    color: var(--color-text-strong);
+    text-decoration: underline;
+    background: none;
+    border: 0;
+    cursor: pointer;
   }
 
   .oton {

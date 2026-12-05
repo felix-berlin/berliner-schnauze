@@ -43,6 +43,40 @@ describe("HitRow", () => {
     expect(w.text()).toContain("Quarkwolke, die");
   });
 
+  it("shows up to 3 meanings and a plain +n for the rest, not a link", () => {
+    const base = hit("Quarkwolke");
+    const w = row({
+      hit: {
+        ...base,
+        entry: {
+          ...base.entry,
+          wordProperties: { ...base.entry.wordProperties, translations: ["a", "b", "c", "d", "e"] },
+        },
+      },
+    });
+    const meanings = w.get("[data-meanings]");
+    expect(meanings.text().replace(/\s+/g, " ")).toContain("a; b; c");
+    expect(meanings.text()).not.toContain("d");
+    const more = meanings.get(".more");
+    expect(more.text()).toBe("+2");
+    expect(more.element.tagName).toBe("SPAN");
+    expect(w.findAll("a")).toHaveLength(1); // the row itself
+  });
+
+  it("shows exactly 3 meanings without a +n", () => {
+    const base = hit("Quarkwolke");
+    const w = row({
+      hit: {
+        ...base,
+        entry: {
+          ...base.entry,
+          wordProperties: { ...base.entry.wordProperties, translations: ["a", "b", "c"] },
+        },
+      },
+    });
+    expect(w.find(".more").exists()).toBe(false);
+  });
+
   it("names the alternative word a hit was found through, under the meanings", () => {
     const base = hit("Cislaweng");
     const w = row({

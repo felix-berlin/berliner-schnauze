@@ -3,7 +3,7 @@
 
 // Word of the day on the start page (docs/design/startseite-v20/SPEC.md §5, §16, §19).
 // Parts: .ipa (outline behind everything), .eye, .lemma-row (.lemma of .letter and the Morse underline, .art, the play button),
-// .meaning, .example, .no-audio, .go. The inline --i (letter index) and --chars (lemma length) feed
+// .meaning, .more, .example, .no-audio, .go. The inline --i (letter index) and --chars (lemma length) feed
 // the stagger and the fitted lemma size.
 // Reveal: the load animation runs unless the root has data-reveal="wait"; the page's observer
 // removes that attribute on first view.
@@ -120,11 +120,22 @@
   }
 
   .meaning {
+    display: -webkit-box;
+    overflow: hidden;
     margin: var(--space-5) 0 0;
     font-size: var(--_meaning);
     font-weight: var(--font-weight-bold);
     line-height: 1.1;
     color: var(--color-text-strong);
+    -webkit-line-clamp: 2; // v23 SPEC B: the first meaning, at most 2 lines
+    -webkit-box-orient: vertical;
+  }
+
+  // v23 SPEC B: "und n weitere Bedeutungen" under the first meaning.
+  .more {
+    margin: var(--space-2) 0 0;
+    font-size: var(--font-size-md);
+    color: var(--color-text-muted);
   }
 
   .example {

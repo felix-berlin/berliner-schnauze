@@ -38,6 +38,13 @@ describe("WordOfTheDayStage", () => {
     expect(letters.every((s) => s.attributes("aria-hidden") === "true")).toBe(true);
   });
 
+  it("says how many further meanings the word has, in the singular too", () => {
+    expect(stage({ moreMeanings: 2 }).text()).toContain("und 2 weitere Bedeutungen");
+    expect(stage({ moreMeanings: 1 }).text()).toContain("und 1 weitere Bedeutung");
+    expect(stage({ moreMeanings: 1 }).text()).not.toContain("Bedeutungen");
+    expect(stage().text()).not.toContain("weitere Bedeutung");
+  });
+
   it("shows eyebrow, date, article, meaning, example and the word link", () => {
     const w = stage();
     expect(w.text()).toContain("Wort des Tages");

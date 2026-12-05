@@ -1,6 +1,7 @@
 ---
 import '@styles/components/_word-head.scss';
 import WordLemma from '@components/word/WordLemma.vue';
+import WordMeanings from '@components/word/WordMeanings.vue';
 import WordOTon from '@components/word/WordOTon.astro';
 import { voiceSources } from '@composables/useVoicePlayer.ts';
 import { alternativeLines } from '@lib/alternatives.ts';
@@ -17,7 +18,7 @@ const { stories, word } = model;
 
 // SPEC §19.2 decision: translations[0] is the Kurztext of meaning 1, every further translation a meaning of its own.
 // TODO(wortseite): translations carry no contributor, so the "aus der Community" marker (SPEC §4.3) has no data yet.
-const [short, ...more] = translationTexts(word);
+const meanings = translationTexts(word);
 const brow = eyebrow(model);
 const grammar = grammarLine(model);
 const alternatives = alternativeLines(model.alternatives ?? []);
@@ -63,12 +64,7 @@ const hasImages = Astro.slots.has('images');
       </dl>
     )}
 
-    {short && (
-      <ol class='meanings'>
-        <li><span class='short'>{short}</span></li>
-        {more.map((m) => <li>{m}</li>)}
-      </ol>
-    )}
+    <WordMeanings client:visible meanings={meanings} />
 
     {model.featured && (
       <div class='oton'>

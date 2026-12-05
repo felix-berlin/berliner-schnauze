@@ -32,6 +32,7 @@
       />
     </div>
     <p class="meaning">{{ word.meaning }}</p>
+    <p v-if="word.moreMeanings" class="more">{{ moreMeaningsLabel(word.moreMeanings) }}</p>
     <p v-if="word.example" class="example">
       „{{ word.example.text }}“<span v-if="word.example.translation">{{
         word.example.translation
@@ -60,6 +61,7 @@ import type { HomeWord } from "@services/payload/home.ts";
 
 import MorseUnderline from "@components/MorseUnderline.vue";
 import WordSeal from "@components/WordSeal.vue";
+import { moreMeaningsLabel } from "@utils/wordMeanings.ts";
 import { defineAsyncComponent, ref } from "vue";
 
 const IconMic = defineAsyncComponent(() => import("virtual:icons/lucide/mic"));

@@ -146,7 +146,7 @@ describe("WordHead.astro", () => {
       }),
     });
     expect(html).toMatch(
-      /<ol class="meanings">\s*<li><span class="short">Prüfung<\/span><\/li>\s*<li>Probe<\/li>\s*<\/ol>/,
+      /<ol class="meanings">.*?<li><span class="short">Prüfung<\/span><\/li><li>.*?Probe.*?<\/li>.*?<\/ol>/,
     );
     expect(html).toContain("[tɛstvɔʁt]");
     expect(html).not.toContain("Bedeutung");

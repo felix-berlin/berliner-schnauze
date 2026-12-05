@@ -126,6 +126,12 @@
     color: var(--color-text-body);
   }
 
+  // v23 SPEC B: "+n" right behind the list, no link (the whole hit is the link).
+  .more {
+    margin-inline-start: var(--space-1);
+    color: var(--color-text-muted);
+  }
+
   // v23 SPEC §A: why the hit came, when only an alternative word matched.
   .via {
     grid-column: 1 / -1;

@@ -12,7 +12,12 @@
           <li v-for="w in newest" :key="w.slug">
             <a :href="routeToWord(w.slug)">
               <b>{{ w.lemma }}</b>
-              <span class="meaning">{{ w.meaning }}</span>
+              <span class="meaning"
+                >{{ w.meaning }}
+                <small v-if="w.moreMeanings" class="more">{{
+                  moreMeaningsLabel(w.moreMeanings)
+                }}</small></span
+              >
               <time :datetime="w.publishedAt">{{ relativeTime(new Date(w.publishedAt)) }}</time>
             </a>
           </li>
@@ -96,6 +101,7 @@ import type { HomeStats } from "payload-app/home-stats-load";
 
 import { routeToWord } from "@utils/helpers.ts";
 import { relativeTime } from "@utils/relativeTime";
+import { moreMeaningsLabel } from "@utils/wordMeanings.ts";
 import { MIN_GROUP } from "payload-app/word-feedback";
 import { computed, defineAsyncComponent, ref, useId, useTemplateRef } from "vue";
 
