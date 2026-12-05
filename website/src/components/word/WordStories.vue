@@ -41,6 +41,7 @@
     >
       <li
         v-for="(s, i) in shown"
+        :id="`story-${s.id}`"
         :key="s.id"
         class="item"
         :data-narrow-hidden="(!expanded && i >= 1) || undefined"
@@ -64,7 +65,20 @@
               {{ r.label }} <b class="count">{{ count(s, r.value) }}</b>
             </button>
           </span>
+          <StoryMenu
+            :reported="reported.includes(s.id)"
+            :story-id="s.id"
+            @copy="copyLink(s)"
+            @report="openReport(s)"
+          />
         </div>
+        <StoryForm
+          v-if="reporting === s.id"
+          mode="report"
+          :story-id="s.id"
+          @cancel="closeReport(s)"
+          @done="onReported(s)"
+        />
       </li>
     </ol>
 
@@ -107,12 +121,16 @@ import SkLines from "@components/sk/SkLines.vue";
 import SkScope from "@components/sk/SkScope.vue";
 import SkText from "@components/sk/SkText.vue";
 import ContributeForm from "@components/word/ContributeLazy.vue";
+import StoryForm from "@components/word/StoryForm.vue";
+import StoryMenu from "@components/word/StoryMenu.vue";
 import { useGuardedAction } from "@composables/useGuardedAction.ts";
 import { BEZIRK_NAMES } from "@lib/bezirkNames.ts";
 import { OFFLINE_HINT } from "@lib/offlineHint.ts";
+import { readReported, rememberReported } from "@lib/reportedStories.ts";
 import { agoLabel, type Story } from "@lib/story.ts";
 import { useStore } from "@nanostores/vue";
 import { openContributeForm, openForm } from "@stores/contribute.ts";
+import { createToastNotify } from "@stores/toastNotify.ts";
 import { reportError } from "@utils/reportError.ts";
 import { useMediaQuery } from "@vueuse/core";
 import MessageCircle from "virtual:icons/lucide/message-circle";
@@ -149,6 +167,11 @@ const featuredId = props.initial.featured?.id;
 const hasMore = ref(total - (props.initial.featured ? 1 : 0) > items.value.length);
 let page = 1;
 
+// Stories this device reported (read after mount: storage is not part of the server markup) and the one whose report
+// form is open.
+const reported = ref<string[]>([]);
+const reporting = ref<null | string>(null);
+
 const mine = reactive<Record<string, -1 | 0 | 1>>({});
 const pending = ref<{ id: number; text: string }[]>([]);
 const note = ref("");
@@ -172,6 +195,7 @@ const touched = new Set<string>();
 
 onMounted(async () => {
   mounted.value = true;
+  reported.value = readReported();
   try {
     const res = await fetch(`/api/stories/mine?word=${encodeURIComponent(props.word)}`, {
       cache: "no-store",
@@ -191,6 +215,33 @@ onMounted(async () => {
     reportError(error);
   }
 });
+
+const TOAST = { position: "bottom-right", timeout: 4000 } as const;
+
+const copyLink = async (s: Story): Promise<void> => {
+  try {
+    await navigator.clipboard.writeText(`${location.origin}${location.pathname}#story-${s.id}`);
+    createToastNotify({ ...TOAST, message: "Link zur Jeschichte kopiert", status: "success" });
+  } catch {
+    createToastNotify({ ...TOAST, message: "Link konnte nich kopiert werden.", status: "error" });
+  }
+};
+
+const openReport = (s: Story): void => {
+  reporting.value = s.id;
+};
+
+const closeReport = async (s: Story): Promise<void> => {
+  reporting.value = null;
+  await nextTick();
+  document.querySelector<HTMLElement>(`#story-${s.id} button[aria-haspopup]`)?.focus();
+};
+
+// The status of the form stays until the visitor leaves the page; the menu reads "Jemeldet" from now on.
+const onReported = (s: Story): void => {
+  rememberReported(s.id);
+  reported.value = [...reported.value, s.id];
+};
 
 const preview = (text: string): string =>
   text.length > PREVIEW ? `${text.slice(0, PREVIEW)}…` : text;

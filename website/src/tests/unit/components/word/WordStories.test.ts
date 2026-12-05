@@ -1,8 +1,11 @@
 import WordStories from "@components/word/WordStories.vue";
 import { openForm } from "@stores/contribute.ts";
+import * as toasts from "@stores/toastNotify.ts";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ref } from "vue";
+import { defineComponent, ref } from "vue";
+
+import { installPopover } from "../../helpers/popover.ts";
 
 const online = vi.hoisted(() => ({ value: true }));
 vi.mock("@vueuse/core", async (importOriginal) => {
@@ -18,6 +21,15 @@ vi.mock("@vueuse/core", async (importOriginal) => {
 const { __state } = (await import("@vueuse/core")) as unknown as {
   __state: ReturnType<typeof ref<boolean>>;
 };
+
+const TurnStile = defineComponent({
+  emits: ["token", "error"],
+  methods: { reset() {} },
+  mounted() {
+    this.$emit("token", "test-token");
+  },
+  template: "<div />",
+});
 
 const story = (id: number, extra: Record<string, unknown> = {}) => ({
   anders: 1,
@@ -52,7 +64,7 @@ const mountIt = async (
   const list = initial.items ?? items(3);
   const w = mount(WordStories, {
     attachTo: document.body,
-    global: { stubs: { BerlinerBaer: true, ContributeForm: true } },
+    global: { stubs: { BerlinerBaer: true, ContributeForm: true, TurnStile } },
     props: {
       initial: { featured: null, items: list, total: list.length, ...initial } as never,
       label: "Schrippe",
@@ -69,7 +81,10 @@ const react = (
   which: "Jenau!" | "Kenn ick anders",
 ) => [...w.findAll("li.item")][index]!.findAll("button").find((b) => b.text().startsWith(which))!;
 
+let uninstallPopover: () => void;
 beforeEach(() => {
+  uninstallPopover = installPopover();
+  localStorage.clear();
   route = (url) =>
     url.startsWith("/api/stories/mine") ? { body: { pending: [], reactions: {} } } : {};
   fetchMock.mockClear();
@@ -79,8 +94,10 @@ beforeEach(() => {
   openForm.set(null);
 });
 afterEach(() => {
+  uninstallPopover();
   document.body.innerHTML = "";
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("WordStories list", () => {
@@ -487,5 +504,94 @@ describe("WordStories coverage gaps", () => {
     __state.value = false;
     await flushPromises();
     expect(w.text()).not.toContain("offline");
+  });
+});
+
+describe("WordStories actions (v23 SPEC §F)", () => {
+  const settle = async () => {
+    await flushPromises();
+    await flushPromises();
+  };
+  const menuOf = (w: Awaited<ReturnType<typeof mountIt>>, index: number) =>
+    [...w.findAll("li.item")][index]!.find("button[aria-haspopup=menu]");
+
+  it("gives every story the anchor story-<id> and a Mehr menu", async () => {
+    const w = await mountIt({ items: items(2, 7) });
+    expect(w.findAll("li.item").map((li) => li.attributes("id"))).toEqual(["story-7", "story-8"]);
+    expect(menuOf(w, 0).attributes("aria-label")).toBe("Mehr zu dieser Jeschichte");
+  });
+
+  it("copies the page URL with #story-<id> and shows the toast", async () => {
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const toast = vi.spyOn(toasts, "createToastNotify").mockReturnValue(true);
+    const w = await mountIt({ items: items(2, 7) });
+    await menuOf(w, 1).trigger("click");
+    await settle();
+    await w
+      .findAll("[role=menuitem]")
+      .find((i) => i.text() === "Link kopieren")!
+      .trigger("click");
+    await settle();
+    expect(writeText).toHaveBeenCalledWith(`${location.origin}${location.pathname}#story-8`);
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: "Link zur Jeschichte kopiert",
+        position: "bottom-right",
+        status: "success",
+        timeout: 4000,
+      }),
+    );
+  });
+
+  it("tells when the link cannot be copied", async () => {
+    vi.stubGlobal("navigator", {
+      clipboard: { writeText: vi.fn(async () => Promise.reject(new Error("no"))) },
+    });
+    const toast = vi.spyOn(toasts, "createToastNotify").mockReturnValue(true);
+    const w = await mountIt({ items: items(1, 7) });
+    await menuOf(w, 0).trigger("click");
+    await settle();
+    await w
+      .findAll("[role=menuitem]")
+      .find((i) => i.text() === "Link kopieren")!
+      .trigger("click");
+    await settle();
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ status: "error" }));
+  });
+
+  it("opens the report form under the story, sends it and then reads Jemeldet on this device", async () => {
+    route = (url) =>
+      url.startsWith("/api/stories/mine")
+        ? { body: { pending: [], reactions: {} } }
+        : { body: { reported: true } };
+    const w = await mountIt({ items: items(2, 7) });
+    await menuOf(w, 0).trigger("click");
+    await settle();
+    await w
+      .findAll("[role=menuitem]")
+      .find((i) => i.text() === "Melden")!
+      .trigger("click");
+    await settle();
+    const item = w.findAll("li.item")[0]!;
+    expect(item.text()).toContain("Jeschichte melden");
+    await item.find("textarea").setValue("Werbung");
+    await item.find("form").trigger("submit");
+    await settle();
+    expect(fetchMock).toHaveBeenCalledWith("/api/comment-reports", expect.anything());
+    expect(item.find("[role=status]").text()).toContain("Danke, is anjekommen.");
+    await menuOf(w, 0).trigger("click");
+    await settle();
+    const done = item.findAll("[role=menuitem]").find((i) => i.text() === "Jemeldet")!;
+    expect(done.attributes("aria-disabled")).toBe("true");
+    expect(JSON.parse(localStorage.getItem("bs-reported-stories")!)).toEqual(["7"]);
+  });
+
+  it("starts with Jemeldet for a story reported earlier on this device", async () => {
+    localStorage.setItem("bs-reported-stories", JSON.stringify(["7"]));
+    const w = await mountIt({ items: items(1, 7) });
+    await menuOf(w, 0).trigger("click");
+    await settle();
+    expect(w.findAll("[role=menuitem]").map((i) => i.text())).toContain("Jemeldet");
   });
 });

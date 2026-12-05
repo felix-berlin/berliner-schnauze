@@ -1,0 +1,120 @@
+import StoryForm from "@components/word/StoryForm.vue";
+import { flushPromises, mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defineComponent } from "vue";
+
+const TurnStile = defineComponent({
+  emits: ["token", "error"],
+  methods: { reset() {} },
+  mounted() {
+    this.$emit("token", "test-token");
+  },
+  template: "<div />",
+});
+
+const fetchMock = vi.fn();
+const mountForm = (mode: "reply" | "report" = "report") =>
+  mount(StoryForm, {
+    attachTo: document.body,
+    global: { stubs: { TurnStile } },
+    props: { mode, storyId: "7" },
+  });
+const respond = (ok: boolean, body: unknown = {}) =>
+  fetchMock.mockResolvedValue({ json: async () => body, ok, status: ok ? 200 : 502 });
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  vi.stubGlobal("fetch", fetchMock);
+});
+afterEach(() => {
+  document.body.innerHTML = "";
+  vi.unstubAllGlobals();
+});
+
+describe("StoryForm report", () => {
+  it("shows the title, the placeholder, the counter and focuses the field", async () => {
+    const w = mountForm();
+    await flushPromises();
+    expect(w.text()).toContain("Jeschichte melden");
+    const field = w.find("textarea");
+    expect(field.attributes("maxlength")).toBe("300");
+    expect(field.attributes("rows")).toBe("3");
+    expect(field.attributes("placeholder")).toBe(
+      "Wat stimmt nich? Zum Beispiel beleidigend, Werbung oder persönliche Daten.",
+    );
+    expect(w.text()).toContain("0 / 300");
+    expect(document.activeElement).toBe(field.element);
+  });
+
+  it("posts the reason and shows the thanks status, then emits done", async () => {
+    respond(true, { reported: true });
+    const w = mountForm();
+    await w.find("textarea").setValue("Werbung");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/comment-reports",
+      expect.objectContaining({
+        body: JSON.stringify({ commentId: 7, reason: "Werbung", turnstileToken: "test-token" }),
+      }),
+    );
+    expect(w.find("[role=status]").text()).toContain("Danke, is anjekommen. Ick kiek mir dit an.");
+    expect(w.emitted("done")).toHaveLength(1);
+  });
+
+  it("keeps the text, shows the alert and offers a retry when sending fails", async () => {
+    respond(false);
+    const w = mountForm();
+    await w.find("textarea").setValue("Werbung");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(w.find("[role=alert]").text()).toContain(
+      "Nich jesendet. Keene Verbindung. Dein Text bleibt stehen.",
+    );
+    expect((w.find("textarea").element as HTMLTextAreaElement).value).toBe("Werbung");
+    expect(w.find("button[type=submit]").text()).toBe("Nochmal versuchen");
+    expect(w.emitted("done")).toBeUndefined();
+  });
+
+  it("treats a thrown fetch like a failed send", async () => {
+    fetchMock.mockRejectedValue(new TypeError("offline"));
+    const w = mountForm();
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(w.find("[role=alert]").exists()).toBe(true);
+  });
+
+  it("emits cancel", async () => {
+    const w = mountForm();
+    await w.find("button[data-action=cancel]").trigger("click");
+    expect(w.emitted("cancel")).toHaveLength(1);
+  });
+});
+
+describe("StoryForm reply", () => {
+  it("posts parent, text and the optional name to /api/comments", async () => {
+    respond(true, { editKey: "k".repeat(43), id: 31, ok: true });
+    const w = mountForm("reply");
+    expect(w.text()).toContain("Antwort auf diese Jeschichte");
+    expect(w.text()).toContain("0 / 500");
+    await w.find("textarea").setValue("Ditt kenn ick ooch");
+    await w.find("input[type=text]").setValue("Icke");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/comments",
+      expect.objectContaining({
+        body: JSON.stringify({
+          name: "Icke",
+          parentId: 7,
+          text: "Ditt kenn ick ooch",
+          turnstileToken: "test-token",
+        }),
+      }),
+    );
+    expect(w.find("[role=status]").text()).toContain("Wird vor der Veröffentlichung jeprüft");
+    expect(w.emitted("done")![0]).toEqual([
+      { editKey: "k".repeat(43), id: 31, text: "Ditt kenn ick ooch" },
+    ]);
+  });
+});

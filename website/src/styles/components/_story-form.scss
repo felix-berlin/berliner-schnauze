@@ -1,0 +1,58 @@
+@use "@styles/mixins" as mx;
+
+// Inline form under a Jeschichte (v23 SPEC §F): "Jeschichte melden" and "Antwort auf diese Jeschichte". Parts: .title,
+// .row (.label, .optional, .count), .foot, .actions. Fields, states and buttons are the shared c-textarea, c-input,
+// c-state and c-button.
+@include mx.component("story-form") {
+  :scope {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    background: var(--color-surface-page);
+    border-radius: var(--radius-sm);
+  }
+
+  form {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .title {
+    margin: 0;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-strong);
+  }
+
+  .row {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .label {
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-strong);
+  }
+
+  .optional {
+    font-weight: var(--font-weight-regular, 400);
+    color: var(--color-text-muted);
+  }
+
+  .count {
+    justify-self: end;
+    font-size: var(--font-size-label);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+  }
+
+  .foot {
+    @include mx.foot-note;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+}
