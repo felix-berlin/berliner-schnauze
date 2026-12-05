@@ -76,6 +76,41 @@ describe("StoryForm report", () => {
     expect(w.emitted("done")).toBeUndefined();
   });
 
+  it("shows a refusal without a body as a refusal, not as a lost connection", async () => {
+    fetchMock.mockResolvedValue({
+      json: async () => Promise.reject(new Error("html")),
+      ok: false,
+      status: 429,
+    });
+    const w = mountForm();
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(w.find("[role=alert]").text()).toContain("Dit wurde abjelehnt.");
+    expect(w.find("[role=alert]").text()).not.toContain("Keene Verbindung");
+  });
+
+  it("waits for the captcha token and sends the held submit as soon as it arrives", async () => {
+    respond(true, {});
+    const Late = defineComponent({
+      emits: ["token", "error"],
+      methods: { reset() {} },
+      template: "<div />",
+    });
+    const w = mount(StoryForm, {
+      attachTo: document.body,
+      global: { stubs: { TurnStile: Late } },
+      props: { mode: "report", storyId: "7" },
+    });
+    await w.find("textarea").setValue("Werbung");
+    await w.find("form").trigger("submit");
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(w.find("[role=status]").text()).not.toBe("");
+    w.findComponent(Late).vm.$emit("token", "late-token");
+    await flushPromises();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body).turnstileToken).toBe("late-token");
+  });
+
   it("treats a thrown fetch like a failed send", async () => {
     fetchMock.mockRejectedValue(new TypeError("offline"));
     const w = mountForm();

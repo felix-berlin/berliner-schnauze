@@ -689,6 +689,90 @@ describe("WordStories actions (v23 SPEC §F)", () => {
     expect(JSON.parse(localStorage.getItem("bs-reported-stories")!)).toEqual(["7"]);
   });
 
+  it("reports a reply from its own menu, with the form under the reply", async () => {
+    route = (url) =>
+      url.startsWith("/api/stories/mine")
+        ? { body: { pending: [], reactions: {} } }
+        : { body: { reported: true } };
+    const w = await mountIt({
+      items: items(1, 7).map((s) =>
+        Object.assign({}, s, {
+          replies: [{ byOperator: false, createdAt: s.createdAt, id: "30", text: "Antwort" }],
+        }),
+      ),
+    });
+    const reply = () => w.find("li.reply");
+    await reply().find("button[aria-haspopup=menu]").trigger("click");
+    await settle();
+    await reply()
+      .findAll("[role=menuitem]")
+      .find((i) => i.text() === "Melden")!
+      .trigger("click");
+    await settle();
+    expect(reply().text()).toContain("Jeschichte melden");
+    await reply().find("button[data-action=cancel]").trigger("click");
+    await settle();
+    expect(reply().find("form").exists()).toBe(false);
+
+    await reply().find("button[aria-haspopup=menu]").trigger("click");
+    await settle();
+    await reply()
+      .findAll("[role=menuitem]")
+      .find((i) => i.text() === "Melden")!
+      .trigger("click");
+    await settle();
+    await reply().find("form").trigger("submit");
+    await settle();
+    expect(JSON.parse(localStorage.getItem("bs-reported-stories")!)).toEqual(["30"]);
+  });
+
+  it("copies the story link from the menu of a reply", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const w = await mountIt({
+      items: items(1, 7).map((s) =>
+        Object.assign({}, s, {
+          replies: [{ byOperator: false, createdAt: s.createdAt, id: "30", text: "Antwort" }],
+        }),
+      ),
+    });
+    await w.find("li.reply button[aria-haspopup=menu]").trigger("click");
+    await settle();
+    await w
+      .find("li.reply")
+      .findAll("[role=menuitem]")
+      .find((i) => i.text() === "Link kopieren")!
+      .trigger("click");
+    await settle();
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("#story-7"));
+  });
+
+  it("keeps the edit key storage in step with an own story that is edited and then deleted", async () => {
+    const own = { at: Date.now() - 60_000, editKey: "k".repeat(43), id: "50", text: "Ditt war so" };
+    localStorage.setItem("bs-own-stories", JSON.stringify([own]));
+    route = (url) =>
+      url.startsWith("/api/stories/mine")
+        ? { body: { pending: [{ id: 50, text: "Ditt war so" }], reactions: {} } }
+        : { body: { pending: true, text: "Neu jeschrieben" } };
+    const w = await mountIt({ items: items(1, 7) });
+    const buttons = () => w.find(".own-list").findAll("button");
+    await buttons()
+      .find((b) => b.text().includes("Bearbeiten"))!
+      .trigger("click");
+    await w.find(".own-list textarea").setValue("Neu jeschrieben");
+    await w.find(".own-list form").trigger("submit");
+    await settle();
+    expect(JSON.parse(localStorage.getItem("bs-own-stories")!)[0].text).toBe("Neu jeschrieben");
+
+    await buttons()
+      .find((b) => b.text().includes("Löschen"))!
+      .trigger("click");
+    await w.find(".own-list button[data-variant=primary]").trigger("click");
+    await settle();
+    expect(localStorage.getItem("bs-own-stories")).toBeNull();
+    expect(w.find(".own-list").exists()).toBe(false);
+  });
+
   it("starts with Jemeldet for a story reported earlier on this device", async () => {
     localStorage.setItem("bs-reported-stories", JSON.stringify(["7"]));
     const w = await mountIt({ items: items(1, 7) });

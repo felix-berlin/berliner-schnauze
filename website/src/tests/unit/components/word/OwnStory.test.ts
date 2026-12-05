@@ -87,6 +87,16 @@ describe("OwnStory", () => {
     expect(btn(w, "Nochmal versuchen").exists()).toBe(true);
   });
 
+  it("leaves the edit form on Abbrechen and keeps the old text", async () => {
+    const w = mountOwn();
+    await btn(w, "Bearbeiten").trigger("click");
+    await w.find("textarea").setValue("halb jetippt");
+    await btn(w, "Abbrechen").trigger("click");
+    expect(w.find("textarea").exists()).toBe(false);
+    expect(w.text()).toContain("Ditt war so");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("shows the server's refusal and offers no retry when it says no", async () => {
     fetchMock.mockResolvedValue({
       json: async () => ({ error: "Dit jeht nich mehr." }),

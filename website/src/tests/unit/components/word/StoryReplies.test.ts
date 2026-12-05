@@ -69,4 +69,14 @@ describe("StoryReplies", () => {
     expect(w.findAll("li.reply")[1]!.find("i.form").exists()).toBe(true);
     expect(w.findAll("li.reply")[0]!.find("i.form").exists()).toBe(false);
   });
+
+  it("forwards the menu actions of a reply", async () => {
+    uninstall = installPopover();
+    const w = mountReplies(1, { attachTo: undefined });
+    const menu = w.findComponent({ name: "StoryMenu" });
+    menu.vm.$emit("copy");
+    menu.vm.$emit("report");
+    expect(w.emitted("copy")![0]![0]).toMatchObject({ id: "1" });
+    expect(w.emitted("report")![0]![0]).toMatchObject({ id: "1" });
+  });
 });

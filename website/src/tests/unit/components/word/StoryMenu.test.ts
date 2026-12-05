@@ -46,6 +46,25 @@ describe("StoryMenu", () => {
     expect(document.activeElement).toBe(items(w)[1]!.element);
   });
 
+  it("opens from the trigger with ArrowDown on the first item and ArrowUp on the last", async () => {
+    const w = mountMenu();
+    await trigger(w).trigger("keydown", { key: "ArrowDown" });
+    await settle();
+    expect(document.activeElement).toBe(items(w)[0]!.element);
+    await w.find("[role=menu]").trigger("keydown", { key: "Escape" });
+    await settle();
+    await trigger(w).trigger("keydown", { key: "ArrowUp" });
+    await settle();
+    expect(document.activeElement).toBe(items(w)[1]!.element);
+  });
+
+  it("ignores other keys on the trigger", async () => {
+    const w = mountMenu();
+    await trigger(w).trigger("keydown", { key: "a" });
+    await settle();
+    expect(trigger(w).attributes("aria-expanded")).toBe("false");
+  });
+
   it("closes on Escape and gives the focus back to the trigger", async () => {
     const w = mountMenu();
     await trigger(w).trigger("click");

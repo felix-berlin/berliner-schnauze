@@ -106,6 +106,18 @@ describe("fetchStories replies", () => {
     expect(body.items[1].replies).toMatchObject([{ byOperator: true, id: "23" }]);
   });
 
+  it("still answers the stories when the replies cannot be read", async () => {
+    find.mockImplementation(async ({ where }) => {
+      if (where.featured) return { docs: [] };
+      if (where.parent?.in) throw new Error("replies down");
+      return { docs: [doc(9)], hasNextPage: false, totalDocs: 1 };
+    });
+    const { fetchStories } = await load();
+    const body = await fetchStories(1, 1);
+    expect(body.items.map((s) => s.id)).toEqual(["9"]);
+    expect(body.items[0]!.replies).toEqual([]);
+  });
+
   it("gives a story without replies an empty list and skips the query without stories", async () => {
     const { fetchStories } = await load();
     await fetchStories(1, 1);

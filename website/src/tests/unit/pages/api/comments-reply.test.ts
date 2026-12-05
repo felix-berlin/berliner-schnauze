@@ -76,6 +76,13 @@ describe("POST /api/comments (reply)", () => {
     expect((await post({ text: valid.text, turnstileToken: "tok" })).status).toBe(400);
   });
 
+  it("502 when the reply cannot be stored, 400 when a hook refuses it", async () => {
+    create.mockRejectedValueOnce(new Error("db down"));
+    expect((await post(valid)).status).toBe(502);
+    create.mockRejectedValueOnce(Object.assign(new Error("invalid"), { status: 400 }));
+    expect((await post(valid)).status).toBe(400);
+  });
+
   it("403 without a passed captcha", async () => {
     verifyTurnstile.mockResolvedValue("fail");
     expect((await post(valid)).status).toBe(403);
