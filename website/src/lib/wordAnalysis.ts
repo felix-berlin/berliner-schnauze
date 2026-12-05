@@ -1,6 +1,6 @@
 import type { WordPageModel } from "@services/payload/wordPage.ts";
 
-import { countLetters, GERMAN_LETTER_FREQ } from "@utils/wordHelper.ts";
+import { capitalizeFirstLetter, countLetters, GERMAN_LETTER_FREQ } from "@utils/wordHelper.ts";
 import { isVowelChar, LETTER_RE } from "payload-app/word-derived";
 
 /** One analysis row (SPEC §11): a label and a plain text, a list of links or compound parts. A row with none is never built. */
@@ -32,7 +32,7 @@ export const decompositionRow = (
     label: "Zusammengesetzt aus",
     parts: parts.map((p, i) =>
       Object.assign(
-        { text: isNoun ? p.charAt(0).toLocaleUpperCase("de") + p.slice(1) : p },
+        { text: isNoun ? capitalizeFirstLetter(p) : p },
         hits[i]?.url ? { url: hits[i].url } : {},
       ),
     ),

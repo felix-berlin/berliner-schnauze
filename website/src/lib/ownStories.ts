@@ -18,16 +18,16 @@ const valid = (s: unknown, now: number): s is OwnStory =>
   typeof (s as OwnStory).text === "string" &&
   now - (s as OwnStory).at <= EDIT_WINDOW_MS;
 
+const write = (list: OwnStory[]): void => safeSet(KEY, list.length ? JSON.stringify(list) : null);
+
 export const ownStories = (now = Date.now()): OwnStory[] => {
   const parsed = safeGetJson(KEY);
   const all = Array.isArray(parsed) ? parsed : [];
   const kept = all.filter((s) => valid(s, now));
   // Expired keys leave the storage on the way.
-  if (kept.length !== all.length) safeSet(KEY, kept.length ? JSON.stringify(kept) : null);
+  if (kept.length !== all.length) write(kept);
   return kept;
 };
-
-const write = (list: OwnStory[]): void => safeSet(KEY, list.length ? JSON.stringify(list) : null);
 
 export const rememberOwnStory = (story: OwnStory): void =>
   write([...ownStories(story.at).filter((s) => s.id !== story.id), story]);

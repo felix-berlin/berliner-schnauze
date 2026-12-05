@@ -1,11 +1,10 @@
 import type { APIRoute } from "astro";
 
 import { getPayloadClient } from "@services/payload.ts";
-import { hashEditKey } from "@services/payload/comments.ts";
+import { editKeyMatches } from "@services/payload/comments.ts";
 import { orNull, positiveInt, reply, submitFailure } from "@utils/apiReply.ts";
 import { commentEditSchema } from "@utils/commentSchema.ts";
 import { logRouteError } from "@utils/logError.ts";
-import { timingSafeEqual } from "node:crypto";
 import { EDIT_WINDOW_MS, SELF_DELETED } from "payload-app/comments";
 import { z } from "zod";
 
@@ -20,9 +19,7 @@ const ownComment = async (id: number, editKey: string, statuses: readonly string
   const c = await orNull(payload.findByID({ collection: "comments", depth: 0, id }));
   if (!c || !statuses.includes(c.status ?? "")) return null;
   if (Date.now() - new Date(c.createdAt).getTime() > EDIT_WINDOW_MS) return null;
-  const given = Buffer.from(hashEditKey(editKey));
-  const stored = Buffer.from(c.editKeyHash ?? "");
-  return given.length === stored.length && timingSafeEqual(given, stored) ? { c, payload } : null;
+  return editKeyMatches(c.editKeyHash, editKey) ? { c, payload } : null;
 };
 
 /** Shared by PATCH and DELETE: parses the body, checks the edit key, applies `change(input)` and answers. */

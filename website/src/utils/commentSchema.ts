@@ -21,14 +21,14 @@ export const reportSchema = z.object({
 });
 
 // TODO(v23): G6 the length of a reply (500) is a proposal; stories and replies share the limit for now.
-const text = visible.pipe(
+export const storyText = visible.pipe(
   z.string().min(COMMENT_MIN, "Bisken mehr musste schon schreiben.").max(STORY_TEXT_MAX, TOO_LONG),
 );
 
 export const replyCreateSchema = z.object({
   name: visibleLine.pipe(z.string().max(SUBMISSION_NAME_MAX, TOO_LONG)).default(""),
   parentId: id,
-  text,
+  text: storyText,
 });
 
-export const commentEditSchema = z.object({ editKey: z.string().min(32).max(64), text });
+export const commentEditSchema = z.object({ editKey: z.string().min(32).max(64), text: storyText });

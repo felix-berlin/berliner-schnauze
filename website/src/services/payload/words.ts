@@ -89,14 +89,15 @@ const populated = <T extends object>(
   items: readonly (T | number | null)[] | null | undefined,
 ): T[] => (items ?? []).filter((item): item is T => typeof item === "object" && item !== null);
 
+const firstTranslation = (word: PayloadWord): string | undefined =>
+  word.translations?.find((t) => t.translation)?.translation ?? undefined;
+
 /** A populated word with a slug as a RelatedWord; undefined for an id, a missing doc or a doc without a slug. */
 const toRelatedWord = (word: PayloadWord | number | null | undefined): RelatedWord | undefined =>
   typeof word === "object" && word?.slug
     ? Object.assign(
         { berlinerisch: word.berlinerisch, id: word.id, slug: word.slug },
-        word.translations?.find((t) => t.translation)?.translation
-          ? { translation: word.translations.find((t) => t.translation)!.translation! }
-          : {},
+        firstTranslation(word) ? { translation: firstTranslation(word) } : {},
       )
     : undefined;
 

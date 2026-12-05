@@ -156,6 +156,8 @@
 </template>
 
 <script setup lang="ts">
+import type { OwnStory as OwnStoryEntry } from "@lib/ownStories.ts";
+
 import BerlinerBaer from "@components/kalle/BerlinerBaer.vue";
 import SkDot from "@components/sk/SkDot.vue";
 import SkLines from "@components/sk/SkLines.vue";
@@ -336,9 +338,7 @@ const updatePending = (id: number, text: string): void => {
 
 // A story the form just sent shows at the top at once, with its edit window (and without waiting for a reload).
 useEventListener(globalThis.window, "bs:story-sent", (event: Event) => {
-  const { at, editKey, id, text } = (
-    event as CustomEvent<{ at: number; editKey: string; id: string; text: string }>
-  ).detail;
+  const { at, editKey, id, text } = (event as CustomEvent<OwnStoryEntry>).detail;
   if (pending.value.some((p) => String(p.id) === id)) return;
   pending.value = [{ at, editKey, id: Number(id), text }, ...pending.value];
 });

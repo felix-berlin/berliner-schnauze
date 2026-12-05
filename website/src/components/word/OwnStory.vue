@@ -51,7 +51,7 @@
         class="c-state"
         data-variant="error"
         role="alertdialog"
-        :aria-label="'Jeschichte löschen?'"
+        aria-label="Jeschichte löschen?"
       >
         <CircleAlert aria-hidden="true" height="18" width="18" />
         <span class="body"> <b>Jeschichte löschen?</b> Dit jeht nich rückgängig. </span>
@@ -102,7 +102,15 @@ const emit = defineEmits<{ deleted: []; updated: [text: string] }>();
 const uid = useId();
 const field = useTemplateRef<HTMLTextAreaElement>("field");
 const now = ref(Date.now());
-useIntervalFn(() => (now.value = Date.now()), 1000);
+// The countdown ticks only while there is a window to count down.
+const { pause } = useIntervalFn(
+  () => {
+    now.value = Date.now();
+    if (props.at === undefined || now.value >= props.at + EDIT_WINDOW_MS) pause();
+  },
+  1000,
+  { immediate: props.at !== undefined && Boolean(props.editKey) },
+);
 
 const shownText = ref(props.text);
 const draft = ref("");

@@ -1,11 +1,10 @@
 import type { APIRoute } from "astro";
 
 import { getPayloadClient } from "@services/payload.ts";
-import { authorTagOf, hashEditKey, visitorId } from "@services/payload/comments.ts";
+import { authorTagOf, newEditKey, visitorId } from "@services/payload/comments.ts";
 import { orNull, parseSubmission, reply, submitFailure } from "@utils/apiReply.ts";
 import { replyCreateSchema } from "@utils/commentSchema.ts";
 import { logRouteError } from "@utils/logError.ts";
-import { randomBytes } from "node:crypto";
 import { idOf } from "payload-app/comments";
 
 /**
@@ -26,14 +25,14 @@ export const POST: APIRoute = async ({ clientAddress, cookies, request }) => {
       return reply({ error: "Jeschichte nicht gefunden" }, 404);
 
     const wordId = idOf(parent.word);
-    const editKey = randomBytes(32).toString("base64url");
+    const { editKey, editKeyHash } = newEditKey();
     const created = await payload.create({
       collection: "comments",
       context: { review: true },
       data: {
         authorName: name,
         authorTag: authorTagOf(visitorId(cookies, true)!, wordId),
-        editKeyHash: hashEditKey(editKey),
+        editKeyHash,
         parent: parentId,
         text,
         word: wordId,
