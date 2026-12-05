@@ -46,8 +46,9 @@ import * as migration_20261201_213444_content_drafts from './20261201_213444_con
 import * as migration_20261201_214440_mcp_draft_writes from './20261201_214440_mcp_draft_writes';
 import * as migration_20261201_215954_globals_drafts from './20261201_215954_globals_drafts';
 import * as migration_20261201_220350_mcp_publish_global from './20261201_220350_mcp_publish_global';
-import * as migration_20261205_180000_drop_words_related_words from './20261205_180000_drop_words_related_words';
 import * as migration_20261205_170000_related_words_to_related from './20261205_170000_related_words_to_related';
+import * as migration_20261205_180000_drop_words_related_words from './20261205_180000_drop_words_related_words';
+import * as migration_20261205_215719_comments_by_operator from './20261205_215719_comments_by_operator';
 
 export const migrations = [
   {
@@ -291,13 +292,18 @@ export const migrations = [
     name: '20261201_220350_mcp_publish_global',
   },
   {
+    up: migration_20261205_170000_related_words_to_related.up,
+    down: migration_20261205_170000_related_words_to_related.down,
+    name: '20261205_170000_related_words_to_related',
+  },
+  {
     up: migration_20261205_180000_drop_words_related_words.up,
     down: migration_20261205_180000_drop_words_related_words.down,
     name: '20261205_180000_drop_words_related_words',
   },
   {
-    up: migration_20261205_170000_related_words_to_related.up,
-    down: migration_20261205_170000_related_words_to_related.down,
-    name: '20261205_170000_related_words_to_related'
+    up: migration_20261205_215719_comments_by_operator.up,
+    down: migration_20261205_215719_comments_by_operator.down,
+    name: '20261205_215719_comments_by_operator'
   },
 ];

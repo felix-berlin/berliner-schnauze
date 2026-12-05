@@ -282,6 +282,18 @@ export const Comments: CollectionConfig = {
       },
     },
     {
+      name: "byOperator",
+      type: "checkbox",
+      defaultValue: false,
+      // Editors only, like `featured`: the site must never mark its own reply as the operator's.
+      access: { create: ({ req }) => Boolean(req.user), update: ({ req }) => Boolean(req.user) },
+      admin: {
+        position: "sidebar",
+        description:
+          "Antwort vom Betreiber: erscheint als Berliner Schnauze mit dem Kennzeichen Wörterbuch (nur bei Antworten).",
+      },
+    },
+    {
       name: "editKeyHash",
       type: "text",
       admin: { hidden: true },

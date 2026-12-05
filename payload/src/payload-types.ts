@@ -615,6 +615,10 @@ export interface Comment {
    * Als Jeschichte des Wortes hervorgehoben (höchstens eine veröffentlichte pro Wort, keine Antworten).
    */
   featured?: boolean | null;
+  /**
+   * Antwort vom Betreiber: erscheint als Berliner Schnauze mit dem Kennzeichen Wörterbuch (nur bei Antworten).
+   */
+  byOperator?: boolean | null;
   editKeyHash?: string | null;
   editedAt?: string | null;
   upvotes?: number | null;
@@ -1640,6 +1644,7 @@ export interface CommentsSelect<T extends boolean = true> {
   reviewed?: T;
   bezirk?: T;
   featured?: T;
+  byOperator?: T;
   editKeyHash?: T;
   editedAt?: T;
   upvotes?: T;
