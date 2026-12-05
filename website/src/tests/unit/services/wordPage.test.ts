@@ -75,6 +75,41 @@ describe("fetchWordPage", () => {
     expect(model.poll.total).toBe(0);
   });
 
+  it("groups the alternative words and links only those with an entry of their own", async () => {
+    m.fetchAllWords.mockResolvedValue(
+      words({
+        alternativeWords: [
+          { alternativeWord: "aaa", kind: "spelling" },
+          { alternativeWord: "bbb", kind: "spelling" },
+          { alternativeWord: "nirgends", kind: null },
+        ],
+      }),
+    );
+    const model = (await fetchWordPage("bbb"))!;
+    expect(model.alternatives).toEqual([
+      { kind: "spelling", words: [{ label: "aaa", url: "/wort/aaa" }, { label: "bbb" }] },
+      { kind: null, words: [{ label: "nirgends" }] },
+    ]);
+    expect((await fetchWordPage("aaa"))!.alternatives).toEqual([]);
+  });
+
+  it("carries the first translation of a linked related word", async () => {
+    m.fetchAllWords.mockResolvedValue(
+      words({
+        related: [
+          {
+            relation: "gleich",
+            word: { berlinerisch: "aaa", id: 1, slug: "aaa", translation: "Eins" },
+          },
+        ],
+      }),
+    );
+    expect((await fetchWordPage("bbb"))!.related[0]).toMatchObject({
+      translation: "Eins",
+      url: "/wort/aaa",
+    });
+  });
+
   it("links the alphabetical neighbours", async () => {
     m.fetchAllWords.mockResolvedValue(words());
     const model = (await fetchWordPage("bbb"))!;

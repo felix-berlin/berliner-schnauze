@@ -43,6 +43,26 @@ describe("HitRow", () => {
     expect(w.text()).toContain("Quarkwolke, die");
   });
 
+  it("names the alternative word a hit was found through, under the meanings", () => {
+    const base = hit("Cislaweng");
+    const w = row({
+      hit: {
+        ...base,
+        entry: { ...base.entry, alternatives: [{ kind: "spelling", word: "Schisslaweng" }] },
+      },
+      q: "schiss",
+    });
+    const via = w.get(".via");
+    expect(via.text()).toBe("Gefunden über die Schreibweise Schisslaweng");
+    expect(via.get("b").text()).toBe("Schisslaweng");
+    expect(w.find("[data-meanings]").element.compareDocumentPosition(via.element) & 4).toBeTruthy();
+  });
+
+  it("shows no such line when the headword matches or there is no alternative word", () => {
+    expect(row({ q: "quark" }).find(".via").exists()).toBe(false);
+    expect(row({ q: "" }).find(".via").exists()).toBe(false);
+  });
+
   it("separates meanings by a decorative circle plus a hidden ;", () => {
     const w = row();
     const meanings = w.get("[data-meanings]");

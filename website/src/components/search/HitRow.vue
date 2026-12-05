@@ -42,6 +42,8 @@
         </template>
       </p>
 
+      <p v-if="via" class="via">{{ via.label }} <b>{{ via.word }}</b></p>
+
       <div class="side">
         <span v-if="share" class="usage" title="Anteil „Sag ick selbst“ in der Umfrage">
           jesagt
@@ -72,6 +74,7 @@ import type { SearchState } from "@lib/search/state";
 import type { RankedHit } from "@lib/search/types";
 
 import { isVoicePlaying, newVoiceKey, toggleVoice } from "@composables/useVoicePlayer.ts";
+import { foundVia } from "@lib/alternatives.ts";
 import { highlightParts } from "@lib/search/highlight";
 import { usageFor } from "@lib/search/usage";
 import { computed, defineAsyncComponent } from "vue";
@@ -101,6 +104,7 @@ const IconSquare = defineAsyncComponent(() => import("virtual:icons/lucide/squar
 const entry = computed(() => props.hit.entry);
 const word = computed(() => entry.value.wordProperties.berlinerisch);
 const meanings = computed(() => entry.value.wordProperties.translations);
+const via = computed(() => foundVia(entry.value, props.q));
 const pos = computed(() => entry.value.berlinerischWordTypes[0]);
 const href = computed(() => `/wort/${entry.value.slug}`);
 const trending = computed(

@@ -3,6 +3,7 @@ import '@styles/components/_word-head.scss';
 import WordLemma from '@components/word/WordLemma.vue';
 import WordOTon from '@components/word/WordOTon.astro';
 import { voiceSources } from '@composables/useVoicePlayer.ts';
+import { alternativeLines } from '@lib/alternatives.ts';
 import { eyebrow, grammarLine } from '@lib/wordHead.ts';
 import type { WordPageModel } from '@services/payload/wordPage.ts';
 import { translationTexts } from '@services/payload/words.ts';
@@ -19,6 +20,7 @@ const { stories, word } = model;
 const [short, ...more] = translationTexts(word);
 const brow = eyebrow(model);
 const grammar = grammarLine(model);
+const alternatives = alternativeLines(model.alternatives ?? []);
 const voices = voiceSources(word.berlinerischAudio);
 const hasImages = Astro.slots.has('images');
 ---
@@ -49,6 +51,17 @@ const hasImages = Astro.slots.has('images');
         </span>
       )}
     </p>
+
+    {alternatives.length > 0 && (
+      <dl class='alternatives'>
+        {alternatives.map((l) => (
+          <Fragment>
+            <dt>{l.label}</dt>
+            <dd>{l.words.map((w, i) => <Fragment>{i > 0 && ', '}{w.url ? <a href={w.url}>{w.label}</a> : w.label}</Fragment>)}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    )}
 
     {short && (
       <ol class='meanings'>

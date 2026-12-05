@@ -126,6 +126,23 @@
     color: var(--color-text-body);
   }
 
+  // v23 SPEC §A: why the hit came, when only an alternative word matched.
+  .via {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: var(--font-size-md);
+    color: var(--color-text-muted);
+
+    b {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §A: padding 0 2px
+      padding-inline: 2px;
+      border-radius: var(--radius-xxs);
+      background: var(--color-surface-wash-strong);
+      font-weight: 600;
+      color: var(--color-text-strong);
+    }
+  }
+
   // A border, not a background: forced colors keeps borders (CanvasText) but drops backgrounds.
   .dot {
     display: inline-block;

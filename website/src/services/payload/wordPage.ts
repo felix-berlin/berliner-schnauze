@@ -1,6 +1,8 @@
+import type { AlternativeGroup } from "@lib/alternatives.ts";
 import type { Story } from "@lib/story.ts";
 import type { FactKind } from "payload-app/suggestion-enums";
 
+import { buildAlternatives } from "@lib/alternatives.ts";
 import { type PollResult, buildPollResult } from "@lib/pollResult.ts";
 import { coverUrl, disclosureFor, type MoreBook, pickBook, pickMoreBooks } from "@lib/wordBook.ts";
 import { sharedPollRows } from "@services/payload/pollRows.ts";
@@ -37,6 +39,7 @@ export type WordPageModel = {
   /** `html` is the rich text of the fact (CMS content, already escaped by `lexicalToHtml`). */
   facts: { contributor?: Contributor; html: string; kind: FactKind; source?: string }[];
   /** `url` is missing for an entry that is only text (no linked word). */
+  alternatives: AlternativeGroup[];
   related: {
     label: string;
     url?: string;
@@ -127,6 +130,7 @@ export const fetchWordPage = async (
           ...(disclosure && { disclosure }),
         },
       }),
+    alternatives: buildAlternatives(word.alternativeWords, refs, ref),
     facts: (word.facts ?? []).flatMap(
       ({ contributorName, contributorSuggestion, html, kind, source }) => {
         const by = contributor(contributorName, contributorSuggestion);
