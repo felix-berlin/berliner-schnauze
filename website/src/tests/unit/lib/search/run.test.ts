@@ -29,6 +29,7 @@ const make = (
     wordComponents: [],
     wordGroup: extra.group ?? berlinerisch[0]!.toUpperCase(),
     wordProperties: {
+      alternativeWords: [],
       audioBerlinerisch: false,
       audioExamples: false,
       berlinerisch,

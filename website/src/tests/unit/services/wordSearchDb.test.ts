@@ -15,6 +15,7 @@ const entry = (slug: string, berlinerisch: string, translations: string[]) => ({
   wordComponents: [],
   wordGroup: berlinerisch[0]!.toUpperCase(),
   wordProperties: {
+    alternativeWords: [],
     audioBerlinerisch: false,
     audioExamples: false,
     berlinerisch,
@@ -65,6 +66,7 @@ describe("FULL_TEXT", () => {
     const { FULL_TEXT, getWordDb } = await load();
     expect(FULL_TEXT.properties).toEqual([
       "wordComponents",
+      "wordProperties.alternativeWords",
       "wordProperties.berlinerisch",
       "wordProperties.translations",
     ]);
