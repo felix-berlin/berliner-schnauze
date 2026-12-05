@@ -86,12 +86,6 @@ const doc = {
     title: "aasen",
   },
   publishedAt: "2025-04-09T08:12:37.000Z",
-  relatedWords: [
-    { berlinerisch: "wa", id: 13, slug: "wa" },
-    { berlinerisch: "ohne slug", id: 15, slug: null },
-    // not readable as the site (siteRead): left unpopulated
-    14,
-  ],
   slug: "aasen",
   themen: [{ id: 2, name: "Essen", slug: "essen" }],
   translations: [
@@ -168,11 +162,6 @@ describe("toWord", () => {
         width: 2000,
       },
     ]);
-  });
-
-  it("keeps the populated related words that have a slug", async () => {
-    const { toWord } = await load();
-    expect(toWord(doc as never).relatedWords).toEqual([{ berlinerisch: "wa", id: 13, slug: "wa" }]);
   });
 
   it("unwraps the contributor suggestion of an example to its id and keeps the name", async () => {
@@ -272,7 +261,6 @@ describe("toWord", () => {
       berlinerischAudio: [],
       examples: [],
       images: [],
-      relatedWords: [],
       themen: [],
       wordTypes: [],
     });
@@ -434,7 +422,7 @@ describe("fetchAllWords", () => {
       ...doc,
       berlinerisch,
       id,
-      relatedWords: related,
+      related: related.map((word) => ({ word })),
       slug: berlinerisch,
     });
     const refresh = async (fetchAllWords: () => Promise<unknown>) => {
@@ -443,7 +431,7 @@ describe("fetchAllWords", () => {
       await vi.runAllTimersAsync();
       return (await fetchAllWords()) as {
         berlinerisch: string;
-        relatedWords: { slug: string }[];
+        related: { word: { slug: string } }[];
       }[];
     };
     const start = async () => {
@@ -468,7 +456,7 @@ describe("fetchAllWords", () => {
         });
       const words = await refresh(fetchAllWords);
       expect(words.map((x) => x.berlinerisch)).toEqual(["aasen", "boulette", "zille"]);
-      expect(words[0].relatedWords.map((r) => r.slug)).toEqual(["boulette"]);
+      expect(words[0].related.map((r) => r.word.slug)).toEqual(["boulette"]);
       expect(loadPages).toHaveBeenCalledTimes(2);
       // any status since the last known change, so a word that left the public set is found too
       expect(loadPages.mock.calls[0][0]).toMatchObject({
@@ -477,7 +465,7 @@ describe("fetchAllWords", () => {
       });
       expect(loadPages.mock.calls[1][0]).toMatchObject({
         context: { siteRead: "published" },
-        where: { or: [{ id: { in: [2] } }, { relatedWords: { in: [2] } }] },
+        where: { or: [{ id: { in: [2] } }, { "related.word": { in: [2] } }] },
       });
     });
 
@@ -542,30 +530,6 @@ describe("fetchAllWords", () => {
 });
 
 describe("fetchDraftWord", () => {
-  it("shows the published version of related words, as the public page does", async () => {
-    const findByID = vi.fn().mockResolvedValue({
-      ...doc,
-      _status: "draft",
-      // draft: true populated the latest versions: 13 has a newer draft, 14 was never published
-      relatedWords: [
-        { _status: "draft", berlinerisch: "wa (neu)", id: 13, slug: "wa" },
-        { _status: "draft", berlinerisch: "geheim", id: 14, slug: "geheim" },
-      ],
-    });
-    getPayload.mockResolvedValue({ find, findByID });
-    find.mockResolvedValue({
-      docs: [{ _status: "published", berlinerisch: "wa", id: 13, slug: "wa" }],
-    });
-    const { fetchDraftWord } = await load();
-    const word = await fetchDraftWord(1);
-    expect(word?.relatedWords).toEqual([{ berlinerisch: "wa", id: 13, slug: "wa" }]);
-    expect(find.mock.calls[0][0]).toMatchObject({
-      context: { siteRead: "published" },
-      overrideAccess: false,
-      where: { id: { in: [13, 14] } },
-    });
-  });
-
   it("is undefined for a missing doc", async () => {
     getPayload.mockResolvedValue({ find, findByID: vi.fn().mockResolvedValue(null) });
     const { fetchDraftWord } = await load();

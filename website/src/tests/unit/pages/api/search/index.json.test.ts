@@ -21,7 +21,6 @@ import { GET, getSearchIndexEntries, makeOramaSearchIndex } from "@/pages/api/se
 function makeWord(overrides: Record<string, unknown> = {}): SiteWord {
   return {
     alternativeWords: [],
-    relatedWords: [],
     article: null,
     berlinerisch: "wat",
     berlinerischAudio: [],
