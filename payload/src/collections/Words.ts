@@ -102,16 +102,6 @@ export const Words: CollectionConfig = {
       ],
     },
     audioRows("berlinerischAudio"),
-    {
-      name: "relatedWords",
-      type: "relationship",
-      relationTo: "words",
-      hasMany: true,
-      // Migrated to `related` (20261205_170000_related_words_to_related) and no longer read: a new link here would
-      // be deleted by the contract release. Kept readable until that field is dropped.
-      access: { create: () => false, update: () => false },
-      admin: { description: "Veraltet: bitte „Verwandte Wörter“ unten nutzen.", readOnly: true },
-    },
     { name: "stress", label: "Betonung", type: "text" },
     {
       name: "grammar",

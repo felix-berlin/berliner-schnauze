@@ -364,10 +364,6 @@ export interface Word {
     | null;
   examples?: WordExamplesArray;
   berlinerischAudio?: AudioArray;
-  /**
-   * Veraltet: bitte „Verwandte Wörter“ unten nutzen.
-   */
-  relatedWords?: (number | Word)[] | null;
   stress?: string | null;
   grammar?: {
     plural?: string | null;
@@ -1486,7 +1482,6 @@ export interface WordsSelect<T extends boolean = true> {
       };
   examples?: T | WordExamplesArraySelect<T>;
   berlinerischAudio?: T | AudioArraySelect<T>;
-  relatedWords?: T;
   stress?: T;
   grammar?:
     | T
