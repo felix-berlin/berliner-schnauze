@@ -3,6 +3,17 @@ import type { Comment } from "payload-app";
 /** Exactly the districts of `STORY_BEZIRKE` (payload-types derives the union from the same list). */
 export type StoryBezirk = NonNullable<Comment["bezirk"]>;
 
+/** A reply to a Jeschichte; one level deep, no reactions. */
+export type Reply = {
+  id: string;
+  text: string;
+  /** `authorName` only; empty means "aus der Community" (no pseudonym for replies). */
+  name?: string;
+  createdAt: string;
+  /** Written by the operator in the CMS: shown as "Berliner Schnauze" with the label "Wörterbuch". */
+  byOperator: boolean;
+};
+
 /** A Jeschichte as the browser sees it; per-visitor data (own reaction) is never part of it. */
 export type Story = {
   id: string;
@@ -15,6 +26,8 @@ export type Story = {
   jenau: number;
   /** Downvotes ("Kenn ick anders") */
   anders: number;
+  /** Published replies, oldest first. */
+  replies: Reply[];
 };
 
 const MINUTE = 60_000;

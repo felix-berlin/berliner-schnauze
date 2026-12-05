@@ -1,13 +1,14 @@
 import type { APIRoute } from "astro";
 
 import { getPayloadClient } from "@services/payload.ts";
-import { authorTagOf, visitorId } from "@services/payload/comments.ts";
+import { authorTagOf, hashEditKey, visitorId } from "@services/payload/comments.ts";
 import { fetchStories } from "@services/payload/stories.ts";
 import { cachedWordIdBySlug, wordIdBySlug } from "@services/payload/wordId.ts";
 import { parseSubmission, positiveInt, reply, submitFailure } from "@utils/apiReply.ts";
 import { logRouteError } from "@utils/logError.ts";
 import { wordSlugField } from "@utils/submissionSchema.ts";
 import { visible, visibleLine } from "@utils/visibleText.ts";
+import { randomBytes } from "node:crypto";
 import { COMMENT_MIN } from "payload-app/comments";
 import { STORY_BEZIRKE } from "payload-app/story-bezirk";
 import { STORY_TEXT_MAX, SUBMISSION_NAME_MAX, TOO_LONG } from "payload-app/submission-limits";
@@ -43,7 +44,7 @@ export const GET: APIRoute = async ({ url }) => {
   }
 };
 
-/** Stores a Jeschichte as a comment held for review (`context.review`); no edit key, a story is not editable. */
+/** Stores a Jeschichte as a comment held for review (`context.review`); the edit key opens the 5-minute edit window. */
 export const POST: APIRoute = async ({ clientAddress, cookies, request }) => {
   const parsed = await parseSubmission(request, clientAddress, storyCreateSchema);
   if ("response" in parsed) return parsed.response;
@@ -55,6 +56,7 @@ export const POST: APIRoute = async ({ clientAddress, cookies, request }) => {
 
     // Per-word handle, like the comment POST: one visitor, one tag per word, not linkable across words.
     const authorTag = authorTagOf(visitorId(cookies, true)!, wordId);
+    const editKey = randomBytes(32).toString("base64url");
     const created = await (
       await getPayloadClient()
     ).create({
@@ -64,12 +66,13 @@ export const POST: APIRoute = async ({ clientAddress, cookies, request }) => {
         authorName: name,
         authorTag,
         bezirk,
+        editKeyHash: hashEditKey(editKey),
         text,
         word: wordId,
       },
       depth: 0,
     });
-    return reply({ id: created.id, ok: true }, 201);
+    return reply({ editKey, id: created.id, ok: true }, 201);
   } catch (error) {
     logRouteError("stories", error);
     return submitFailure(error, "Deine Jeschichte konnte leider nicht gesendet werden.");
