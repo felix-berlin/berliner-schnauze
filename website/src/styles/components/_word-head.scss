@@ -3,7 +3,7 @@
 // Word head (wortseite-v22 SPEC §4): no card, five blocks, a 2px ink rule at the foot. The root is the container;
 // .inner is the grid: below 35rem one column (mobile order: image before the O-Ton), from 35rem two columns with the
 // image on the right (3fr 2fr; the page shell sets --word-head-columns to 1.9fr 1fr on the desktop).
-// Parts: .deco (.ipa-bg, decorative outline of the IPA), .eyebrow (.detail), .lemma (.title, .headword, .article; from
+// Parts: .rest (second line of a phrase lemma), .deco (.ipa-bg, decorative outline of the IPA), .eyebrow (.detail), .lemma (.title, .headword, .article; from
 // WordLemma), .meta (.syllables, .dot, .ipa, .grammar, .part, .label), .meanings (.short), .oton, .images.
 // Public: --word-head-columns, --word-head-ipa-size (set by the page shell per breakpoint).
 // The head clips only sideways and .deco clips the outline glyph, so the Morse tooltip under the word may leave the head.
@@ -132,7 +132,7 @@
     margin: 0;
     min-inline-size: 0;
     max-inline-size: 100%;
-    // Breaks only a word wider than the whole row; no hyphens: a headword keeps its spelling.
+    // Breaks only a word wider than the whole row (v23 SPEC §C: soft hyphens, then hyphens: auto, then this).
     overflow-wrap: break-word;
     font-family: var(--font-family-body);
 
@@ -148,7 +148,68 @@
       --_h1: 3.5rem;
     }
     @container word-head (inline-size >= 56rem) {
-      --_h1: 4.5rem;
+      --_h1: 4.625rem; // v23 SPEC §C: up to 12 characters, 74px desktop
+    }
+
+    // Long words break at the stored compound boundary (soft hyphens), else by hyphenation (lang="de"), else anywhere.
+    hyphens: auto;
+  }
+
+  // v23 SPEC §C: the size steps by length. Mobile / tablet / desktop; the tablet value sits between the two named ones.
+  .lemma[data-size="s"] .title {
+    --_h1: 2.5rem; // 13 to 20 characters: 40px mobile
+
+    @container word-head (inline-size >= 35rem) {
+      --_h1: 3.125rem;
+    }
+    @container word-head (inline-size >= 56rem) {
+      --_h1: 3.75rem; // 60px
+    }
+  }
+
+  .lemma[data-size="m"] .title {
+    --_h1: 2rem; // 21 to 36 characters: 32px mobile
+
+    line-height: 1.08;
+
+    @container word-head (inline-size >= 35rem) {
+      --_h1: 2.5rem;
+    }
+    @container word-head (inline-size >= 56rem) {
+      --_h1: 3rem; // 48px
+    }
+  }
+
+  // A phrase (more than 36 characters with a comma): the keyword is large, the rest is a regular block below it.
+  .lemma[data-size="l"] .title {
+    --_h1: 2.25rem; // keyword 36px mobile
+
+    line-height: 1.05;
+
+    @container word-head (inline-size >= 35rem) {
+      --_h1: 2.75rem;
+    }
+    @container word-head (inline-size >= 56rem) {
+      --_h1: 3.5rem; // 56px
+    }
+  }
+
+  .rest {
+    --_rest: 1.25rem; // sentence 20px mobile
+
+    display: block;
+    flex-basis: 100%;
+    margin-block-start: 0.35rem; // stylelint-disable-line declaration-property-value-disallowed-list -- v23 SPEC §C: 0.35rem, no token
+    font-size: var(--_rest);
+    font-weight: var(--font-weight-regular);
+    line-height: 1.3;
+    letter-spacing: normal;
+
+    @container word-head (inline-size >= 35rem) {
+      --_rest: 1.5rem;
+    }
+    @container word-head (inline-size >= 56rem) {
+      --_rest: 1.75rem; // 28px
     }
   }
 

@@ -41,7 +41,7 @@ const hasImages = Astro.slots.has('images');
       </p>
     )}
 
-    <WordLemma client:visible word={word.berlinerisch} article={word.article || undefined} audioUrl={voices.m ?? voices.w} />
+    <WordLemma client:visible word={word.berlinerisch} article={word.article || undefined} decomposition={word.derived.decomposition ?? undefined} audioUrl={voices.m ?? voices.w} />
 
     <p class='meta'>
       <span class='syllables'>{model.syllables.map((s, i) => (<Fragment>{i > 0 && <span class='dot' aria-hidden='true'>·</span>}{s}</Fragment>))}</span>
