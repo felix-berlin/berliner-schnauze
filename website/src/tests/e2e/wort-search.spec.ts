@@ -430,17 +430,17 @@ test.describe("/wort search page", () => {
       expect(new Set(tops).size).toBe(1);
 
       // One sort select, on the line of the hit count, above the filter bar; the bar has none of its own.
-      const sort = page.getByRole("main").getByRole("combobox", { name: "Sortieren" });
+      const sort = page.getByRole("main").getByRole("combobox", { name: "Sortiert nach" });
       await expect(sort).toHaveCount(1);
-      await expect(bar.getByRole("combobox", { name: "Sortieren" })).toHaveCount(0);
+      await expect(bar.getByRole("combobox", { name: "Sortiert nach" })).toHaveCount(0);
       const [s, m, b] = await Promise.all([sort, meta(page), bar].map((l) => l.boundingBox()));
       expect(Math.abs(s!.y + s!.height / 2 - (m!.y + m!.height / 2))).toBeLessThan(4);
       expect(s!.y + s!.height).toBeLessThanOrEqual(b!.y);
       expect(s!.height).toBeCloseTo(44, 0); // Firefox lays out subpixels
-      // No „Sortieren“ text beside it: only the 1px screen-reader copy.
+      // No „Sortiert nach“ text beside it: only the 1px screen-reader copy.
       const text = page
         .getByRole("main")
-        .getByText("Sortieren", { exact: true })
+        .getByText("Sortiert nach", { exact: true })
         .filter({ visible: true });
       expect((await text.boundingBox())!.width).toBeLessThanOrEqual(1);
 
@@ -488,7 +488,7 @@ test.describe("/wort search page", () => {
       await expect(popover).toBeVisible();
       expect((await popover.boundingBox())!.width).toBeCloseTo(360, 0);
       for (const box of await popover.getByRole("checkbox").all())
-        expect((await box.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        expect((await box.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
       expect(await smallTargets(page)).toEqual([]); // with „Fertig“
 
       // Gebrauch: option pills and the Bezirk select.

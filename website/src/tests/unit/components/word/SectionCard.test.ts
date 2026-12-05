@@ -13,10 +13,13 @@ describe("SectionCard.astro", () => {
 
   const props = { id: "demo", title: "Demo" };
 
-  it("renders an h3 and the v18 sheet variant", async () => {
-    const html = await render(props, { default: "x" });
-    expect(html).toMatch(/<h3 [^>]*>Demo<\/h3>/);
-    expect(html).toContain('data-variant="sheet v18"');
+  it("renders a section with the h2 in its header, without card classes (wortseite-v22 SPEC §5)", async () => {
+    const html = await render({ ...props, meta: "3 Jeschichten" }, { default: "x" });
+    expect(html).toMatch(/<section class="o-word-section"/);
+    expect(html).toMatch(
+      /<header class="rail">\s*<h2 [^>]*>Demo<\/h2>\s*<span class="count">3 Jeschichten<\/span>/,
+    );
+    expect(html).not.toContain("card");
   });
 
   it("wires aria-labelledby and the heading id; the section itself has no id (the wrapper owns the anchor)", async () => {
@@ -39,7 +42,7 @@ describe("SectionCard.astro", () => {
     expect(await render(props)).not.toContain('class="body"');
   });
 
-  it("renders the pill as a real button, and with a gap the gap box instead of the pill", async () => {
+  it("renders + Ergänzen as a real text button, and with a gap the gap box instead of it", async () => {
     const card = { ...props, contribute: "example" };
     const html = await render(card, { default: "<p>Nachbar</p>" });
     expect(html).not.toMatch(/<section[^>]* id=/);
@@ -57,7 +60,7 @@ describe("SectionCard.astro", () => {
     expect(gap).not.toContain("Ergänzen");
   });
 
-  it("shows no pill while the gap is shown, only the gap button", async () => {
+  it("shows no + Ergänzen while the gap is shown, only the gap button", async () => {
     const html = await render({
       ...props,
       contribute: "fact",

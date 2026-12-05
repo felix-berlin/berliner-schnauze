@@ -92,19 +92,35 @@ describe("BerlinerischArticle.astro", () => {
     expect(html).toContain("<small>Regel 6</small>");
   });
 
-  it("links only the typical words that exist", async () => {
+  it("lists only the typical words that exist, as a comma text list", async () => {
     const html = await render({
       ...props,
       linkable: new Map([
-        ["Kiez", "kiez"],
-        ["Stulle", "stulle"],
+        ["Molle", "molle-slug"],
+        ["Atze", "atze-slug"],
+        ["Fremdwort", "fremdwort"],
       ]),
     });
     expect(html).toContain("Typisch Berlin");
-    expect(html).toContain('<a href="/wort/stulle">Stulle</a>');
-    expect(html).toContain('<a href="/wort/kiez">Kiez</a>');
-    expect(html).not.toContain("Schrippe");
+    // Fixed order of the list, not of the map; words outside the list are not listed.
+    expect(html).toMatch(
+      /<p class="tags">\s*<a href="\/wort\/atze-slug">Atze<\/a>, <a href="\/wort\/molle-slug">Molle<\/a>\s*<\/p>/,
+    );
+    expect(html).not.toContain("Fremdwort");
     expect(await render(props)).not.toContain("Typisch Berlin");
+  });
+
+  it("keeps Typisch Berlin to the fixed list of owner decision 19.4", async () => {
+    const fixed = ["Bulette", "Atze", "Molle", "dufte", "Kladderadatsch", "Muckefuck"];
+    const html = await render({
+      ...props,
+      linkable: new Map(fixed.map((lemma) => [lemma, lemma.toLowerCase()])),
+    });
+    const tags = html.slice(html.indexOf('<p class="tags">'));
+    const listed = [...tags.slice(0, tags.indexOf("</p>")).matchAll(/>([^<]+)<\/a>/g)].map(
+      (m) => m[1],
+    );
+    expect(listed).toEqual(fixed);
   });
 });
 

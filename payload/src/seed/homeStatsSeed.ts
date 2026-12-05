@@ -3,14 +3,14 @@ import type { Payload } from "payload";
 import { AGES, AREAS } from "../lib/wordFeedback";
 
 /** The words every seeded database must have: the e2e specs and the start page rely on their votes. */
-const FIXED_SLUGS = ["bolle", "icke", "dette", "kiez", "bulette"];
+const FIXED_SLUGS = ["bolle", "icke", "dette", "kiez", "bulette", "abjang"];
 
 /**
- * Invented votes for the start page aggregates (home-stats): ten words (five fixed, the five most viewed) x 12
+ * Invented votes for the start page aggregates (home-stats): eleven words (six fixed, the five most viewed) x 12
  * districts x 10 votes (MIN_GROUP) spread over all age brackets, plus 12 finished BON games that all dealt the real
  * card "Bolle" (8 wrong answers). Visitor hashes and tokens are fake. A word that already has its own votes
  * (`e2e-…` hashes) is skipped, so a second run adds nothing. Returns how many votes and games it added.
- * Throws when one of the five fixed words is missing (its district would stay under MIN_GROUP).
+ * Throws when one of the six fixed words is missing (its district would stay under MIN_GROUP).
  * Writes no guard of its own: the callers are the dev CLI (`homeStats.ts`, assertDevDatabase) and `seedE2e`
  * (assertLocalDatabase on its CLI entry), both of which refuse a real database before they get here.
  */
@@ -18,7 +18,7 @@ export async function seedHomeStats(payload: Payload): Promise<{ votes: number; 
   let votes = 0;
   let games = 0;
   const usages = ["say", "know", "never"] as const;
-  // The five fixed words plus the five most viewed ones: "Gerade beliebt" shows a share only for words with enough votes.
+  // The six fixed words plus the five most viewed ones: "Gerade beliebt" shows a share only for words with enough votes.
   const stats = await payload.find({
     collection: "word-stats",
     depth: 0,
@@ -37,7 +37,7 @@ export async function seedHomeStats(payload: Payload): Promise<{ votes: number; 
       await payload.find({
         collection: "words",
         depth: 0,
-        limit: 5,
+        limit: FIXED_SLUGS.length,
         where: { slug: { in: FIXED_SLUGS } },
       })
     ).docs,

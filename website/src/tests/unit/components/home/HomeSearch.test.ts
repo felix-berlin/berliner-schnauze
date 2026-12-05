@@ -13,6 +13,7 @@ const entry = (slug: string, berlinerisch: string, translations: string[]): Oram
   wordComponents: [],
   wordGroup: berlinerisch[0]!.toUpperCase(),
   wordProperties: {
+    alternativeWords: [],
     audioBerlinerisch: false,
     audioExamples: false,
     berlinerisch,

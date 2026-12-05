@@ -1,8 +1,10 @@
 import type { HomeWord } from "@services/payload/home.ts";
 
 import WordOfTheDayStage from "@components/home/WordOfTheDayStage.vue";
+import WordSeal from "@components/WordSeal.vue";
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
+import { nextTick } from "vue";
 
 import { vTooltip } from "@/directives/tooltip";
 
@@ -18,7 +20,6 @@ const word: HomeWord = {
   ipa: "kiːts",
   lemma: "Kiez",
   meaning: "Viertel, Wohngegend",
-  morse: [{ angle: 0, sym: "dot", x: 50, y: 5 }],
   slug: "kiez",
 };
 
@@ -32,7 +33,7 @@ describe("WordOfTheDayStage", () => {
   it("labels the lemma h2 and hides the single letters", () => {
     const h2 = stage().get("h2");
     expect(h2.attributes("aria-label")).toBe("Kiez");
-    const letters = h2.findAll("span");
+    const letters = h2.findAll(":scope > span:not(.c-morse-underline)");
     expect(letters.map((s) => s.text())).toEqual(["K", "i", "e", "z"]);
     expect(letters.every((s) => s.attributes("aria-hidden") === "true")).toBe(true);
   });
@@ -61,6 +62,28 @@ describe("WordOfTheDayStage", () => {
       .find((e) => e.text() === "[kiːts]");
     expect(outline?.text()).toBe("[kiːts]");
     expect(stage({ ipa: undefined }).text()).not.toContain("[");
+  });
+
+  it("underlines the lemma in Morse and runs it while the word plays", async () => {
+    const w = stage();
+    const morse = w.get("h2 .c-morse-underline");
+    expect(morse.attributes("aria-hidden")).toBe("true");
+    expect(morse.attributes("data-state")).toBeUndefined();
+    const seal = w.findComponent(WordSeal);
+    seal.vm.$emit("play");
+    seal.vm.$emit("progress", 1);
+    await nextTick();
+    expect(morse.attributes("data-state")).toBe("run");
+    expect(morse.findAll(":scope > i").at(-1)!.attributes("data-state")).toBe("now");
+    seal.vm.$emit("end");
+    await nextTick();
+    expect(morse.attributes("data-state")).toBeUndefined();
+  });
+
+  it("shows a plain play button, no Morse ring", () => {
+    const w = stage();
+    expect(w.get("button").attributes("aria-label")).toBe("Kiez anhören");
+    expect(w.findAll("i[data-sym]").every((i) => i.element.closest("h2"))).toBe(true);
   });
 
   it("has no h1", () => {

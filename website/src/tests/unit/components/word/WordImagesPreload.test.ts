@@ -28,29 +28,23 @@ describe("WordImages.astro preload", () => {
     render = await createAstroRender(WordImages);
   }, 30_000);
 
-  it("preloads only the first image, scoped to the viewports where its copy is certainly visible", async () => {
-    getImage.mockResolvedValue({ srcSet: { attribute: "/a.webp 220w, /b.webp 330w" } });
-    const hero = await render({ images: [image(1), image(2)], placement: "hero" });
-    expect(hero.match(/rel="preload"/g)).toHaveLength(1);
-    expect(hero).toContain('imagesrcset="/a.webp 220w, /b.webp 330w"');
-    expect(hero).toContain('media="(min-width: 608px)"');
-    expect(hero).toContain(
-      'imagesizes="(max-width: 999px) calc(40vw - 67px), (max-width: 1250px) calc(40vw - 190px), 360px"',
-    );
+  it("preloads the first image on every viewport (one copy only)", async () => {
+    getImage.mockResolvedValue({ srcSet: { attribute: "/a.webp 320w, /b.webp 480w" } });
+    const html = await render({ images: [image(1), image(2)] });
+    expect(html.match(/rel="preload"/g)).toHaveLength(1);
+    expect(html).toContain('imagesrcset="/a.webp 320w, /b.webp 480w"');
+    expect(html).not.toContain("media=");
+    expect(html).toContain('imagesizes="(max-width: 807px) calc(100vw - 32px), 360px"');
     expect(getImage).toHaveBeenLastCalledWith(
       expect.objectContaining({
         src: "https://cms.example.com/1.jpg",
-        widths: [220, 330, 440, 660],
+        widths: [320, 480, 640, 800],
       }),
     );
-
-    const strip = await render({ images: [image(1)], placement: "strip" });
-    expect(strip).toContain('media="(max-width: 591.98px)"');
-    expect(strip).toContain('imagesizes="82vw"');
   });
 
   it("emits no preload link when the image service returns no srcset", async () => {
     getImage.mockResolvedValue({ srcSet: { attribute: "" } });
-    expect(await render({ images: [image(1)], placement: "strip" })).not.toContain('rel="preload"');
+    expect(await render({ images: [image(1)] })).not.toContain('rel="preload"');
   });
 });

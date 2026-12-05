@@ -1,8 +1,8 @@
 @use "@styles/mixins" as mx;
 @use "@sass-butler/mixins" as butler-mx;
 
-// "Sagste det noch?" of the v18 word page (SPEC §7). Sits on the same root as the section card (c-section-card
-// c-word-poll), so its part names avoid the card's (.header, .title, .count, .body).
+// "Sagste det noch?" of the word page (v18 SPEC §7, v22 §6). Sits on the same root as the page section (o-word-section
+// c-word-poll), so its part names avoid the section's (.rail, .title, .count, .body).
 // Parts: .notice (live regions), .lead, .tiles, .teaser (A); .step (.segments, .progress, .question, .why,
 // .why-toggle, .options, .nav with .res) (B); .result (.columns, .all, .who, UsageDots, .legend, .rows, .foot,
 // .mine-row, .confirm) (C). Data colours: --d-bl say, --d-ye know, --d-gr never (SPEC §4).
@@ -165,14 +165,14 @@
     gap: var(--space-4);
   }
 
+  // wortseite-v22 SPEC §6: "Wat sagen alle?" (at most 440px) above "Wer sagt’s noch?", 28px apart.
   .columns {
     display: grid;
-    gap: var(--space-6);
+    gap: var(--space-6); // SPEC §6: 28px, nearest step
+  }
 
-    @container word-poll (inline-size >= 40rem) {
-      grid-template-columns: 1fr 1fr;
-      gap: var(--space-8);
-    }
+  .all {
+    max-inline-size: 27.5rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §6: 440px
   }
 
   .all,

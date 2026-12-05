@@ -1,28 +1,78 @@
 @use "@styles/mixins" as mx;
 
-// Word page loading skeleton (utils/wordLoading.ts). Parts .card and .badges.
+// Word page loading placeholder (utils/wordLoading.ts, skeleton v1 SPEC §6). The shell, head, rail and contents list
+// are the real v22 classes (o-word-v18, c-word-head, o-word-section, c-word-toc), so only the placeholders and the
+// bodies of the sections are styled here. The layer itself waits for the delay, so the CSS delay is 0.
+// Parts: .entry (an example or a story), .by, .poll-row, .net (.node), .facts (.fact), .cols, .kv.
 @include mx.component("word-skeleton") {
   :scope {
-    display: flex;
-    flex-direction: column;
+    --_delay: 0ms; // the layer waited for the delay already (a plain default, so this layer may override it)
+    --_pad: var(--space-6); // the page content starts below the header
+    --_dim: 0.45; // SPEC §6: "+ Ergänzen" at 45 %
+
+    padding-block-start: var(--_pad);
+  }
+
+  .add {
+    opacity: var(--_dim);
+  }
+
+  .body {
+    display: grid;
     gap: var(--space-4);
-    max-inline-size: 72rem;
-    margin-inline: auto;
-    padding: var(--space-4);
+    align-content: start;
   }
 
-  .card {
-    display: flex;
-    flex-direction: column;
+  .entry {
+    display: grid;
     gap: var(--space-2);
-    padding: var(--space-4);
-    border: 1px dashed var(--color-border-card);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-sheet);
   }
 
-  .badges {
+  .by {
     display: flex;
     gap: var(--space-2);
+    align-items: center;
+  }
+
+  .poll-row {
+    --_label: 7rem; // label column of the poll rows, no token
+    --_bar-h: 0.75rem; // SPEC: bar 12px
+
+    display: grid;
+    grid-template-columns: var(--_label) 1fr auto;
+    gap: var(--space-3);
+    align-items: center;
+  }
+
+  .poll-row .bar {
+    display: block;
+    block-size: var(--_bar-h);
+  }
+
+  .net {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-6);
+  }
+
+  .facts {
+    gap: var(--space-2);
+  }
+
+  .fact {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: var(--space-3);
+  }
+
+  .cols {
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-end;
+  }
+
+  .kv {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-4);
   }
 }

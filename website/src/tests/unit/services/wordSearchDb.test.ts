@@ -6,7 +6,12 @@ const fetchSearchIndex = vi.fn();
 vi.mock("@services/searchIndex.ts", () => ({ fetchSearchIndex }));
 
 // Invented entries: the full shape the schema expects.
-const entry = (slug: string, berlinerisch: string, translations: string[]) => ({
+const entry = (
+  slug: string,
+  berlinerisch: string,
+  translations: string[],
+  alternativeWords: string[] = [],
+) => ({
   berlinerischWordTypes: [],
   dateTs: 0,
   modifiedTs: 0,
@@ -15,6 +20,7 @@ const entry = (slug: string, berlinerisch: string, translations: string[]) => ({
   wordComponents: [],
   wordGroup: berlinerisch[0]!.toUpperCase(),
   wordProperties: {
+    alternativeWords,
     audioBerlinerisch: false,
     audioExamples: false,
     berlinerisch,
@@ -30,6 +36,7 @@ const entry = (slug: string, berlinerisch: string, translations: string[]) => ({
 const INDEX = [
   entry("kroemel", "Krömelkiste", ["Brotkasten"]),
   entry("schnuppel", "Schnuppel", ["Gebäck"]),
+  entry("cislaweng", "Cislaweng", ["Schwung"], ["Schisslaweng"]),
 ];
 
 // The Orama DB is a module-level single-flight: every test loads a fresh module.
@@ -54,7 +61,7 @@ describe("getWordDb", () => {
     fetchSearchIndex.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(INDEX);
     const { getWordDb } = await load();
     await expect(getWordDb()).rejects.toThrow("offline");
-    expect((await getWordDb()).size).toBe(2);
+    expect((await getWordDb()).size).toBe(INDEX.length);
     expect(fetchSearchIndex).toHaveBeenCalledTimes(2);
   });
 });
@@ -65,6 +72,7 @@ describe("FULL_TEXT", () => {
     const { FULL_TEXT, getWordDb } = await load();
     expect(FULL_TEXT.properties).toEqual([
       "wordComponents",
+      "wordProperties.alternativeWords",
       "wordProperties.berlinerisch",
       "wordProperties.translations",
     ]);
@@ -73,5 +81,15 @@ describe("FULL_TEXT", () => {
     const byMeaning = await search(db, { ...FULL_TEXT, term: "Brotkasten" });
     expect(byLemma.hits[0]?.document.slug).toBe("kroemel");
     expect(byMeaning.hits[0]?.document.slug).toBe("kroemel");
+  });
+
+  it("finds a word by its alternative spelling, also with one typo", async () => {
+    fetchSearchIndex.mockResolvedValue(INDEX);
+    const { FULL_TEXT, getWordDb } = await load();
+    const { db } = await getWordDb();
+    for (const term of ["Schisslaweng", "Schisslaweg"]) {
+      const { hits } = await search(db, { ...FULL_TEXT, term });
+      expect(hits.map((h) => h.document.slug)).toEqual(["cislaweng"]);
+    }
   });
 });

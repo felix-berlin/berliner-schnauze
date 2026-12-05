@@ -6,10 +6,12 @@ import { soundexCode } from "payload-app/word-derived";
 import { describe, expect, it } from "vitest";
 
 const makeEntry = ({
+  alternativeWords = [],
   berlinerisch,
   translations = [],
   soundex: sx = "",
 }: {
+  alternativeWords?: string[];
   berlinerisch: string;
   translations?: string[];
   soundex?: string;
@@ -17,7 +19,7 @@ const makeEntry = ({
   ({
     form: { length: berlinerisch.length, soundex: sx, syllables: 1 },
     slug: normalize(berlinerisch),
-    wordProperties: { berlinerisch, translations },
+    wordProperties: { alternativeWords, berlinerisch, translations },
   }) as unknown as SearchEntry;
 
 const base = [
@@ -27,6 +29,28 @@ const base = [
   makeEntry({ berlinerisch: "Schrippe", translations: ["Brötchen"] }),
   makeEntry({ berlinerisch: "Knüppel", translations: ["längliches Brötchen"] }),
 ];
+
+describe("alternative spellings", () => {
+  const entry = makeEntry({ alternativeWords: ["Schisslaweng"], berlinerisch: "Cislaweng" });
+
+  it("rank like the headword: exact, prefix, contains", () => {
+    expect(tierOf(entry, "schisslaweng")).toBe(0);
+    expect(tierOf(entry, "schiss")).toBe(1);
+    expect(tierOf(entry, "laweng")).toBe(2);
+  });
+
+  it("do not match unrelated queries", () => {
+    expect(tierOf(entry, "xyz")).toBeNull();
+  });
+
+  it("tolerate entries from an older index without the field", () => {
+    const stale = {
+      form: { length: 9, soundex: "", syllables: 3 },
+      wordProperties: { berlinerisch: "Cislaweng", translations: [] },
+    } as unknown as SearchEntry;
+    expect(tierOf(stale, "cislaweng")).toBe(0);
+  });
+});
 
 describe("search ranking", () => {
   it("orders exact > prefix > contains > meaning-exact > meaning-part", () => {

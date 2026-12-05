@@ -12,7 +12,8 @@ $uhd: butler-fn.px-to-rem(2560); // UHD
 
 // Breakpoint Map
 $custom-breakpoints: (
-  "word": butler-fn.px-to-rem(808), // Word page: tab bar becomes sidebar, images move into the hero
+  "word": butler-fn.px-to-rem(808), // Start page tablet (docs/design/startseite-v20/SPEC.md §3)
+  "word-page": butler-fn.px-to-rem(768), // Word page: tab bar, images move into the hero (iPad portrait gets the tablet layout)
   "desktop": butler-fn.px-to-rem(1000), // Start page: desktop layout (docs/design/startseite-v20/SPEC.md §3)
   "xxs": $xxs,
   "xs": $xs,

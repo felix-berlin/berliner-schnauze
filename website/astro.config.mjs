@@ -176,6 +176,28 @@ export default defineConfig({
       },
     },
     {
+      // Berlin draws the middle dot U+00B7 on the baseline (word page v22 SPEC §3.2): this face supplies only that
+      // glyph from Fira and sits before Berlin in `font.family.body`. One glyph, so no fallback metrics are needed.
+      provider: fontProviders.local(),
+      name: "Punkt",
+      cssVariable: "--font-punkt",
+      fallbacks: [],
+      display: "fallback",
+      optimizedFallbacks: false,
+      options: {
+        variants: [
+          {
+            weight: "100 900",
+            style: "normal",
+            src: [
+              "./node_modules/@fontsource/fira-sans-extra-condensed/files/fira-sans-extra-condensed-latin-600-normal.woff2",
+            ],
+            unicodeRange: ["U+00B7"],
+          },
+        ],
+      },
+    },
+    {
       provider: fontProviders.local(),
       name: "Fira Sans Extra Condensed",
       cssVariable: "--font-condensed",

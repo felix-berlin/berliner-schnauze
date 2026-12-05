@@ -2,7 +2,7 @@
 @use "@sass-butler/mixins" as butler-mx;
 
 // Variants (space-separated in data-variant): primary, secondary, soft, lg, xl, center-icon, filter, paper, raised,
-// outline, pill (+ dashed). Parts: .center, .plus, .icon (outline and pill). A
+// outline. Parts: .center, .plus, .icon (outline). A
 // pressed filter button is aria-pressed="true". Public: --button-padding, --button-bg, --button-color,
 // --button-border-color, --button-border-style, --button-border-width, --button-display,
 // --button-disabled-bg, --button-disabled-color, --button-disabled-border-color, --button-disabled-border-style,
@@ -154,56 +154,7 @@
     }
   }
 
-  // Pill (SPEC §4.3 "Pille"): 36px look with a 44px hit band, round, chip surface, one step darker on hover.
-  // + dashed: the ghost pill of a feature that is not there yet (transparent, dashed rim, quiet text).
-  :scope[data-variant~="pill"] {
-    --_h: 2.25rem; // SPEC §4.3: 36px, no token
-    --_reach: calc((var(--size-tap-target) - var(--_h)) / 2); // the band grows to 44px
-    --_bg: var(--button-bg, var(--color-surface-chip));
-    --_color: var(--button-color, var(--color-text-strong));
-    --_border-color: var(--button-border-color, transparent);
-
-    position: relative;
-    display: var(--button-display, inline-flex);
-    align-items: center;
-    gap: var(--button-gap, var(--space-1));
-    flex: var(--button-flex, none);
-    min-block-size: var(--button-min-block-size, var(--_h));
-    padding: var(--button-padding, 0 var(--space-3)); // SPEC §4.3: 12px
-    border-width: var(--button-border-width, 0);
-    border-radius: var(--radius-pill);
-    font: inherit;
-    font-size: var(--button-font-size, var(--font-size-md));
-    font-weight: var(--font-weight-bold);
-    letter-spacing: normal; // a control resets the page tracking (as the buttons it replaces did)
-
-    @include mx.hit-band;
-    @include butler-mx.hover {
-      --_bg: var(--button-bg, var(--color-surface-card3, var(--color-surface-tint-warm)));
-      --_border-style: solid;
-
-      box-shadow: none;
-    }
-  }
-
-  :scope[data-variant~="dashed"] {
-    --_bg: var(--button-bg, transparent);
-    --_color: var(--button-color, var(--color-text-body));
-    --_border-color: var(--button-border-color, var(--color-border-card));
-    --_border-style: dashed;
-    --_reach: calc((var(--size-tap-target) - var(--_h)) / 2 + 2px); // plus the border: the band starts at the padding box
-
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: 1.5px dashed rule
-    border-width: var(--button-border-width, 1.5px);
-    font-weight: normal;
-
-    @include butler-mx.hover {
-      --_bg: var(--button-bg, transparent);
-      --_border-style: dashed;
-    }
-  }
-
-  // The decorative plus and icon of outline and pill buttons.
+  // The decorative plus and icon of outline buttons.
   .plus {
     color: var(--button-plus-color, var(--color-accent-active)); // SPEC §4.1: the plus is orange
     font-weight: var(--font-weight-bold);
@@ -211,10 +162,6 @@
     inline-size: 1rem;
     text-align: center;
     line-height: 1;
-  }
-
-  :scope[data-variant~="dashed"] .plus {
-    font-weight: inherit;
   }
 
   .icon {

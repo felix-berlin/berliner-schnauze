@@ -104,7 +104,7 @@ const triggerProps = computed(() => ({
 
 const panelStyle = computed(() => ({
   "--dropdown-popover-offset": `${offset}px`,
-  "position-anchor": `--${panelId}`,
+  "position-anchor": `var(--dropdown-popover-anchor, --${panelId})`,
 }));
 
 const FOCUSABLE =

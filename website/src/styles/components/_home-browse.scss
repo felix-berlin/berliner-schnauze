@@ -1,9 +1,10 @@
 @use "@styles/mixins" as mx;
 @use "@sass-butler/mixins" as butler-mx;
 
-// Start page chips below the search (docs/design/startseite-v20/SPEC.md §5 item 8, §15, §17):
-// .try ("Probier mal:" word chips) and .links ("Oder stöber mal:" chips with an icon). Below the
-// tablet width .links is one swipeable row without a scrollbar that runs to the screen edge.
+// Start page rows below the search (docs/design/startseite-v20/SPEC.md §5 item 8, §15, §17; pill rule of
+// wortseite-v22 SPEC §16): .try ("Probier mal" text line of links), .links ("Oder stöber mal:" chips with an
+// icon, the only pills here) and .random ("Zufälliges Wort" text row). Below the tablet width .links is one
+// swipeable row without a scrollbar that runs to the screen edge.
 @include mx.component("home-browse") {
   :scope {
     --_chip: 2.25rem; // 36px chip height, WCAG 2.5.8 exception with 8px spacing (SPEC §17)
@@ -14,7 +15,53 @@
     container: home-browse / inline-size;
   }
 
-  .try,
+  .try {
+    margin: var(--space-3) 0 0;
+    font-size: var(--font-size-md);
+    color: var(--color-warm-quiet);
+
+    a {
+      color: var(--color-text-strong);
+      text-decoration: underline;
+      text-decoration-color: var(--color-warm-line);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+      transition: text-decoration-color var(--duration-fast) var(--ease-standard);
+
+      @include butler-mx.hover {
+        text-decoration-color: var(--color-accent-active);
+      }
+
+      &:focus-visible {
+        outline-offset: 3px;
+      }
+    }
+  }
+
+  .random {
+    margin: var(--space-3) 0 0;
+    font-size: var(--font-size-md);
+
+    a {
+      display: inline-flex;
+      gap: var(--space-2);
+      align-items: center;
+      min-block-size: var(--_chip);
+      color: var(--color-text-accent);
+      font-weight: 600; // SPEC §16: 600, no weight token between regular and bold
+      text-decoration: none;
+
+      @include butler-mx.hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      &:focus-visible {
+        outline-offset: 3px;
+      }
+    }
+  }
+
   .links {
     display: flex;
     flex-wrap: wrap;
@@ -44,15 +91,6 @@
       &:active {
         scale: 0.96;
       }
-    }
-  }
-
-  .try a {
-    padding: var(--space-1) var(--space-3);
-    background: var(--color-warm-card2);
-
-    @include butler-mx.hover {
-      background: var(--color-warm-card3);
     }
   }
 

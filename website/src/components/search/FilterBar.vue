@@ -78,7 +78,7 @@ const IconChevron = defineAsyncComponent(() => import("virtual:icons/lucide/chev
 // SPEC §6.4: in the start state the register replaces the „Buchstabe“ chip.
 const chips = computed(() => visibleGroups(props.state));
 
-// From 4 active chips (count pills, bold labels) the „Sortieren“ text no longer fits beside them at 1160px.
+// From 4 active chips (count pills, bold labels) the „Sortiert nach“ text no longer fits beside them at 1160px.
 const crowded = computed(
   () =>
     chips.value.filter((c) => groupFilterCount(props.state, c.group)).length +
