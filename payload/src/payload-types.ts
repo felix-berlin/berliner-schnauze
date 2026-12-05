@@ -359,6 +359,10 @@ export interface Word {
   alternativeWords?:
     | {
         alternativeWord?: string | null;
+        /**
+         * Schreibweise, Kurzform oder Wortfamilie. Steuert, wie die Suche den Treffer benennt.
+         */
+        kind?: ('spelling' | 'short' | 'family') | null;
         id?: string | null;
       }[]
     | null;
@@ -1482,6 +1486,7 @@ export interface WordsSelect<T extends boolean = true> {
     | T
     | {
         alternativeWord?: T;
+        kind?: T;
         id?: T;
       };
   examples?: T | WordExamplesArraySelect<T>;

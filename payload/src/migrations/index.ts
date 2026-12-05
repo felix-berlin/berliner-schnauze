@@ -49,6 +49,7 @@ import * as migration_20261201_220350_mcp_publish_global from './20261201_220350
 import * as migration_20261205_170000_related_words_to_related from './20261205_170000_related_words_to_related';
 import * as migration_20261205_180000_drop_words_related_words from './20261205_180000_drop_words_related_words';
 import * as migration_20261205_215719_comments_by_operator from './20261205_215719_comments_by_operator';
+import * as migration_20261205_222130_alternative_word_kind from './20261205_222130_alternative_word_kind';
 
 export const migrations = [
   {
@@ -304,6 +305,11 @@ export const migrations = [
   {
     up: migration_20261205_215719_comments_by_operator.up,
     down: migration_20261205_215719_comments_by_operator.down,
-    name: '20261205_215719_comments_by_operator'
+    name: '20261205_215719_comments_by_operator',
+  },
+  {
+    up: migration_20261205_222130_alternative_word_kind.up,
+    down: migration_20261205_222130_alternative_word_kind.down,
+    name: '20261205_222130_alternative_word_kind'
   },
 ];

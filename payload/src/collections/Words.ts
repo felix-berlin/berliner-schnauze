@@ -13,7 +13,12 @@ import { liveLinkField } from "../fields/liveLink";
 import { setDerivedWordFields } from "../hooks/deriveWordFields";
 import { mcpDraftOnly, mcpKeepCredits, mcpUpdateDraftOnly } from "../hooks/mcpDraftOnly";
 import { previewUrl } from "../lib/preview";
-import { requiredSelect, requiredRichText, type AnyValidate } from "../lib/requiredField";
+import {
+  requiredSelect,
+  requiredSelectForNewRow,
+  requiredRichText,
+  type AnyValidate,
+} from "../lib/requiredField";
 
 const gender: Field = { name: "gender", type: "select", options: ["male", "female"] };
 const audioRows = (name: string): Field => ({
@@ -81,7 +86,25 @@ export const Words: CollectionConfig = {
     {
       name: "alternativeWords",
       type: "array",
-      fields: [{ name: "alternativeWord", type: "text" }],
+      fields: [
+        { name: "alternativeWord", type: "text" },
+        {
+          name: "kind",
+          label: "Art",
+          type: "select",
+          options: [
+            { label: "Schreibweise", value: "spelling" },
+            { label: "Kurzform", value: "short" },
+            { label: "Wortfamilie", value: "family" },
+          ],
+          // Nullable in the database (rolling release, rows from before v23 stay null): required for a new row only.
+          validate: requiredSelectForNewRow("alternativeWords"),
+          admin: {
+            description:
+              "Schreibweise, Kurzform oder Wortfamilie. Steuert, wie die Suche den Treffer benennt.",
+          },
+        },
+      ],
     },
     {
       name: "examples",
