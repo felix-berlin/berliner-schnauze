@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.5.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.4.1...v6.5.0) (2026-12-05)
+
+### Bug Fixes
+
+* **word:** lock relatedWords and cover the search and the copy migration ([4a27859](https://github.com/felix-berlin/berliner-schnauze/commit/4a27859f2e98209911f62be9aa5ef8a0e7169bb5))
+
+### Features
+
+* **search:** find words by alternative spelling ([939e842](https://github.com/felix-berlin/berliner-schnauze/commit/939e8421c06a783c018855562eafc725f5bf9088))
+
 ## [6.4.1](https://github.com/felix-berlin/berliner-schnauze/compare/v6.4.0...v6.4.1) (2026-12-03)
 
 ### Bug Fixes
