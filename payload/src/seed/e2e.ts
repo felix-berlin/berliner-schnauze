@@ -569,7 +569,6 @@ export async function seedE2e(payload: Payload): Promise<void> {
           relation,
           word: slug ? wordIds.get(slug)! : undefined,
         })),
-        relatedWords: w.related!.map((s) => wordIds.get(s)!),
       },
       depth: 0,
       draft: false,

@@ -24,6 +24,7 @@ export const entry = (word: string, patch: Partial<SearchEntry> = {}): SearchEnt
     wordComponents: [],
     wordGroup: word[0]!.toUpperCase(),
     wordProperties: {
+      alternativeWords: [],
       audioBerlinerisch: false,
       audioExamples: false,
       berlinerisch: word,

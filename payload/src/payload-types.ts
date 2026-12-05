@@ -364,6 +364,9 @@ export interface Word {
     | null;
   examples?: WordExamplesArray;
   berlinerischAudio?: AudioArray;
+  /**
+   * Veraltet: bitte „Verwandte Wörter“ unten nutzen.
+   */
   relatedWords?: (number | Word)[] | null;
   stress?: string | null;
   grammar?: {

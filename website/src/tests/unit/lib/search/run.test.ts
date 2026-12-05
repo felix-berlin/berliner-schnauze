@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 const make = (
   berlinerisch: string,
   translations: string[],
-  extra: { group?: string; themen?: string[]; soundex?: string } = {},
+  extra: { alt?: string[]; group?: string; themen?: string[]; soundex?: string } = {},
 ) =>
   ({
     article: "",
@@ -29,6 +29,7 @@ const make = (
     wordComponents: [],
     wordGroup: extra.group ?? berlinerisch[0]!.toUpperCase(),
     wordProperties: {
+      alternativeWords: extra.alt ?? [],
       audioBerlinerisch: false,
       audioExamples: false,
       berlinerisch,
@@ -52,6 +53,20 @@ const entries = [
 const ctx = { trendRanks: new Map<string, number>() };
 const st = (o: Partial<SearchState> = {}): SearchState => ({ ...EMPTY_STATE, ...o });
 const db = await buildWordDb(entries);
+
+describe("runSearch with alternative spellings", () => {
+  it("lists a word that only matches by its alternative spelling as an exact hit", async () => {
+    const list = [
+      make("Cislaweng", ["Schwung"], { alt: ["Schisslaweng"] }),
+      make("Zappel", ["Unruhe"]),
+    ];
+    const r = await runSearch(await buildWordDb(list), list, st({ q: "schisslaweng" }), ctx);
+    const hits = r.rows.flatMap((x) => (x.kind === "hit" ? [x.hit] : []));
+    expect(hits.map((h) => [h.entry.wordProperties.berlinerisch, h.tier])).toEqual([
+      ["Cislaweng", 0],
+    ]);
+  });
+});
 
 describe("runSearch", () => {
   it("adds letter rows without q", async () => {

@@ -117,11 +117,13 @@ describe("seedE2e", () => {
   it("links related words and marks the berolinismus", async () => {
     const { docs } = await payload.find({
       collection: "words",
-      where: { slug: { equals: "ballast-der-republik" } },
+      where: { slug: { equals: "abjang" } },
       depth: 1,
     });
-    const related = (docs[0].relatedWords ?? []).map((w) => (typeof w === "object" ? w.slug : w));
-    expect(related.length).toBeGreaterThan(0);
+    const related = (docs[0].related ?? []).map((r) =>
+      typeof r.word === "object" ? r.word?.slug : r.word,
+    );
+    expect(related).toEqual(expect.arrayContaining(["alex", "anmachen", "ab"]));
     const alex = await payload.find({
       collection: "words",
       where: { slug: { equals: "alex" } },

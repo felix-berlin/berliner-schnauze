@@ -35,6 +35,9 @@ function makeBaseEntry(word: SiteWord) {
     wordComponents: derived.wordComponents ?? [],
     wordGroup: derived.wordGroup ?? "",
     wordProperties: {
+      alternativeWords: (word.alternativeWords ?? []).flatMap(
+        (w) => w.alternativeWord?.trim() || [],
+      ),
       audioBerlinerisch: word.berlinerischAudio.length > 0,
       audioExamples: word.examples.some((e) => e.exampleAudio.length > 0),
       berlinerisch,

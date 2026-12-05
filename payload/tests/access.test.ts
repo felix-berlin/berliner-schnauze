@@ -276,7 +276,7 @@ describe("site reads (req.context.siteRead, Local API only)", () => {
       data: {
         _status: "published",
         berlinerisch: "Kiez",
-        relatedWords: [draft.id],
+        related: [{ relation: "verwandt", word: draft.id }],
         slug: slugs[1],
       },
     });
@@ -317,7 +317,7 @@ describe("site reads (req.context.siteRead, Local API only)", () => {
       id: ids.published,
       ...site("published"),
     });
-    expect(doc.relatedWords).toEqual([ids.draft]);
+    expect(doc.related?.map((r) => r.word)).toEqual([ids.draft]);
   });
 
   it("all (SHOW_TEST_DATA): drafts too", async () => {
