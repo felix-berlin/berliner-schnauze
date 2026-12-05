@@ -24,6 +24,11 @@ describe("ownStories", () => {
     expect(localStorage.getItem("bs-own-stories")).toBeNull();
   });
 
+  it("still holds a story at exactly 5 minutes, as the server does", () => {
+    rememberOwnStory(own);
+    expect(ownStories(NOW + 5 * 60_000)).toEqual([own]);
+  });
+
   it("updates the text and forgets a story", () => {
     rememberOwnStory(own);
     updateOwnStoryText("7", "Ditt war janz anders", NOW + 1);

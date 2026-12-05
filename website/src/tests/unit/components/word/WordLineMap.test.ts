@@ -66,6 +66,23 @@ describe("WordLineMap", () => {
     expect(w.find("button.more").exists()).toBe(false);
   });
 
+  it("9 stations are the first one over the cap: 8 shown and the button", () => {
+    const w = mountMap(words(9, "gleich"));
+    expect(w.findAll("li.station")).toHaveLength(8);
+    expect(w.find("button.more").text()).toBe("Alle 9 zeigen");
+  });
+
+  it("caps only the long line and counts every station in the button", async () => {
+    const w = mountMap([...words(12, "gleich"), ...words(2, "gegenteil", "G")]);
+    const rows = w.findAll(".row");
+    expect(rows[0]!.findAll("li.station")).toHaveLength(8);
+    expect(rows[1]!.findAll("li.station")).toHaveLength(2);
+    expect(w.find("button.more").text()).toBe("Alle 14 zeigen");
+    await w.find("button.more").trigger("click");
+    expect(w.findAll("li.station")).toHaveLength(14);
+    expect(w.find("button.more").exists()).toBe(false);
+  });
+
   it("three types have a hub ring per line and one row per type in order", () => {
     const w = mountMap([
       ...words(2, "gleich", "G"),

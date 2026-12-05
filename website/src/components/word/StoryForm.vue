@@ -201,7 +201,7 @@ const send = async (): Promise<void> => {
     // The server's German text (field message, captcha refusal, rate limit) for a refusal; a server fault keeps the
     // offline text and goes to the log (status only, never the input).
     if (res.status >= 500) reportError(new Error(`[story-form] ${props.mode} -> ${res.status}`));
-    else reason.value = data?.message ?? data?.error ?? "";
+    else reason.value = data?.message ?? data?.error ?? "Dit wurde abjelehnt.";
     failed.value = true;
   } catch (error) {
     reportError(error);

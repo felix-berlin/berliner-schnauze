@@ -27,7 +27,7 @@ const hasImages = Astro.slots.has('images');
 ---
 
 {/*
-  Word head, five blocks (wortseite-v22 SPEC §4): Augenbraue, word, grammar line, numbered meanings, O-Ton, image.
+  Word head, six blocks (wortseite-v22 SPEC §4, v23 SPEC §A): Augenbraue, word, grammar line, alternative words, numbered meanings, O-Ton, image.
   DOM order is the focus order; on mobile the CSS `order` puts the image before the O-Ton; the DOM keeps the
   O-Ton first because the two-column layout reads left column, then image. Slot: `images`.
 */}

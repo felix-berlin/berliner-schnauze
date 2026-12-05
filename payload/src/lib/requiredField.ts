@@ -36,7 +36,11 @@ export const requiredSelectForNewRow =
     if (operation === "update" && id != null && siblingData?.id) {
       const original = await req.payload
         .findByID({ collection: "words", id, depth: 0, draft: true, req })
-        .catch(() => null);
+        // Only "not found" means the row is new; a database fault must not pass as that.
+        .catch((error: { status?: number }) => {
+          if (error?.status === 404) return null;
+          throw error;
+        });
       if (original?.[field]?.some((r) => r.id === siblingData.id)) return true;
     }
     return "Art des Alternativworts wählen.";

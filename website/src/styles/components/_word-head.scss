@@ -1,11 +1,11 @@
 @use "@styles/mixins" as mx;
 @use "@sass-butler/functions" as butler-fn;
 
-// Word head (wortseite-v22 SPEC §4): no card, five blocks, a 2px ink rule at the foot. The root is the container;
+// Word head (wortseite-v22 SPEC §4): no card, six blocks (v23 adds the alternative words), a 2px ink rule at the foot. The root is the container;
 // .inner is the grid: below 35rem one column (mobile order: image before the O-Ton), from 35rem two columns with the
 // image on the right (3fr 2fr; the page shell sets --word-head-columns to 1.9fr 1fr on the desktop).
 // Parts: .rest (second line of a phrase lemma), .deco (.ipa-bg, decorative outline of the IPA), .eyebrow (.detail), .lemma (.title, .headword, .article; from
-// WordLemma), .meta (.syllables, .dot, .ipa, .grammar, .part, .label), .meanings (.short), .oton, .images.
+// WordLemma), .meta (.syllables, .dot, .ipa, .grammar, .part, .label), .alternatives (dt, dd; v23 SPEC §A), .meanings (.short, .more), .oton, .images.
 // Public: --word-head-columns, --word-head-ipa-size (set by the page shell per breakpoint).
 // The head clips only sideways and .deco clips the outline glyph, so the Morse tooltip under the word may leave the head.
 @include mx.component("word-head") {

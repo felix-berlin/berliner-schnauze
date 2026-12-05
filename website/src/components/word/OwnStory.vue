@@ -24,7 +24,7 @@
             :aria-busy="busy"
             :aria-disabled="expired || undefined"
           >
-            {{ failed ? "Nochmal versuchen" : "Speichern" }}
+            {{ failed && !refused ? "Nochmal versuchen" : "Speichern" }}
           </button>
           <button class="c-link" type="button" @click="stopEditing">Abbrechen</button>
           <span v-if="!expired" class="left">noch {{ clock }} Min.</span>
@@ -72,7 +72,7 @@
       <div class="u-sr-only-empty" role="alert">
         <div v-if="failed" class="c-state" data-variant="error">
           <CircleAlert aria-hidden="true" height="18" width="18" />
-          <span class="body"><b>Nich jesendet.</b> Keene Verbindung. Dein Text bleibt stehen.</span>
+          <span class="body"><b>Nich jesendet.</b> {{ reason }}</span>
         </div>
       </div>
     </template>
@@ -82,7 +82,7 @@
 <script setup lang="ts">
 import { reportError } from "@utils/reportError.ts";
 import { useIntervalFn } from "@vueuse/core";
-import { EDIT_WINDOW_MS } from "payload-app/comments";
+import { COMMENT_MIN, EDIT_WINDOW_MS } from "payload-app/comments";
 import { STORY_TEXT_MAX } from "payload-app/submission-limits";
 import CircleAlert from "virtual:icons/lucide/circle-alert";
 import Pencil from "virtual:icons/lucide/pencil";
@@ -111,6 +111,10 @@ const confirming = ref(false);
 const deleted = ref(false);
 const busy = ref(false);
 const failed = ref(false);
+const reason = ref("");
+// The server refused (key, window or text): another try with the same input cannot succeed.
+const refused = ref(false);
+const OFFLINE = "Keene Verbindung. Dein Text bleibt stehen.";
 
 const left = computed(() =>
   props.at === undefined ? 0 : Math.max(0, props.at + EDIT_WINDOW_MS - now.value),
@@ -139,6 +143,7 @@ const stopEditing = (): void => {
 const call = async (method: "DELETE" | "PATCH", body: Record<string, string>): Promise<boolean> => {
   busy.value = true;
   failed.value = false;
+  refused.value = false;
   try {
     const res = await fetch(`/api/comments/${props.id}`, {
       body: JSON.stringify({ editKey: props.editKey, ...body }),
@@ -146,10 +151,17 @@ const call = async (method: "DELETE" | "PATCH", body: Record<string, string>): P
       method,
     });
     if (res.status >= 500) reportError(new Error(`[own-story] ${method} -> ${res.status}`));
-    failed.value = !res.ok;
-    return res.ok;
+    if (res.ok) return true;
+    failed.value = true;
+    if (res.status < 500) {
+      const data = (await res.json().catch(() => null)) as null | { error?: string };
+      refused.value = true;
+      reason.value = data?.error ?? "Dit wurde abjelehnt.";
+    } else reason.value = OFFLINE;
+    return false;
   } catch (error) {
     reportError(error);
+    reason.value = OFFLINE;
     failed.value = true;
     return false;
   } finally {
@@ -160,6 +172,12 @@ const call = async (method: "DELETE" | "PATCH", body: Record<string, string>): P
 const save = async (): Promise<void> => {
   if (expired.value || busy.value) return;
   const text = draft.value.trim();
+  if (text.length < COMMENT_MIN) {
+    failed.value = true;
+    refused.value = false;
+    reason.value = "Bisken mehr musste schon schreiben.";
+    return;
+  }
   if (!(await call("PATCH", { text }))) return;
   shownText.value = text;
   editing.value = false;

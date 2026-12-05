@@ -41,12 +41,12 @@ export type WordPageModel = {
   grammar: { plural?: string; diminutive?: Link };
   /** `html` is the rich text of the fact (CMS content, already escaped by `lexicalToHtml`). */
   facts: { contributor?: Contributor; html: string; kind: FactKind; source?: string }[];
-  /** `url` is missing for an entry that is only text (no linked word). */
   alternatives: AlternativeGroup[];
   /** The parts of a compound headword (v23 SPEC §D), only when the row may show. */
   decomposition?: DecompositionPart[];
   related: {
     label: string;
+    /** Missing for an entry that is only text (no linked word). */
     url?: string;
     /** First translation of the linked word. */
     translation?: string;

@@ -34,6 +34,7 @@
         :edit-key="p.editKey"
         :text="p.text"
         @deleted="dropPending(p.id)"
+        @updated="(text) => updatePending(p.id, text)"
       />
     </div>
 
@@ -168,7 +169,7 @@ import StoryReplies from "@components/word/StoryReplies.vue";
 import { useGuardedAction } from "@composables/useGuardedAction.ts";
 import { BEZIRK_NAMES } from "@lib/bezirkNames.ts";
 import { OFFLINE_HINT } from "@lib/offlineHint.ts";
-import { ownStories } from "@lib/ownStories.ts";
+import { forgetOwnStory, ownStories, updateOwnStoryText } from "@lib/ownStories.ts";
 import { readReported, rememberReported } from "@lib/reportedStories.ts";
 import { agoLabel, type Reply, type Story } from "@lib/story.ts";
 import { resolveStoryHash } from "@lib/storyHash.ts";
@@ -253,7 +254,7 @@ const touched = new Set<string>();
 onMounted(async () => {
   mounted.value = true;
   reported.value = readReported();
-  void followHash();
+  followHash().catch(reportError);
   try {
     const res = await fetch(`/api/stories/mine?word=${encodeURIComponent(props.word)}`, {
       cache: "no-store",
@@ -289,7 +290,8 @@ const copyLink = async (s: Story): Promise<void> => {
   try {
     await navigator.clipboard.writeText(`${location.origin}${location.pathname}#story-${s.id}`);
     createToastNotify({ ...TOAST, message: "Link zur Jeschichte kopiert", status: "success" });
-  } catch {
+  } catch (error) {
+    reportError(error);
     createToastNotify({ ...TOAST, message: "Link konnte nich kopiert werden.", status: "error" });
   }
 };
@@ -323,7 +325,13 @@ const closeReply = async (s: Story): Promise<void> => {
 };
 
 const dropPending = (id: number): void => {
+  forgetOwnStory(String(id));
   pending.value = pending.value.filter((p) => p.id !== id);
+};
+
+const updatePending = (id: number, text: string): void => {
+  updateOwnStoryText(String(id), text);
+  pending.value = pending.value.map((p) => (p.id === id ? Object.assign({}, p, { text }) : p));
 };
 
 // A story the form just sent shows at the top at once, with its edit window (and without waiting for a reload).
@@ -341,17 +349,23 @@ const followHash = async (): Promise<void> => {
   if (!id) return;
   if (location.hash.startsWith("#kommentar-")) history.replaceState(null, "", `#story-${id}`);
   const first = items.value.length;
+  let loadFailed = false;
   while (!items.value.some((s) => s.id === id) && hasMore.value && page < MAX_PAGES) {
     loading.value = true;
     // oxlint-disable-next-line no-await-in-loop -- pages depend on each other (`hasMore`)
     const ok = await loadPage();
     loading.value = false;
-    if (!ok) break;
+    if (!ok) {
+      loadFailed = true;
+      break;
+    }
   }
   const index = items.value.findIndex((s) => s.id === id);
   if (index < 0) {
+    // A failed page says nothing about the story: only a complete walk may call it gone.
+    if (loadFailed) note.value = FAILED;
     // The featured story sits in the head of the card, not in this list.
-    if (id !== featuredId) gone.value = true;
+    else if (id !== featuredId) gone.value = true;
     await nextTick();
     root.value?.scrollIntoView({ block: "start" });
     return;

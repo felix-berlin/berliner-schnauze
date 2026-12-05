@@ -31,7 +31,8 @@ for (let page = 1; ; page++) {
 }
 
 const rows = proposeKinds(words);
-const quote = (v: string) => `"${v.replaceAll('"', '""')}"`;
+// A cell starting with = + - @ would run as a formula in a spreadsheet: prefix it with an apostrophe.
+const quote = (v: string) => `"${v.replace(/^[=+\-@]/, "'$&").replaceAll('"', '""')}"`;
 console.log(CSV ? "Wort,Alternativwort,Vorschlag" : "Wort\tAlternativwort\tVorschlag");
 for (const r of rows)
   console.log(
@@ -39,4 +40,6 @@ for (const r of rows)
       ? [quote(r.lemma), quote(r.alt), r.suggestion].join(",")
       : `${r.lemma}\t${r.alt}\t${r.suggestion}`,
   );
-console.error(`${rows.length} Alternativwörter ohne Art. Es wurde nichts geschrieben.`);
+console.error(
+  `${rows.length} Alternativwörter ohne Art (nur veröffentlichte Stände, Entwürfe fehlen). Es wurde nichts geschrieben.`,
+);

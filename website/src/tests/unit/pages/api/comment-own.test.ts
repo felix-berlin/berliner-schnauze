@@ -20,7 +20,7 @@ const stored = (extra: Record<string, unknown> = {}) => ({
   editKeyHash: hash(KEY),
   id: 9,
   parent: null,
-  status: "published",
+  status: "pending",
   text: "alt",
   ...extra,
 });
@@ -48,7 +48,7 @@ describe("PATCH /api/comments/:id", () => {
     const res = await call(PATCH, { editKey: KEY, text: "neu jeschrieben" });
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toEqual({ pending: false, text: "neu jeschrieben" });
+    expect(body).toEqual({ pending: true, text: "neu jeschrieben" });
     expect(JSON.stringify(body)).not.toContain(hash(KEY));
     const arg = update.mock.calls[0][0];
     expect(arg.data).toEqual({ text: "neu jeschrieben" });
@@ -64,6 +64,19 @@ describe("PATCH /api/comments/:id", () => {
   it("still allowed at exactly 5 min", async () => {
     findByID.mockResolvedValue(stored({ createdAt: "2026-01-01T00:05:00.000Z" }));
     expect((await call(PATCH, { editKey: KEY, text: "neu jeschrieben" })).status).toBe(200);
+  });
+
+  it("403 once the comment is published, so an approved text cannot change unreviewed", async () => {
+    findByID.mockResolvedValue(stored({ status: "published" }));
+    const res = await call(PATCH, { editKey: KEY, text: "neu jeschrieben" });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual(forbidden);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("400 when a hook rejects the update with a client error", async () => {
+    update.mockRejectedValue(Object.assign(new Error("invalid"), { status: 400 }));
+    expect((await call(PATCH, { editKey: KEY, text: "neu jeschrieben" })).status).toBe(400);
   });
 
   it("403 wrong key", async () => {
@@ -109,6 +122,11 @@ describe("PATCH /api/comments/:id", () => {
 });
 
 describe("DELETE /api/comments/:id", () => {
+  it("deletes a published comment too", async () => {
+    findByID.mockResolvedValue(stored({ status: "published" }));
+    expect((await call(DELETE, { editKey: KEY })).status).toBe(200);
+  });
+
   it("sets status deleted", async () => {
     const res = await call(DELETE, { editKey: KEY });
     expect(res.status).toBe(200);

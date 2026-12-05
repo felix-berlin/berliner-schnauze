@@ -6,6 +6,9 @@ import { proposeKinds, suggestKind } from "../src/lib/alternativeKind";
 import { getTestPayload } from "./helpers/payload";
 
 // Invented words only.
+// Payload names the invalid field in its error, not the validator text.
+const NEW_ROW_1 = "Alternative Words 1 > Art";
+const NEW_ROW_2 = "Alternative Words 2 > Art";
 describe("suggestKind", () => {
   it("calls a prefix of the lemma a short form", () => {
     expect(suggestKind("Bullerloge", "Buller")).toBe("short");
@@ -15,6 +18,11 @@ describe("suggestKind", () => {
   it("calls a small edit a spelling", () => {
     expect(suggestKind("Bummeln", "Bumeln")).toBe("spelling");
     expect(suggestKind("Cislaweng", "Schisslaweng")).toBe("spelling");
+  });
+
+  it("keeps the edit distance boundary: 2 is a spelling, 3 with a shared start of 4 is a family member", () => {
+    expect(suggestKind("Bummeln", "Bummlen")).toBe("spelling");
+    expect(suggestKind("Bummeln", "Bummler")).toBe("family");
   });
 
   it("calls a word with the same stem a family member", () => {
@@ -60,7 +68,7 @@ describe("words.alternativeWords[].kind", () => {
         collection: "words",
         data: { ...data, alternativeWords: [{ alternativeWord: "Kindwart" }] },
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow(NEW_ROW_1);
 
     const created = await payload.create({
       collection: "words",
@@ -87,6 +95,6 @@ describe("words.alternativeWords[].kind", () => {
         id: created.id,
         data: { alternativeWords: [...saved.alternativeWords!, { alternativeWord: "Neu" }] },
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow(NEW_ROW_2);
   });
 });

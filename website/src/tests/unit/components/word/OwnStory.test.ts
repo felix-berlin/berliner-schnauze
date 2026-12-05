@@ -87,6 +87,43 @@ describe("OwnStory", () => {
     expect(btn(w, "Nochmal versuchen").exists()).toBe(true);
   });
 
+  it("shows the server's refusal and offers no retry when it says no", async () => {
+    fetchMock.mockResolvedValue({
+      json: async () => ({ error: "Dit jeht nich mehr." }),
+      ok: false,
+      status: 403,
+    });
+    const w = mountOwn();
+    await btn(w, "Bearbeiten").trigger("click");
+    await w.find("textarea").setValue("neu jeschrieben");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(w.find("[role=alert]").text()).toContain("Dit jeht nich mehr.");
+    expect(w.find("[role=alert]").text()).not.toContain("Keene Verbindung");
+    expect(w.text()).not.toContain("Nochmal versuchen");
+  });
+
+  it("names a lost connection as such and offers a retry", async () => {
+    fetchMock.mockRejectedValue(new TypeError("offline"));
+    const w = mountOwn();
+    await btn(w, "Bearbeiten").trigger("click");
+    await w.find("textarea").setValue("neu jeschrieben");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(w.find("[role=alert]").text()).toContain("Keene Verbindung");
+    expect(btn(w, "Nochmal versuchen").exists()).toBe(true);
+  });
+
+  it("does not send a text that is too short", async () => {
+    const w = mountOwn();
+    await btn(w, "Bearbeiten").trigger("click");
+    await w.find("textarea").setValue("ab");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(w.find("[role=alert]").text()).toContain("Bisken mehr musste schon schreiben.");
+  });
+
   it("keeps the text and disables Speichern when the time runs out while editing", async () => {
     const w = mountOwn({ at: NOW.getTime() - 4 * 60_000 - 58_000 });
     await btn(w, "Bearbeiten").trigger("click");

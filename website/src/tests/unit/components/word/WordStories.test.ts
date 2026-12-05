@@ -752,6 +752,17 @@ describe("WordStories hash link (v23 SPEC §F)", () => {
     expect(document.activeElement).toBe(w.find("#story-45").element);
   });
 
+  it("does not call the story gone when a page fails on the way to it", async () => {
+    history.replaceState(null, "", "#story-45");
+    route = (url) => {
+      if (url.startsWith("/api/stories/mine")) return { body: { pending: [], reactions: {} } };
+      return { body: {}, ok: false, status: 502 };
+    };
+    const w = await mountIt({ items: items(20, 1), total: 45 });
+    expect(w.text()).not.toContain("jibt’s nich mehr");
+    expect(w.text()).toContain("Ditt hat nich jeklappt.");
+  });
+
   it("maps the old #kommentar-<id> to #story-<id>", async () => {
     history.replaceState(null, "", "#kommentar-8");
     const w = await mountIt({ items: items(3, 7) });

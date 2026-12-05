@@ -3,6 +3,7 @@ import type { Comment } from "payload-app";
 
 import { ttlBy } from "@services/cache.ts";
 import { getPayloadClient } from "@services/payload.ts";
+import { logRouteError } from "@utils/logError.ts";
 import { idOf } from "payload-app/comments";
 
 const toReply = (c: Comment): Reply => ({
@@ -29,17 +30,23 @@ export const STORIES_PAGE_SIZE = 20;
 /** The published replies of the given stories in one read, oldest first. */
 const loadReplies = async (stories: Comment[]): Promise<Comment[]> => {
   if (!stories.length) return [];
-  return (
-    await (
-      await getPayloadClient()
-    ).find({
-      collection: "comments",
-      depth: 0,
-      pagination: false,
-      sort: "createdAt",
-      where: { parent: { in: stories.map((s) => s.id) }, status: { equals: "published" } },
-    })
-  ).docs;
+  try {
+    return (
+      await (
+        await getPayloadClient()
+      ).find({
+        collection: "comments",
+        depth: 0,
+        pagination: false,
+        sort: "createdAt",
+        where: { parent: { in: stories.map((s) => s.id) }, status: { equals: "published" } },
+      })
+    ).docs;
+  } catch (error) {
+    // Replies are secondary: the stories still show without them (cached for a minute, then read again).
+    logRouteError("stories replies", error);
+    return [];
+  }
 };
 
 const load = async (key: string) => {

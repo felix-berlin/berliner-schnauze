@@ -143,7 +143,6 @@ const WORDS: SeedWord[] = [
     // diminutive; all four relation kinds, one without a word of its own; "Mehr lesen"; a book; the poll
     // with its 120 votes). It is the word of the day on E2E_PINNED_DAY (index 4 of the 28 sorted ones: day number 20472 mod
     // the word count, so the count must stay a divisor of 20468 (28 or 34)). Extend this word instead of adding one.
-    alternativeWords: ["abjehaun"],
     article: "die",
     berlinerisch: "Abjang",
     berolinismus: true,
