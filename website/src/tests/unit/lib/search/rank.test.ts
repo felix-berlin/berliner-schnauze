@@ -39,10 +39,13 @@ describe("alternative spellings", () => {
     expect(tierOf(entry, "laweng")).toBe(2);
   });
 
-  it("do not match unrelated queries and tolerate entries from an older index", () => {
+  it("do not match unrelated queries", () => {
     expect(tierOf(entry, "xyz")).toBeNull();
+  });
+
+  it("tolerate entries from an older index without the field", () => {
     const stale = {
-      form: {},
+      form: { length: 9, soundex: "", syllables: 3 },
       wordProperties: { berlinerisch: "Cislaweng", translations: [] },
     } as unknown as SearchEntry;
     expect(tierOf(stale, "cislaweng")).toBe(0);

@@ -111,17 +111,20 @@ describe("makeOramaSearchIndex — word properties", () => {
     expect(makeOramaSearchIndex(makeWord({ publishedAt: null })).dateTs).toBe(0);
   });
 
-  it("lists the non-empty alternative words as strings", () => {
+  it("lists the trimmed, non-empty alternative words as strings", () => {
     const result = makeOramaSearchIndex(
       makeWord({
         alternativeWords: [
-          { alternativeWord: "nölen" },
+          { alternativeWord: " nölen " },
           { alternativeWord: "" },
+          { alternativeWord: "  " },
           { alternativeWord: null },
         ],
       }),
     );
     expect(result.wordProperties.alternativeWords).toEqual(["nölen"]);
+    const none = makeOramaSearchIndex(makeWord({ alternativeWords: undefined }));
+    expect(none.wordProperties.alternativeWords).toEqual([]);
   });
 
   it("flags audio, example audio, alternative words and berolinismus", () => {

@@ -203,6 +203,7 @@ describe("toWord", () => {
           word: { berlinerisch: "wa", id: 13, slug: "wa" },
         },
         { label: "free text", relation: "gleich", word: 14 }, // unpopulated word: dropped, label stays
+        { relation: "verwandt", word: { berlinerisch: "ohne slug", id: 15, slug: null } },
       ],
     } as never);
     expect(word.grammar).toEqual({
@@ -222,6 +223,7 @@ describe("toWord", () => {
         word: { berlinerisch: "wa", id: 13, slug: "wa" },
       },
       { label: "free text", relation: "gleich" },
+      { relation: "verwandt" },
     ]);
   });
 
@@ -531,11 +533,23 @@ describe("fetchAllWords", () => {
 
 describe("fetchDraftWord", () => {
   it("reads the latest version of a word as a draft", async () => {
-    const findByID = vi.fn().mockResolvedValue({ ...doc, _status: "draft" });
+    // The editor's read populates related words as their latest version: a draft shows up as written, an id is dropped.
+    const related = [
+      {
+        relation: "verwandt",
+        word: { _status: "draft", berlinerisch: "wa (neu)", id: 13, slug: "wa" },
+      },
+      { relation: "verwandt", word: 14 },
+    ];
+    const findByID = vi.fn().mockResolvedValue({ ...doc, _status: "draft", related });
     getPayload.mockResolvedValue({ find, findByID });
     const { fetchDraftWord } = await load();
     const word = await fetchDraftWord(1);
     expect(word).toMatchObject({ berlinerisch: "aasen", slug: "aasen" });
+    expect(word?.related).toEqual([
+      { relation: "verwandt", word: { berlinerisch: "wa (neu)", id: 13, slug: "wa" } },
+      { relation: "verwandt" },
+    ]);
     expect(findByID).toHaveBeenCalledWith(expect.objectContaining({ draft: true, id: 1 }));
   });
 
