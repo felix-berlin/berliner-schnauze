@@ -530,6 +530,15 @@ describe("fetchAllWords", () => {
 });
 
 describe("fetchDraftWord", () => {
+  it("reads the latest version of a word as a draft", async () => {
+    const findByID = vi.fn().mockResolvedValue({ ...doc, _status: "draft" });
+    getPayload.mockResolvedValue({ find, findByID });
+    const { fetchDraftWord } = await load();
+    const word = await fetchDraftWord(1);
+    expect(word).toMatchObject({ berlinerisch: "aasen", slug: "aasen" });
+    expect(findByID).toHaveBeenCalledWith(expect.objectContaining({ draft: true, id: 1 }));
+  });
+
   it("is undefined for a missing doc", async () => {
     getPayload.mockResolvedValue({ find, findByID: vi.fn().mockResolvedValue(null) });
     const { fetchDraftWord } = await load();
