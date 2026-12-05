@@ -11,17 +11,3 @@ export const RELATION_LABEL: Record<(typeof RELATION_ORDER)[number], string> = {
 /** An entry without a known relation counts as "verwandt". */
 export const relationKey = (relation?: string): (typeof RELATION_ORDER)[number] =>
   RELATION_ORDER.find((r) => r === relation) ?? "verwandt";
-
-const NET_SIZE = 4;
-
-/** The four most important related words for the net (relation order, then alphabetical); the rest is a list. */
-export const pickNetwork = <T extends { label: string; relation?: string | undefined }>(
-  related: readonly T[],
-): { net: T[]; rest: T[] } => {
-  // An unknown relation is labelled "Verwandt", so it ranks there too.
-  const rank = (r: T) => RELATION_ORDER.indexOf(relationKey(r.relation));
-  const sorted = related.toSorted(
-    (a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label, "de"),
-  );
-  return { net: sorted.slice(0, NET_SIZE), rest: sorted.slice(NET_SIZE) };
-};

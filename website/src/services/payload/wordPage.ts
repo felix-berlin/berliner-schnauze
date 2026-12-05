@@ -40,6 +40,8 @@ export type WordPageModel = {
   related: {
     label: string;
     url?: string;
+    /** First translation of the linked word. */
+    translation?: string;
     relation?: string;
     note?: string;
     contributor?: Contributor;
@@ -156,6 +158,7 @@ export const fetchWordPage = async (
           {
             label: text,
             ...(target && { url: link(target).url }),
+            ...(target?.translation && { translation: target.translation }),
             ...(relation && { relation }),
             ...(note && { note }),
             ...(by && { contributor: by }),

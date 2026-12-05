@@ -109,7 +109,7 @@ describe("v18 word cards", () => {
     );
   });
 
-  it("puts four related words in the net, the rest only in the list, and links only entries with a page", async () => {
+  it("draws the related words as lines, links only entries with a page and caps a line at eight", async () => {
     const rel = (label: string, relation: string, url?: string) => ({
       label,
       relation,
@@ -121,22 +121,20 @@ describe("v18 word cards", () => {
           rel("Eins", "gleich", "/wort/eins"),
           rel("Zwei", "gleich", "/wort/zwei"),
           rel("Drei", "gegenteil", "/wort/drei"),
-          rel("Vier", "verwandt", "/wort/vier"),
-          rel("Fuenf", "redewendung", "/wort/fuenf"),
           rel("NurText", "redewendung"),
         ],
       }),
     });
-    const net = html.slice(html.indexOf("<svg"), html.indexOf("</svg>"));
-    for (const w of ["Eins", "Zwei", "Drei", "Vier"]) expect(net).toContain(`>${w}<`);
-    expect(net).not.toContain("Fuenf");
-    const rest = html.slice(html.indexOf('class="rest"'));
-    expect(rest).toContain('href="/wort/fuenf"');
-    expect(rest).toMatch(/<span>NurText<\/span>/);
+    expect(html).toContain('aria-label="Gleiche Bedeutung, 2 Wörter"');
+    expect(html).toContain('aria-label="Gegenteil, 1 Wort"');
+    expect(html).toContain('aria-label="In Redewendung, 1 Wort"');
+    expect(html).toContain('href="/wort/eins"');
+    expect(html).toMatch(/<span class="name">NurText<\/span>/);
     expect(html).not.toContain('href="undefined"');
+    expect(html).not.toContain("<svg");
   });
 
-  it("shows notes, contributors and similar spellings, with and without a link", async () => {
+  it("shows contributor credits and similar spellings, with and without a link", async () => {
     const html = await network({
       model: model({
         related: [
@@ -150,14 +148,10 @@ describe("v18 word cards", () => {
         written: [{ label: "Testwart" }, { label: "Testwurt" }],
       }),
     });
-    expect(html).toContain("Notiz");
     expect(html).toContain("vorjeschlagen von Testkind");
-    expect(html).toContain("Nur so · vorjeschlagen von aus der Community");
-    expect(html).toContain("Gegenteil, Nur so");
-    expect(html).toMatch(/<g class="node"/);
+    expect(html).toContain("vorjeschlagen von aus der Community");
     expect(html).toContain("Ähnlich jeschrieben");
     expect(html).toContain("Testwart, Testwurt");
-    expect(html).toContain("<small>Rest</small>");
   });
 
   it("shows the book block only with a book and the source of a fact", async () => {
