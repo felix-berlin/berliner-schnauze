@@ -31,10 +31,12 @@ import { fetchWordPage } from "@services/payload/wordPage.ts";
 // Invented words, alphabetical: aaa, bbb, ccc
 const word = (id: number, berlinerisch: string, extra: object = {}) => ({
   berlinerisch,
+  derived: { nlpTags: [] },
   id,
   slug: berlinerisch,
   themen: [],
   updatedAt: "2026-11-01T10:00:00.000Z",
+  wordTypes: [],
   ...extra,
 });
 
@@ -108,6 +110,27 @@ describe("fetchWordPage", () => {
       translation: "Eins",
       url: "/wort/aaa",
     });
+  });
+
+  it("builds the decomposition with a link for a part that has its own entry", async () => {
+    m.fetchAllWords.mockResolvedValue(
+      words({
+        derived: { decomposition: ["aaa", "zusatz"], nlpTags: [] },
+        wordTypes: [{ id: 1, name: "Substantiv" }],
+      }),
+    );
+    expect((await fetchWordPage("bbb"))!.decomposition).toEqual([
+      { text: "Aaa", url: "/wort/aaa" },
+      { text: "Zusatz" },
+    ]);
+    expect((await fetchWordPage("aaa"))!).not.toHaveProperty("decomposition");
+  });
+
+  it("has no decomposition for a word with fewer than two parts", async () => {
+    m.fetchAllWords.mockResolvedValue(
+      words({ derived: { decomposition: ["allein"], nlpTags: [] } }),
+    );
+    expect(await fetchWordPage("bbb")).not.toHaveProperty("decomposition");
   });
 
   it("links the alphabetical neighbours", async () => {

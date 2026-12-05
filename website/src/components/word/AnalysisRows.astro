@@ -15,6 +15,9 @@ const { rows } = Astro.props;
       <dt class='c-word-label'>{row.label}</dt>
       <dd>
         {row.text}
+        {row.parts?.map((part, i) => (
+          <>{i > 0 && <span class='plus' aria-hidden='true'>+</span>}{part.url ? <a class='c-textlink' data-variant='inline tap' href={part.url}>{part.text}</a> : part.text}</>
+        ))}
         {row.links?.map((link, i) => (
           <>{i > 0 && ', '}<a class='c-textlink' data-variant='inline tap' href={link.url}>{link.label}</a></>
         ))}

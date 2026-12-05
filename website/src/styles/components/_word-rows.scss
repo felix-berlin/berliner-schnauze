@@ -2,7 +2,7 @@
 
 // Label/value rows of the Grammatik and Klang cards (AnalysisRows.astro, SPEC §11): a dl of .row with a label (dt)
 // and a value (dd, text or links), a 1px rule between rows. Its own component because the card slot stops the
-// scope of the parent.
+// scope of the parent. Parts: .row (dt, dd), .plus (between compound parts).
 @include mx.component("word-rows") {
   :scope {
     display: grid;
@@ -19,6 +19,12 @@
     > * {
       margin: 0;
     }
+  }
+
+  // v23 SPEC §D: the "+" between compound parts, muted, 0.4rem on both sides.
+  .plus {
+    margin-inline: 0.4rem; // stylelint-disable-line declaration-property-value-disallowed-list -- v23 SPEC §D: 0.4rem, no token
+    color: var(--color-text-muted);
   }
 
   dd {

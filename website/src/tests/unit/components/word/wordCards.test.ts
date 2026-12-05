@@ -188,3 +188,23 @@ describe("v18 word cards", () => {
     expect(hostile).not.toContain("javascript:");
   });
 });
+
+describe("AnalysisRows.astro", () => {
+  it("joins compound parts with a plus and links only the part with a page", async () => {
+    const { default: AnalysisRows } = await import("@components/word/AnalysisRows.astro");
+    const render = await createAstroRender(AnalysisRows);
+    const html = await render({
+      rows: [
+        {
+          label: "Zusammengesetzt aus",
+          parts: [{ text: "Einheit" }, { text: "Wippe", url: "/wort/wippe" }],
+        },
+      ],
+    });
+    expect(html).toContain("Zusammengesetzt aus");
+    expect(html).toMatch(
+      /Einheit\s*<span class="plus" aria-hidden="true">\+<\/span>\s*<a[^>]*href="\/wort\/wippe"[^>]*>Wippe<\/a>/,
+    );
+    expect(html).not.toContain('href="undefined"');
+  });
+});
