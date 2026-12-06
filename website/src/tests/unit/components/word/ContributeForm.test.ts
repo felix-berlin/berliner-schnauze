@@ -323,6 +323,28 @@ describe("ContributeForm thanks", () => {
   });
 });
 
+describe("ContributeForm own story", () => {
+  it("keeps the edit key of a sent story for 5 minutes and announces the story", async () => {
+    const sent = vi.fn();
+    window.addEventListener("bs:story-sent", sent as EventListener);
+    fetchMock.mockResolvedValue(okResponse({ editKey: "k".repeat(43), id: 42, ok: true }));
+    const w = make("story");
+    await open("story");
+    await byLabel(w, "Deine Jeschichte").setValue("Eene Jeschichte");
+    await submit(w).trigger("click");
+    await flushPromises();
+    window.removeEventListener("bs:story-sent", sent as EventListener);
+    expect(JSON.parse(localStorage.getItem("bs-own-stories")!)).toMatchObject([
+      { editKey: "k".repeat(43), id: "42", text: "Eene Jeschichte" },
+    ]);
+    expect((sent.mock.calls[0]![0] as CustomEvent).detail).toMatchObject({
+      editKey: "k".repeat(43),
+      id: "42",
+      text: "Eene Jeschichte",
+    });
+  });
+});
+
 describe("ContributeForm requests", () => {
   const lastCall = () => {
     const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit];

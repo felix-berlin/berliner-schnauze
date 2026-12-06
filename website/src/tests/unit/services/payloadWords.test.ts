@@ -227,6 +227,34 @@ describe("toWord", () => {
     ]);
   });
 
+  it("adds the first non-empty translation of a related word", async () => {
+    const { toWord } = await load();
+    const word = toWord({
+      ...doc,
+      related: [
+        {
+          relation: "gleich",
+          word: {
+            berlinerisch: "wa",
+            id: 13,
+            slug: "wa",
+            translations: [
+              { translation: "" },
+              { translation: "Erstens" },
+              { translation: "Zweitens" },
+            ],
+          },
+        },
+      ],
+    } as never);
+    expect(word.related?.[0]?.word).toEqual({
+      berlinerisch: "wa",
+      id: 13,
+      slug: "wa",
+      translation: "Erstens",
+    });
+  });
+
   it("computes the derived fields, with a warning, when the stored group is unset (Payload: an object of nulls)", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { toWord } = await load();

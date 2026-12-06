@@ -153,8 +153,8 @@ test.describe("actions menu", () => {
 
   test("copies the link and shows the confirmation", async ({ page }) => {
     await open(page, WORD, TABLET);
-    await page.getByRole("button", { name: "Mehr" }).click();
-    const menu = page.getByRole("menu", { name: "Mehr" });
+    await page.getByRole("button", { exact: true, name: "Mehr" }).click();
+    const menu = page.getByRole("menu", { exact: true, name: "Mehr" });
     await menu.getByRole("menuitem", { name: /Link kopieren/ }).click();
     await expect(menu.getByRole("menuitem", { name: /Link kopiert/ })).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/wort\/anmachen$/);
@@ -162,7 +162,7 @@ test.describe("actions menu", () => {
 
   test("cites in three formats and copies the citation", async ({ page }) => {
     await open(page, WORD, TABLET);
-    await page.getByRole("button", { name: "Mehr" }).click();
+    await page.getByRole("button", { exact: true, name: "Mehr" }).click();
     await page.getByRole("menuitem", { name: /Zitieren/ }).click();
     const cite = page.getByRole("region", { name: "Zitieren" });
     await expect(cite).toBeVisible();
@@ -179,7 +179,7 @@ test.describe("actions menu", () => {
 test.describe("report", () => {
   test("scrolls to the report line and focuses the first choice", async ({ page }) => {
     await open(page, WORD, TABLET);
-    await page.getByRole("button", { name: "Mehr" }).click();
+    await page.getByRole("button", { exact: true, name: "Mehr" }).click();
     await page.getByRole("menuitem", { name: /Fehler melden/ }).click();
     const form = page.locator("#contribute-error");
     await expect(form).toBeVisible();
@@ -347,10 +347,10 @@ test.describe("keyboard", () => {
     page,
   }) => {
     await open(page, WORD, TABLET);
-    const more = page.getByRole("button", { name: "Mehr" });
+    const more = page.getByRole("button", { exact: true, name: "Mehr" });
     await more.focus();
     await page.keyboard.press("Enter");
-    const menu = page.getByRole("menu", { name: "Mehr" });
+    const menu = page.getByRole("menu", { exact: true, name: "Mehr" });
     await expect(menu).toBeVisible();
     await expect(more).toHaveAttribute("aria-expanded", "true");
     const items = menu.getByRole("menuitem");
@@ -365,7 +365,7 @@ test.describe("keyboard", () => {
 
   test("the citation tabs follow the arrow keys", async ({ page }) => {
     await open(page, WORD, TABLET);
-    await page.getByRole("button", { name: "Mehr" }).click();
+    await page.getByRole("button", { exact: true, name: "Mehr" }).click();
     await page.getByRole("menuitem", { name: /Zitieren/ }).click();
     const tabs = page.getByRole("region", { name: "Zitieren" }).getByRole("tab");
     const selected = tabs.and(page.locator('[aria-selected="true"]'));
@@ -409,7 +409,7 @@ test.describe("reduced motion", () => {
 
   test("opening a form and the menu runs no animation", async ({ page }) => {
     await open(page, WORD, TABLET);
-    await page.getByRole("button", { name: "Mehr" }).click();
+    await page.getByRole("button", { exact: true, name: "Mehr" }).click();
     const durations = await page.evaluate(() =>
       [".c-word-actions [role=menu]", ".c-word-actions"].flatMap((s) =>
         [...document.querySelectorAll(s)].flatMap((el) =>
@@ -559,4 +559,53 @@ test.describe("axe", () => {
         });
       }
     }
+});
+
+// Wortseite v23 (SPEC §F): the Jeschichten link. The seed has five Jeschichten for `anmachen`, newest first (ids 5 to 1),
+// of which the page shows two or three: id 1 sits behind "Alle 5 Jeschichten lesen". A hash on a second page of the API
+// is covered by the unit tests (the seed holds fewer than one page).
+test.describe("Jeschichten link", () => {
+  test("Link kopieren puts the story address on the clipboard and says so", async ({
+    browserName,
+    context,
+    page,
+  }) => {
+    test.skip(browserName !== "chromium", "clipboard permissions are a chromium feature");
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await open(page, WORD, TABLET);
+    const item = page.locator(".c-word-stories .list .item").first();
+    const id = (await item.getAttribute("id"))!;
+    // The island may still be hydrating under load: a click before that opens nothing, so retry until the menu is there.
+    await expect(async () => {
+      await item.getByRole("button", { name: "Mehr zu dieser Jeschichte" }).click();
+      await expect(page.getByRole("menuitem", { name: "Link kopieren" })).toBeVisible({
+        timeout: 1000,
+      });
+    }).toPass();
+    await page.getByRole("menuitem", { name: "Link kopieren" }).click();
+    await expect(page.getByText("Link zur Jeschichte kopiert")).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
+      new RegExp(`${WORD}#${id}$`),
+    );
+  });
+
+  test("#story-<id> opens a story behind the fold, marks and focuses it", async ({ page }) => {
+    await page.goto(`${WORD}#story-1`);
+    const item = page.locator("#story-1");
+    await expect(item).toBeVisible();
+    await expect(item).toHaveAttribute("data-linked", "true");
+    await expect(page.locator(".c-word-stories .list .item")).toHaveCount(5);
+  });
+
+  test("the old #kommentar-<id> link lands on the same story", async ({ page }) => {
+    await page.goto(`${WORD}#kommentar-1`);
+    await expect(page.locator("#story-1")).toBeVisible();
+    await expect(page.locator("#story-1")).toHaveAttribute("data-linked", "true");
+    expect(new URL(page.url()).hash).toBe("#story-1");
+  });
+
+  test("a story that no longer exists says so", async ({ page }) => {
+    await page.goto(`${WORD}#story-999999`);
+    await expect(page.getByText("Die verlinkte Jeschichte jibt’s nich mehr.")).toBeVisible();
+  });
 });

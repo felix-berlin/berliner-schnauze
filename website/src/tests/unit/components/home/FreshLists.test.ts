@@ -40,6 +40,12 @@ describe("FreshLists", () => {
     expect(w.get('a[href="/wort"]').text()).toBe("Zum Wort-Index");
   });
 
+  it("adds the count of further meanings to a newest word", () => {
+    const w = mountIt({ newest: newest.map((n, i) => (i === 0 ? { ...n, moreMeanings: 2 } : n)) });
+    expect(w.get('a[href="/wort/neu-1"]').text()).toContain("und 2 weitere Bedeutungen");
+    expect(w.get('a[href="/wort/neu-2"]').text()).not.toContain("weitere Bedeutung");
+  });
+
   it("renders both panels, the inactive one hidden", () => {
     const w = mountIt();
     const panels = w.findAll('[role="tabpanel"]');

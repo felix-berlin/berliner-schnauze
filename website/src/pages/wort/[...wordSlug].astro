@@ -201,17 +201,17 @@ const content = seoData({
     const id = Number(document.head.querySelector<HTMLMetaElement>('meta[name="word-pulse"]')?.content);
     if (!id) return;
     reportWord(id, 'view');
-    // Only the related words count (pills, network, list), not the neighbours or the similarly written words.
+    // Only the Linienplan stations count, not the neighbours or the similarly written words.
     document.getElementById('verwandt')?.addEventListener('click', (e) => {
-      if ((e.target as Element).closest(':is(.pills, .net, .net-list) a')) reportWord(id, 'click');
+      if ((e.target as Element).closest('.c-line-map a')) reportWord(id, 'click');
     });
   });
 </script>
 
 <script>
-  // Old comment links (#kommentare, #antworten, #kommentar-<id>) now lead to the Jeschichten.
+  // Old comment links (#kommentare, #antworten) now lead to the Jeschichten; #kommentar-<id> leads to the story (WordStories).
   document.addEventListener('astro:page-load', () => {
-    if (!/^#(kommentare|antworten|kommentar-\d+)$/.test(location.hash)) return;
+    if (!/^#(kommentare|antworten)$/.test(location.hash)) return;
     history.replaceState(history.state, '', `${location.pathname}${location.search}#jeschichten`);
     document.getElementById('jeschichten')?.scrollIntoView();
   });

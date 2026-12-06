@@ -1,8 +1,10 @@
 ---
 import '@styles/components/_word-head.scss';
 import WordLemma from '@components/word/WordLemma.vue';
+import WordMeanings from '@components/word/WordMeanings.vue';
 import WordOTon from '@components/word/WordOTon.astro';
 import { voiceSources } from '@composables/useVoicePlayer.ts';
+import { alternativeLines } from '@lib/alternatives.ts';
 import { eyebrow, grammarLine } from '@lib/wordHead.ts';
 import type { WordPageModel } from '@services/payload/wordPage.ts';
 import { translationTexts } from '@services/payload/words.ts';
@@ -16,15 +18,16 @@ const { stories, word } = model;
 
 // SPEC §19.2 decision: translations[0] is the Kurztext of meaning 1, every further translation a meaning of its own.
 // TODO(wortseite): translations carry no contributor, so the "aus der Community" marker (SPEC §4.3) has no data yet.
-const [short, ...more] = translationTexts(word);
+const meanings = translationTexts(word);
 const brow = eyebrow(model);
 const grammar = grammarLine(model);
+const alternatives = alternativeLines(model.alternatives ?? []);
 const voices = voiceSources(word.berlinerischAudio);
 const hasImages = Astro.slots.has('images');
 ---
 
 {/*
-  Word head, five blocks (wortseite-v22 SPEC §4): Augenbraue, word, grammar line, numbered meanings, O-Ton, image.
+  Word head, six blocks (wortseite-v22 SPEC §4, v23 SPEC §A): Augenbraue, word, grammar line, alternative words, numbered meanings, O-Ton, image.
   DOM order is the focus order; on mobile the CSS `order` puts the image before the O-Ton; the DOM keeps the
   O-Ton first because the two-column layout reads left column, then image. Slot: `images`.
 */}
@@ -38,7 +41,7 @@ const hasImages = Astro.slots.has('images');
       </p>
     )}
 
-    <WordLemma client:visible word={word.berlinerisch} article={word.article || undefined} audioUrl={voices.m ?? voices.w} />
+    <WordLemma client:visible word={word.berlinerisch} article={word.article || undefined} decomposition={word.derived.decomposition ?? undefined} audioUrl={voices.m ?? voices.w} />
 
     <p class='meta'>
       <span class='syllables'>{model.syllables.map((s, i) => (<Fragment>{i > 0 && <span class='dot' aria-hidden='true'>·</span>}{s}</Fragment>))}</span>
@@ -50,12 +53,18 @@ const hasImages = Astro.slots.has('images');
       )}
     </p>
 
-    {short && (
-      <ol class='meanings'>
-        <li><span class='short'>{short}</span></li>
-        {more.map((m) => <li>{m}</li>)}
-      </ol>
+    {alternatives.length > 0 && (
+      <dl class='alternatives'>
+        {alternatives.map((l) => (
+          <Fragment>
+            <dt>{l.label}</dt>
+            <dd>{l.words.map((w, i) => <Fragment>{i > 0 && ', '}{w.url ? <a href={w.url}>{w.label}</a> : w.label}</Fragment>)}</dd>
+          </Fragment>
+        ))}
+      </dl>
     )}
+
+    <WordMeanings client:visible meanings={meanings} />
 
     {model.featured && (
       <div class='oton'>

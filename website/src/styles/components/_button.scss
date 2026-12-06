@@ -2,7 +2,7 @@
 @use "@sass-butler/mixins" as butler-mx;
 
 // Variants (space-separated in data-variant): primary, secondary, soft, lg, xl, center-icon, filter, paper, raised,
-// outline. Parts: .center, .plus, .icon (outline). A
+// outline. Parts: .plus, .icon (outline). A
 // pressed filter button is aria-pressed="true". Public: --button-padding, --button-bg, --button-color,
 // --button-border-color, --button-border-style, --button-border-width, --button-display,
 // --button-disabled-bg, --button-disabled-color, --button-disabled-border-color, --button-disabled-border-style,
@@ -176,13 +176,6 @@
   // Small radius for buttons that sit in a card or band (start page, mock: 4px). The default stays square.
   :scope[data-variant~="soft"] {
     border-radius: var(--radius-sm);
-  }
-
-  // Inner wrapper that centres a swapped icon (search button).
-  .center {
-    display: inline-flex;
-    justify-content: center;
-    align-items: center;
   }
 
   :scope[data-variant~="filter"] {

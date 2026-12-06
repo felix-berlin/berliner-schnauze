@@ -3,7 +3,7 @@
 // Word page loading placeholder (utils/wordLoading.ts, skeleton v1 SPEC §6). The shell, head, rail and contents list
 // are the real v22 classes (o-word-v18, c-word-head, o-word-section, c-word-toc), so only the placeholders and the
 // bodies of the sections are styled here. The layer itself waits for the delay, so the CSS delay is 0.
-// Parts: .entry (an example or a story), .by, .poll-row, .net (.node), .facts (.fact), .cols, .kv.
+// Parts: .entry (an example or a story), .by, .poll-row, .plan (.node), .facts (.fact), .cols, .kv.
 @include mx.component("word-skeleton") {
   :scope {
     --_delay: 0ms; // the layer waited for the delay already (a plain default, so this layer may override it)
@@ -49,7 +49,7 @@
     block-size: var(--_bar-h);
   }
 
-  .net {
+  .plan {
     grid-template-columns: 1fr 1fr;
     gap: var(--space-6);
   }

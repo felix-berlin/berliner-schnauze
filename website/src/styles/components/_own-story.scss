@@ -1,0 +1,62 @@
+@use "@styles/mixins" as mx;
+
+// The visitor's own Jeschichte at the top of the list (v23 SPEC §F): header, text, remaining edit time and the edit,
+// delete and confirm parts. Fields, states and buttons are the shared c-textarea, c-state, c-button and c-link.
+@include mx.component("own-story") {
+  :scope {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    background: var(--color-surface-page);
+    border-radius: var(--radius-sm);
+  }
+
+  .head,
+  .meta,
+  .left,
+  .hint {
+    margin: 0;
+    font-size: var(--font-size-label);
+    color: var(--color-text-muted);
+  }
+
+  .head b {
+    color: var(--color-text-strong);
+  }
+
+  .text {
+    margin: 0;
+    line-height: 1.55;
+    color: var(--color-text-strong);
+    overflow-wrap: anywhere;
+  }
+
+  .left {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .meta,
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .tools {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+
+  form {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .label {
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-strong);
+  }
+}

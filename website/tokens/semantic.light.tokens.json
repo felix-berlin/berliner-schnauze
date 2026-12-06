@@ -289,6 +289,29 @@
         }
       }
     },
+    "line": {
+      "gleich": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.239216, 0.435294, 0.611765],
+          "hex": "#3d6f9c"
+        }
+      },
+      "verwandt": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.490196, 0.419608, 0.290196],
+          "hex": "#7d6b4a"
+        }
+      },
+      "gegenteil": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.478431, 0.368627, 0.658824],
+          "hex": "#7a5ea8"
+        }
+      }
+    },
     "status": {
       "danger": {
         "$value": "{color.danger}"

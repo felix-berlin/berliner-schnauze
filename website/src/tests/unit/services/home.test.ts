@@ -126,6 +126,27 @@ describe("fetchHome", () => {
     expect(newest.map((n) => n.slug)).toEqual(["wort6", "wort5", "wort4", "wort3", "wort2"]);
   });
 
+  it("gives a card the first meaning and the count of the further ones", async () => {
+    fetchAllWords.mockResolvedValue([
+      word("viele", {
+        publishedAt: "2026-01-01T00:00:00.000Z",
+        translations: [
+          { translation: "eins" },
+          { translation: "" },
+          { translation: "zwei" },
+          { translation: "drei" },
+        ],
+      }),
+      word("eine", { publishedAt: "2026-02-01T00:00:00.000Z" }),
+    ]);
+    const { newest } = await load();
+    expect(newest.find((n) => n.slug === "viele")).toMatchObject({
+      meaning: "eins",
+      moreMeanings: 2,
+    });
+    expect(newest.find((n) => n.slug === "eine")).not.toHaveProperty("moreMeanings");
+  });
+
   it("returns the top 6 topics by count with examples and the saying", async () => {
     const ws = [
       word("a", { themen: [{ id: 1, name: "Essen", slug: "essen" }] }),

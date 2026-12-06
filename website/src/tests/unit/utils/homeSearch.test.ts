@@ -62,6 +62,49 @@ describe("groupHits", () => {
   });
 });
 
+describe("groupHits alternative words", () => {
+  const withAlt = (
+    slug: string,
+    lemma: string,
+    alternatives: { kind: "family" | "short" | "spelling" | null; word: string }[],
+  ) => ({ ...doc(slug, lemma, ["x"]), alternatives }) as OramaSearchIndex;
+
+  it("puts a hit found only through an alternative word in its own group with the kind", () => {
+    const groups = groupHits(
+      [
+        withAlt("a", "Cislaweng", [{ kind: "spelling", word: "Schisslaweng" }]),
+        withAlt("b", "Bullerloge", [{ kind: "short", word: "Buller" }]),
+        withAlt("c", "Bummeln", [{ kind: null, word: "Bummelei" }]),
+      ],
+      "schiss",
+    );
+    expect(groups.alternative).toEqual([
+      { kind: "spelling", lemma: "Cislaweng", meaning: "Schisslaweng", slug: "a" },
+    ]);
+    expect(
+      groupHits([withAlt("c", "Bummeln", [{ kind: null, word: "Bummelei" }])], "bummele")
+        .alternative[0]?.kind,
+    ).toBeNull();
+  });
+
+  it("keeps a lemma hit in the lemma group even when an alternative matches too", () => {
+    const groups = groupHits(
+      [withAlt("a", "Brösel", [{ kind: "family", word: "Brösler" }])],
+      "brö",
+    );
+    expect(groups.lemma).toHaveLength(1);
+    expect(groups.alternative).toEqual([]);
+  });
+
+  it("caps the total including alternative hits", () => {
+    const docs = Array.from({ length: 9 }, (_, i) =>
+      withAlt(`w${i}`, `Wort${i}`, [{ kind: "short", word: "kurz" }]),
+    );
+    const g = groupHits(docs, "kurz");
+    expect(g.lemma.length + g.meaning.length + g.alternative.length).toBe(6);
+  });
+});
+
 describe("urls", () => {
   it("builds the search page url from the trimmed, encoded query", () => {
     expect(searchUrl("  dicke Luft ")).toBe("/wort?q=dicke%20Luft");

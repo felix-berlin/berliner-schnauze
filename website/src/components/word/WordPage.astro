@@ -138,7 +138,11 @@ const themes = model.word.themen;
 
 <script>
   import { watchContributeTriggers } from '@components/word/contributeTriggers.ts';
+  import { revealLinkedStories } from '@lib/storyHash.ts';
 
   // Re-wired on every navigation (ClientRouter), dropped before the swap.
   watchContributeTriggers();
+
+  // A #story-<id> link has no target in the HTML: bring the Jeschichten into view so the list loads and follows it.
+  document.addEventListener('astro:page-load', () => revealLinkedStories(location.hash));
 </script>

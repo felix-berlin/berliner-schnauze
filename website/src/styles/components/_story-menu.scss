@@ -1,0 +1,49 @@
+@use "@styles/mixins" as mx;
+@use "@sass-butler/mixins" as butler-mx;
+
+// Sheet of the "Mehr" menu of a Jeschichte (v23 SPEC §F): the role="menu" slot content of a DropdownPopover (theme
+// bare, placement bottom-end), so the trigger has its own file (story-menu-trigger). Dark sheet on the page text colour.
+@include mx.component("story-menu") {
+  :scope {
+    min-inline-size: 13.75rem; // SPEC §F: at least 220px
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §F: padding 6px, no token
+    padding: 0.375rem;
+    color: var(--color-surface-paper);
+    background: var(--color-text-strong); // SPEC §F: ink-strong sheet, page-coloured text (flips with the theme)
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-menu);
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    inline-size: 100%;
+    min-block-size: var(--size-tap-target);
+    padding-inline: var(--space-3);
+    font: inherit;
+    text-align: start;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §F: item radius 3, no token
+    border-radius: 3px;
+    cursor: pointer;
+
+    // The SPEC's 14 % page tint needs color-mix, which the colour rules forbid: underline marks hover and focus.
+    @include butler-mx.hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      text-decoration: underline;
+      outline-color: currentcolor;
+      outline-offset: calc(-1 * var(--space-1));
+    }
+
+    &[aria-disabled="true"] {
+      cursor: default;
+      opacity: 0.6; // SPEC §F: reported = 60 % opacity
+    }
+  }
+}

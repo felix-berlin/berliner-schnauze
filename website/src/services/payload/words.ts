@@ -33,7 +33,11 @@ export type WordExample = Omit<
   contributorSuggestion?: number;
   exampleAudio: AudioRow[];
 };
-export type RelatedWord = Pick<PayloadWord, "berlinerisch" | "id"> & { slug: string };
+export type RelatedWord = Pick<PayloadWord, "berlinerisch" | "id"> & {
+  slug: string;
+  /** First translation of the word, for the Linienplan. */
+  translation?: string;
+};
 /**
  * A fact with the contributor's suggestion as its id (the suggestion doc itself holds personal data, never read) and
  * its rich text as HTML, converted once per cache window; `html` is empty for a blank text.
@@ -85,10 +89,16 @@ const populated = <T extends object>(
   items: readonly (T | number | null)[] | null | undefined,
 ): T[] => (items ?? []).filter((item): item is T => typeof item === "object" && item !== null);
 
+const firstTranslation = (word: PayloadWord): string | undefined =>
+  word.translations?.find((t) => t.translation)?.translation ?? undefined;
+
 /** A populated word with a slug as a RelatedWord; undefined for an id, a missing doc or a doc without a slug. */
 const toRelatedWord = (word: PayloadWord | number | null | undefined): RelatedWord | undefined =>
   typeof word === "object" && word?.slug
-    ? { berlinerisch: word.berlinerisch, id: word.id, slug: word.slug }
+    ? Object.assign(
+        { berlinerisch: word.berlinerisch, id: word.id, slug: word.slug },
+        firstTranslation(word) ? { translation: firstTranslation(word) } : {},
+      )
     : undefined;
 
 const suggestionId = (suggestion: Suggestion | number | null | undefined): number | undefined =>
@@ -182,7 +192,7 @@ const WORD_POPULATE = {
   suggestions: { type: true },
   themen: { name: true, slug: true },
   "word-types": { name: true },
-  words: { berlinerisch: true, slug: true },
+  words: { berlinerisch: true, slug: true, translations: true },
 } as const;
 
 /** A word as a draft may be stored: strictDraftTypes types its required fields optional. */

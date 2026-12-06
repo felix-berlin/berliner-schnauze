@@ -1,8 +1,11 @@
 import WordStories from "@components/word/WordStories.vue";
 import { openForm } from "@stores/contribute.ts";
+import * as toasts from "@stores/toastNotify.ts";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ref } from "vue";
+import { defineComponent, ref } from "vue";
+
+import { installPopover } from "../../helpers/popover.ts";
 
 const online = vi.hoisted(() => ({ value: true }));
 vi.mock("@vueuse/core", async (importOriginal) => {
@@ -18,6 +21,15 @@ vi.mock("@vueuse/core", async (importOriginal) => {
 const { __state } = (await import("@vueuse/core")) as unknown as {
   __state: ReturnType<typeof ref<boolean>>;
 };
+
+const TurnStile = defineComponent({
+  emits: ["token", "error"],
+  methods: { reset() {} },
+  mounted() {
+    this.$emit("token", "test-token");
+  },
+  template: "<div />",
+});
 
 const story = (id: number, extra: Record<string, unknown> = {}) => ({
   anders: 1,
@@ -52,7 +64,7 @@ const mountIt = async (
   const list = initial.items ?? items(3);
   const w = mount(WordStories, {
     attachTo: document.body,
-    global: { stubs: { BerlinerBaer: true, ContributeForm: true } },
+    global: { stubs: { BerlinerBaer: true, ContributeForm: true, TurnStile } },
     props: {
       initial: { featured: null, items: list, total: list.length, ...initial } as never,
       label: "Schrippe",
@@ -69,7 +81,10 @@ const react = (
   which: "Jenau!" | "Kenn ick anders",
 ) => [...w.findAll("li.item")][index]!.findAll("button").find((b) => b.text().startsWith(which))!;
 
+let uninstallPopover: () => void;
 beforeEach(() => {
+  uninstallPopover = installPopover();
+  localStorage.clear();
   route = (url) =>
     url.startsWith("/api/stories/mine") ? { body: { pending: [], reactions: {} } } : {};
   fetchMock.mockClear();
@@ -79,8 +94,10 @@ beforeEach(() => {
   openForm.set(null);
 });
 afterEach(() => {
+  uninstallPopover();
   document.body.innerHTML = "";
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("WordStories list", () => {
@@ -356,8 +373,111 @@ describe("WordStories own pending", () => {
           }
         : {};
     const w = await mountIt();
-    expect(w.text()).toContain("Wird jeprüft");
+    expect(w.text()).toContain("Deine Jeschichte");
+    expect(w.text()).toContain("wird jeprüft");
     expect(w.text()).toContain("Meine <i>neue</i> Jeschichte");
+  });
+
+  it("offers Bearbeiten and Löschen when this device holds the edit key of a pending story", async () => {
+    const at = Date.now() - 30_000;
+    localStorage.setItem(
+      "bs-own-stories",
+      JSON.stringify([{ at, editKey: "k".repeat(43), id: "9", text: "Meine Jeschichte" }]),
+    );
+    route = (url) =>
+      url.startsWith("/api/stories/mine")
+        ? {
+            body: {
+              pending: [{ createdAt: new Date(at).toISOString(), id: 9, text: "Meine Jeschichte" }],
+              reactions: {},
+            },
+          }
+        : {};
+    const w = await mountIt();
+    expect(w.text()).toContain("Bearbeiten und Löschen noch");
+  });
+
+  it("puts a story sent just now at the top, with the edit window", async () => {
+    const w = await mountIt();
+    window.dispatchEvent(
+      new CustomEvent("bs:story-sent", {
+        detail: { at: Date.now(), editKey: "k".repeat(43), id: "12", text: "Ganz frisch" },
+      }),
+    );
+    await flushPromises();
+    expect(w.text()).toContain("Deine Jeschichte");
+    expect(w.text()).toContain("Ganz frisch");
+    expect(w.text()).toContain("Bearbeiten und Löschen noch");
+  });
+});
+
+describe("WordStories replies (v23 SPEC §F)", () => {
+  const settle = async () => {
+    await flushPromises();
+    await flushPromises();
+  };
+  const withReplies = (n: number) =>
+    items(2, 7).map((s, i) =>
+      Object.assign({}, s, {
+        replies:
+          i === 0
+            ? Array.from({ length: n }, (_, r) => ({
+                byOperator: r === 0,
+                createdAt: s.createdAt,
+                id: String(100 + r),
+                text: `Antwort ${r}`,
+              }))
+            : [],
+      }),
+    );
+
+  it("lists the replies under their story", async () => {
+    const w = await mountIt({ items: withReplies(3) });
+    const first = w.findAll("li.item")[0]!;
+    expect(first.findAll("li.reply")).toHaveLength(2);
+    expect(first.text()).toContain("1 weitere Antwort zeigen");
+    expect(first.text()).toContain("Wörterbuch");
+  });
+
+  it("opens the reply form under the story with the Antworten button and sends the parent id", async () => {
+    route = (url) =>
+      url.startsWith("/api/stories/mine")
+        ? { body: { pending: [], reactions: {} } }
+        : { body: { editKey: "k".repeat(43), id: 55, ok: true } };
+    const w = await mountIt({ items: items(2, 7) });
+    const item = w.findAll("li.item")[0]!;
+    const open = item.findAll("button").find((b) => b.text() === "Antworten")!;
+    expect(open.attributes("aria-expanded")).toBe("false");
+    await open.trigger("click");
+    await settle();
+    expect(open.attributes("aria-expanded")).toBe("true");
+    expect(item.text()).toContain("Antwort auf diese Jeschichte");
+    await item.find("textarea").setValue("Ditt kenn ick ooch");
+    await item.find("form").trigger("submit");
+    await settle();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/comments",
+      expect.objectContaining({
+        body: expect.stringContaining('"parentId":7'),
+      }),
+    );
+    expect(item.find("[role=status]").text()).toContain("Danke, is anjekommen.");
+  });
+
+  it("closes the reply form with Abbrechen and returns the focus to the Antworten button", async () => {
+    const w = await mountIt({ items: items(2, 7) });
+    const item = w.findAll("li.item")[0]!;
+    await item
+      .findAll("button")
+      .find((b) => b.text() === "Antworten")!
+      .trigger("click");
+    await settle();
+    await item.find("button[data-action=cancel]").trigger("click");
+    await settle();
+    expect(item.find("form").exists()).toBe(false);
+    expect(document.activeElement).toBe(
+      item.findAll("button").find((b) => b.text() === "Antworten")!.element,
+    );
   });
 });
 
@@ -433,7 +553,7 @@ describe("WordStories coverage gaps", () => {
     expect(w.find("p[role=status]").text()).toBe("Ditt hat nich jeklappt.");
   });
 
-  it("copes with an own-state answer without reactions or pending, and cuts a long pending text", async () => {
+  it("copes with an own-state answer without reactions or pending, and shows a long pending text in full", async () => {
     route = (url) => (url.startsWith("/api/stories/mine") ? { body: {} } : {});
     expect((await mountIt()).text()).not.toContain("Wird jeprüft");
     const long = "x".repeat(100);
@@ -449,8 +569,7 @@ describe("WordStories coverage gaps", () => {
           }
         : {};
     const w = await mountIt();
-    expect(w.text()).toContain(`${"x".repeat(80)}…`);
-    expect(w.text()).not.toContain("x".repeat(81));
+    expect(w.text()).toContain(long);
     expect(w.text()).toContain("kurz");
   });
 
@@ -487,5 +606,266 @@ describe("WordStories coverage gaps", () => {
     __state.value = false;
     await flushPromises();
     expect(w.text()).not.toContain("offline");
+  });
+});
+
+describe("WordStories actions (v23 SPEC §F)", () => {
+  const settle = async () => {
+    await flushPromises();
+    await flushPromises();
+  };
+  const menuOf = (w: Awaited<ReturnType<typeof mountIt>>, index: number) =>
+    [...w.findAll("li.item")][index]!.find("button[aria-haspopup=menu]");
+
+  it("gives every story the anchor story-<id> and a Mehr menu", async () => {
+    const w = await mountIt({ items: items(2, 7) });
+    expect(w.findAll("li.item").map((li) => li.attributes("id"))).toEqual(["story-7", "story-8"]);
+    expect(menuOf(w, 0).attributes("aria-label")).toBe("Mehr zu dieser Jeschichte");
+  });
+
+  it("copies the page URL with #story-<id> and shows the toast", async () => {
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const toast = vi.spyOn(toasts, "createToastNotify").mockReturnValue(true);
+    const w = await mountIt({ items: items(2, 7) });
+    await menuOf(w, 1).trigger("click");
+    await settle();
+    await w
+      .findAll("[role=menuitem]")
+      .find((i) => i.text() === "Link kopieren")!
+      .trigger("click");
+    await settle();
+    expect(writeText).toHaveBeenCalledWith(`${location.origin}${location.pathname}#story-8`);
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: "Link zur Jeschichte kopiert",
+        position: "bottom-right",
+        status: "success",
+        timeout: 4000,
+      }),
+    );
+  });
+
+  it("tells when the link cannot be copied", async () => {
+    vi.stubGlobal("navigator", {
+      clipboard: { writeText: vi.fn(async () => Promise.reject(new Error("no"))) },
+    });
+    const toast = vi.spyOn(toasts, "createToastNotify").mockReturnValue(true);
+    const w = await mountIt({ items: items(1, 7) });
+    await menuOf(w, 0).trigger("click");
+    await settle();
+    await w
+      .findAll("[role=menuitem]")
+      .find((i) => i.text() === "Link kopieren")!
+      .trigger("click");
+    await settle();
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ status: "error" }));
+  });
+
+  it("opens the report form under the story, sends it and then reads Jemeldet on this device", async () => {
+    route = (url) =>
+      url.startsWith("/api/stories/mine")
+        ? { body: { pending: [], reactions: {} } }
+        : { body: { reported: true } };
+    const w = await mountIt({ items: items(2, 7) });
+    await menuOf(w, 0).trigger("click");
+    await settle();
+    await w
+      .findAll("[role=menuitem]")
+      .find((i) => i.text() === "Melden")!
+      .trigger("click");
+    await settle();
+    const item = w.findAll("li.item")[0]!;
+    expect(item.text()).toContain("Jeschichte melden");
+    await item.find("textarea").setValue("Werbung");
+    await item.find("form").trigger("submit");
+    await settle();
+    expect(fetchMock).toHaveBeenCalledWith("/api/comment-reports", expect.anything());
+    expect(item.find("[role=status]").text()).toContain("Danke, is anjekommen.");
+    await menuOf(w, 0).trigger("click");
+    await settle();
+    const done = item.findAll("[role=menuitem]").find((i) => i.text() === "Jemeldet")!;
+    expect(done.attributes("aria-disabled")).toBe("true");
+    expect(JSON.parse(localStorage.getItem("bs-reported-stories")!)).toEqual(["7"]);
+  });
+
+  it("reports a reply from its own menu, with the form under the reply", async () => {
+    route = (url) =>
+      url.startsWith("/api/stories/mine")
+        ? { body: { pending: [], reactions: {} } }
+        : { body: { reported: true } };
+    const w = await mountIt({
+      items: items(1, 7).map((s) =>
+        Object.assign({}, s, {
+          replies: [{ byOperator: false, createdAt: s.createdAt, id: "30", text: "Antwort" }],
+        }),
+      ),
+    });
+    const reply = () => w.find("li.reply");
+    await reply().find("button[aria-haspopup=menu]").trigger("click");
+    await settle();
+    await reply()
+      .findAll("[role=menuitem]")
+      .find((i) => i.text() === "Melden")!
+      .trigger("click");
+    await settle();
+    expect(reply().text()).toContain("Jeschichte melden");
+    await reply().find("button[data-action=cancel]").trigger("click");
+    await settle();
+    expect(reply().find("form").exists()).toBe(false);
+
+    await reply().find("button[aria-haspopup=menu]").trigger("click");
+    await settle();
+    await reply()
+      .findAll("[role=menuitem]")
+      .find((i) => i.text() === "Melden")!
+      .trigger("click");
+    await settle();
+    await reply().find("form").trigger("submit");
+    await settle();
+    expect(JSON.parse(localStorage.getItem("bs-reported-stories")!)).toEqual(["30"]);
+  });
+
+  it("copies the story link from the menu of a reply", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const w = await mountIt({
+      items: items(1, 7).map((s) =>
+        Object.assign({}, s, {
+          replies: [{ byOperator: false, createdAt: s.createdAt, id: "30", text: "Antwort" }],
+        }),
+      ),
+    });
+    await w.find("li.reply button[aria-haspopup=menu]").trigger("click");
+    await settle();
+    await w
+      .find("li.reply")
+      .findAll("[role=menuitem]")
+      .find((i) => i.text() === "Link kopieren")!
+      .trigger("click");
+    await settle();
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("#story-7"));
+  });
+
+  it("keeps the edit key storage in step with an own story that is edited and then deleted", async () => {
+    const own = { at: Date.now() - 60_000, editKey: "k".repeat(43), id: "50", text: "Ditt war so" };
+    localStorage.setItem("bs-own-stories", JSON.stringify([own]));
+    route = (url) =>
+      url.startsWith("/api/stories/mine")
+        ? { body: { pending: [{ id: 50, text: "Ditt war so" }], reactions: {} } }
+        : { body: { pending: true, text: "Neu jeschrieben" } };
+    const w = await mountIt({ items: items(1, 7) });
+    const buttons = () => w.find(".own-list").findAll("button");
+    await buttons()
+      .find((b) => b.text().includes("Bearbeiten"))!
+      .trigger("click");
+    await w.find(".own-list textarea").setValue("Neu jeschrieben");
+    await w.find(".own-list form").trigger("submit");
+    await settle();
+    expect(JSON.parse(localStorage.getItem("bs-own-stories")!)[0].text).toBe("Neu jeschrieben");
+
+    await buttons()
+      .find((b) => b.text().includes("Löschen"))!
+      .trigger("click");
+    await w.find(".own-list button[data-variant=primary]").trigger("click");
+    await settle();
+    expect(localStorage.getItem("bs-own-stories")).toBeNull();
+    expect(w.find(".own-list").exists()).toBe(false);
+  });
+
+  it("starts with Jemeldet for a story reported earlier on this device", async () => {
+    localStorage.setItem("bs-reported-stories", JSON.stringify(["7"]));
+    const w = await mountIt({ items: items(1, 7) });
+    await menuOf(w, 0).trigger("click");
+    await settle();
+    expect(w.findAll("[role=menuitem]").map((i) => i.text())).toContain("Jemeldet");
+  });
+});
+
+describe("WordStories hash link (v23 SPEC §F)", () => {
+  const scrollIntoView = vi.fn();
+  beforeEach(() => {
+    scrollIntoView.mockReset();
+    Element.prototype.scrollIntoView = scrollIntoView;
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    history.replaceState(null, "", location.pathname);
+  });
+
+  it("scrolls to, focuses and marks a linked story, then lets the mark fade after 3 s", async () => {
+    history.replaceState(null, "", "#story-8");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const w = await mountIt({ items: items(3, 7) });
+    const item = w.find("#story-8");
+    expect(item.attributes("tabindex")).toBe("-1");
+    expect(document.activeElement).toBe(item.element);
+    expect(item.attributes("data-linked")).toBeDefined();
+    expect(item.text()).toContain("Verlinkte Jeschichte");
+    expect(scrollIntoView).toHaveBeenCalled();
+    vi.advanceTimersByTime(3000);
+    await flushPromises();
+    expect(item.attributes("data-linked")).toBeUndefined();
+    expect(item.text()).not.toContain("Verlinkte Jeschichte");
+  });
+
+  it("shows a story behind the collapsed two, without loading", async () => {
+    history.replaceState(null, "", "#story-9");
+    const w = await mountIt({ items: items(3, 7) });
+    expect(w.findAll("li.item")).toHaveLength(3);
+    expect(w.find("#story-9").exists()).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      expect.stringContaining("/api/stories?"),
+      expect.anything(),
+    );
+  });
+
+  it("loads further pages until it finds the story and names the older ones it loaded", async () => {
+    history.replaceState(null, "", "#story-45");
+    route = (url) => {
+      if (url.startsWith("/api/stories/mine")) return { body: { pending: [], reactions: {} } };
+      return url.includes("page=2")
+        ? { body: { hasMore: true, items: items(20, 21), page: 2 } }
+        : { body: { hasMore: false, items: items(5, 41), page: 3 } };
+    };
+    const w = await mountIt({ items: items(20, 1), total: 45 });
+    expect(fetchMock).toHaveBeenCalledWith("/api/stories?word=schrippe&page=2", expect.anything());
+    expect(fetchMock).toHaveBeenCalledWith("/api/stories?word=schrippe&page=3", expect.anything());
+    expect(w.find("#story-45").attributes("data-linked")).toBeDefined();
+    expect(w.text()).toContain("25 ältere Jeschichten mitjeladen");
+    expect(document.activeElement).toBe(w.find("#story-45").element);
+  });
+
+  it("does not call the story gone when a page fails on the way to it", async () => {
+    history.replaceState(null, "", "#story-45");
+    route = (url) => {
+      if (url.startsWith("/api/stories/mine")) return { body: { pending: [], reactions: {} } };
+      return { body: {}, ok: false, status: 502 };
+    };
+    const w = await mountIt({ items: items(20, 1), total: 45 });
+    expect(w.text()).not.toContain("jibt’s nich mehr");
+    expect(w.text()).toContain("Ditt hat nich jeklappt.");
+  });
+
+  it("maps the old #kommentar-<id> to #story-<id>", async () => {
+    history.replaceState(null, "", "#kommentar-8");
+    const w = await mountIt({ items: items(3, 7) });
+    expect(location.hash).toBe("#story-8");
+    expect(w.find("#story-8").attributes("data-linked")).toBeDefined();
+  });
+
+  it("says so and scrolls to the block when the story is gone", async () => {
+    history.replaceState(null, "", "#story-999");
+    const w = await mountIt({ items: items(3, 7) });
+    expect(w.text()).toContain("Die verlinkte Jeschichte jibt’s nich mehr.");
+    expect(scrollIntoView).toHaveBeenCalled();
+    expect(w.find("[data-linked]").exists()).toBe(false);
+  });
+
+  it("does nothing without a story hash", async () => {
+    history.replaceState(null, "", "#foo");
+    const w = await mountIt({ items: items(3, 7) });
+    expect(w.find("[data-linked]").exists()).toBe(false);
+    expect(w.text()).not.toContain("jibt’s nich mehr");
   });
 });

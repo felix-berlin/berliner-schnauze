@@ -22,6 +22,8 @@ export type HomeWord = {
   /** IPA without brackets (the page adds them). */
   ipa?: string;
   meaning: string;
+  /** Further meanings behind the first one (a card shows one). */
+  moreMeanings?: number;
   example?: { text: string; translation?: string };
   audioUrl?: string;
   /** German date in Europe/Berlin, e.g. "Samstag, 21. November". */
@@ -51,7 +53,13 @@ export type HomeTopic = {
   saying?: string;
 };
 
-export type HomeNewestWord = { slug: string; lemma: string; meaning: string; publishedAt: string };
+export type HomeNewestWord = {
+  slug: string;
+  lemma: string;
+  meaning: string;
+  moreMeanings?: number;
+  publishedAt: string;
+};
 
 /** Teaser of the latest post plus up to 3 more. */
 export type HomeMagazine = {
@@ -117,6 +125,12 @@ const plain = (html: string) => htmlToText(html, " ").replace(/\s+/g, " ").trim(
 const opt = <K extends string, V>(key: K, value: V | null | undefined | "") =>
   value ? ({ [key]: value } as { [P in K]: V }) : {};
 
+/** A card shows the first meaning and says how many further ones there are (v23 SPEC B). */
+const cardMeaning = (word: SiteWord) => {
+  const [first = "", ...rest] = translationTexts(word);
+  return { meaning: first, ...opt("moreMeanings", rest.length) };
+};
+
 const toHomeWord = (word: SiteWord, now: Date): HomeWord => {
   const example = word.examples.find((e) => e.example);
   const audioUrl = word.berlinerischAudio[0]?.audio.url;
@@ -133,7 +147,7 @@ const toHomeWord = (word: SiteWord, now: Date): HomeWord => {
     ),
     ...opt("ipa", word.ipa),
     lemma: word.berlinerisch,
-    meaning: meaning(word),
+    ...cardMeaning(word),
     slug: word.slug,
     ...opt("wordType", word.wordTypes[0]?.name),
   };
@@ -285,7 +299,7 @@ const load = async (): Promise<HomeData> => {
           ? [
               {
                 lemma: w.berlinerisch,
-                meaning: meaning(w),
+                ...cardMeaning(w),
                 publishedAt: w.publishedAt,
                 slug: w.slug,
               },

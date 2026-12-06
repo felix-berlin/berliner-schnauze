@@ -72,6 +72,39 @@ describe("WordHead.astro", () => {
     render = await createAstroRender(WordHead);
   }, 30_000);
 
+  it("shows no alternatives list without alternative words", async () => {
+    expect(await render({ model: model() })).not.toContain("<dl");
+    expect(await render({ model: model({ alternatives: [] }) })).not.toContain("<dl");
+  });
+
+  it("shows one line per kind in the fixed order, links only words with an entry", async () => {
+    const html = await render({
+      model: model({
+        alternatives: [
+          {
+            kind: "spelling",
+            words: [{ label: "Testwart", url: "/wort/testwart" }, { label: "Testwurt" }],
+          },
+          { kind: "short", words: [{ label: "Test" }] },
+          { kind: "family", words: [{ label: "Testerei" }] },
+          { kind: null, words: [{ label: "Alt" }] },
+        ],
+      }),
+    });
+    const dl = html.slice(html.indexOf("<dl"), html.indexOf("</dl>"));
+    expect([...dl.matchAll(/<dt>([^<]*)<\/dt>/g)].map((m) => m[1])).toEqual([
+      "Auch geschrieben",
+      "Kurzform",
+      "Wortfamilie",
+      "Auch:",
+    ]);
+    expect(dl).toContain('<a href="/wort/testwart">Testwart</a>, Testwurt');
+    expect(dl).not.toContain('href="/wort/testwurt"');
+    // directly after the grammar line, before the meanings
+    expect(html.indexOf("</p>", html.indexOf('class="meta"'))).toBeLessThan(html.indexOf("<dl"));
+    expect(html.indexOf("<dl")).toBeLessThan(html.indexOf('class="meanings"'));
+  });
+
   it("renders no O-Ton without a featured story", async () => {
     expect(await render({ model: model() })).not.toContain("O-Ton");
   });
@@ -113,7 +146,7 @@ describe("WordHead.astro", () => {
       }),
     });
     expect(html).toMatch(
-      /<ol class="meanings">\s*<li><span class="short">Prüfung<\/span><\/li>\s*<li>Probe<\/li>\s*<\/ol>/,
+      /<ol class="meanings">.*?<li><span class="short">Prüfung<\/span><\/li><li>.*?Probe.*?<\/li>.*?<\/ol>/,
     );
     expect(html).toContain("[tɛstvɔʁt]");
     expect(html).not.toContain("Bedeutung");

@@ -127,6 +127,22 @@ describe("makeOramaSearchIndex — word properties", () => {
     expect(none.wordProperties.alternativeWords).toEqual([]);
   });
 
+  it("carries the kind of each alternative word, null for an entry without one", () => {
+    const result = makeOramaSearchIndex(
+      makeWord({
+        alternativeWords: [
+          { alternativeWord: " Kurz ", kind: "short" },
+          { alternativeWord: "Alt" },
+          { alternativeWord: "", kind: "family" },
+        ],
+      }),
+    );
+    expect(result.alternatives).toEqual([
+      { kind: "short", word: "Kurz" },
+      { kind: null, word: "Alt" },
+    ]);
+  });
+
   it("flags audio, example audio, alternative words and berolinismus", () => {
     const result = makeOramaSearchIndex(
       makeWord({
@@ -204,6 +220,7 @@ describe("makeOramaSearchIndex — stored derived fields", () => {
     );
     expect(Object.keys(result).sort()).toEqual(
       [
+        "alternatives",
         "article",
         "berlinerischWordTypes",
         "dateTs",
