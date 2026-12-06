@@ -72,7 +72,7 @@
     "@iconify-json/simple-icons": "1.2.105",
     "@infisical/cli": "0.45.14",
     "@nanostores/logger": "1.1.0",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "@types/jsdom": "30.0.0",
     "@types/node": "26.6.11",
     "@vite-pwa/assets-generator": "2.0.0",
