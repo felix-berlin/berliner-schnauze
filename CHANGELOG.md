@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.6.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.5.0...v6.6.0) (2026-12-06)
+
+### Bug Fixes
+
+* **word:** close the review findings of the v23 word page ([ce85c4a](https://github.com/felix-berlin/berliner-schnauze/commit/ce85c4a6a01740e1bd868fe85c073ecb7b2387d7))
+* **word:** make the Jeschichten hash link and the Linienplan work in the browser ([86c0e21](https://github.com/felix-berlin/berliner-schnauze/commit/86c0e2196ed587d9b1184f9fb167a540aca0b2b8))
+
+### Features
+
+* **payload:** keep comment replies and add the operator flag ([4bb3868](https://github.com/felix-berlin/berliner-schnauze/commit/4bb3868997fb0a793e2e47fcc2a892b02bcc8e0a))
+* **word:** add replies and own edit and delete to the Jeschichten ([7c51cf2](https://github.com/felix-berlin/berliner-schnauze/commit/7c51cf29159b778588c243d8a7f291df4bc86c58))
+* **word:** add the Jeschichten menu, report form and link ([19b1183](https://github.com/felix-berlin/berliner-schnauze/commit/19b1183f07e1cb9b7e4aca85e6c728edeea439a1))
+* **word:** add the kind of an alternative word ([1e177ee](https://github.com/felix-berlin/berliner-schnauze/commit/1e177ee739106c821d99aacf6b131017bced198c))
+* **word:** draw the related words as a Linienplan ([f3f13b3](https://github.com/felix-berlin/berliner-schnauze/commit/f3f13b3b6a896f272257542d9ff636488c551a96))
+* **word:** fill the kind of existing alternative words in a data migration ([0f17d01](https://github.com/felix-berlin/berliner-schnauze/commit/0f17d017668ce069e65821034f9ada6a73c991fa))
+* **word:** lay out long lemmas ([b358eab](https://github.com/felix-berlin/berliner-schnauze/commit/b358eabace9f83df0e6fcc43d67ebc1d1507e9e4))
+* **word:** open a linked Jeschichte from the hash ([2e060bc](https://github.com/felix-berlin/berliner-schnauze/commit/2e060bc4eef8f3c8258abd1d73e1499af2368e25))
+* **word:** restore comment replies and own edit and delete ([2de9a47](https://github.com/felix-berlin/berliner-schnauze/commit/2de9a47016e13b94c0c15b41f06da9d0bdde3025))
+* **word:** show alternative words in the word head ([7410ca5](https://github.com/felix-berlin/berliner-schnauze/commit/7410ca5a84615244e60a6999a53591860aba6853))
+* **word:** show many translations on page, hit and card ([ba1d8b7](https://github.com/felix-berlin/berliner-schnauze/commit/ba1d8b7833f19f54c4193e55986e05bd7947861f))
+* **word:** show the word decomposition ([b34bc85](https://github.com/felix-berlin/berliner-schnauze/commit/b34bc8599bb3fa0ef29830a1bf7a13b516beac21))
+
 # [6.5.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.4.1...v6.5.0) (2026-12-05)
 
 ### Bug Fixes
