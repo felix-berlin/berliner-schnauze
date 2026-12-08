@@ -33,7 +33,6 @@ function makeWord(overrides: Record<string, unknown> = {}): SiteWord {
     images: [],
     learnMore: null,
     publishedAt: "2025-01-01T00:00:00.000Z",
-    relatedWords: [],
     slug: "wat",
     themen: [],
     translations: [],
@@ -110,6 +109,38 @@ describe("makeOramaSearchIndex — word properties", () => {
     expect(result.dateTs).toBe(Date.UTC(2025, 3, 9, 8, 12, 37, 123));
     expect(result.modifiedTs).toBe(Date.UTC(2026, 8, 20, 17, 24, 19, 987));
     expect(makeOramaSearchIndex(makeWord({ publishedAt: null })).dateTs).toBe(0);
+  });
+
+  it("lists the trimmed, non-empty alternative words as strings", () => {
+    const result = makeOramaSearchIndex(
+      makeWord({
+        alternativeWords: [
+          { alternativeWord: " nölen " },
+          { alternativeWord: "" },
+          { alternativeWord: "  " },
+          { alternativeWord: null },
+        ],
+      }),
+    );
+    expect(result.wordProperties.alternativeWords).toEqual(["nölen"]);
+    const none = makeOramaSearchIndex(makeWord({ alternativeWords: undefined }));
+    expect(none.wordProperties.alternativeWords).toEqual([]);
+  });
+
+  it("carries the kind of each alternative word, null for an entry without one", () => {
+    const result = makeOramaSearchIndex(
+      makeWord({
+        alternativeWords: [
+          { alternativeWord: " Kurz ", kind: "short" },
+          { alternativeWord: "Alt" },
+          { alternativeWord: "", kind: "family" },
+        ],
+      }),
+    );
+    expect(result.alternatives).toEqual([
+      { kind: "short", word: "Kurz" },
+      { kind: null, word: "Alt" },
+    ]);
   });
 
   it("flags audio, example audio, alternative words and berolinismus", () => {
@@ -189,6 +220,7 @@ describe("makeOramaSearchIndex — stored derived fields", () => {
     );
     expect(Object.keys(result).sort()).toEqual(
       [
+        "alternatives",
         "article",
         "berlinerischWordTypes",
         "dateTs",
@@ -204,6 +236,7 @@ describe("makeOramaSearchIndex — stored derived fields", () => {
     );
     expect(Object.keys(result.wordProperties).sort()).toEqual(
       [
+        "alternativeWords",
         "audioBerlinerisch",
         "audioExamples",
         "berlinerisch",

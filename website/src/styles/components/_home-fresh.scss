@@ -3,7 +3,7 @@
 
 // Start page "Frisch uff'm Tisch" (docs/design/startseite-v20/SPEC.md §10, §15-17). Parts: .head (h2, .all),
 // .cols with .new (h3, .list) and .ranking (.tabs of [role=tab], [role=tabpanel] > .list). A .list row is
-// li > a with b (word) plus .meaning/time (new), .rank, .dots of i[data-state="on"], .share (ranked) or
+// li > a with b (word) plus .meaning (.more)/time (new), .rank, .dots of i[data-state="on"], .share (ranked) or
 // .word (b, small meaning) and .trend (rising); the list kind is data-variant on the list.
 @include mx.component("home-fresh") {
   :scope {
@@ -173,6 +173,12 @@
       font-size: var(--font-size-label);
       color: var(--color-warm-quiet);
     }
+  }
+
+  // v23 SPEC B: "und n weitere Bedeutungen" behind the first meaning of a card row.
+  .more {
+    font-size: var(--font-size-md);
+    color: var(--color-warm-quiet);
   }
 
   .rank {

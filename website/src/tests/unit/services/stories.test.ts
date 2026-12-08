@@ -58,7 +58,7 @@ describe("fetchStories", () => {
     const { fetchStories } = await load();
     const body = await fetchStories(1, 2);
     const [featuredQuery] = comment("comments");
-    const pageQuery = comment("comments").at(-1);
+    const pageQuery = comment("comments").find((q) => q.limit === 20);
     expect(pageQuery).toMatchObject({ limit: 20, page: 2, sort: "-createdAt" });
     expect(pageQuery.where.id).toEqual({ not_equals: 7 });
     expect(body).toMatchObject({ hasMore: true, page: 2, total: 41 });
@@ -66,6 +66,62 @@ describe("fetchStories", () => {
     expect(body.featured).toBeNull(); // only page 1 carries it
     expect(featuredQuery.where.featured).toEqual({ equals: true });
     expect((await (await load()).fetchStories(1, 1)).featured?.id).toBe("7");
+  });
+});
+
+describe("fetchStories replies", () => {
+  it("attaches the published replies of each Jeschichte, oldest first, with the operator flag", async () => {
+    const reply = (id: number, parent: number, extra: Record<string, unknown> = {}) => ({
+      ...doc(id),
+      authorName: "",
+      byOperator: false,
+      parent,
+      ...extra,
+    });
+    find.mockImplementation(async ({ where }) => {
+      if (where.featured) return { docs: [] };
+      if (where.parent?.in) {
+        return {
+          docs: [
+            reply(21, 9),
+            reply(22, 9, { authorName: "Icke" }),
+            reply(23, 8, { byOperator: true }),
+          ],
+        };
+      }
+      return { docs: [doc(9), doc(8)], hasNextPage: false, totalDocs: 2 };
+    });
+    const { fetchStories } = await load();
+    const body = await fetchStories(1, 1);
+    const replies = comment("comments").find((q) => q.where.parent?.in);
+    expect(replies.where).toMatchObject({
+      parent: { in: [9, 8] },
+      status: { equals: "published" },
+    });
+    expect(replies.sort).toBe("createdAt");
+    expect(body.items[0].replies.map((r) => [r.id, r.name])).toEqual([
+      ["21", undefined],
+      ["22", "Icke"],
+    ]);
+    expect(body.items[1].replies).toMatchObject([{ byOperator: true, id: "23" }]);
+  });
+
+  it("still answers the stories when the replies cannot be read", async () => {
+    find.mockImplementation(async ({ where }) => {
+      if (where.featured) return { docs: [] };
+      if (where.parent?.in) throw new Error("replies down");
+      return { docs: [doc(9)], hasNextPage: false, totalDocs: 1 };
+    });
+    const { fetchStories } = await load();
+    const body = await fetchStories(1, 1);
+    expect(body.items.map((s) => s.id)).toEqual(["9"]);
+    expect(body.items[0]!.replies).toEqual([]);
+  });
+
+  it("gives a story without replies an empty list and skips the query without stories", async () => {
+    const { fetchStories } = await load();
+    await fetchStories(1, 1);
+    expect(comment("comments").some((q) => q.where.parent?.in)).toBe(false);
   });
 });
 

@@ -4,7 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OramaSearchIndex } from "@/pages/api/search/index.json";
 
 // Invented entries, real Orama on top of the mocked index fetch.
-const entry = (slug: string, berlinerisch: string, translations: string[]): OramaSearchIndex => ({
+const entry = (
+  slug: string,
+  berlinerisch: string,
+  translations: string[],
+  alternatives: { kind: "family" | "short" | "spelling" | null; word: string }[] = [],
+): OramaSearchIndex => ({
+  alternatives,
   berlinerischWordTypes: [],
   dateTs: 0,
   modifiedTs: 0,
@@ -13,6 +19,7 @@ const entry = (slug: string, berlinerisch: string, translations: string[]): Oram
   wordComponents: [],
   wordGroup: berlinerisch[0]!.toUpperCase(),
   wordProperties: {
+    alternativeWords: alternatives.map((a) => a.word),
     audioBerlinerisch: false,
     audioExamples: false,
     berlinerisch,
@@ -31,6 +38,8 @@ const INDEX = [
   entry("kroemelchen", "Krömelchen", ["Brösel"]),
   entry("schnuppel", "Schnuppel", ["kleines Gebäck"]),
   entry("knatterbeutel", "Knatterbeutel", ["Gebäcktüte"]),
+  entry("tueddelkram", "Tüddelkram", ["Krimskrams"], [{ kind: "spelling", word: "Dudelkram" }]),
+  entry("puempel", "Pümpel", ["Saugglocke"], [{ kind: null, word: "Pumpelchen" }]),
   ...Array.from({ length: 8 }, (_, i) => entry(`zappel${i}`, `Zappel${i}`, ["Zappelei"])),
 ];
 
@@ -129,6 +138,23 @@ describe("HomeSearch", () => {
     await vi.advanceTimersByTimeAsync(0);
     await flushPromises();
     expect(options(w).length).toBeGreaterThan(0);
+  });
+
+  it("names the kind of an alternative word in its group label and marks the word", async () => {
+    const w = await mountSearch();
+    await type(w, "dudelkram");
+    const groups = w.findAll('[role="group"]');
+    expect(groups).toHaveLength(1);
+    expect(groups[0]!.text()).toContain("Gefunden über die Schreibweise");
+    expect(groups[0]!.text()).toContain("Tüddelkram");
+    expect(groups[0]!.find("mark").text().toLowerCase()).toBe("dudelkram");
+  });
+
+  it("falls back to the plain label for an alternative word without a kind", async () => {
+    const w = await mountSearch();
+    await type(w, "pumpelchen");
+    const label = w.get('[role="group"] .label').text();
+    expect(label).toBe("Gefunden über");
   });
 
   it("groups lemma and meaning hits with marks", async () => {

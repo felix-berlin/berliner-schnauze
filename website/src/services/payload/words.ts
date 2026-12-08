@@ -33,7 +33,11 @@ export type WordExample = Omit<
   contributorSuggestion?: number;
   exampleAudio: AudioRow[];
 };
-export type RelatedWord = Pick<PayloadWord, "berlinerisch" | "id"> & { slug: string };
+export type RelatedWord = Pick<PayloadWord, "berlinerisch" | "id"> & {
+  slug: string;
+  /** First translation of the word, for the Linienplan. */
+  translation?: string;
+};
 /**
  * A fact with the contributor's suggestion as its id (the suggestion doc itself holds personal data, never read) and
  * its rich text as HTML, converted once per cache window; `html` is empty for a blank text.
@@ -65,7 +69,6 @@ export type SiteWord = Omit<
   | "grammar"
   | "images"
   | "related"
-  | "relatedWords"
   | "slug"
   | "themen"
   | "wordTypes"
@@ -77,7 +80,6 @@ export type SiteWord = Omit<
   grammar?: { diminutive?: RelatedWord; plural?: string | null };
   images: SiteMedia[];
   related?: SiteRelated[];
-  relatedWords: RelatedWord[];
   slug: string;
   themen: Pick<Theman, "id" | "name" | "slug">[];
   wordTypes: Pick<WordType, "id" | "name">[];
@@ -87,10 +89,16 @@ const populated = <T extends object>(
   items: readonly (T | number | null)[] | null | undefined,
 ): T[] => (items ?? []).filter((item): item is T => typeof item === "object" && item !== null);
 
+const firstTranslation = (word: PayloadWord): string | undefined =>
+  word.translations?.find((t) => t.translation)?.translation ?? undefined;
+
 /** A populated word with a slug as a RelatedWord; undefined for an id, a missing doc or a doc without a slug. */
 const toRelatedWord = (word: PayloadWord | number | null | undefined): RelatedWord | undefined =>
   typeof word === "object" && word?.slug
-    ? { berlinerisch: word.berlinerisch, id: word.id, slug: word.slug }
+    ? Object.assign(
+        { berlinerisch: word.berlinerisch, id: word.id, slug: word.slug },
+        firstTranslation(word) ? { translation: firstTranslation(word) } : {},
+      )
     : undefined;
 
 const suggestionId = (suggestion: Suggestion | number | null | undefined): number | undefined =>
@@ -145,7 +153,6 @@ export const toWord = ({
   grammar,
   images,
   related,
-  relatedWords,
   themen,
   wordTypes,
   ...doc
@@ -171,10 +178,6 @@ export const toWord = ({
     contributorSuggestion: suggestionId(contributorSuggestion),
     word: toRelatedWord(word),
   })),
-  // siteRead() leaves a related word the site may not show unpopulated (an id), and populated() drops ids
-  relatedWords: populated<PayloadWord>(relatedWords).flatMap(({ berlinerisch, id, slug }) =>
-    slug ? [{ berlinerisch, id, slug }] : [],
-  ),
   themen: populated<Theman>(themen).map(({ id, name, slug }) => ({ id, name, slug })),
   wordTypes: populated<WordType>(wordTypes).map(({ id, name }) => ({ id, name })),
 });
@@ -189,7 +192,7 @@ const WORD_POPULATE = {
   suggestions: { type: true },
   themen: { name: true, slug: true },
   "word-types": { name: true },
-  words: { berlinerisch: true, slug: true },
+  words: { berlinerisch: true, slug: true, translations: true },
 } as const;
 
 /** A word as a draft may be stored: strictDraftTypes types its required fields optional. */
@@ -251,23 +254,7 @@ export const fetchDraftWord = async (id: number): Promise<SiteWord | undefined> 
     populate: WORD_POPULATE,
   });
   if (!doc) return undefined;
-  // `draft: true` (read as the editor) populates each related word as its latest version, a draft even when a
-  // published one exists: load them as the public page does (published only), so the preview shows the same ones.
-  const ids = (doc.relatedWords ?? []).map((w) => (typeof w === "object" ? w.id : w));
-  const { docs: related } = ids.length
-    ? await payload.find({
-        collection: "words",
-        depth: 0,
-        limit: ids.length,
-        pagination: false,
-        where: { id: { in: ids } },
-        ...siteRead(),
-      })
-    : { docs: [] };
-  return toSiteWord({
-    ...doc,
-    relatedWords: ids.flatMap((rid) => related.find((w) => w.id === rid) ?? []),
-  });
+  return toSiteWord(doc);
 };
 
 type Fingerprint = { others: string; total: number; wordsAt: string };
@@ -324,7 +311,7 @@ const patchWords = async (
     depth: 1,
     pagination: false,
     populate: WORD_POPULATE,
-    where: { or: [{ id: { in: ids } }, { relatedWords: { in: ids } }] },
+    where: { or: [{ id: { in: ids } }, { "related.word": { in: ids } }] },
     ...siteRead(),
   });
   const byId = new Map(prev.words.map((w) => [w.id, w]));

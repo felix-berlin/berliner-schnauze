@@ -1,0 +1,24 @@
+@use "@styles/mixins" as mx;
+@use "@sass-butler/mixins" as butler-mx;
+
+// "Mehr" menu of a Jeschichte (v23 SPEC §F): a 44px trigger (c-story-menu-trigger) and the role="menu" sheet
+// (c-story-menu) inside a DropdownPopover (theme bare, placement bottom-end). Dark sheet, items 44px high.
+@include mx.component("story-menu-trigger") {
+  :scope {
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--size-tap-target);
+    block-size: var(--size-tap-target);
+    padding: 0;
+    color: var(--color-text-muted);
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+
+    @include butler-mx.hover {
+      color: var(--color-text-strong);
+      background: var(--color-surface-chip);
+    }
+  }
+}

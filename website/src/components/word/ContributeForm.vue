@@ -193,6 +193,7 @@ import { useTurnstile } from "@composables/useTurnstile.ts";
 import { BEZIRK_NAMES } from "@lib/bezirkNames.ts";
 import { FACT_KIND_LABEL, REPORT_KIND_LABEL } from "@lib/contribute.ts";
 import { OFFLINE_HINT } from "@lib/offlineHint.ts";
+import { rememberOwnStory } from "@lib/ownStories.ts";
 import { rememberSubmission } from "@lib/ownSubmissions.ts";
 import { RELATION_LABEL, RELATION_ORDER } from "@lib/wordNetwork.ts";
 import { suggestWords, type WordSuggestion } from "@lib/wordSuggest.ts";
@@ -685,8 +686,10 @@ const send = async (): Promise<void> => {
       method: "POST",
     });
     const data = (await res.json().catch(() => null)) as null | {
+      editKey?: string;
       error?: string;
       field?: string;
+      id?: number;
       message?: string;
     };
     if (!res.ok) {
@@ -696,7 +699,7 @@ const send = async (): Promise<void> => {
       const fallback = res.status === 429 ? "Ma langsam, Keule – versuch's gleich nochmal." : "";
       fail(data?.message ?? data?.error ?? fallback, data?.field);
     } else {
-      succeed();
+      succeed(data);
     }
   } catch (error) {
     // Offline (per navigator.onLine) is expected; anything else, a TypeError from our own code included, is reported.
@@ -708,7 +711,16 @@ const send = async (): Promise<void> => {
   }
 };
 
-const succeed = (): void => {
+// A sent Jeschichte comes with the edit key of its 5 minutes: kept in this browser, announced to the list.
+const rememberStory = (data: null | { editKey?: string; id?: number }): void => {
+  if (!data?.editKey || data.id === undefined) return;
+  const story = { at: Date.now(), editKey: data.editKey, id: String(data.id), text: v.text.trim() };
+  rememberOwnStory(story);
+  window.dispatchEvent(new CustomEvent("bs:story-sent", { detail: story }));
+};
+
+const succeed = (data: null | { editKey?: string; id?: number } = null): void => {
+  if (props.type === "story") rememberStory(data);
   if (props.type !== "story" && props.type !== "error") {
     rememberSubmission(props.word, props.type, props.type === "related" ? v.target : v.text);
   }

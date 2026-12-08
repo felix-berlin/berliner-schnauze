@@ -86,12 +86,6 @@ const doc = {
     title: "aasen",
   },
   publishedAt: "2025-04-09T08:12:37.000Z",
-  relatedWords: [
-    { berlinerisch: "wa", id: 13, slug: "wa" },
-    { berlinerisch: "ohne slug", id: 15, slug: null },
-    // not readable as the site (siteRead): left unpopulated
-    14,
-  ],
   slug: "aasen",
   themen: [{ id: 2, name: "Essen", slug: "essen" }],
   translations: [
@@ -170,11 +164,6 @@ describe("toWord", () => {
     ]);
   });
 
-  it("keeps the populated related words that have a slug", async () => {
-    const { toWord } = await load();
-    expect(toWord(doc as never).relatedWords).toEqual([{ berlinerisch: "wa", id: 13, slug: "wa" }]);
-  });
-
   it("unwraps the contributor suggestion of an example to its id and keeps the name", async () => {
     const { toWord } = await load();
     const word = toWord({
@@ -214,6 +203,7 @@ describe("toWord", () => {
           word: { berlinerisch: "wa", id: 13, slug: "wa" },
         },
         { label: "free text", relation: "gleich", word: 14 }, // unpopulated word: dropped, label stays
+        { relation: "verwandt", word: { berlinerisch: "ohne slug", id: 15, slug: null } },
       ],
     } as never);
     expect(word.grammar).toEqual({
@@ -233,7 +223,36 @@ describe("toWord", () => {
         word: { berlinerisch: "wa", id: 13, slug: "wa" },
       },
       { label: "free text", relation: "gleich" },
+      { relation: "verwandt" },
     ]);
+  });
+
+  it("adds the first non-empty translation of a related word", async () => {
+    const { toWord } = await load();
+    const word = toWord({
+      ...doc,
+      related: [
+        {
+          relation: "gleich",
+          word: {
+            berlinerisch: "wa",
+            id: 13,
+            slug: "wa",
+            translations: [
+              { translation: "" },
+              { translation: "Erstens" },
+              { translation: "Zweitens" },
+            ],
+          },
+        },
+      ],
+    } as never);
+    expect(word.related?.[0]?.word).toEqual({
+      berlinerisch: "wa",
+      id: 13,
+      slug: "wa",
+      translation: "Erstens",
+    });
   });
 
   it("computes the derived fields, with a warning, when the stored group is unset (Payload: an object of nulls)", async () => {
@@ -272,7 +291,6 @@ describe("toWord", () => {
       berlinerischAudio: [],
       examples: [],
       images: [],
-      relatedWords: [],
       themen: [],
       wordTypes: [],
     });
@@ -434,7 +452,7 @@ describe("fetchAllWords", () => {
       ...doc,
       berlinerisch,
       id,
-      relatedWords: related,
+      related: related.map((word) => ({ word })),
       slug: berlinerisch,
     });
     const refresh = async (fetchAllWords: () => Promise<unknown>) => {
@@ -443,7 +461,7 @@ describe("fetchAllWords", () => {
       await vi.runAllTimersAsync();
       return (await fetchAllWords()) as {
         berlinerisch: string;
-        relatedWords: { slug: string }[];
+        related: { word: { slug: string } }[];
       }[];
     };
     const start = async () => {
@@ -468,7 +486,7 @@ describe("fetchAllWords", () => {
         });
       const words = await refresh(fetchAllWords);
       expect(words.map((x) => x.berlinerisch)).toEqual(["aasen", "boulette", "zille"]);
-      expect(words[0].relatedWords.map((r) => r.slug)).toEqual(["boulette"]);
+      expect(words[0].related.map((r) => r.word.slug)).toEqual(["boulette"]);
       expect(loadPages).toHaveBeenCalledTimes(2);
       // any status since the last known change, so a word that left the public set is found too
       expect(loadPages.mock.calls[0][0]).toMatchObject({
@@ -477,7 +495,7 @@ describe("fetchAllWords", () => {
       });
       expect(loadPages.mock.calls[1][0]).toMatchObject({
         context: { siteRead: "published" },
-        where: { or: [{ id: { in: [2] } }, { relatedWords: { in: [2] } }] },
+        where: { or: [{ id: { in: [2] } }, { "related.word": { in: [2] } }] },
       });
     });
 
@@ -542,28 +560,25 @@ describe("fetchAllWords", () => {
 });
 
 describe("fetchDraftWord", () => {
-  it("shows the published version of related words, as the public page does", async () => {
-    const findByID = vi.fn().mockResolvedValue({
-      ...doc,
-      _status: "draft",
-      // draft: true populated the latest versions: 13 has a newer draft, 14 was never published
-      relatedWords: [
-        { _status: "draft", berlinerisch: "wa (neu)", id: 13, slug: "wa" },
-        { _status: "draft", berlinerisch: "geheim", id: 14, slug: "geheim" },
-      ],
-    });
+  it("reads the latest version of a word as a draft", async () => {
+    // The editor's read populates related words as their latest version: a draft shows up as written, an id is dropped.
+    const related = [
+      {
+        relation: "verwandt",
+        word: { _status: "draft", berlinerisch: "wa (neu)", id: 13, slug: "wa" },
+      },
+      { relation: "verwandt", word: 14 },
+    ];
+    const findByID = vi.fn().mockResolvedValue({ ...doc, _status: "draft", related });
     getPayload.mockResolvedValue({ find, findByID });
-    find.mockResolvedValue({
-      docs: [{ _status: "published", berlinerisch: "wa", id: 13, slug: "wa" }],
-    });
     const { fetchDraftWord } = await load();
     const word = await fetchDraftWord(1);
-    expect(word?.relatedWords).toEqual([{ berlinerisch: "wa", id: 13, slug: "wa" }]);
-    expect(find.mock.calls[0][0]).toMatchObject({
-      context: { siteRead: "published" },
-      overrideAccess: false,
-      where: { id: { in: [13, 14] } },
-    });
+    expect(word).toMatchObject({ berlinerisch: "aasen", slug: "aasen" });
+    expect(word?.related).toEqual([
+      { relation: "verwandt", word: { berlinerisch: "wa (neu)", id: 13, slug: "wa" } },
+      { relation: "verwandt" },
+    ]);
+    expect(findByID).toHaveBeenCalledWith(expect.objectContaining({ draft: true, id: 1 }));
   });
 
   it("is undefined for a missing doc", async () => {

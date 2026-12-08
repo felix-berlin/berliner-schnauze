@@ -57,18 +57,19 @@ const commentFinds = () =>
   find.mock.calls.map((c) => c[0]).filter((a) => a.collection === "comments");
 
 describe("POST /api/stories", () => {
-  it("201 and creates a review-held comment without an edit key", async () => {
+  it("201 and creates a review-held comment with an edit key", async () => {
     const res = await post({ ...valid, bezirk: "mitte", name: "Icke" });
     expect(res.status).toBe(201);
     const body = await res.json();
     expect(body.ok).toBe(true);
     expect(body.id).toBe(9);
-    expect(Object.keys(body).toSorted()).toEqual(["id", "ok"]);
+    expect(Object.keys(body).toSorted()).toEqual(["editKey", "id", "ok"]);
+    expect(body.editKey).toHaveLength(43);
     expect(JSON.stringify(body)).not.toContain("secret-hash");
     const args = create.mock.calls[0][0];
     expect(args.context).toEqual({ review: true });
     expect(args.data).toMatchObject({ authorName: "Icke", bezirk: "mitte", word: 5 });
-    expect(args.data).not.toHaveProperty("editKeyHash");
+    expect(args.data.editKeyHash).toMatch(/^[0-9a-f]{64}$/);
     expect(args.data.authorTag).toMatch(/^[0-9a-f]{16}$/);
     expect(args.data).not.toHaveProperty("status");
     expect(args.data).not.toHaveProperty("turnstileToken");
@@ -200,6 +201,7 @@ describe("GET /api/stories", () => {
       id: "2",
       jenau: 4,
       name: "Icke",
+      replies: [],
       text: "Ditt hab ick jestern jehört",
     });
     expect(body.items[0]).toMatchObject({ bezirk: "mitte", id: "3" });
@@ -279,7 +281,7 @@ describe("GET /api/stories", () => {
       expect(body).toMatchObject({ featured: null, hasMore: true, page: 2, total: 45 });
       expect(body.items).toHaveLength(20);
       expect(body.items[0].id).toBe("24"); // 45..41 and 39..25 were on page 1
-      expect(commentFinds().at(-1)).toMatchObject({ limit: 20, page: 2 });
+      expect(commentFinds().find((q) => q.page === 2)).toMatchObject({ limit: 20, page: 2 });
     });
 
     it("the last page has hasMore false", async () => {

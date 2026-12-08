@@ -1,7 +1,11 @@
+import type { AlternativeGroup } from "@lib/alternatives.ts";
 import type { Story } from "@lib/story.ts";
+import type { DecompositionPart } from "@lib/wordAnalysis.ts";
 import type { FactKind } from "payload-app/suggestion-enums";
 
+import { buildAlternatives } from "@lib/alternatives.ts";
 import { type PollResult, buildPollResult } from "@lib/pollResult.ts";
+import { decompositionRow } from "@lib/wordAnalysis.ts";
 import { coverUrl, disclosureFor, type MoreBook, pickBook, pickMoreBooks } from "@lib/wordBook.ts";
 import { sharedPollRows } from "@services/payload/pollRows.ts";
 import { fetchAffiliateData, fetchWordPageGlobal } from "@services/payload/site.ts";
@@ -17,6 +21,7 @@ import { getWordTrend } from "@services/payload/wordTrend.ts";
 import { logRouteError } from "@utils/logError.ts";
 import { alphabeticNeighbors, similarSoundingWords, similarWords } from "@utils/wordHelper.ts";
 import { berlinParts, pickWordOfTheDay } from "@utils/wordOfTheDay.ts";
+import { resolvePos } from "@utils/wordPos.ts";
 import { storyPrompt } from "payload-app/story-prompt";
 import { hypher } from "payload-app/word-derived";
 
@@ -36,10 +41,15 @@ export type WordPageModel = {
   grammar: { plural?: string; diminutive?: Link };
   /** `html` is the rich text of the fact (CMS content, already escaped by `lexicalToHtml`). */
   facts: { contributor?: Contributor; html: string; kind: FactKind; source?: string }[];
-  /** `url` is missing for an entry that is only text (no linked word). */
+  alternatives: AlternativeGroup[];
+  /** The parts of a compound headword (v23 SPEC §D), only when the row may show. */
+  decomposition?: DecompositionPart[];
   related: {
     label: string;
+    /** Missing for an entry that is only text (no linked word). */
     url?: string;
+    /** First translation of the linked word. */
+    translation?: string;
     relation?: string;
     note?: string;
     contributor?: Contributor;
@@ -111,10 +121,22 @@ export const fetchWordPage = async (
   const moreBooks = pickMoreBooks(affiliate.books, book);
   const disclosure = book?.href ? disclosureFor(book.href, affiliate.disclaimers) : undefined;
   const { day, month, year } = berlinParts(now);
+  // The CMS hook stored only parts that are dictionary words (decomposeCompoundWord); a part with an entry of its own links.
+  const slugByWord = new Map(refs.map((r) => [r.berlinerisch.toLocaleLowerCase("de"), r.slug]));
+  const pos = resolvePos(word.wordTypes[0]?.name, word.derived.nlpTags)?.pos ?? "";
+  const decomposition = decompositionRow(
+    word.derived.decomposition ?? [],
+    (part) => {
+      const slug = slugByWord.get(part);
+      return slug && slug !== word.slug ? { url: `/wort/${slug}` } : {};
+    },
+    /^(substantiv|nomen|noun)/i.test(pos),
+  );
 
   return {
     ...(after[0] && { after: link(after[0]) }),
     ...(before[0] && { before: link(before[0]) }),
+    ...(decomposition && { decomposition: decomposition.parts }),
     ...(book?.title &&
       book.href && {
         book: {
@@ -125,6 +147,7 @@ export const fetchWordPage = async (
           ...(disclosure && { disclosure }),
         },
       }),
+    alternatives: buildAlternatives(word.alternativeWords, refs, ref),
     facts: (word.facts ?? []).flatMap(
       ({ contributorName, contributorSuggestion, html, kind, source }) => {
         const by = contributor(contributorName, contributorSuggestion);
@@ -156,6 +179,7 @@ export const fetchWordPage = async (
           {
             label: text,
             ...(target && { url: link(target).url }),
+            ...(target?.translation && { translation: target.translation }),
             ...(relation && { relation }),
             ...(note && { note }),
             ...(by && { contributor: by }),

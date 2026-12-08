@@ -1,5 +1,5 @@
 <template>
-  <div class="c-word-stories">
+  <div ref="root" class="c-word-stories">
     <ContributeForm type="story" :word="word" :prompt="prompt" />
 
     <div v-if="!formOpen" class="prompt">
@@ -25,12 +25,18 @@
       Noch keene Jeschichte zu „{{ label }}“. Erzähl du die erste!
     </p>
 
-    <ul v-if="pending.length" class="c-word-own">
-      <li v-for="p in pending" :key="p.id" class="item">
-        <span class="chip">Wird jeprüft</span>
-        <span class="text">{{ preview(p.text) }}</span>
-      </li>
-    </ul>
+    <div v-if="pending.length" class="own-list">
+      <OwnStory
+        v-for="p in pending"
+        :id="String(p.id)"
+        :key="p.id"
+        :at="p.at"
+        :edit-key="p.editKey"
+        :text="p.text"
+        @deleted="dropPending(p.id)"
+        @updated="(text) => updatePending(p.id, text)"
+      />
+    </div>
 
     <ol
       v-if="items.length"
@@ -39,33 +45,81 @@
       class="list"
       :data-collapsed="!expanded || undefined"
     >
-      <li
-        v-for="(s, i) in shown"
-        :key="s.id"
-        class="item"
-        :data-narrow-hidden="(!expanded && i >= 1) || undefined"
-        :tabindex="i === limit ? -1 : undefined"
-      >
-        <blockquote class="quote">„{{ s.text }}“</blockquote>
-        <div class="meta">
-          <span class="by">{{ meta(s) }}</span>
-          <span class="reactions" role="group" aria-label="Reaktionen">
+      <template v-for="(s, i) in shown" :key="s.id">
+        <li v-if="olderLoaded && i === olderFrom" class="older" role="separator">
+          {{ olderLoaded }} ältere Jeschichten mitjeladen
+        </li>
+        <li
+          :id="`story-${s.id}`"
+          class="item"
+          :data-linked="linked === s.id || undefined"
+          :data-narrow-hidden="(!expanded && i >= 1) || undefined"
+          :tabindex="i === limit || linked === s.id ? -1 : undefined"
+        >
+          <p v-if="linked === s.id" class="linked-label">Verlinkte Jeschichte</p>
+          <blockquote class="quote">„{{ s.text }}“</blockquote>
+          <div class="meta">
+            <span class="by">{{ meta(s) }}</span>
             <button
-              v-for="r in REACTIONS"
-              :key="r.value"
-              class="c-reaction"
-              data-variant="pill vote"
+              class="reply-btn"
               type="button"
-              :aria-disabled="!online || busy.has(s.id)"
-              :aria-label="`${r.label}, ${count(s, r.value)}`"
-              :aria-pressed="mine[s.id] === r.value"
-              @click="react(s, r.value)"
+              :aria-controls="`${uid}-reply-${s.id}`"
+              :aria-expanded="replying === s.id"
+              @click="toggleReply(s)"
             >
-              {{ r.label }} <b class="count">{{ count(s, r.value) }}</b>
+              <CornerDownRight aria-hidden="true" height="16" width="16" />
+              Antworten
             </button>
-          </span>
-        </div>
-      </li>
+            <span class="reactions" role="group" aria-label="Reaktionen">
+              <button
+                v-for="r in REACTIONS"
+                :key="r.value"
+                class="c-reaction"
+                data-variant="pill vote"
+                type="button"
+                :aria-disabled="!online || busy.has(s.id)"
+                :aria-label="`${r.label}, ${count(s, r.value)}`"
+                :aria-pressed="mine[s.id] === r.value"
+                @click="react(s, r.value)"
+              >
+                {{ r.label }} <b class="count">{{ count(s, r.value) }}</b>
+              </button>
+            </span>
+            <StoryMenu
+              :reported="reported.includes(s.id)"
+              :story-id="s.id"
+              @copy="copyLink(s)"
+              @report="openReport(s)"
+            />
+          </div>
+          <StoryReplies
+            :replies="s.replies ?? []"
+            :reported="reported"
+            :reporting="reporting"
+            @copy="copyLink(s)"
+            @report="openReport($event)"
+          >
+            <template #form="{ reply }">
+              <StoryForm
+                mode="report"
+                :story-id="reply.id"
+                @cancel="closeReport(reply, s)"
+                @done="onReported(reply)"
+              />
+            </template>
+          </StoryReplies>
+          <div v-if="replying === s.id" :id="`${uid}-reply-${s.id}`" class="reply-form">
+            <StoryForm mode="reply" :story-id="s.id" @cancel="closeReply(s)" />
+          </div>
+          <StoryForm
+            v-if="reporting === s.id"
+            mode="report"
+            :story-id="s.id"
+            @cancel="closeReport(s)"
+            @done="onReported(s)"
+          />
+        </li>
+      </template>
     </ol>
 
     <!-- More stories load below the ones shown: two placeholders in the real list grid (skeleton SPEC §6). -->
@@ -80,6 +134,7 @@
       </template>
     </SkScope>
 
+    <p v-if="gone" class="note">Die verlinkte Jeschichte jibt’s nich mehr.</p>
     <p v-if="!online && items.length" class="note">{{ OFFLINE_HINT }}</p>
     <p v-if="ownFailed" class="note">Deine eijenen Jeschichten konnten nich jeladen werden.</p>
     <p class="note u-sr-only-empty" role="status">{{ note }}</p>
@@ -101,20 +156,31 @@
 </template>
 
 <script setup lang="ts">
+import type { OwnStory as OwnStoryEntry } from "@lib/ownStories.ts";
+
 import BerlinerBaer from "@components/kalle/BerlinerBaer.vue";
 import SkDot from "@components/sk/SkDot.vue";
 import SkLines from "@components/sk/SkLines.vue";
 import SkScope from "@components/sk/SkScope.vue";
 import SkText from "@components/sk/SkText.vue";
 import ContributeForm from "@components/word/ContributeLazy.vue";
+import OwnStory from "@components/word/OwnStory.vue";
+import StoryForm from "@components/word/StoryForm.vue";
+import StoryMenu from "@components/word/StoryMenu.vue";
+import StoryReplies from "@components/word/StoryReplies.vue";
 import { useGuardedAction } from "@composables/useGuardedAction.ts";
 import { BEZIRK_NAMES } from "@lib/bezirkNames.ts";
 import { OFFLINE_HINT } from "@lib/offlineHint.ts";
-import { agoLabel, type Story } from "@lib/story.ts";
+import { forgetOwnStory, ownStories, updateOwnStoryText } from "@lib/ownStories.ts";
+import { readReported, rememberReported } from "@lib/reportedStories.ts";
+import { agoLabel, type Reply, type Story } from "@lib/story.ts";
+import { resolveStoryHash } from "@lib/storyHash.ts";
 import { useStore } from "@nanostores/vue";
 import { openContributeForm, openForm } from "@stores/contribute.ts";
+import { createToastNotify } from "@stores/toastNotify.ts";
 import { reportError } from "@utils/reportError.ts";
-import { useMediaQuery } from "@vueuse/core";
+import { useEventListener, useMediaQuery } from "@vueuse/core";
+import CornerDownRight from "virtual:icons/lucide/corner-down-right";
 import MessageCircle from "virtual:icons/lucide/message-circle";
 import { computed, nextTick, onMounted, reactive, ref, useId, useTemplateRef } from "vue";
 
@@ -129,7 +195,6 @@ const props = defineProps<{
 }>();
 
 const FAILED = "Ditt hat nich jeklappt.";
-const PREVIEW = 80;
 const MAX_PAGES = 25;
 const REACTIONS = [
   { label: "Jenau!", value: 1 },
@@ -141,6 +206,7 @@ const { busy, online, run } = useGuardedAction();
 const $open = useStore(openForm);
 const formOpen = computed(() => $open.value === "story");
 const list = useTemplateRef<HTMLElement>("list");
+const root = useTemplateRef<HTMLElement>("root");
 
 const items = ref<Story[]>(props.initial.items.map((s) => ({ ...s })));
 const total = props.initial.total;
@@ -149,8 +215,25 @@ const featuredId = props.initial.featured?.id;
 const hasMore = ref(total - (props.initial.featured ? 1 : 0) > items.value.length);
 let page = 1;
 
+// Stories this device reported (read after mount: storage is not part of the server markup) and the one whose report
+// form is open.
+const reported = ref<string[]>([]);
+const reporting = ref<null | string>(null);
+const replying = ref<null | string>(null);
+
+// `#story-<id>` link: the marked story, the count of older ones loaded to reach it (the separator sits above the first
+// of them), and the notice when it is gone.
+const LINK_MARK_MS = 3000;
+const linked = ref<null | string>(null);
+const olderLoaded = ref(0);
+const olderFrom = ref(0);
+const gone = ref(false);
+
 const mine = reactive<Record<string, -1 | 0 | 1>>({});
-const pending = ref<{ id: number; text: string }[]>([]);
+// Own stories still in review: from `/mine` (server, any device state) with the edit key and sending time of this
+// device when it holds them (`ownStories`, 5 minutes).
+type Pending = { at?: number; editKey?: string; id: number; text: string };
+const pending = ref<Pending[]>([]);
 const note = ref("");
 const ownFailed = ref(false);
 
@@ -172,6 +255,8 @@ const touched = new Set<string>();
 
 onMounted(async () => {
   mounted.value = true;
+  reported.value = readReported();
+  followHash().catch(reportError);
   try {
     const res = await fetch(`/api/stories/mine?word=${encodeURIComponent(props.word)}`, {
       cache: "no-store",
@@ -184,7 +269,16 @@ onMounted(async () => {
     for (const [id, vote] of Object.entries(data.reactions ?? {})) {
       if (!touched.has(id)) mine[id] = vote;
     }
-    pending.value = data.pending ?? [];
+    const keys = ownStories();
+    const fromServer: Pending[] = (data.pending ?? []).map((p) => {
+      const key = keys.find((k) => k.id === String(p.id));
+      return Object.assign({}, p, key ? { at: key.at, editKey: key.editKey } : {});
+    });
+    // A story sent while the answer was on its way is already in the list.
+    pending.value = [
+      ...pending.value,
+      ...fromServer.filter((p) => !pending.value.some((q) => q.id === p.id)),
+    ];
   } catch (error) {
     // Own state is a convenience: without it nothing is pressed and no chip shows, but the visitor is told.
     ownFailed.value = true;
@@ -192,8 +286,104 @@ onMounted(async () => {
   }
 });
 
-const preview = (text: string): string =>
-  text.length > PREVIEW ? `${text.slice(0, PREVIEW)}…` : text;
+const TOAST = { position: "bottom-right", timeout: 4000 } as const;
+
+const copyLink = async (s: Story): Promise<void> => {
+  try {
+    await navigator.clipboard.writeText(`${location.origin}${location.pathname}#story-${s.id}`);
+    createToastNotify({ ...TOAST, message: "Link zur Jeschichte kopiert", status: "success" });
+  } catch (error) {
+    reportError(error);
+    createToastNotify({ ...TOAST, message: "Link konnte nich kopiert werden.", status: "error" });
+  }
+};
+
+const openReport = (target: Pick<Reply | Story, "id">): void => {
+  reporting.value = target.id;
+};
+
+// The focus goes back to the menu button of the story or reply the form belonged to.
+const closeReport = async (target: Pick<Reply | Story, "id">, story?: Story): Promise<void> => {
+  reporting.value = null;
+  await nextTick();
+  const host = story ? `#reply-${target.id}` : `#story-${target.id}`;
+  document.querySelector<HTMLElement>(`${host} button[aria-haspopup]`)?.focus();
+};
+
+// The status of the form stays until the visitor leaves the page; the menu reads "Jemeldet" from now on.
+const onReported = (target: Pick<Reply | Story, "id">): void => {
+  rememberReported(target.id);
+  reported.value = [...reported.value, target.id];
+};
+
+const toggleReply = (s: Story): void => {
+  replying.value = replying.value === s.id ? null : s.id;
+};
+
+const closeReply = async (s: Story): Promise<void> => {
+  replying.value = null;
+  await nextTick();
+  document.querySelector<HTMLElement>(`#story-${s.id} .reply-btn`)?.focus();
+};
+
+const dropPending = (id: number): void => {
+  forgetOwnStory(String(id));
+  pending.value = pending.value.filter((p) => p.id !== id);
+};
+
+const updatePending = (id: number, text: string): void => {
+  updateOwnStoryText(String(id), text);
+  pending.value = pending.value.map((p) => (p.id === id ? Object.assign({}, p, { text }) : p));
+};
+
+// A story the form just sent shows at the top at once, with its edit window (and without waiting for a reload).
+useEventListener(globalThis.window, "bs:story-sent", (event: Event) => {
+  const { at, editKey, id, text } = (event as CustomEvent<OwnStoryEntry>).detail;
+  if (pending.value.some((p) => String(p.id) === id)) return;
+  pending.value = [{ at, editKey, id: Number(id), text }, ...pending.value];
+});
+
+// Loads pages until the linked story is in the list, then shows, focuses and marks it for a moment.
+const followHash = async (): Promise<void> => {
+  const id = resolveStoryHash(location.hash);
+  if (!id) return;
+  if (location.hash.startsWith("#kommentar-")) history.replaceState(null, "", `#story-${id}`);
+  const first = items.value.length;
+  let loadFailed = false;
+  while (!items.value.some((s) => s.id === id) && hasMore.value && page < MAX_PAGES) {
+    loading.value = true;
+    // oxlint-disable-next-line no-await-in-loop -- pages depend on each other (`hasMore`)
+    const ok = await loadPage();
+    loading.value = false;
+    if (!ok) {
+      loadFailed = true;
+      break;
+    }
+  }
+  const index = items.value.findIndex((s) => s.id === id);
+  if (index < 0) {
+    // A failed page says nothing about the story: only a complete walk may call it gone.
+    if (loadFailed) note.value = FAILED;
+    // The featured story sits in the head of the card, not in this list.
+    else if (id !== featuredId) gone.value = true;
+    await nextTick();
+    root.value?.scrollIntoView({ block: "start" });
+    return;
+  }
+  if (items.value.length > first) {
+    olderLoaded.value = items.value.length - first;
+    olderFrom.value = first;
+  }
+  if (index >= limit.value || olderLoaded.value) expanded.value = true;
+  linked.value = id;
+  await nextTick();
+  const el = document.getElementById(`story-${id}`);
+  el?.focus({ preventScroll: true });
+  el?.scrollIntoView({ block: "center" });
+  setTimeout(() => {
+    if (linked.value === id) linked.value = null;
+  }, LINK_MARK_MS);
+};
 
 const meta = (s: Story): string =>
   [
@@ -303,6 +493,5 @@ const focusFirstNew = async (): Promise<void> => {
 </script>
 
 <style lang="scss">
-@use "@styles/components/word-own";
 @use "@styles/components/word-stories";
 </style>

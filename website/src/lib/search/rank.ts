@@ -21,11 +21,15 @@ export function tierOf(
   if (!q || !qTerms.length) return null;
   q = fold(q);
   qTerms = qTerms.map(fold);
-  const word = fold(normalize(entry.wordProperties.berlinerisch));
-  if (word === q) return 0;
-  if (word.startsWith(q)) return 1;
-  if (word.includes(q) || coversTerm(word, qTerms)) return 2; // includes: "Splitterbrötchen" for "brötchen"
-  const { translations } = entry.wordProperties;
+  const { berlinerisch, translations } = entry.wordProperties;
+  // Optional at runtime: the service worker may still serve an index cached before this field existed.
+  const { alternativeWords = [] } = entry.wordProperties as Partial<SearchEntry["wordProperties"]>;
+  // An alternative spelling ("Schisslaweng" for "Cislaweng") ranks like the headword itself; the best one wins.
+  const words = [berlinerisch, ...alternativeWords].map((w) => fold(normalize(w)));
+  if (words.some((w) => w === q)) return 0;
+  if (words.some((w) => w.startsWith(q))) return 1;
+  // includes: "Splitterbrötchen" for "brötchen"
+  if (words.some((w) => w.includes(q) || coversTerm(w, qTerms))) return 2;
   if (translations.some((t) => fold(normalize(t)) === q)) return 3;
   if (translations.some((t) => coversTerm(fold(normalize(t)), qTerms))) return 4;
   return entry.form.soundex && entry.form.soundex === qSoundex ? 5 : null;

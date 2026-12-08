@@ -16,6 +16,6 @@
 
 <script setup lang="ts">
 // One section of the loading layer (WordSkeleton.vue): the real rail (title, count, "+ Ergänzen") with the
-// placeholders as its body. `kind` names the body layout of word-skeleton (poll, net, facts).
-defineProps<{ title: string; add?: boolean; kind?: "poll" | "net" | "facts" }>();
+// placeholders as its body. `kind` names the body layout of word-skeleton (poll, plan, facts).
+defineProps<{ title: string; add?: boolean; kind?: "poll" | "plan" | "facts" }>();
 </script>

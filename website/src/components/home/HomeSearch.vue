@@ -107,12 +107,13 @@
 </template>
 
 <script setup lang="ts">
-import type { HomeHit } from "@utils/homeSearch.ts";
+import type { AlternativeHit, HomeHit } from "@utils/homeSearch.ts";
 
 import { search } from "@orama/orama";
 import { FULL_TEXT, getWordDb } from "@services/wordSearchDb.ts";
 import { isEditableTarget, routeToWord } from "@utils/helpers.ts";
 import {
+  ALTERNATIVE_LABEL,
   groupHits,
   highlight,
   MAX_HITS,
@@ -138,6 +139,7 @@ const { placeholder = "Wat suchste? Berlinerisch oder Hochdeutsch" } = definePro
 }>();
 
 type Result = {
+  alternative: AlternativeHit[];
   count: number;
   lemma: HomeHit[];
   meaning: HomeHit[];
@@ -159,8 +161,17 @@ const result = shallowRef<null | Result>(null);
 const failed = ref(false);
 let reported = false; // one Sentry report per page, not one per debounced keystroke
 
+const KINDS = ["spelling", "short", "family", "none"] as const;
+
 const options = computed(() =>
-  result.value ? [...result.value.lemma, ...result.value.meaning] : [],
+  result.value
+    ? [
+        ...result.value.lemma,
+        ...result.value.meaning,
+        // Same order as the groups: one group per kind.
+        ...KINDS.flatMap((k) => result.value!.alternative.filter((h) => (h.kind ?? "none") === k)),
+      ]
+    : [],
 );
 const visible = computed(
   () => open.value && !!result.value && query.value.trim().length >= MIN_QUERY,
@@ -173,20 +184,33 @@ const activeId = computed(() =>
 );
 
 const groups = computed(() => {
-  const { lemma = [], meaning = [] } = result.value ?? {};
+  const { alternative = [], lemma = [], meaning = [] } = result.value ?? {};
   const indexed = (hits: HomeHit[], offset: number) =>
     hits.map((hit, i) => ({ ...hit, index: offset + i }));
+  let offset = lemma.length + meaning.length;
+  // One group per kind of the alternative word, in the order of the labels; no kind (v18 entry) reads "Gefunden über".
+  const byKind = KINDS.map((kind) => {
+    const hits = indexed(
+      alternative.filter((h) => (h.kind ?? "none") === kind),
+      offset,
+    );
+    offset += hits.length;
+    return { hits, key: `alt-${kind}`, label: ALTERNATIVE_LABEL[kind] };
+  });
   return [
     { hits: indexed(lemma, 0), key: "lemma", label: "Berlinerisch" },
     { hits: indexed(meaning, lemma.length), key: "meaning", label: "Gefunden über Hochdeutsch" },
-  ] as const;
+    ...byKind,
+  ];
 });
 
 // Lemma hits mark the lemma, meaning hits mark the meaning (SPEC §8).
 const lemmaParts = (key: string, text: string) =>
   key === "lemma" ? highlight(text, result.value?.q ?? "") : [{ mark: false, text }];
 const meaningParts = (key: string, text: string) =>
-  key === "meaning" ? highlight(text, result.value?.q ?? "") : [{ mark: false, text }];
+  key === "meaning" || key.startsWith("alt-")
+    ? highlight(text, result.value?.q ?? "")
+    : [{ mark: false, text }];
 
 async function runSearch(raw: string) {
   const q = raw.trim();

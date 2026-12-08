@@ -27,6 +27,11 @@ function makeBaseEntry(word: SiteWord) {
     : [...new Set(derived.nlpTags.flatMap((t) => Object.values(t).flat()))];
 
   return {
+    // Not in the Orama schema (stored whole, like the slug): the start page names the kind of the alternative word.
+    alternatives: (word.alternativeWords ?? []).flatMap((w) => {
+      const text = w.alternativeWord?.trim();
+      return text ? [{ kind: w.kind ?? null, word: text }] : [];
+    }),
     berlinerischWordTypes: wordTypes,
     dateTs: timestamp(word.publishedAt),
     modifiedTs: timestamp(word.contentModifiedAt),
@@ -35,6 +40,9 @@ function makeBaseEntry(word: SiteWord) {
     wordComponents: derived.wordComponents ?? [],
     wordGroup: derived.wordGroup ?? "",
     wordProperties: {
+      alternativeWords: (word.alternativeWords ?? []).flatMap(
+        (w) => w.alternativeWord?.trim() || [],
+      ),
       audioBerlinerisch: word.berlinerischAudio.length > 0,
       audioExamples: word.examples.some((e) => e.exampleAudio.length > 0),
       berlinerisch,

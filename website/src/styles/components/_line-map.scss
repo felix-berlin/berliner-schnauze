@@ -1,0 +1,309 @@
+@use "@styles/mixins" as mx;
+@use "@sass-butler/mixins" as butler-mx;
+
+// Linienplan der Verwandten Wörter (v23 SPEC §E, mock .ub): every relation is a line, its words are stations. Parts:
+// .plan (.row[data-type] with .label (.mark) and .wrap (.stations (.station (.name, .translation)), .bend)), .sort,
+// .more. Base = vertical (SPEC "Mobil": line 4px left, station padding 26px). From 36rem of column width, and not
+// opened ("Alle n zeigen", data-open), the lines run horizontally: 4 stations per row, two rows joined by the bend, the
+// hub column (36px) only with several lines (.plan[data-solo] drops it). Geometry is the mock's: ring 12px / border
+// 2.5px, line 4px, hub ring 16px, row height 100px.
+/* stylelint-disable declaration-property-value-disallowed-list -- v23 SPEC §E / mock .ub: exact line, ring and row geometry, no tokens at these sizes */
+@include mx.component("line-map") {
+  :scope {
+    container: line-map / inline-size;
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .row {
+    --_ring: var(--color-warm-ground);
+
+    position: relative;
+    padding: 0 0 16px;
+
+    &[data-type="gleich"] {
+      --_lc: var(--color-line-gleich);
+    }
+
+    &[data-type="gegenteil"] {
+      --_lc: var(--color-line-gegenteil);
+    }
+
+    &[data-type="verwandt"],
+    &[data-type="redewendung"] {
+      --_lc: var(--color-line-verwandt);
+    }
+  }
+
+  .label {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin: 0 0 8px;
+    font-size: var(--font-size-base);
+    font-weight: 600;
+    line-height: 22px;
+    color: var(--color-text-muted);
+  }
+
+  .mark {
+    display: inline-block;
+    inline-size: 18px;
+    block-size: 4px;
+    background: var(--_lc);
+    border-radius: 2px;
+  }
+
+  .wrap {
+    position: relative;
+    margin-inline-start: 6px;
+  }
+
+  .stations {
+    display: block;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  // Vertical: the line runs down the left edge of the list, the ring sits on it.
+  .station {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    align-content: start;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 2px 0 12px 26px;
+
+    &::before {
+      position: absolute;
+      inset: 0 auto 0 0;
+      inline-size: 4px;
+      content: "";
+      background: var(--_lc);
+    }
+
+    // The last station ends its line at the ring.
+    .stations:last-child &:last-child::before {
+      inset-block-end: auto;
+      block-size: 12px;
+    }
+
+    &::after {
+      position: absolute;
+      inset-block-start: 6px;
+      inset-inline-start: -4px;
+      box-sizing: border-box;
+      inline-size: 12px;
+      block-size: 12px;
+      content: "";
+      background: var(--_ring);
+      border: 2.5px solid var(--_lc);
+      border-radius: 50%;
+    }
+
+    &:has(a:hover)::after {
+      background: var(--_lc);
+    }
+  }
+
+  .name {
+    justify-self: start;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-bold);
+    overflow-wrap: break-word;
+    color: var(--color-text-strong);
+  }
+
+  a.name {
+    text-decoration: underline;
+    text-decoration-color: var(--color-warm-line);
+    text-underline-offset: 4px;
+
+    @include butler-mx.hover {
+      text-decoration-color: currentcolor;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-text-strong);
+      outline-offset: 3px;
+    }
+  }
+
+  .translation {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: var(--font-size-label);
+    color: var(--color-text-muted);
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .bend {
+    display: none;
+  }
+
+  .sort {
+    margin: 2px 0 0;
+    font-size: var(--font-size-label);
+    color: var(--color-text-muted);
+  }
+
+  .more {
+    justify-self: start;
+    min-block-size: var(--size-tap-target);
+    padding: 0;
+    font: inherit;
+    color: var(--color-text-strong);
+    text-decoration: underline;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+
+  // Horizontal: from 36rem of column width, until the list is opened.
+  @container line-map (inline-size >= 36rem) {
+    .plan:not([data-open]) {
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr);
+      align-items: start;
+
+      &[data-solo] {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .row {
+        grid-column: 2;
+        padding: 4px 0 22px;
+
+        // The hub (Umsteigepunkt): a ring per line in the first column, a vertical join to the next one.
+        &::before {
+          position: absolute;
+          inset-block-start: 39px;
+          inset-inline-start: -30px;
+          z-index: 2;
+          box-sizing: border-box;
+          inline-size: 16px;
+          block-size: 16px;
+          content: "";
+          background: var(--_ring);
+          border: 2.5px solid var(--color-text-strong);
+          border-radius: 50%;
+        }
+
+        &::after {
+          position: absolute;
+          inset-block: 47px -39px;
+          inset-inline-start: -23.25px;
+          z-index: 1;
+          inline-size: 2.5px;
+          content: "";
+          background: var(--color-text-strong);
+        }
+
+        &:last-child::after {
+          display: none;
+        }
+      }
+
+      &[data-solo] .row {
+        grid-column: 1;
+
+        &::before,
+        &::after {
+          display: none;
+        }
+      }
+
+      .wrap {
+        margin-inline-start: 0;
+        padding-inline-end: 26px;
+      }
+
+      .wrap[data-rows="2"] .stations {
+        block-size: 100px;
+      }
+
+      .stations {
+        display: flex;
+      }
+
+      .stations[data-second] {
+        position: relative;
+
+        &::before {
+          position: absolute;
+          inset: 6px 0 auto;
+          block-size: 4px;
+          content: "";
+          background: var(--_lc);
+        }
+      }
+
+      .station {
+        flex: 0 0 25%;
+        padding: 24px 14px 0 0;
+
+        &::before {
+          inset: 6px 0 auto;
+          inline-size: auto;
+          block-size: 4px;
+        }
+
+        &::after {
+          inset-block-start: 2px;
+          inset-inline-start: 0;
+        }
+      }
+
+      .stations[data-second] .station::before {
+        display: none;
+      }
+
+      // The first station of the first line starts at the hub.
+      .row:first-child .wrap > .stations:first-child .station:first-child::before {
+        inset-inline-start: -14px;
+      }
+
+      &[data-solo] .row:first-child .wrap > .stations:first-child .station:first-child::before {
+        inset-inline-start: 0;
+      }
+
+      // The last station ends its line at the ring.
+      .wrap > .stations:last-child .station:last-child::before {
+        inset-inline-end: auto;
+        inline-size: 6px;
+        block-size: 4px;
+      }
+
+      .wrap > .stations:last-child .station:only-child::before {
+        inset-inline-start: -14px;
+        inline-size: 20px;
+      }
+
+      &[data-solo] .wrap > .stations:last-child .station:only-child::before {
+        display: none;
+      }
+
+      .wrap[data-rows="2"] .stations:first-child .station:last-child::before {
+        inset-inline-end: 0;
+        inline-size: auto;
+      }
+
+      .bend {
+        position: absolute;
+        inset-block-start: 6px;
+        inset-inline-end: 0;
+        box-sizing: border-box;
+        display: block;
+        inline-size: 26px;
+        block-size: 98px;
+        border: 4px solid var(--_lc);
+        border-inline-start: 0;
+        border-radius: 0 24px 24px 0;
+      }
+    }
+  }
+}
+/* stylelint-enable declaration-property-value-disallowed-list */

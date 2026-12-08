@@ -60,7 +60,7 @@ for (const dark of [false, true]) {
       await expect(page.getByRole("region", { name: "Zitieren" })).toBeVisible();
       // The page end shows the reactions only: Teilen and ⋮ live in the sidebar (SPEC §8).
       await expect(
-        page.locator("main .c-word-actions").getByRole("button", { name: "Mehr" }),
+        page.locator("main .c-word-actions").getByRole("button", { exact: true, name: "Mehr" }),
       ).toBeHidden();
       await expect(page.getByText("War ditt hilfreich?")).toBeVisible();
       await expect(page.getByText("Steht in")).toBeVisible();
@@ -122,7 +122,7 @@ for (const dark of [false, true]) {
 
       const menuButton = page.locator('.c-word-toc [data-word-action="menu"]');
       await menuButton.click();
-      const menu = page.getByRole("menu", { name: "Mehr" });
+      const menu = page.getByRole("menu", { exact: true, name: "Mehr" });
       await expect(menu.getByRole("menuitem", { name: /Link kopieren/ })).toBeVisible();
       const menuBox = await menu.boundingBox();
       expect(menuBox).not.toBeNull();
@@ -191,7 +191,7 @@ for (const dark of [false, true]) {
         if (!(await button.isVisible())) continue;
         expect((await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(43.5);
       }
-      await expect(page.getByRole("button", { name: "Mehr" })).toBeVisible();
+      await expect(page.getByRole("button", { exact: true, name: "Mehr" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Teilen" }).last()).toBeVisible();
 
       const figures = page.locator("#zahlen dl > div");
@@ -236,7 +236,7 @@ for (const dark of [false, true]) {
 
       await page.getByText("War ditt hilfreich?").scrollIntoViewIfNeeded();
       await expect(page.getByRole("button", { name: "Teilen" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Mehr" })).toBeVisible();
+      await expect(page.getByRole("button", { exact: true, name: "Mehr" })).toBeVisible();
     });
   });
 }

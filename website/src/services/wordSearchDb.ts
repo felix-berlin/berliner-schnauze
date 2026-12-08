@@ -14,6 +14,7 @@ export const wordSchema = {
   wordComponents: "string[]",
   wordGroup: "enum",
   wordProperties: {
+    alternativeWords: "string[]",
     audioBerlinerisch: "boolean",
     audioExamples: "boolean",
     berlinerisch: "string",
@@ -33,11 +34,17 @@ export type WordDb = Orama<typeof wordSchema>;
 export const FULL_TEXT = {
   boost: {
     wordComponents: 1.0,
+    "wordProperties.alternativeWords": 2.5,
     "wordProperties.berlinerisch": 2.5,
     "wordProperties.translations": 1,
   },
   // Only the user-facing text fields.
-  properties: ["wordComponents", "wordProperties.berlinerisch", "wordProperties.translations"],
+  properties: [
+    "wordComponents",
+    "wordProperties.alternativeWords",
+    "wordProperties.berlinerisch",
+    "wordProperties.translations",
+  ],
   threshold: 0.5,
   tolerance: 1,
 } satisfies Partial<SearchParamsFullText<WordDb>>;

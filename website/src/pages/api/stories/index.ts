@@ -1,27 +1,22 @@
 import type { APIRoute } from "astro";
 
 import { getPayloadClient } from "@services/payload.ts";
-import { authorTagOf, visitorId } from "@services/payload/comments.ts";
+import { authorTagOf, newEditKey, visitorId } from "@services/payload/comments.ts";
 import { fetchStories } from "@services/payload/stories.ts";
 import { cachedWordIdBySlug, wordIdBySlug } from "@services/payload/wordId.ts";
 import { parseSubmission, positiveInt, reply, submitFailure } from "@utils/apiReply.ts";
+import { storyText } from "@utils/commentSchema.ts";
 import { logRouteError } from "@utils/logError.ts";
 import { wordSlugField } from "@utils/submissionSchema.ts";
-import { visible, visibleLine } from "@utils/visibleText.ts";
-import { COMMENT_MIN } from "payload-app/comments";
+import { visibleLine } from "@utils/visibleText.ts";
 import { STORY_BEZIRKE } from "payload-app/story-bezirk";
-import { STORY_TEXT_MAX, SUBMISSION_NAME_MAX, TOO_LONG } from "payload-app/submission-limits";
+import { SUBMISSION_NAME_MAX, TOO_LONG } from "payload-app/submission-limits";
 import { z } from "zod";
 
 const storyCreateSchema = z.object({
   bezirk: z.enum(STORY_BEZIRKE, "Ungültiger Bezirk").optional(),
   name: visibleLine.pipe(z.string().max(SUBMISSION_NAME_MAX, TOO_LONG)).default(""),
-  text: visible.pipe(
-    z
-      .string()
-      .min(COMMENT_MIN, "Bisken mehr musste schon schreiben.")
-      .max(STORY_TEXT_MAX, TOO_LONG),
-  ),
+  text: storyText,
   word: wordSlugField,
 });
 
@@ -43,7 +38,7 @@ export const GET: APIRoute = async ({ url }) => {
   }
 };
 
-/** Stores a Jeschichte as a comment held for review (`context.review`); no edit key, a story is not editable. */
+/** Stores a Jeschichte as a comment held for review (`context.review`); the edit key opens the 5-minute edit window. */
 export const POST: APIRoute = async ({ clientAddress, cookies, request }) => {
   const parsed = await parseSubmission(request, clientAddress, storyCreateSchema);
   if ("response" in parsed) return parsed.response;
@@ -55,6 +50,7 @@ export const POST: APIRoute = async ({ clientAddress, cookies, request }) => {
 
     // Per-word handle, like the comment POST: one visitor, one tag per word, not linkable across words.
     const authorTag = authorTagOf(visitorId(cookies, true)!, wordId);
+    const { editKey, editKeyHash } = newEditKey();
     const created = await (
       await getPayloadClient()
     ).create({
@@ -64,12 +60,13 @@ export const POST: APIRoute = async ({ clientAddress, cookies, request }) => {
         authorName: name,
         authorTag,
         bezirk,
+        editKeyHash,
         text,
         word: wordId,
       },
       depth: 0,
     });
-    return reply({ id: created.id, ok: true }, 201);
+    return reply({ editKey, id: created.id, ok: true }, 201);
   } catch (error) {
     logRouteError("stories", error);
     return submitFailure(error, "Deine Jeschichte konnte leider nicht gesendet werden.");

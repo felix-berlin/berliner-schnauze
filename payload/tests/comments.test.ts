@@ -363,3 +363,25 @@ describe("featured comments", () => {
     ).rejects.toThrow(/field is invalid: featured/);
   });
 });
+
+describe("operator replies", () => {
+  it("defaults byOperator to false", async () => {
+    expect((await make()).byOperator).toBe(false);
+  });
+
+  it("stores byOperator on a reply", async () => {
+    const parent = await make();
+    expect((await make({ byOperator: true, parent: parent.id })).byOperator).toBe(true);
+  });
+
+  it("lets only a logged-in editor set byOperator", async () => {
+    const { Comments } = await import("../src/collections/Comments");
+    const field = Comments.fields.find((f) => "name" in f && f.name === "byOperator") as {
+      access: { create: (a: never) => boolean; update: (a: never) => boolean };
+    };
+    for (const op of ["create", "update"] as const) {
+      expect(field.access[op]({ req: { user: null } } as never)).toBe(false);
+      expect(field.access[op]({ req: { user: editor } } as never)).toBe(true);
+    }
+  });
+});

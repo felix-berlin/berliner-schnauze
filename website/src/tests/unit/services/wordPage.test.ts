@@ -31,10 +31,12 @@ import { fetchWordPage } from "@services/payload/wordPage.ts";
 // Invented words, alphabetical: aaa, bbb, ccc
 const word = (id: number, berlinerisch: string, extra: object = {}) => ({
   berlinerisch,
+  derived: { nlpTags: [] },
   id,
   slug: berlinerisch,
   themen: [],
   updatedAt: "2026-11-01T10:00:00.000Z",
+  wordTypes: [],
   ...extra,
 });
 
@@ -73,6 +75,62 @@ describe("fetchWordPage", () => {
     expect(model).not.toHaveProperty("wotd");
     expect(model).not.toHaveProperty("book");
     expect(model.poll.total).toBe(0);
+  });
+
+  it("groups the alternative words and links only those with an entry of their own", async () => {
+    m.fetchAllWords.mockResolvedValue(
+      words({
+        alternativeWords: [
+          { alternativeWord: "aaa", kind: "spelling" },
+          { alternativeWord: "bbb", kind: "spelling" },
+          { alternativeWord: "nirgends", kind: null },
+        ],
+      }),
+    );
+    const model = (await fetchWordPage("bbb"))!;
+    expect(model.alternatives).toEqual([
+      { kind: "spelling", words: [{ label: "aaa", url: "/wort/aaa" }, { label: "bbb" }] },
+      { kind: null, words: [{ label: "nirgends" }] },
+    ]);
+    expect((await fetchWordPage("aaa"))!.alternatives).toEqual([]);
+  });
+
+  it("carries the first translation of a linked related word", async () => {
+    m.fetchAllWords.mockResolvedValue(
+      words({
+        related: [
+          {
+            relation: "gleich",
+            word: { berlinerisch: "aaa", id: 1, slug: "aaa", translation: "Eins" },
+          },
+        ],
+      }),
+    );
+    expect((await fetchWordPage("bbb"))!.related[0]).toMatchObject({
+      translation: "Eins",
+      url: "/wort/aaa",
+    });
+  });
+
+  it("builds the decomposition with a link for a part that has its own entry", async () => {
+    m.fetchAllWords.mockResolvedValue(
+      words({
+        derived: { decomposition: ["aaa", "zusatz"], nlpTags: [] },
+        wordTypes: [{ id: 1, name: "Substantiv" }],
+      }),
+    );
+    expect((await fetchWordPage("bbb"))!.decomposition).toEqual([
+      { text: "Aaa", url: "/wort/aaa" },
+      { text: "Zusatz" },
+    ]);
+    expect((await fetchWordPage("aaa"))!).not.toHaveProperty("decomposition");
+  });
+
+  it("has no decomposition for a word with fewer than two parts", async () => {
+    m.fetchAllWords.mockResolvedValue(
+      words({ derived: { decomposition: ["allein"], nlpTags: [] } }),
+    );
+    expect(await fetchWordPage("bbb")).not.toHaveProperty("decomposition");
   });
 
   it("links the alphabetical neighbours", async () => {

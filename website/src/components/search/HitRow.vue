@@ -30,7 +30,7 @@
       </p>
 
       <p v-if="meanings.length" class="meanings" data-meanings>
-        <template v-for="(meaning, i) in meanings" :key="i">
+        <template v-for="(meaning, i) in shownMeanings" :key="i">
           <template v-if="i > 0">
             <span class="dot" aria-hidden="true" />
             <span class="u-sr-only">; </span>
@@ -40,7 +40,12 @@
             ><template v-else>{{ p.text }}</template></template
           >
         </template>
+        <span v-if="meanings.length > MEANINGS_SHOWN" class="more"
+          >+{{ meanings.length - MEANINGS_SHOWN }}</span
+        >
       </p>
+
+      <p v-if="via" class="via">{{ via.label }} <b>{{ via.word }}</b></p>
 
       <div class="side">
         <span v-if="share" class="usage" title="Anteil „Sag ick selbst“ in der Umfrage">
@@ -72,12 +77,15 @@ import type { SearchState } from "@lib/search/state";
 import type { RankedHit } from "@lib/search/types";
 
 import { isVoicePlaying, newVoiceKey, toggleVoice } from "@composables/useVoicePlayer.ts";
+import { foundVia } from "@lib/alternatives.ts";
 import { highlightParts } from "@lib/search/highlight";
 import { usageFor } from "@lib/search/usage";
 import { computed, defineAsyncComponent } from "vue";
 
 /** SPEC §6.1: the top 10 of the trend list get the badge. */
 const TREND_BADGE_MAX = 10;
+/** v23 SPEC B: at most 3 meanings in a hit, the rest as "+n". */
+const MEANINGS_SHOWN = 3;
 
 const props = withDefaults(
   defineProps<{
@@ -101,6 +109,8 @@ const IconSquare = defineAsyncComponent(() => import("virtual:icons/lucide/squar
 const entry = computed(() => props.hit.entry);
 const word = computed(() => entry.value.wordProperties.berlinerisch);
 const meanings = computed(() => entry.value.wordProperties.translations);
+const shownMeanings = computed(() => meanings.value.slice(0, MEANINGS_SHOWN));
+const via = computed(() => foundVia(entry.value, props.q));
 const pos = computed(() => entry.value.berlinerischWordTypes[0]);
 const href = computed(() => `/wort/${entry.value.slug}`);
 const trending = computed(

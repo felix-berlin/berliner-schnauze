@@ -1,6 +1,6 @@
 {
   "name": "website",
-  "version": "6.4.1",
+  "version": "6.6.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -72,7 +72,7 @@
     "@iconify-json/simple-icons": "1.2.105",
     "@infisical/cli": "0.45.14",
     "@nanostores/logger": "1.1.0",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "@types/jsdom": "30.0.0",
     "@types/node": "26.6.11",
     "@vite-pwa/assets-generator": "2.0.0",
@@ -81,7 +81,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/ui": "5.1.2",
     "@vitest/web-worker": "5.1.2",
-    "@vue/compiler-sfc": "3.5.46",
+    "@vue/compiler-sfc": "3.5.47",
     "@vue/devtools-api": "8.2.1",
     "@vue/test-utils": "2.6.0",
     "browserslist-useragent-regexp": "4.1.4",

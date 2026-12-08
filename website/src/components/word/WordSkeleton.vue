@@ -74,7 +74,7 @@
           <SkLines :n="3" last="60%" /><SkLines :n="2" last="35%" />
         </WordSkeletonSection>
 
-        <WordSkeletonSection title="Verwandte Wörter" add kind="net">
+        <WordSkeletonSection title="Verwandte Wörter" add kind="plan">
           <div v-for="n in 4" :key="n" class="node"><SkText w="8ch" /><SkText w="11ch" /></div>
         </WordSkeletonSection>
 
