@@ -28,5 +28,10 @@ export const SUGGESTED_EXAMPLE_MAX = 1000;
 export const SUGGESTER_NAME_MAX = 100;
 export const SUGGESTER_MAIL_MAX = 254;
 
+/** Sources of a word or fact suggestion (`suggestions.sources`) and of the published word and fact rows. */
+export const SOURCE_TEXT_MAX = 200;
+export const SOURCE_URL_MAX = 500;
+export const SOURCES_MAX = 3;
+
 /** Reason of a comment report. */
 export const COMMENT_REPORT_REASON_MAX = 300;

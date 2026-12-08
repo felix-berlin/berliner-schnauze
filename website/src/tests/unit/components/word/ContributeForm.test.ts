@@ -862,3 +862,73 @@ describe("ContributeForm word picker keys and edge cases", () => {
     visible.remove();
   });
 });
+
+describe("ContributeForm sources (fact only)", () => {
+  const addSource = async (w: VueWrapper) => {
+    await w
+      .findAll("button")
+      .find((b) => ["Quelle hinzufügen", "Noch eene Quelle"].includes(b.text()))!
+      .trigger("click");
+  };
+
+  it("offers the sources field for a fact, not for an example", async () => {
+    const fact = make("fact");
+    await open("fact");
+    expect(fact.find(".c-sources-field").exists()).toBe(true);
+    const example = make("example");
+    await open("example");
+    expect(example.find(".c-sources-field").exists()).toBe(false);
+  });
+
+  it("sends no `sources` key when no row was added", async () => {
+    const w = make("fact");
+    await open("fact");
+    await byLabel(w, "Dein Text").setValue("Kommt aus dem Lateinischen.");
+    await submit(w).trigger("click");
+    await flushPromises();
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).not.toHaveProperty("sources");
+  });
+
+  it("sends the filled rows as `sources`, trimmed, and ignores a blank row", async () => {
+    const w = make("fact");
+    await open("fact");
+    await byLabel(w, "Dein Text").setValue("Kommt aus dem Lateinischen.");
+    await addSource(w);
+    await byLabel(w, "Quelle 1: Text").setValue(" Wahrig ");
+    await byLabel(w, "Quelle 1: Link").setValue("https://example.test/e");
+    await addSource(w);
+    await submit(w).trigger("click");
+    await flushPromises();
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body).sources).toEqual([
+      { text: "Wahrig", url: "https://example.test/e" },
+    ]);
+  });
+
+  it("refuses a link that is not http(s) before sending, with the message on the field", async () => {
+    const w = make("fact");
+    await open("fact");
+    await byLabel(w, "Dein Text").setValue("Text");
+    await addSource(w);
+    await byLabel(w, "Quelle 1: Link").setValue("javascript:alert(1)");
+    await submit(w).trigger("click");
+    await flushPromises();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(w.find(".c-sources-field [role=alert]").text()).toContain("http");
+  });
+
+  it("limits the rows to three and removes a row without moving its neighbour's text", async () => {
+    const w = make("fact");
+    await open("fact");
+    for (let i = 0; i < 3; i++) await addSource(w);
+    expect(
+      w.findAll("button").some((b) => ["Quelle hinzufügen", "Noch eene Quelle"].includes(b.text())),
+    ).toBe(false);
+    await byLabel(w, "Quelle 1: Text").setValue("eins");
+    await byLabel(w, "Quelle 2: Text").setValue("zwei");
+    await w
+      .findAll("button")
+      .find((b) => b.text() === "Quelle 1 entfernen")!
+      .trigger("click");
+    expect((byLabel(w, "Quelle 1: Text").element as HTMLInputElement).value).toBe("zwei");
+  });
+});

@@ -5,6 +5,7 @@ import type { FactKind } from "payload-app/suggestion-enums";
 
 import { buildAlternatives } from "@lib/alternatives.ts";
 import { type PollResult, buildPollResult } from "@lib/pollResult.ts";
+import { type SourceItem, sourceItems } from "@lib/sourceList.ts";
 import { decompositionRow } from "@lib/wordAnalysis.ts";
 import { coverUrl, disclosureFor, type MoreBook, pickBook, pickMoreBooks } from "@lib/wordBook.ts";
 import { sharedPollRows } from "@services/payload/pollRows.ts";
@@ -40,7 +41,9 @@ export type WordPageModel = {
   written: Link[];
   grammar: { plural?: string; diminutive?: Link };
   /** `html` is the rich text of the fact (CMS content, already escaped by `lexicalToHtml`). */
-  facts: { contributor?: Contributor; html: string; kind: FactKind; source?: string }[];
+  facts: { contributor?: Contributor; html: string; kind: FactKind; sources: SourceItem[] }[];
+  /** Sources of the word itself (not of one fact). */
+  sources: SourceItem[];
   alternatives: AlternativeGroup[];
   /** The parts of a compound headword (v23 SPEC §D), only when the row may show. */
   decomposition?: DecompositionPart[];
@@ -149,14 +152,14 @@ export const fetchWordPage = async (
       }),
     alternatives: buildAlternatives(word.alternativeWords, refs, ref),
     facts: (word.facts ?? []).flatMap(
-      ({ contributorName, contributorSuggestion, html, kind, source }) => {
+      ({ contributorName, contributorSuggestion, html, kind, source, sources }) => {
         const by = contributor(contributorName, contributorSuggestion);
         return kind && html
           ? [
               {
                 html,
                 kind,
-                ...(source && { source }),
+                sources: sourceItems(sources, source),
                 ...(by && { contributor: by }),
               },
             ]
@@ -188,6 +191,7 @@ export const fetchWordPage = async (
       },
     ),
     rhymes: similarSoundingWords(refs, ref).map(link),
+    sources: sourceItems(word.sources),
     ...(word.stress && { stress: word.stress }),
     stories: { items: stories.items, total: stories.total },
     storyPrompt: storyPrompt(promptTemplate, word.berlinerisch),

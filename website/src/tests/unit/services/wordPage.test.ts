@@ -178,9 +178,39 @@ describe("fetchWordPage", () => {
         contributor: { name: "Invented Name", suggestionId: "5" },
         html: "<p>A &lt;b&gt;</p>",
         kind: "herkunft",
-        source: "Invented Book",
+        sources: [{ text: "Invented Book" }],
       },
-      { html: "<p>B</p>", kind: "etymologie" },
+      { html: "<p>B</p>", kind: "etymologie", sources: [] },
+    ]);
+  });
+
+  it("prefers a fact's sources over the old single source, and keeps only safe links", async () => {
+    const facts = [
+      {
+        html: "<p>A</p>",
+        kind: "herkunft",
+        source: "Old Book",
+        sources: [
+          { text: "Invented Dictionary", url: "https://example.test/entry" },
+          { text: "  ", url: "javascript:alert(1)" },
+          { text: "Invented Book", url: "javascript:alert(1)" },
+        ],
+      },
+    ];
+    m.fetchAllWords.mockResolvedValue(words({ facts }));
+    expect((await fetchWordPage("bbb"))!.facts[0]!.sources).toEqual([
+      { text: "Invented Dictionary", url: "https://example.test/entry" },
+      { text: "Invented Book" },
+    ]);
+  });
+
+  it("maps the sources of the word itself", async () => {
+    m.fetchAllWords.mockResolvedValue(
+      words({ sources: [{ text: "Invented Book" }, { url: "https://example.test/w" }] }),
+    );
+    expect((await fetchWordPage("bbb"))!.sources).toEqual([
+      { text: "Invented Book" },
+      { url: "https://example.test/w" },
     ]);
   });
 

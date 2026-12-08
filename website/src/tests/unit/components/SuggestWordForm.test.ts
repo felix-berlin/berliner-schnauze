@@ -336,6 +336,45 @@ describe("SuggestWordForm.vue", () => {
     expect(input.element.value).toBe("");
     vi.useRealTimers();
   });
+  it("posts the filled sources, trimmed, and none when no row was added", async () => {
+    const wrapper = mount(SuggestWordForm);
+    await wrapper.find("form").trigger("focusin");
+    await wrapper.find<HTMLInputElement>("#berlinerWort").setValue("Kiez");
+    await wrapper.find<HTMLInputElement>("#translation").setValue("Viertel");
+    await wrapper.findComponent(TurnStile).vm.$emit("token", "tok");
+    await wrapper.find("form").trigger("submit");
+    await Promise.resolve();
+    expect(postedBody().sources).toEqual([]);
+
+    // The send finishes and spends its token; a new one comes from the widget.
+    await flushPromises();
+    fetchMock.mockClear();
+    await wrapper.findComponent(TurnStile).vm.$emit("token", "tok2");
+    await wrapper.find("button.add").trigger("click");
+    await wrapper.find<HTMLInputElement>("input[type=text][autocomplete=off]").setValue(" Wahrig ");
+    await wrapper.find<HTMLInputElement>("input[type=url]").setValue("https://example.test/e");
+    await wrapper.find("button.add").trigger("click");
+    await wrapper.find("form").trigger("submit");
+    await Promise.resolve();
+    expect(postedBody().sources).toEqual([{ text: "Wahrig", url: "https://example.test/e" }]);
+  });
+
+  it("refuses a source link that is not http(s) and does not send", async () => {
+    const wrapper = mount(SuggestWordForm, {
+      global: { stubs: { AlertBanner: { template: "<div><slot /></div>" } } },
+    });
+    await wrapper.find("form").trigger("focusin");
+    await wrapper.find<HTMLInputElement>("#berlinerWort").setValue("Kiez");
+    await wrapper.find<HTMLInputElement>("#translation").setValue("Viertel");
+    await wrapper.findComponent(TurnStile).vm.$emit("token", "tok");
+    await wrapper.find("button.add").trigger("click");
+    await wrapper.find<HTMLInputElement>("input[type=url]").setValue("javascript:alert(1)");
+    await wrapper.find("form").trigger("submit");
+    await Promise.resolve();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(wrapper.find(".c-sources-field [role=alert]").text()).toContain("http");
+  });
+
   it("treats a whitespace-only word as missing", async () => {
     const wrapper = mount(SuggestWordForm, {
       global: { stubs: { AlertBanner: { template: "<div><slot /></div>" } } },

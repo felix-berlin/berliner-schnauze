@@ -162,7 +162,16 @@ describe("v18 word cards", () => {
         title: "Testbuch",
         url: "https://example.test/b",
       },
-      facts: [{ html: "<p>Text</p>", kind: "herkunft", source: "Testbuch, Autor" }],
+      facts: [
+        {
+          html: "<p>Text</p>",
+          kind: "herkunft",
+          sources: [
+            { text: "Testbuch, Autor" },
+            { text: "Testlexikon", url: "https://example.test/lexikon" },
+          ],
+        },
+      ],
       word: "Testwort",
     });
     expect(withBook).toContain("Testbuch");
@@ -175,17 +184,40 @@ describe("v18 word cards", () => {
     expect(withBook).toContain("CMS-Hinweis zum Partnerlink.");
     expect(withBook).not.toContain("Amazon-Partner");
     expect(withBook).toContain("<p>Text</p>");
-    expect(withBook).toContain("Quelle: Testbuch, Autor");
+    expect(withBook).toContain("Quellen: Testbuch, Autor; ");
+    // A link source is an external link without nofollow (the editors approved it), always noopener noreferrer.
+    const link = withBook.match(/<a[^>]*href="https:\/\/example\.test\/lexikon"[^>]*>/)?.[0] ?? "";
+    expect(link).toContain('rel="noopener noreferrer"');
+    expect(link).toContain('target="_blank"');
+    expect(link).not.toContain("nofollow");
     const without = await facts({
-      facts: [{ html: "<p>Text</p>", kind: "herkunft" }],
+      facts: [{ html: "<p>Text</p>", kind: "herkunft", sources: [] }],
       word: "Testwort",
     });
     expect(without).not.toContain("Zum Weiterlesen");
+    expect(without).not.toContain("Quelle");
     const hostile = await facts({
       book: { title: "Testbuch", url: "javascript:alert(1)" },
       word: "Testwort",
     });
     expect(hostile).not.toContain("javascript:");
+  });
+});
+
+describe("WordFactsCard sources of the word", () => {
+  it("shows the word's own sources as text and links, and drops the gap invitation", async () => {
+    const render = await createAstroRender(
+      (await import("@components/word/WordFactsCard.astro")).default,
+    );
+    const html = await render({
+      facts: [],
+      sources: [{ text: "Testbuch" }, { url: "https://example.test/seite" }],
+      word: "Testwort",
+    });
+    expect(html).toContain("Quellen zum Wort: Testbuch; ");
+    // A link without text shows its host.
+    expect(html).toMatch(/<a[^>]*href="https:\/\/example\.test\/seite"[^>]*>example\.test<\/a>/);
+    expect(html).not.toContain("Noch nüscht Wissenswertes");
   });
 });
 

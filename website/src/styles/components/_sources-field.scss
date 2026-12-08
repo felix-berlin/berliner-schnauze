@@ -1,0 +1,59 @@
+@use "@styles/mixins" as mx;
+
+// Optional sources of a contribution or word suggestion: a fieldset of rows (text input, link input, remove button) and an
+// add button. Parts: .legend, .optional, .hint, .source, .field, .label, .remove, .add, .error.
+@include mx.component("sources-field") {
+  :scope {
+    display: grid;
+    gap: var(--space-3);
+    min-inline-size: 0; // a fieldset would otherwise grow with its content
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .legend {
+    padding: 0;
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-strong);
+  }
+
+  .optional {
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-regular);
+    color: var(--color-text-muted);
+  }
+
+  .hint {
+    @include mx.foot-note;
+  }
+
+  .source {
+    display: grid;
+    gap: var(--space-2);
+    padding-block-end: var(--space-3);
+    border-block-end: 1px dashed var(--color-border-card);
+  }
+
+  .field {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .label {
+    font-size: var(--font-size-label);
+    color: var(--color-text-muted);
+  }
+
+  .remove,
+  .add {
+    justify-self: start;
+  }
+
+  .error {
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-status-danger);
+  }
+}

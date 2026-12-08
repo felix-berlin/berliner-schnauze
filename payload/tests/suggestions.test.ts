@@ -387,4 +387,45 @@ describe("suggestions: adopt and lock", () => {
       await publish((await accepted()).word as number);
     });
   });
+
+  it("keeps up to three sources, each with a text and/or an http(s) link", async () => {
+    const payload = await getTestPayload();
+    const doc = await payload.create({
+      collection: "suggestions",
+      data: {
+        ...data,
+        sources: [
+          { text: "Wahrig" },
+          { url: "https://example.test/e" },
+          { text: "B", url: "http://example.test/b" },
+        ],
+      },
+    });
+    expect(doc.sources).toHaveLength(3);
+  });
+
+  it.each([
+    ["an entry with neither text nor link", [{ text: " ", url: "" }]],
+    ["a javascript: link", [{ text: "Book", url: "javascript:alert(1)" }]],
+    ["a text over 200", [{ text: "a".repeat(201) }]],
+    ["a link over 500", [{ url: `https://example.test/${"a".repeat(500)}` }]],
+    ["four entries", Array.from({ length: 4 }, () => ({ text: "Book" }))],
+  ])("refuses %s", async (_, sources) => {
+    const payload = await getTestPayload();
+    await expect(
+      payload.create({ collection: "suggestions", data: { ...data, sources } as never }),
+    ).rejects.toThrow();
+  });
+
+  it("lists the sources in the editor mail", async () => {
+    process.env.SUGGEST_MAIL_TO = "redaktion@example.com";
+    const payload = await getTestPayload();
+    const send = vi.spyOn(payload, "sendEmail").mockResolvedValue(undefined);
+    await payload.create({
+      collection: "suggestions",
+      data: { ...data, sources: [{ text: "Wahrig", url: "https://example.test/e" }] },
+    });
+    const mail = send.mock.calls[0]![0] as { text: string };
+    expect(mail.text).toContain("Quelle 1: Wahrig – https://example.test/e");
+  });
 });

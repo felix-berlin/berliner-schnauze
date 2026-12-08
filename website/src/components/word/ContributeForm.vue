@@ -137,6 +137,8 @@
         </template>
       </div>
 
+      <SourcesField v-if="type === 'fact'" v-model="sources" :error="sourcesRefused" />
+
       <TurnStile
         ref="turnstile"
         appearance="interaction-only"
@@ -187,6 +189,7 @@
 
 <script setup lang="ts">
 import BerlinerBaer from "@components/kalle/BerlinerBaer.vue";
+import SourcesField from "@components/SourcesField.vue";
 import TurnStile from "@components/TurnStile.vue";
 import { useGuardedAction } from "@composables/useGuardedAction.ts";
 import { useTurnstile } from "@composables/useTurnstile.ts";
@@ -195,6 +198,7 @@ import { FACT_KIND_LABEL, REPORT_KIND_LABEL } from "@lib/contribute.ts";
 import { OFFLINE_HINT } from "@lib/offlineHint.ts";
 import { rememberOwnStory } from "@lib/ownStories.ts";
 import { rememberSubmission } from "@lib/ownSubmissions.ts";
+import { type SourceDraft, sourcesError, sourcesPayload } from "@lib/sources.ts";
 import { RELATION_LABEL, RELATION_ORDER } from "@lib/wordNetwork.ts";
 import { suggestWords, type WordSuggestion } from "@lib/wordSuggest.ts";
 import { useStore } from "@nanostores/vue";
@@ -380,7 +384,7 @@ const fields = computed<Field[]>(() => {
           key: "text",
           label: "Dein Text",
           max: TEXT_MAX.fact,
-          placeholder: "Erzähl ma, wat de weeßt. Gern mit Quelle, wenn de eene hast.",
+          placeholder: "Erzähl ma, wat de weeßt.",
         },
         nameField("fact"),
       ];
@@ -436,6 +440,8 @@ const blank = (): Record<Key, string> => ({
   text: "",
 });
 const v = reactive(blank());
+// Only the fact form has them; kept here with the other draft values (SPEC §13).
+const sources = ref<SourceDraft[]>([]);
 
 const uid = useId();
 const { busy, canRun, online, run } = useGuardedAction();
@@ -450,12 +456,19 @@ const failed = ref(false);
 const reason = ref("");
 const waiting = ref("");
 const refused = ref<null | { field: Key; message: string }>(null);
+// The sources field has its own error: it is not one of `fields`, so it stays out of `refused`.
+const sourcesRefused = ref("");
+const focusSources = (): void =>
+  void nextTick(() => root.value?.querySelector<HTMLElement>(".c-sources-field input")?.focus());
 
 // --- required fields, limits, counter -------------------------------------------------------------
 const requiredKey: Key = props.type === "related" ? "target" : "text";
 const tooLong = (f: Field): boolean => !!f.max && v[f.key].trim().length > f.max;
 const over = computed(() => fields.value.some(tooLong));
-const ready = computed(() => v[requiredKey].trim().length > 0 && !over.value);
+const sourcesRefusal = computed(() => (props.type === "fact" ? sourcesError(sources.value) : null));
+const ready = computed(
+  () => v[requiredKey].trim().length > 0 && !over.value && !sourcesRefusal.value,
+);
 const counter = (f: Field): string =>
   f.max && v[f.key].length >= f.max * COUNTER_FROM ? `${v[f.key].length} / ${f.max}` : "";
 const counterNote = (f: Field): string =>
@@ -475,6 +488,7 @@ watch(v, () => {
   if (refused.value && ready.value) refused.value = null;
   waiting.value = "";
 });
+watch(sources, () => (sourcesRefused.value = ""), { deep: true });
 
 // --- Turnstile ------------------------------------------------------------------------------------
 // A token works once; the widget issues the next one after spend().
@@ -535,6 +549,7 @@ const cancel = (): void => {
 
 const again = (): void => {
   Object.assign(v, blank());
+  sources.value = [];
   done.value = false;
   failed.value = false;
   reason.value = "";
@@ -596,7 +611,7 @@ const onComboKey = (e: KeyboardEvent): void => {
 
 // --- sending --------------------------------------------------------------------------------------
 const clean = (s: string): string => s.trim();
-const body = (turnstileToken: string): Record<string, string> => {
+const body = (turnstileToken: string): Record<string, unknown> => {
   const optional = (entries: Record<string, string>) =>
     Object.fromEntries(Object.entries(entries).filter(([, value]) => value));
   const base = { turnstileToken, word: props.word };
@@ -613,6 +628,7 @@ const body = (turnstileToken: string): Record<string, string> => {
         ...base,
         ...optional({ name: clean(v.name) }),
         kind: v.kind,
+        ...(sources.value.length && { sources: sourcesPayload(sources.value) }),
         text: clean(v.text),
         type: "fact",
       };
@@ -641,6 +657,12 @@ const body = (turnstileToken: string): Record<string, string> => {
 };
 
 const refuse = (): void => {
+  // Only called while not `ready`: with a fine required field, the sources are what is wrong.
+  if (v[requiredKey].trim() && !over.value) {
+    sourcesRefused.value = sourcesRefusal.value ?? "";
+    focusSources();
+    return;
+  }
   const field = requiredKey;
   refused.value = { field, message: over.value ? TOO_LONG : MISSING };
   document.getElementById(`${uid}-${field}`)?.focus();
@@ -656,6 +678,11 @@ const fail = (why = "", field?: string): void => {
       : field === "relatedText"
         ? "target"
         : field;
+  if (key === "sources" && why) {
+    sourcesRefused.value = why;
+    focusSources();
+    return;
+  }
   const target = fields.value.find((f) => f.key === key && f.control !== "chips");
   if (target && why) {
     refused.value = { field: target.key, message: why };
@@ -725,6 +752,7 @@ const succeed = (data: null | { editKey?: string; id?: number } = null): void =>
     rememberSubmission(props.word, props.type, props.type === "related" ? v.target : v.text);
   }
   Object.assign(v, blank());
+  sources.value = [];
   done.value = true;
   void nextTick(() => thanks.value?.focus());
 };
