@@ -931,4 +931,24 @@ describe("ContributeForm sources (fact only)", () => {
       .trigger("click");
     expect((byLabel(w, "Quelle 1: Text").element as HTMLInputElement).value).toBe("zwei");
   });
+
+  it("shows the server's refusal of the sources under the field and focuses it", async () => {
+    fetchMock.mockResolvedValue({
+      json: async () => ({ field: "sources", message: "Quelle: Text oder Link angeben." }),
+      ok: false,
+      status: 400,
+    });
+    const w = make("fact");
+    await open("fact");
+    await byLabel(w, "Dein Text").setValue("Text");
+    await addSource(w);
+    await byLabel(w, "Quelle 1: Text").setValue("Wahrig");
+    await submit(w).trigger("click");
+    await flushPromises();
+    expect(w.find(".c-sources-field [role=alert]").text()).toBe("Quelle: Text oder Link angeben.");
+    expect(document.activeElement).toBe(byLabel(w, "Quelle 1: Text").element);
+    // Editing the sources clears the refusal.
+    await byLabel(w, "Quelle 1: Text").setValue("Duden");
+    expect(w.find(".c-sources-field [role=alert]").exists()).toBe(false);
+  });
 });
