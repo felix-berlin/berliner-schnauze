@@ -159,17 +159,6 @@ export const Words: CollectionConfig = {
         },
         // Rich text: the old origin text (`infoText`) moves here with its formatting.
         { name: "text", type: "richText", validate: requiredRichText },
-        {
-          name: "source",
-          type: "text",
-          maxLength: 200,
-          admin: {
-            // Read-only: the contract release drops the column, so nothing new may land in it.
-            readOnly: true,
-            description:
-              "Veraltet (wird entfernt): bitte „Quellen“ nutzen. Die Seite zeigt das alte Feld nur, solange „Quellen“ nichts Anzeigbares enthält.",
-          },
-        },
         sourcesField({
           description:
             "Quellen genau dieses Eintrags (Buch, Wörterbuch, Webseite). Die Seite nennt sie vor der Namensnennung.",

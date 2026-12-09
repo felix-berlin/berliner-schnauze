@@ -159,14 +159,14 @@ describe("fetchWordPage", () => {
     expect(model.related[2]).not.toHaveProperty("url");
   });
 
-  it("keeps facts with a kind and an html, drops the others, and maps source and contributor", async () => {
+  it("keeps facts with a kind and an html, drops the others, and maps sources and contributor", async () => {
     const facts = [
       {
         contributorName: "Invented Name",
         contributorSuggestion: 5,
         html: "<p>A &lt;b&gt;</p>",
         kind: "herkunft",
-        source: "Invented Book",
+        sources: [{ text: "Invented Book" }],
       },
       { html: "<p>B</p>", kind: "etymologie" },
       { html: "", kind: "herkunft" },
@@ -184,12 +184,11 @@ describe("fetchWordPage", () => {
     ]);
   });
 
-  it("prefers a fact's sources over the old single source, and keeps only safe links", async () => {
+  it("keeps only safe links in a fact's sources", async () => {
     const facts = [
       {
         html: "<p>A</p>",
         kind: "herkunft",
-        source: "Old Book",
         sources: [
           { text: "Invented Dictionary", url: "https://example.test/entry" },
           { text: "  ", url: "javascript:alert(1)" },

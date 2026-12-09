@@ -84,7 +84,6 @@ describe("word-page global and v18 fields", () => {
           {
             kind: "herkunft",
             text: rich("Aus dem Niederdeutschen"),
-            source: "Meyer",
             contributorName: "Anna",
           },
         ],
@@ -101,7 +100,6 @@ describe("word-page global and v18 fields", () => {
     expect(word.grammar).toMatchObject({ plural: "Stullen", diminutive: other.id });
     expect(word.facts?.[0]).toMatchObject({
       kind: "herkunft",
-      source: "Meyer",
       contributorName: "Anna",
     });
     expect(word.related?.[1]).toMatchObject({ label: "Brot", relation: "gleich" });
