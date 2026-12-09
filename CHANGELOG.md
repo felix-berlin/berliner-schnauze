@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.8.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.7.0...v6.8.0) (2026-12-09)
+
+### Features
+
+* **word:** add sources to word and fact suggestions ([#2018](https://github.com/felix-berlin/berliner-schnauze/issues/2018)) ([d0bafeb](https://github.com/felix-berlin/berliner-schnauze/commit/d0bafeb7050f7d096309c75299d671d44f15cf05)), closes [#2017](https://github.com/felix-berlin/berliner-schnauze/issues/2017) [#2009](https://github.com/felix-berlin/berliner-schnauze/issues/2009)
+
 # [6.7.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.6.0...v6.7.0) (2026-12-09)
 
 ### Bug Fixes
