@@ -1044,6 +1044,10 @@ export interface PayloadMcpApiKey {
      * Allow clients to find redirects.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to create redirects.
+     */
+    create?: boolean | null;
   };
   comments?: {
     /**
@@ -1874,6 +1878,7 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
     | T
     | {
         find?: T;
+        create?: T;
       };
   comments?:
     | T
