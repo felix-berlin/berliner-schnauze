@@ -21,6 +21,10 @@ Astro.cache?.set({ maxAge: 300, swr: 3600 });
 ---
 
 <Layout content={pageContent}>
-  <article set:html={page.contentHtml} />
+  <article>
+    {/* The CMS text of some legal pages starts at h2: without an h1 the page has no main heading. */}
+    {!/<h1[\s>]/i.test(page.contentHtml) && <h1>{page.title}</h1>}
+    <Fragment set:html={page.contentHtml} />
+  </article>
   {legalPages === "datenschutz" && <MatomoOptOut />}
 </Layout>
