@@ -40,9 +40,16 @@ describe("middleware", () => {
     expect(next).not.toHaveBeenCalled();
   });
 
+  it("drops the query on the legacy .html redirect", async () => {
+    const res = await run(vi.fn(), "/wort/verfatzen.html?utm_source=x");
+    expect(res.headers.get("Location")).toBe("/wort/verfatzen");
+  });
+
   it("leaves other .html paths alone", async () => {
-    const res = await run(async () => new Response("ok"), "/wort/a/b.html");
-    expect(await res.text()).toBe("ok");
+    for (const path of ["/wort/a/b.html", "/wort/foo.bar.html", "/wort/.html"]) {
+      const res = await run(async () => new Response("ok"), path);
+      expect(await res.text()).toBe("ok");
+    }
   });
 
   it("passes a successful response through without looking up redirects", async () => {

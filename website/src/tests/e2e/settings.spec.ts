@@ -3,6 +3,15 @@ import { test, expect } from "@playwright/test";
 const html = (page: import("@playwright/test").Page) => page.locator("html");
 
 test.describe("Einstellungen (/settings)", () => {
+  for (const path of ["/settings", "/settings/cache", "/anki/danke"]) {
+    test(`${path} is noindex with a single robots tag`, async ({ page }) => {
+      await page.goto(path);
+      const robots = page.locator('meta[name="robots"]');
+      await expect(robots).toHaveCount(1);
+      await expect(robots).toHaveAttribute("content", /^noindex\b.*noai, noimageai$/);
+    });
+  }
+
   test("zeigt Erscheinungsbild und Benachrichtigungen", async ({ page }) => {
     await page.goto("/settings");
 

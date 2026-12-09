@@ -13,7 +13,16 @@ const INTERNAL_PATH = /^\/(?![/\\])[^\s\u0000-\u001F\u007F]*$/;
 
 export const mcpRedirectGuard: CollectionBeforeChangeHook = ({ data, req }) => {
   const to = data.to as { type?: string; url?: string | null } | undefined;
-  if (req.payloadAPI === "MCP" && to?.type === "custom" && !INTERNAL_PATH.test(to.url ?? ""))
+  if (req.payloadAPI !== "MCP") return data;
+  // Allowlist: an unexpected shape (no `to`, another `type`) is refused, not saved on the plugin's defaults.
+  const ok =
+    to?.type === "reference" || (to?.type === "custom" && INTERNAL_PATH.test(to.url ?? ""));
+  if (!ok) {
+    req.payload.logger.warn(
+      { to },
+      "[mcp] redirect refused: target is not a doc or a path on this site",
+    );
     throw new APIError('Über MCP nur interne Ziele: eine URL, die mit "/" beginnt.', 403);
+  }
   return data;
 };

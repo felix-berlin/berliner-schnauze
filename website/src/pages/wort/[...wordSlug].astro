@@ -92,7 +92,7 @@ const schemaJson = () => {
       '@type': 'SpeakableSpecification',
       cssSelector: [
         '.c-word-head h1',
-        // The gloss is the first <li class="short"> of the WordMeanings island (server-rendered).
+        // The gloss is the span.short in the first meaning of the WordMeanings island (server-rendered).
         '.c-word-head .meanings .short',
         // Only rendered with examples: a selector that matches nothing is noise.
         ...(hasExamples ? ['.c-word-beispiele .sentence'] : []),

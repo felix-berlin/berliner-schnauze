@@ -222,6 +222,43 @@ describe("mcp endpoint", () => {
     }
   });
 
+  it("creates a redirect to a doc, and offers no update or delete of redirects", async () => {
+    const payload = await getTestPayload();
+    const themaSlug = `${WORD}-redirect-ziel`;
+    const thema = await payload.create({
+      collection: "themen",
+      data: { name: "Ziel", slug: themaSlug, _status: "draft" },
+      draft: true,
+    });
+    try {
+      const body = await rpc("tools/call", `Bearer ${KEY}`, {
+        name: "createRedirects",
+        arguments: {
+          from: "/mcp-test-doc",
+          to: { type: "reference", reference: { relationTo: "themen", value: thema.id } },
+          type: "301",
+        },
+      });
+      expect(body.result.isError).toBeFalsy();
+      const { totalDocs } = await payload.find({
+        collection: "redirects",
+        where: { from: { equals: "/mcp-test-doc" } },
+      });
+      expect(totalDocs).toBe(1);
+      const names: string[] = (await rpc("tools/list", `Bearer ${KEY}`)).result.tools.map(
+        (t: { name: string }) => t.name,
+      );
+      expect(names).not.toContain("updateRedirects");
+      expect(names).not.toContain("deleteRedirects");
+    } finally {
+      await payload.delete({
+        collection: "redirects",
+        where: { from: { equals: "/mcp-test-doc" } },
+      });
+      await payload.delete({ collection: "themen", id: thema.id });
+    }
+  });
+
   it("never shows the sender of a suggestion, with or without select", async () => {
     const payload = await getTestPayload();
     const made = await payload.create({

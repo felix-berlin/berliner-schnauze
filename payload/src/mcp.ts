@@ -94,7 +94,7 @@ export const mcp = mcpPlugin({
     redirects: {
       enabled: { find: true, create: true },
       description:
-        '301-Weiterleitungen alter Pfade. Anlegen geht sofort live (kein Entwurf): from = alter Pfad mit führendem "/" (z. B. /themen/alt), to = {"type":"reference","reference":{"relationTo":"themen|words|posts|pages","value":<id>}} oder {"type":"custom","url":"/interner/pfad"}; type "301". Greift nur bei einem 404 und nur, wenn das Ziel veröffentlicht ist. Vorher mit find prüfen, ob from schon existiert. Bei find immer `select` setzen.',
+        '301-Weiterleitungen alter Pfade. Anlegen geht sofort live (kein Entwurf): from = alter Pfad mit führendem "/" (z. B. /themen/alt), to = {"type":"reference","reference":{"relationTo":"themen|words|posts|pages","value":<id>}} oder {"type":"custom","url":"/interner/pfad"}; type "301". Greift nur bei einem 404; bei einem Dokument-Ziel nur, wenn es veröffentlicht ist. Vorher mit find prüfen, ob from schon existiert. Bei find immer `select` setzen.',
     },
     // authorName/authorTag/editKeyHash are hidden from MCP (field access in collections/Comments.ts).
     comments: {
