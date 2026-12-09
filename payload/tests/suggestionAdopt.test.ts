@@ -84,6 +84,78 @@ describe("accepting an example, fact or related suggestion", () => {
     expect(JSON.stringify(fact?.text)).toContain("adopt-test Herkunft");
   });
 
+  it("writes the sources of a fact into the fact and a new word's into the word", async () => {
+    const word = await liveWord();
+    const s = await suggest(word.id, {
+      type: "fact",
+      kind: "herkunft",
+      text: "adopt-test Herkunft",
+      sources: [{ text: "Wahrig Herkunftswörterbuch" }, { url: "https://example.test/e" }],
+    });
+    await accept(s.id);
+    expect((await published(word.id)).facts?.[0]?.sources).toMatchObject([
+      { text: "Wahrig Herkunftswörterbuch" },
+      { url: "https://example.test/e" },
+    ]);
+
+    const payload = await getTestPayload();
+    const fresh = await payload.create({
+      collection: "suggestions",
+      data: {
+        type: "word",
+        berlinerWord: "Adopt Testwort Zwo",
+        translation: "adopt-test x",
+        sources: [{ text: "Der richtige Berliner", url: "https://example.test/b" }],
+      },
+    });
+    const done = await accept(fresh.id);
+    try {
+      expect((await published(done.word as number)).sources).toMatchObject([
+        { text: "Der richtige Berliner", url: "https://example.test/b" },
+      ]);
+    } finally {
+      await payload.delete({
+        collection: "words",
+        where: { berlinerisch: { equals: "Adopt Testwort Zwo" } },
+        trash: true,
+      });
+    }
+  });
+
+  it("refuses to accept again with changed sources instead of reporting a success that wrote nothing", async () => {
+    const payload = await getTestPayload();
+    const word = await liveWord();
+    const s = await suggest(word.id, {
+      type: "fact",
+      kind: "herkunft",
+      text: "adopt-test Herkunft",
+      sources: [{ text: "Wahrig" }],
+    });
+    await accept(s.id);
+    await payload.update({
+      collection: "suggestions",
+      id: s.id,
+      data: { status: "new", sources: [{ text: "Duden" }] },
+    });
+    await expect(accept(s.id)).rejects.toThrow(/steht schon im Wort/);
+    expect((await published(word.id)).facts?.[0]?.sources).toMatchObject([{ text: "Wahrig" }]);
+  });
+
+  it("accepts again when only the row ids of the stored sources differ", async () => {
+    const payload = await getTestPayload();
+    const word = await liveWord();
+    const s = await suggest(word.id, {
+      type: "fact",
+      kind: "herkunft",
+      text: "adopt-test Herkunft",
+      sources: [{ text: "Wahrig" }],
+    });
+    await accept(s.id);
+    await payload.update({ collection: "suggestions", id: s.id, data: { status: "new" } });
+    await accept(s.id);
+    expect((await published(word.id)).facts).toHaveLength(1);
+  });
+
   it("writes a related entry with label, relation and credit", async () => {
     const word = await liveWord();
     const s = await suggest(word.id, {

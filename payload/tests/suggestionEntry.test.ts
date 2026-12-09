@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { lexicalToHtml } from "../src/lib/lexicalHtml";
+import { compactSources } from "../src/lib/sources";
 import { suggestionEntry, textToLexical } from "../src/lib/suggestionEntry";
 
 const base = { id: 7, userName: "Betty" };
@@ -120,5 +121,40 @@ describe("textToLexical rendering", () => {
     expect(lexicalToHtml(textToLexical("Eins\nzwei\n\nDrei"))).toMatch(
       /<p>Eins<br\s*\/?>zwei<\/p>\s*<p>Drei<\/p>/,
     );
+  });
+});
+
+describe("compactSources", () => {
+  it("keeps a link that is not http(s) unless asked to drop it (the validators must still see it)", () => {
+    const entries = [{ text: "Book", url: "javascript:x" }, { url: "javascript:x" }];
+    expect(compactSources(entries)).toEqual([
+      { text: "Book", url: "javascript:x" },
+      { url: "javascript:x" },
+    ]);
+    expect(compactSources(entries, true)).toEqual([{ text: "Book" }]);
+  });
+
+  it("trims, drops blank entries and the admin's row ids", () => {
+    expect(
+      compactSources([
+        { id: "a1", text: " Wahrig ", url: null },
+        { text: "", url: " https://example.test/e " },
+        { text: " ", url: "" },
+        {},
+      ] as never),
+    ).toEqual([{ text: "Wahrig" }, { url: "https://example.test/e" }]);
+    expect(compactSources(null)).toEqual([]);
+    expect(compactSources(undefined)).toEqual([]);
+  });
+
+  it("is part of a fact row, and absent from the row when there are none", () => {
+    const fact = { ...base, type: "fact", kind: "herkunft", text: "Text." };
+    expect(suggestionEntry({ ...fact, sources: [{ text: "Wahrig" }] }).row).toMatchObject({
+      sources: [{ text: "Wahrig" }],
+    });
+    expect(suggestionEntry({ ...fact, sources: [{ text: " " }] }).row).not.toHaveProperty(
+      "sources",
+    );
+    expect(suggestionEntry(fact).row).not.toHaveProperty("sources");
   });
 });

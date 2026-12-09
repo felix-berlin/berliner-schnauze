@@ -9,7 +9,13 @@ import { sql } from "@payloadcms/db-postgres/drizzle";
 import { APIError } from "payload";
 
 import { findSlugHolder } from "../lib/slugHolder";
-import { suggestionEntry, type SuggestionEntry, type SuggestionLike } from "../lib/suggestionEntry";
+import { compactSources } from "../lib/sources";
+import {
+  type SourceRow,
+  suggestionEntry,
+  type SuggestionEntry,
+  type SuggestionLike,
+} from "../lib/suggestionEntry";
 import { matchKey, wordSlug } from "../lib/wordMatch";
 
 const taken = (slug: string, inTrash = false) =>
@@ -33,14 +39,16 @@ const plain = (node: unknown): string =>
         .map(([key, value]) => (key === "text" && typeof value === "string" ? value : plain(value)))
         .join(" ");
 
+/** A fact is its text and its sources: edited sources are refused like edited text, not reported as done. */
+const factKey = (row: { sources?: SourceRow[]; text?: unknown }): string =>
+  `${plain(row.text).replace(/\s+/g, " ").trim()}\n${JSON.stringify(compactSources(row.sources))}`;
+
 const keyOf = ({ field, row }: Pick<SuggestionEntry, "field"> & { row: object }): string =>
   field === "examples"
     ? String((row as { example?: string }).example)
     : field === "related"
       ? String((row as { label?: string }).label)
-      : plain((row as { text?: unknown }).text)
-          .replace(/\s+/g, " ")
-          .trim();
+      : factKey(row as { sources?: SourceRow[]; text?: unknown });
 
 /**
  * Serializes accepts for one word: a second accept waits here until the first commits, so its read below sees that
@@ -87,7 +95,7 @@ const adoptIntoWord = async (req: PayloadRequest, suggestion: SuggestionLike, wo
     // Accepted, set back and accepted again: the same entry is already there.
     if (keyOf({ field: entry.field, row: there }) === keyOf(entry)) return;
     throw new APIError(
-      `Dieser Vorschlag steht schon im Wort ${name}, mit anderem Text. Dort im Wort ändern.`,
+      `Dieser Vorschlag steht schon im Wort ${name}, mit anderem Inhalt. Dort im Wort ändern.`,
       400,
     );
   }
@@ -202,6 +210,7 @@ export const adoptSuggestion: CollectionBeforeChangeHook = async ({
           slug,
           publishedAt: new Date().toISOString(),
           translations: [{ translation: d.translation }],
+          sources: compactSources(d.sources),
           examples: d.example ? [{ example: d.example }] : [],
           _status: "published",
         },

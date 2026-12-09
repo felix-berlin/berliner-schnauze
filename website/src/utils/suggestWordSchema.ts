@@ -1,3 +1,4 @@
+import { sourcesField } from "@utils/submissionSchema.ts";
 import {
   BERLINER_WORD_MAX,
   SUGGESTED_EXAMPLE_MAX,
@@ -28,6 +29,7 @@ export const suggestWordSchema = z.object({
     BERLINER_WORD_MAX,
   ),
   example: optional("Mehr is dir nicht eingefallen?", SUGGESTED_EXAMPLE_MAX),
+  sources: sourcesField,
   translation: required(
     "Ohne die Übersetzung wird dett etwas schwierig.",
     "Ditt is aber ne kleene Übersetzung.",

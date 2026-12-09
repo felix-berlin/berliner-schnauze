@@ -61,4 +61,31 @@ describe("suggestWordSchema", () => {
       "Kiez",
     );
   });
+
+  it("takes up to three sources of text and/or an http(s) link and drops blank halves", () => {
+    const result = suggestWordSchema.parse({
+      ...valid,
+      sources: [
+        { text: " Book ", url: "" },
+        { text: "", url: " https://example.test/a " },
+        { text: "Both", url: "https://example.test/b" },
+      ],
+    });
+    expect(result.sources).toEqual([
+      { text: "Book" },
+      { url: "https://example.test/a" },
+      { text: "Both", url: "https://example.test/b" },
+    ]);
+  });
+
+  it.each([
+    ["an entry with neither text nor link", [{ text: " ", url: "" }]],
+    ["a javascript: link", [{ url: "javascript:alert(1)" }]],
+    ["a link that is not absolute", [{ text: "Book", url: "example.test" }]],
+    ["text over 200", [{ text: "a".repeat(201) }]],
+    ["a link over 500", [{ url: `https://example.test/${"a".repeat(500)}` }]],
+    ["four sources", Array.from({ length: 4 }, () => ({ text: "Book" }))],
+  ])("refuses %s under `sources`", (_, sources) => {
+    expect(errorsOf({ ...valid, sources })).toHaveProperty("sources");
+  });
 });

@@ -53,6 +53,8 @@
       </div>
     </div>
 
+    <SourcesField v-model="sources" :error="errors.sources" />
+
     <button
       class="c-button c-suggest-word-form__button"
       type="submit"
@@ -76,9 +78,11 @@
 </template>
 
 <script setup lang="ts">
+import SourcesField from "@components/SourcesField.vue";
 import TurnStile from "@components/TurnStile.vue";
 import { useContentTracking } from "@composables/useContentTracking";
 import { useTurnstile } from "@composables/useTurnstile.ts";
+import { type SourceDraft, sourcesPayload } from "@lib/sources.ts";
 import { createToastNotify } from "@stores/toastNotify.ts";
 import { trackEvent } from "@utils/analytics";
 import { captchaWaitToast } from "@utils/captchaToast.ts";
@@ -93,11 +97,12 @@ const AlertBanner = defineAsyncComponent(() => import("@components/AlertBanner.v
 const { berlinerWord = "" } = defineProps<{ berlinerWord?: string }>();
 
 type FieldName = keyof SuggestWord;
+type TextFieldName = Exclude<FieldName, "sources">;
 
 type Field = {
   id: string;
   label: string;
-  name: FieldName;
+  name: TextFieldName;
   required?: boolean;
   textarea?: boolean;
   type?: "email";
@@ -130,6 +135,7 @@ const emptyForm = (): SuggestWord => ({
 });
 
 const form = reactive<SuggestWord>({ ...emptyForm(), berlinerWord });
+const sources = ref<SourceDraft[]>([]);
 const errors = ref<Partial<Record<FieldName, string>>>({});
 // The token is checked by the server; a token works once, so the widget is reset after every send.
 const { failed: captchaFailed, onError, onToken, spend, token: turnstileToken } = useTurnstile();
@@ -141,12 +147,19 @@ const root = ref<HTMLFormElement | null>(null);
 useContentTracking(root);
 
 // Keep the sent values visible for a moment before clearing the form.
-const { start: scheduleReset } = useTimeoutFn(() => Object.assign(form, emptyForm()), 3000, {
-  immediate: false,
-});
+const { start: scheduleReset } = useTimeoutFn(
+  () => {
+    Object.assign(form, emptyForm());
+    sources.value = [];
+  },
+  3000,
+  {
+    immediate: false,
+  },
+);
 
 const onSubmit = async (): Promise<void> => {
-  const result = suggestWordSchema.safeParse(form);
+  const result = suggestWordSchema.safeParse({ ...form, sources: sourcesPayload(sources.value) });
   if (!result.success) {
     const { fieldErrors } = z.flattenError(result.error);
     errors.value = Object.fromEntries(

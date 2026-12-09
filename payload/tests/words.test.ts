@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { PRESERVE_CONTENT_MODIFIED_AT } from "../src/fields/contentModified";
+import { textToLexical } from "../src/lib/suggestionEntry";
 import { soundexCode } from "../src/lib/wordDerived";
 import { getTestPayload } from "./helpers/payload";
 
@@ -162,5 +163,35 @@ describe("words", () => {
       data: { updatedAt: "2021-02-03T04:05:06.000Z" },
     });
     expect(upd.updatedAt).not.toBe("2021-02-03T04:05:06.000Z");
+  });
+
+  it("keeps sources on the word and on a fact, and refuses a bad link or an empty row", async () => {
+    const payload = await getTestPayload();
+    const doc = await payload.create({
+      collection: "words",
+      data: {
+        ...base,
+        sources: [{ text: "Wahrig" }, { url: "https://example.test/e" }],
+        facts: [
+          {
+            kind: "herkunft",
+            text: textToLexical("Herkunft."),
+            sources: [{ text: "Book", url: "https://example.test/b" }],
+          },
+        ],
+      } as never,
+    });
+    expect(doc.sources).toHaveLength(2);
+    expect(doc.facts?.[0]?.sources).toHaveLength(1);
+
+    for (const sources of [
+      [{ url: "javascript:alert(1)" }],
+      [{ text: "Book", url: "www.example.test" }],
+      [{ text: " ", url: " " }],
+    ]) {
+      await expect(
+        payload.update({ collection: "words", id: doc.id, data: { sources } as never }),
+      ).rejects.toThrow();
+    }
   });
 });
