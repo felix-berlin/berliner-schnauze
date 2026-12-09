@@ -19,6 +19,9 @@ const redirectFor404 = async (pathname: string): Promise<Response | undefined> =
   }
 };
 
+const movedPermanently = (location: string) =>
+  setPageCache(new Response(null, { headers: { Location: location }, status: 301 }));
+
 /**
  * Every on-demand response gets its cache policy here, from its final status (a route may set its own header first).
  * A page that fails to render (the database is unreachable, ...) answers 503 so proxies and crawlers retry later.
@@ -26,18 +29,12 @@ const redirectFor404 = async (pathname: string): Promise<Response | undefined> =
  */
 export const onRequest = defineMiddleware(async (context, next) => {
   // The old search lives at /wort now. Astro's `redirects` option does not carry the query, so it is done here.
-  if (context.url.pathname === "/suche")
-    return setPageCache(
-      new Response(null, { headers: { Location: `/wort${context.url.search}` }, status: 301 }),
-    );
+  if (context.url.pathname === "/suche") return movedPermanently(`/wort${context.url.search}`);
 
   // `/wort/<slug>.html` is an old URL form that still answers 200 (Googlebot asked for 122 of them): one 301 to the
   // clean URL. Slugs never contain a dot, so no real word is caught.
   const legacyHtml = /^\/wort\/([^/.]+)\.html$/.exec(context.url.pathname);
-  if (legacyHtml)
-    return setPageCache(
-      new Response(null, { headers: { Location: `/wort/${legacyHtml[1]}` }, status: 301 }),
-    );
+  if (legacyHtml) return movedPermanently(`/wort/${legacyHtml[1]}`);
 
   // The e2e server is exempt inside `rateLimited` itself.
   const rule = rateLimitRule(context.url.pathname, context.request.method);

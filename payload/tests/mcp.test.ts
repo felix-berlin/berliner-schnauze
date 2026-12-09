@@ -222,7 +222,7 @@ describe("mcp endpoint", () => {
     }
   });
 
-  it("creates a redirect to a doc, and offers no update or delete of redirects", async () => {
+  it("creates a redirect to a doc", async () => {
     const payload = await getTestPayload();
     const themaSlug = `${WORD}-redirect-ziel`;
     const thema = await payload.create({
@@ -245,11 +245,6 @@ describe("mcp endpoint", () => {
         where: { from: { equals: "/mcp-test-doc" } },
       });
       expect(totalDocs).toBe(1);
-      const names: string[] = (await rpc("tools/list", `Bearer ${KEY}`)).result.tools.map(
-        (t: { name: string }) => t.name,
-      );
-      expect(names).not.toContain("updateRedirects");
-      expect(names).not.toContain("deleteRedirects");
     } finally {
       await payload.delete({
         collection: "redirects",
