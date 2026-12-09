@@ -9,7 +9,7 @@ import Check from 'virtual:icons/lucide/check';
 // Matomo braucht die Zahl als Ereigniswert (= Umsatz des Ziels).
 const price = await getPolarFullDeckPriceAmount();
 
-const page = { title: 'Danke für Deinen Kauf - Berliner Schnauze' };
+const page = { seo: { robots: 'noindex' }, title: 'Danke für Deinen Kauf - Berliner Schnauze' };
 
 const steps = [
   'Polar schickt Dir eine Mail mit dem Download-Link. Schau zur Not im Spam-Ordner nach.',
@@ -19,9 +19,6 @@ const steps = [
 ---
 
 <Layout content={page}>
-  <Fragment slot='head'>
-    <meta content='noindex' name='robots' />
-  </Fragment>
   <section class='c-anki-thanks' aria-labelledby='anki-thanks-title' data-price={price}>
     <span class='stamp'><Check width='34' height='34' stroke-width='3' /></span>
     <h1 id='anki-thanks-title' class='title'>Danke, dit hat geklappt!</h1>

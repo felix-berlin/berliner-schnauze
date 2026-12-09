@@ -34,5 +34,8 @@ const gameSchema = jsonLd({
     <script is:inline set:html={BON_FRAGMENT_SCRIPT} />
   </Fragment>
 
-  <BerlinerOderNicht client:only='vue' />
+  <BerlinerOderNicht client:only='vue'>
+    {/* client:only renders nothing on the server: this heading is the pre-render fallback, replaced once the game mounts. */}
+    <h1 class='u-sr-only' slot='fallback'>Berliner oder nicht?</h1>
+  </BerlinerOderNicht>
 </Layout>
