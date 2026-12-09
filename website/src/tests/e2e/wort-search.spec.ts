@@ -77,13 +77,22 @@ test.describe("/wort search page", () => {
 
   test("robots: index without query, noindex with q", async ({ page }) => {
     await page.goto("/wort");
-    await expect(page.locator('meta[name="robots"][content="index, follow"]')).toHaveCount(1);
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(1);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /^index, follow/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/wort$/);
     await page.goto("/wort?q=anmach");
-    await expect(page.locator('meta[name="robots"][content="noindex, follow"]')).toHaveCount(1);
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(1);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      /^noindex, follow/,
+    );
     await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
     await page.goto("/wort?buchstabe=a");
-    await expect(page.locator('meta[name="robots"][content="noindex, follow"]')).toHaveCount(1);
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(1);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      /^noindex, follow/,
+    );
   });
 
   test("different queries do not share cached HTML", async ({ request }) => {
