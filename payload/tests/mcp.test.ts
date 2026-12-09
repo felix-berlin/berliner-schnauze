@@ -67,8 +67,9 @@ const GLOBAL_WRITES = Object.fromEntries(
   ]),
 );
 
-/** Collections Claude writes as drafts (Stage 2). */
+/** Collections Claude writes as drafts (Stage 2); redirects have no drafts, so only create, and only internal targets. */
 const DRAFT_WRITES = {
+  redirects: { find: true, create: true },
   themen: { find: true, create: true, update: true },
   wordTypes: { find: true, update: true },
   pages: { find: true, update: true },
@@ -153,6 +154,7 @@ describe("mcp endpoint", () => {
         "updatePages",
         "createPosts",
         "updatePosts",
+        "createRedirects",
         "updateHome",
         "updateWordPage",
         "updateAnki",
@@ -180,6 +182,37 @@ describe("mcp endpoint", () => {
       expect(docs[0]?._status).toBe("draft");
     } finally {
       await payload.delete({ collection: "words", where: { berlinerisch: { equals: WORD } } });
+    }
+  });
+
+  it("creates a redirect to an internal path, and refuses an external target", async () => {
+    const payload = await getTestPayload();
+    const make = (from: string, url: string) =>
+      rpc("tools/call", `Bearer ${KEY}`, {
+        name: "createRedirects",
+        arguments: { from, to: { type: "custom", url }, type: "301" },
+      });
+    try {
+      expect((await make("/mcp-test-alt", "/wort/neu")).result.isError).toBeFalsy();
+      const { docs } = await payload.find({
+        collection: "redirects",
+        where: { from: { equals: "/mcp-test-alt" } },
+      });
+      expect(docs[0]?.to?.url).toBe("/wort/neu");
+      for (const url of ["https://evil.example/x", "//evil.example/x", "/\\evil.example"]) {
+        const body = await make("/mcp-test-extern", url);
+        expect(text(body)).toContain("interne Ziele");
+      }
+      const { totalDocs } = await payload.find({
+        collection: "redirects",
+        where: { from: { equals: "/mcp-test-extern" } },
+      });
+      expect(totalDocs).toBe(0);
+    } finally {
+      await payload.delete({
+        collection: "redirects",
+        where: { from: { in: ["/mcp-test-alt", "/mcp-test-extern"] } },
+      });
     }
   });
 
