@@ -199,7 +199,13 @@ describe("mcp endpoint", () => {
         where: { from: { equals: "/mcp-test-alt" } },
       });
       expect(docs[0]?.to?.url).toBe("/wort/neu");
-      for (const url of ["https://evil.example/x", "//evil.example/x", "/\\evil.example"]) {
+      for (const url of [
+        "https://evil.example/x",
+        "//evil.example/x",
+        "/\\evil.example",
+        "/\t/evil.example",
+        "/\n/evil.example",
+      ]) {
         const body = await make("/mcp-test-extern", url);
         expect(text(body)).toContain("interne Ziele");
       }
