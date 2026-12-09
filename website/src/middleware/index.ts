@@ -31,6 +31,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
       new Response(null, { headers: { Location: `/wort${context.url.search}` }, status: 301 }),
     );
 
+  // `/wort/<slug>.html` is an old URL form that still answers 200 (Googlebot asked for 122 of them): one 301 to the
+  // clean URL. Slugs never contain a dot, so no real word is caught.
+  const legacyHtml = /^\/wort\/([^/.]+)\.html$/.exec(context.url.pathname);
+  if (legacyHtml)
+    return setPageCache(
+      new Response(null, { headers: { Location: `/wort/${legacyHtml[1]}` }, status: 301 }),
+    );
+
   // The e2e server is exempt inside `rateLimited` itself.
   const rule = rateLimitRule(context.url.pathname, context.request.method);
   const wait = rule

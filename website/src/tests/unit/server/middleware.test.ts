@@ -32,6 +32,19 @@ describe("middleware", () => {
     expect(next).not.toHaveBeenCalled();
   });
 
+  it("301-redirects the old /wort/<slug>.html form to the clean URL", async () => {
+    const next = vi.fn();
+    const res = await run(next, "/wort/verfatzen.html");
+    expect(res.status).toBe(301);
+    expect(res.headers.get("Location")).toBe("/wort/verfatzen");
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("leaves other .html paths alone", async () => {
+    const res = await run(async () => new Response("ok"), "/wort/a/b.html");
+    expect(await res.text()).toBe("ok");
+  });
+
   it("passes a successful response through without looking up redirects", async () => {
     const res = await run(async () => new Response("ok"), "/wort/alt");
     expect(await res.text()).toBe("ok");
