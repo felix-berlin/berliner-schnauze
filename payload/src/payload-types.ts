@@ -402,10 +402,6 @@ export interface Word {
           [k: string]: unknown;
         } | null;
         /**
-         * Veraltet (wird entfernt): bitte „Quellen“ nutzen. Die Seite zeigt das alte Feld nur, solange „Quellen“ nichts Anzeigbares enthält.
-         */
-        source?: string | null;
-        /**
          * Quellen genau dieses Eintrags (Buch, Wörterbuch, Webseite). Die Seite nennt sie vor der Namensnennung.
          */
         sources?:
@@ -1544,7 +1540,6 @@ export interface WordsSelect<T extends boolean = true> {
     | {
         kind?: T;
         text?: T;
-        source?: T;
         sources?:
           | T
           | {

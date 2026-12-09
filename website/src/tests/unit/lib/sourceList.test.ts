@@ -29,13 +29,6 @@ describe("sourceItems", () => {
     expect(sourceItems([{ text: "Book", url }])).toEqual([{ text: "Book" }]);
     expect(sourceItems([{ url }])).toEqual([]);
   });
-
-  it("falls back to the old single source only while there are no sources", () => {
-    expect(sourceItems(undefined, " Old Book ")).toEqual([{ text: "Old Book" }]);
-    expect(sourceItems([], "Old Book")).toEqual([{ text: "Old Book" }]);
-    expect(sourceItems([{ text: "New" }], "Old Book")).toEqual([{ text: "New" }]);
-    expect(sourceItems(null, "  ")).toEqual([]);
-  });
 });
 
 describe("sourceLabel", () => {

@@ -152,14 +152,14 @@ export const fetchWordPage = async (
       }),
     alternatives: buildAlternatives(word.alternativeWords, refs, ref),
     facts: (word.facts ?? []).flatMap(
-      ({ contributorName, contributorSuggestion, html, kind, source, sources }) => {
+      ({ contributorName, contributorSuggestion, html, kind, sources }) => {
         const by = contributor(contributorName, contributorSuggestion);
         return kind && html
           ? [
               {
                 html,
                 kind,
-                sources: sourceItems(sources, source),
+                sources: sourceItems(sources),
                 ...(by && { contributor: by }),
               },
             ]
