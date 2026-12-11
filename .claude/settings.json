@@ -1,8 +1,6 @@
 {
   "permissions": {
-    "additionalDirectories": [
-      "/home/felix/workspace/komodo/remote/thrash/berliner-schnauze"
-    ],
+    "additionalDirectories": ["/home/felix/workspace/komodo/remote/thrash/berliner-schnauze"],
     "allow": [
       "Bash(oxfmt *)",
       "Bash(oxlint *)",
