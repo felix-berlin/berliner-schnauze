@@ -1,7 +1,7 @@
 import type { PayloadRequest } from "payload";
 
 import { APIError, createLocalReq, NotFound } from "payload";
-import { z } from "zod";
+import { z } from "zod-v3";
 
 import { liveHref } from "./liveLink";
 import { textResult } from "./mcpResult";
