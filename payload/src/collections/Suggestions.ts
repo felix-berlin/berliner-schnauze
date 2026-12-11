@@ -3,6 +3,7 @@ import type { CollectionAfterChangeHook, CollectionConfig, FieldHook, Validate }
 import { relationship, select, text, textarea } from "payload/shared";
 
 import { authenticatedOnly, notOverMcp } from "../access";
+import { sourcesField } from "../fields/sources";
 import { adoptSuggestion, refuseBulkAccept } from "../hooks/adoptSuggestion";
 import { lockedByWordValue, refuseWhenLocked, updateUnlocked } from "../hooks/suggestionLock";
 import { notifyEditors } from "../lib/notifyEditors";
@@ -43,6 +44,15 @@ const typeLabel = (type: string) => TYPE_LABEL[type as (typeof TYPES)[number]] ?
 const relationLabel = (relation: string) =>
   RELATION_LABEL[relation as (typeof RELATIONS)[number]] ?? relation;
 
+/** One mail row per source ("Quelle 1: Text – Link"), none when the sender gave none. */
+const sourceRows = (
+  sources: { text?: string | null; url?: string | null }[] | null | undefined,
+): [string, string][] =>
+  (sources ?? []).map((source, index) => [
+    `Quelle ${index + 1}`,
+    [source.text, source.url].filter(Boolean).join(" – "),
+  ]);
+
 /** Mails the editors about a new suggestion; a failed mail is logged, the suggestion stays in the admin. */
 const mailEditors: CollectionAfterChangeHook = async ({ doc, operation, req }) => {
   if (operation !== "create") return doc;
@@ -75,10 +85,7 @@ const mailEditors: CollectionAfterChangeHook = async ({ doc, operation, req }) =
           ]
         : []),
       ...(type === "fact"
-        ? [
-            ["Art", doc.kind],
-            ["Text", doc.text],
-          ]
+        ? [["Art", doc.kind], ["Text", doc.text], ...sourceRows(doc.sources)]
         : []),
       ...(type === "related"
         ? [
@@ -106,6 +113,7 @@ const mailEditors: CollectionAfterChangeHook = async ({ doc, operation, req }) =
     ["Berliner Wort", doc.berlinerWord],
     ["Übersetzung", doc.translation],
     ["Beispiel", doc.example],
+    ...sourceRows(doc.sources),
     ["Name", doc.userName],
     ["E-Mail", doc.userMail],
     ...(similar.length ? [["Ähnliche Wörter", similar.join(", ")] as [string, string]] : []),
@@ -264,6 +272,11 @@ export const Suggestions: CollectionConfig = {
           "Nur bei „Neues Wort“: optionaler Beispielsatz. Für „Beispielsatz“ siehe Feld Text.",
       },
     },
+    sourcesField({
+      condition: (data) => ["word", "fact", undefined].includes(data?.type),
+      description:
+        "Belege des Absenders (Buch, Wörterbuch, Webseite); nur bei „Neues Wort“ und „Wissenswertes“. Beim Übernehmen kommen sie ins Wort bzw. in den Fakt; hier prüfen und ändern.",
+    }),
     {
       name: "userName",
       type: "text",

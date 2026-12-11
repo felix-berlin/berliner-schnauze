@@ -10,6 +10,7 @@ import {
 } from "../fields/contentModified";
 import { identityFields } from "../fields/identity";
 import { liveLinkField } from "../fields/liveLink";
+import { sourcesField } from "../fields/sources";
 import { setDerivedWordFields } from "../hooks/deriveWordFields";
 import { mcpDraftOnly, mcpKeepCredits, mcpUpdateDraftOnly } from "../hooks/mcpDraftOnly";
 import { previewUrl } from "../lib/preview";
@@ -83,6 +84,10 @@ export const Words: CollectionConfig = {
     ...identityFields,
     { name: "article", type: "text" },
     { name: "translations", type: "array", fields: [{ name: "translation", type: "text" }] },
+    sourcesField({
+      description:
+        "Quellen des Wortes (Buch, Wörterbuch, Webseite); die Wortseite zeigt sie im Kasten „Wissenswertes“ („Quellen zum Wort“).",
+    }),
     {
       name: "alternativeWords",
       type: "array",
@@ -154,15 +159,10 @@ export const Words: CollectionConfig = {
         },
         // Rich text: the old origin text (`infoText`) moves here with its formatting.
         { name: "text", type: "richText", validate: requiredRichText },
-        {
-          name: "source",
-          type: "text",
-          maxLength: 200,
-          admin: {
-            description:
-              "Quelle genau dieses Eintrags (z. B. Buch, Autor). Die Seite nennt sie vor der Namensnennung.",
-          },
-        },
+        sourcesField({
+          description:
+            "Quellen genau dieses Eintrags (Buch, Wörterbuch, Webseite). Die Seite nennt sie vor der Namensnennung.",
+        }),
         {
           name: "contributorName",
           type: "text",

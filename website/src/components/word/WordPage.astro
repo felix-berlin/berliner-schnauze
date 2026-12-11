@@ -106,7 +106,7 @@ const themes = model.word.themen;
         </div>
       </div>
     )}
-    <div class='anchor' id='wissenswertes'><slot name='wissenswertes'><WordFactsCard word={model.word.berlinerisch} slug={model.word.slug} facts={model.facts} book={model.book} /></slot></div>
+    <div class='anchor' id='wissenswertes'><slot name='wissenswertes'><WordFactsCard word={model.word.berlinerisch} slug={model.word.slug} facts={model.facts} sources={model.sources} book={model.book} /></slot></div>
     <div class='anchor' id='verwandt'><slot name='verwandt'><WordNetworkCard model={model} /></slot></div>
 
     {hasFormKlang(model) && (

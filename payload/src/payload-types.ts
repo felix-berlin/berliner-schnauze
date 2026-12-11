@@ -356,6 +356,16 @@ export interface Word {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Quellen des Wortes (Buch, Wörterbuch, Webseite); die Wortseite zeigt sie im Kasten „Wissenswertes“ („Quellen zum Wort“).
+   */
+  sources?:
+    | {
+        text?: string | null;
+        url?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   alternativeWords?:
     | {
         alternativeWord?: string | null;
@@ -392,9 +402,15 @@ export interface Word {
           [k: string]: unknown;
         } | null;
         /**
-         * Quelle genau dieses Eintrags (z. B. Buch, Autor). Die Seite nennt sie vor der Namensnennung.
+         * Quellen genau dieses Eintrags (Buch, Wörterbuch, Webseite). Die Seite nennt sie vor der Namensnennung.
          */
-        source?: string | null;
+        sources?:
+          | {
+              text?: string | null;
+              url?: string | null;
+              id?: string | null;
+            }[]
+          | null;
         contributorName?: string | null;
         contributorSuggestion?: (number | null) | Suggestion;
         id?: string | null;
@@ -483,6 +499,16 @@ export interface Suggestion {
    * Nur bei „Neues Wort“: optionaler Beispielsatz. Für „Beispielsatz“ siehe Feld Text.
    */
   example?: string | null;
+  /**
+   * Belege des Absenders (Buch, Wörterbuch, Webseite); nur bei „Neues Wort“ und „Wissenswertes“. Beim Übernehmen kommen sie ins Wort bzw. in den Fakt; hier prüfen und ändern.
+   */
+  sources?:
+    | {
+        text?: string | null;
+        url?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   userName?: string | null;
   userMail?: string | null;
   /**
@@ -1014,6 +1040,10 @@ export interface PayloadMcpApiKey {
      * Allow clients to find redirects.
      */
     find?: boolean | null;
+    /**
+     * Allow clients to create redirects.
+     */
+    create?: boolean | null;
   };
   comments?: {
     /**
@@ -1482,6 +1512,13 @@ export interface WordsSelect<T extends boolean = true> {
         translation?: T;
         id?: T;
       };
+  sources?:
+    | T
+    | {
+        text?: T;
+        url?: T;
+        id?: T;
+      };
   alternativeWords?:
     | T
     | {
@@ -1503,7 +1540,13 @@ export interface WordsSelect<T extends boolean = true> {
     | {
         kind?: T;
         text?: T;
-        source?: T;
+        sources?:
+          | T
+          | {
+              text?: T;
+              url?: T;
+              id?: T;
+            };
         contributorName?: T;
         contributorSuggestion?: T;
         id?: T;
@@ -1624,6 +1667,13 @@ export interface SuggestionsSelect<T extends boolean = true> {
   text?: T;
   highdeutsch?: T;
   example?: T;
+  sources?:
+    | T
+    | {
+        text?: T;
+        url?: T;
+        id?: T;
+      };
   userName?: T;
   userMail?: T;
   status?: T;
@@ -1823,6 +1873,7 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
     | T
     | {
         find?: T;
+        create?: T;
       };
   comments?:
     | T

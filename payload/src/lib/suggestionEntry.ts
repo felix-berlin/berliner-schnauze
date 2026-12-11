@@ -2,6 +2,7 @@ import { APIError } from "payload";
 
 import type { Word } from "../payload-types";
 
+import { compactSources } from "./sources";
 import { SUBMISSION_NAME_MAX } from "./submissionLimits";
 import { FACT_KINDS, RELATIONS } from "./suggestionEnums";
 
@@ -54,10 +55,14 @@ export const textToLexical = (text: string): Rich => ({
 });
 
 type Credit = { contributorName?: string; contributorSuggestion: number };
+export type SourceRow = { text?: string; url?: string };
 
 export type SuggestionEntry =
   | { field: "examples"; row: Credit & { example: string; exampleExplanation?: string } }
-  | { field: "facts"; row: Credit & { kind: (typeof FACT_KINDS)[number]; text: Rich } }
+  | {
+      field: "facts";
+      row: Credit & { kind: (typeof FACT_KINDS)[number]; sources?: SourceRow[]; text: Rich };
+    }
   | { field: "related"; row: Credit & { label: string; relation?: (typeof RELATIONS)[number] } };
 
 export type SuggestionLike = {
@@ -66,6 +71,7 @@ export type SuggestionLike = {
   kind?: string | null;
   relatedText?: string | null;
   relation?: string | null;
+  sources?: { text?: string | null; url?: string | null }[] | null;
   text?: string | null;
   type?: string | null;
   userName?: string | null;
@@ -93,7 +99,11 @@ export const suggestionEntry = (s: SuggestionLike): SuggestionEntry => {
       if (!text) throw refuse("Der Text ist leer, daraus lässt sich kein Eintrag machen.");
       const kind = oneOf(FACT_KINDS, s.kind);
       if (!kind) throw refuse("Die Art des Wissenswerten fehlt oder ist unbekannt.");
-      return { field: "facts", row: { kind, text: textToLexical(text), ...credit } };
+      const sources = compactSources(s.sources);
+      return {
+        field: "facts",
+        row: { kind, ...(sources.length && { sources }), text: textToLexical(text), ...credit },
+      };
     }
     case "related": {
       const label = s.relatedText?.trim();

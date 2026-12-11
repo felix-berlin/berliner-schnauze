@@ -103,7 +103,7 @@ type SeedWord = {
   /** Wissenswertes: kind, text and an optional public credit (`by`). */
   facts?: {
     by?: string;
-    source?: string;
+    sources?: { text?: string; url?: string }[];
     kind: "anekdote" | "gebrauch" | "geschichte" | "herkunft" | "sonstiges";
     text: string;
   }[];
@@ -158,12 +158,15 @@ const WORDS: SeedWord[] = [
       {
         by: "Erfundene Person",
         kind: "herkunft",
-        source: "Erfundenes Buch, Erfundene Autorin",
+        sources: [
+          { text: "Erfundenes Buch, Erfundene Autorin" },
+          { text: "Erfundenes Lexikon", url: "https://example.test/lexikon" },
+        ],
         text: "Erfundene Herkunft: das Wort soll aus einem Spaß unter Kollegen entstanden sein.",
       },
       {
         kind: "gebrauch",
-        source: "Erfundene Quelle eins",
+        sources: [{ text: "Erfundene Quelle eins" }],
         text: "Erfundener Gebrauch: wird eher beim Abschied von Feiern gesagt als im Büro.",
       },
       {
@@ -536,11 +539,11 @@ export async function seedE2e(payload: Payload): Promise<void> {
       berlinerisch: w.berlinerisch,
       berlinerischAudio: audioRows(w.voices),
       berolinismus: w.berolinismus ?? false,
-      facts: (w.facts ?? []).map(({ by, kind, source, text }) => ({
+      facts: (w.facts ?? []).map(({ by, kind, sources, text }) => ({
         contributorName: by,
         contributorSuggestion: by ? suggestion.id : undefined,
         kind,
-        source,
+        sources,
         text: lexical(paragraph(text)),
       })),
       stress: w.stress ?? null,

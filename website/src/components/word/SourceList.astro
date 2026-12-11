@@ -1,0 +1,16 @@
+---
+import { type SourceItem, sourceLabel } from '@lib/sourceList.ts';
+
+interface Props {
+  items: SourceItem[];
+  /** Goes between "Quelle(n)" and the colon, e.g. " zum Wort". */
+  suffix?: string;
+}
+
+const { items, suffix = '' } = Astro.props;
+---
+
+<!-- Only editor-approved sources are published, so no nofollow; noopener noreferrer always. -->
+{items.length > 1 ? 'Quellen' : 'Quelle'}{suffix}: {items.map((item, i) => (
+  <>{i > 0 && '; '}{item.url ? <a href={item.url} rel='noopener noreferrer' target='_blank'>{sourceLabel(item)}</a> : sourceLabel(item)}</>
+))}

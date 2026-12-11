@@ -2,6 +2,7 @@
 import '@styles/components/_word-wissen.scss';
 import { Image } from 'astro:assets';
 import SectionCard from '@components/word/SectionCard.astro';
+import SourceList from '@components/word/SourceList.astro';
 import { FACT_KIND_LABEL } from '@lib/contribute.ts';
 import { AFFILIATE_REL, isWebUrl } from '@lib/wordBook.ts';
 import type { WordPageModel } from '@services/payload/wordPage.ts';
@@ -11,11 +12,13 @@ interface Props {
   /** Slug of the word, for the form. */
   slug?: string;
   facts?: WordPageModel['facts'];
+  /** Sources of the word itself. */
+  sources?: WordPageModel['sources'];
   /** Shown only with a book (chosen by the first theme of the word). */
   book?: WordPageModel['book'];
 }
 
-const { facts = [], slug, word } = Astro.props;
+const { facts = [], slug, sources = [], word } = Astro.props;
 // A book link must be http(s); anything else is dropped.
 const book = Astro.props.book && isWebUrl(Astro.props.book.url) ? Astro.props.book : undefined;
 const gap = {
@@ -25,8 +28,8 @@ const gap = {
 ---
 
 <!-- Wissenswertes card (SPEC §9): facts as a description list; the book block (rule above) only with a book. -->
-<SectionCard id='wissenswertes' title='Wissenswertes' contribute='fact' slug={slug} gap={facts.length ? undefined : gap}>
-  {(facts.length > 0 || book) && (
+<SectionCard id='wissenswertes' title='Wissenswertes' contribute='fact' slug={slug} gap={facts.length || sources.length ? undefined : gap}>
+  {(facts.length > 0 || sources.length > 0 || book) && (
     <div class='c-word-wissen'>
       {facts.length > 0 && (
         <dl class='facts'>
@@ -34,11 +37,16 @@ const gap = {
             <div class='fact'>
               <dt class='c-word-label'>{FACT_KIND_LABEL[f.kind] ?? f.kind}</dt>
               <dd class='text' set:html={f.html} />
-              {f.source && <dd class='source'>Quelle: {f.source}</dd>}
+              {f.sources.length > 0 && (
+                <dd class='source'><SourceList items={f.sources} /></dd>
+              )}
               {f.contributor && <dd class='by'>{f.contributor.name ? `Beitrag von ${f.contributor.name}` : 'Beitrag aus der Community'}</dd>}
             </div>
           ))}
         </dl>
+      )}
+      {sources.length > 0 && (
+        <p class='word-sources'><SourceList items={sources} suffix=' zum Wort' /></p>
       )}
       {book && (
         <aside class='book'>

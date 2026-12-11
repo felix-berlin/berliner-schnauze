@@ -63,16 +63,7 @@ const ogImage = seo.opengraphImage
         width: '1200',
       };
 
-const exampleComments = word.examples
-  .filter((e) => Boolean(e.example))
-  .map((e) => {
-    const comment: { '@type': string; text: string; description?: string } = {
-      '@type': 'Comment',
-      text: e.example as string,
-    };
-    if (e.exampleExplanation) comment.description = e.exampleExplanation;
-    return comment;
-  });
+const hasExamples = word.examples.some((e) => Boolean(e.example));
 
 const schemaJson = () => {
   const alternateNames = (word.alternativeWords ?? [])
@@ -83,7 +74,6 @@ const schemaJson = () => {
     '@context': 'https://schema.org',
     '@type': 'DefinedTerm',
     ...(alternateNames.length > 0 && { alternateName: alternateNames }),
-    ...(exampleComments.length > 0 && { comment: exampleComments }),
     ...(dateCreated && { dateCreated }),
     ...(dateModified && { dateModified }),
     description: wordDescription ?? translations.join('; '),
@@ -102,9 +92,10 @@ const schemaJson = () => {
       '@type': 'SpeakableSpecification',
       cssSelector: [
         '.c-word-head h1',
-        '.c-word-head .meaning .main',
+        // The gloss is the span.short in the first meaning of the WordMeanings island (server-rendered).
+        '.c-word-head .meanings .short',
         // Only rendered with examples: a selector that matches nothing is noise.
-        ...(exampleComments.length > 0 ? ['.c-word-beispiele .sentence'] : []),
+        ...(hasExamples ? ['.c-word-beispiele .sentence'] : []),
       ],
     },
     ...(firstImage && {

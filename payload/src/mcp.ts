@@ -72,7 +72,7 @@ export const mcp = mcpPlugin({
       enabled: { find: true, update: true },
       // userName/userMail of the sender never reach the model: field access in collections/Suggestions.ts.
       description:
-        "Wortvorschläge aus dem Formular. status: new | accepted | rejected; type: word | example | fact | related (bei example, fact und related ist targetWord das betroffene Wort, nie `word`: das sperrt den Vorschlag); word verweist auf das daraus entstandene Wort; lockedByWord=true heißt: Wort ist veröffentlicht, der Vorschlag lässt sich nicht ändern (erst das Wort zurück in den Entwurf setzen). Bei find `select` setzen, z. B. { word: true, status: true }.",
+        "Wortvorschläge aus dem Formular. status: new | accepted | rejected; type: word | example | fact | related (bei example, fact und related ist targetWord das betroffene Wort, nie `word`: das sperrt den Vorschlag); word verweist auf das daraus entstandene Wort; sources (bei word und fact): Belege des Absenders als Liste aus { text, url } (höchstens 3, mindestens text oder url, url nur http/https), setzen oder ändern ersetzt die ganze Liste; beim Übernehmen kommen sie in das neue Wort bzw. den Fakt. lockedByWord=true heißt: Wort ist veröffentlicht, der Vorschlag lässt sich nicht ändern (erst das Wort zurück in den Entwurf setzen). Bei find `select` setzen, z. B. { word: true, status: true }.",
     },
     // Content with drafts: MCP writes only drafts (hooks/mcpDraftOnly); publishDocs makes them live after approval.
     posts: {
@@ -90,7 +90,12 @@ export const mcp = mcpPlugin({
         "Rechtliche Seiten (Impressum, Datenschutz); Änderungen besonders sorgfältig",
       ),
     },
-    redirects: { enabled: { find: true }, description: read("301-Weiterleitungen alter Slugs") },
+    // Create only (no update, no delete). No drafts: a new redirect is live at once, so the hook refuses external targets.
+    redirects: {
+      enabled: { find: true, create: true },
+      description:
+        '301-Weiterleitungen alter Pfade. Anlegen geht sofort live (kein Entwurf): from = alter Pfad mit führendem "/" (z. B. /themen/alt), to = {"type":"reference","reference":{"relationTo":"themen|words|posts|pages","value":<id>}} oder {"type":"custom","url":"/interner/pfad"}; type "301". Greift nur bei einem 404; bei einem Dokument-Ziel nur, wenn es veröffentlicht ist. Vorher mit find prüfen, ob from schon existiert. Bei find immer `select` setzen.',
+    },
     // authorName/authorTag/editKeyHash are hidden from MCP (field access in collections/Comments.ts).
     comments: {
       enabled: { find: true },

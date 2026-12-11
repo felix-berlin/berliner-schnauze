@@ -1,6 +1,6 @@
 {
   "name": "berliner-schnauze",
-  "version": "6.6.0",
+  "version": "6.8.0",
   "private": true,
   "homepage": "https://berliner-schnauze.wtf",
   "bugs": {
@@ -63,11 +63,11 @@
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",
-    "semantic-release": "26.0.1",
+    "semantic-release": "26.0.2",
     "typescript": "6.0.3"
   },
   "engines": {
     "node": ">=26.0.0"
   },
-  "packageManager": "pnpm@12.25.1"
+  "packageManager": "pnpm@12.27.0"
 }

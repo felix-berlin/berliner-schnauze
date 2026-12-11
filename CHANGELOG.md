@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.8.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.7.0...v6.8.0) (2026-12-09)
+
+### Features
+
+* **word:** add sources to word and fact suggestions ([#2018](https://github.com/felix-berlin/berliner-schnauze/issues/2018)) ([d0bafeb](https://github.com/felix-berlin/berliner-schnauze/commit/d0bafeb7050f7d096309c75299d671d44f15cf05)), closes [#2017](https://github.com/felix-berlin/berliner-schnauze/issues/2017) [#2009](https://github.com/felix-berlin/berliner-schnauze/issues/2009)
+
+# [6.7.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.6.0...v6.7.0) (2026-12-09)
+
+### Bug Fixes
+
+* **mcp:** redirect guard fails closed, plus review follow-ups (tests, docs, comments) ([d9f67e5](https://github.com/felix-berlin/berliner-schnauze/commit/d9f67e536b53f72509ba5e607235859ff39c2ef8))
+* **mcp:** refuse whitespace and control characters in redirect targets ([a29663f](https://github.com/felix-berlin/berliner-schnauze/commit/a29663fd3428fa41457152eca19854a22db43510))
+* **search:** 301 for /wort/<slug>.html, redirect rows for the two retired theme pages ([17ca10a](https://github.com/felix-berlin/berliner-schnauze/commit/17ca10a8dd755322f4e003fa6e1c688d1f3a395a))
+* **search:** noindex for settings and the Anki thank-you page, robots test for the single tag ([765d254](https://github.com/felix-berlin/berliner-schnauze/commit/765d254d6e3d211e283e2d93c358541502449688))
+* **search:** one robots tag, missing meta descriptions and h1, speakable selector ([e05a302](https://github.com/felix-berlin/berliner-schnauze/commit/e05a302dad26d2879400907c49218965ca3ccd43))
+
+### Features
+
+* **mcp:** create redirects over MCP, replacing the theme-redirect data migration ([9aa3b57](https://github.com/felix-berlin/berliner-schnauze/commit/9aa3b57f622de1d17a38a820f6b6c3675ac97bbc))
+
 # [6.6.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.5.0...v6.6.0) (2026-12-06)
 
 ### Bug Fixes

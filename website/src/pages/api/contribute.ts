@@ -4,7 +4,7 @@ import { getPayloadClient } from "@services/payload.ts";
 import { wordIdBySlug } from "@services/payload/wordId.ts";
 import { parseSubmission, reply, submitFailure } from "@utils/apiReply.ts";
 import { logRouteError } from "@utils/logError.ts";
-import { trimmedText, wordSlugField } from "@utils/submissionSchema.ts";
+import { sourcesField, trimmedText, wordSlugField } from "@utils/submissionSchema.ts";
 import { visibleLine } from "@utils/visibleText.ts";
 import {
   EXAMPLE_MAX,
@@ -34,6 +34,7 @@ const contributeSchema = z.discriminatedUnion(
     z.object({
       ...base,
       kind: z.enum(FACT_KINDS, "Welche Art?"),
+      sources: sourcesField,
       text: trimmedText(FACT_MAX),
       type: z.literal("fact"),
     }),

@@ -86,6 +86,34 @@ describe("POST /api/contribute", () => {
     expect(data).not.toHaveProperty("turnstileToken");
   });
 
+  it("stores the sources of a fact, trimmed and without blank halves", async () => {
+    const res = await post({
+      ...fact,
+      sources: [{ text: " Wahrig " }, { text: "Entry", url: "https://example.test/e" }],
+    });
+    expect(res.status).toBe(201);
+    expect(create.mock.calls[0][0].data.sources).toEqual([
+      { text: "Wahrig" },
+      { text: "Entry", url: "https://example.test/e" },
+    ]);
+  });
+
+  it.each([
+    ["a javascript: link", [{ url: "javascript:alert(1)" }]],
+    ["an empty entry", [{}]],
+    ["four sources", Array.from({ length: 4 }, () => ({ text: "Book" }))],
+  ])("400 on `sources` for %s", async (_, sources) => {
+    const res = await post({ ...fact, sources });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ field: "sources", message: expect.any(String) });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("does not take sources for an example", async () => {
+    await post({ ...example, sources: [{ text: "Book" }] });
+    expect(create.mock.calls[0][0].data).not.toHaveProperty("sources");
+  });
+
   it.each([
     ["example over 200", { ...example, text: "a".repeat(201) }, "text"],
     ["highdeutsch over 200", { ...example, highdeutsch: "a".repeat(201) }, "highdeutsch"],

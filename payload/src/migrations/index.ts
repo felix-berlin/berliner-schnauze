@@ -51,6 +51,9 @@ import * as migration_20261205_180000_drop_words_related_words from './20261205_
 import * as migration_20261205_215719_comments_by_operator from './20261205_215719_comments_by_operator';
 import * as migration_20261205_222130_alternative_word_kind from './20261205_222130_alternative_word_kind';
 import * as migration_20261206_120000_alternative_word_kind_values from './20261206_120000_alternative_word_kind_values';
+import * as migration_20261208_220545_suggestion_sources from './20261208_220545_suggestion_sources';
+import * as migration_20261209_143833_mcp_redirects_create from './20261209_143833_mcp_redirects_create';
+import * as migration_20261209_150949_drop_facts_source from './20261209_150949_drop_facts_source';
 
 export const migrations = [
   {
@@ -311,11 +314,26 @@ export const migrations = [
   {
     up: migration_20261205_222130_alternative_word_kind.up,
     down: migration_20261205_222130_alternative_word_kind.down,
-    name: '20261205_222130_alternative_word_kind'
+    name: '20261205_222130_alternative_word_kind',
   },
   {
     up: migration_20261206_120000_alternative_word_kind_values.up,
     down: migration_20261206_120000_alternative_word_kind_values.down,
     name: '20261206_120000_alternative_word_kind_values',
+  },
+  {
+    up: migration_20261208_220545_suggestion_sources.up,
+    down: migration_20261208_220545_suggestion_sources.down,
+    name: '20261208_220545_suggestion_sources',
+  },
+  {
+    up: migration_20261209_143833_mcp_redirects_create.up,
+    down: migration_20261209_143833_mcp_redirects_create.down,
+    name: '20261209_143833_mcp_redirects_create',
+  },
+  {
+    up: migration_20261209_150949_drop_facts_source.up,
+    down: migration_20261209_150949_drop_facts_source.down,
+    name: '20261209_150949_drop_facts_source'
   },
 ];
