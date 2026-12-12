@@ -43,8 +43,9 @@
           <span>viel berlinert</span>
         </p>
         <p class="fine">
-          So viele Antworten aus dem Bezirk lauten „Sag ick selbst“. Jeder Bezirk zählt für sich,
-          zusammen ergibt dit keine 100 %.
+          Wie oft antworten Leute aus dem Bezirk mit „Sag ick selbst“ statt „Kenn ick“ oder „Nie
+          jehört“? Jeder Bezirk wird einzeln jerechnet. Die Prozentangaben beziehen sich also nicht
+          auf ganz Berlin.
         </p>
         <p class="label">Am meisten berlinert</p>
         <!-- role="list": Safari drops list semantics of an unstyled list. -->
