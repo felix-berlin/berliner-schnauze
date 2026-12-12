@@ -306,6 +306,7 @@ Dunkles Band in beiden Themes (§4.3). Kopf mit Korrektur-Überschrift und Satz 
 
 **Links:**
 - Legende „wenig berlinert ● ● ● ● viel berlinert“ (Punkte 5–8px, Opazität .3–1)
+- Erklärzeile (`.fine`) unter der Legende: „So viele Antworten aus dem Bezirk lauten „Sag ick selbst“. Jeder Bezirk zählt für sich, zusammen ergibt dit keine 100 %.“ Der Prozentwert ist der „Sag ick selbst“-Anteil je Bezirk (ab 10 Stimmen), keine Verteilung auf Berlin.
 - „Am meisten berlinert“: Top 3 Bezirke mit Prozent
 - „Am wenigsten“: die 2 untersten
 - Fußnote mit Quelle der Kartengeometrie

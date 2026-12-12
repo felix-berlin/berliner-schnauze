@@ -42,6 +42,10 @@
           <i v-for="n in 4" :key="n" aria-hidden="true" />
           <span>viel berlinert</span>
         </p>
+        <p class="fine">
+          So viele Antworten aus dem Bezirk lauten „Sag ick selbst“. Jeder Bezirk zählt für sich,
+          zusammen ergibt dit keine 100 %.
+        </p>
         <p class="label">Am meisten berlinert</p>
         <!-- role="list": Safari drops list semantics of an unstyled list. -->
         <ul class="rank" role="list">
