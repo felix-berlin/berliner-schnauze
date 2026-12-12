@@ -45,7 +45,7 @@
         <p class="fine">
           Wie oft antworten Leute aus dem Bezirk mit „Sag ick selbst“ statt „Kenn ick“ oder „Nie
           jehört“? Jeder Bezirk wird einzeln jerechnet. Die Prozentangaben beziehen sich also nicht
-          auf ganz Berlin.
+          auf Berlin im Ganzen.
         </p>
         <p class="label">Am meisten berlinert</p>
         <!-- role="list": Safari drops list semantics of an unstyled list. -->

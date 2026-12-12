@@ -306,7 +306,7 @@ Dunkles Band in beiden Themes (§4.3). Kopf mit Korrektur-Überschrift und Satz 
 
 **Links:**
 - Legende „wenig berlinert ● ● ● ● viel berlinert“ (Punkte 5–8px, Opazität .3–1)
-- Erklärzeile (`.fine`) unter der Legende: „Wie oft antworten Leute aus dem Bezirk mit „Sag ick selbst“ statt „Kenn ick“ oder „Nie jehört“? Jeder Bezirk wird einzeln jerechnet. Die Prozentangaben beziehen sich also nicht auf ganz Berlin.“ Der Prozentwert ist der „Sag ick selbst“-Anteil je Bezirk (ab 10 Stimmen), keine Verteilung auf Berlin.
+- Erklärzeile (`.fine`) unter der Legende: „Wie oft antworten Leute aus dem Bezirk mit „Sag ick selbst“ statt „Kenn ick“ oder „Nie jehört“? Jeder Bezirk wird einzeln jerechnet. Die Prozentangaben beziehen sich also nicht auf Berlin im Ganzen.“ Der Prozentwert ist der „Sag ick selbst“-Anteil je Bezirk (ab 10 Stimmen), keine Verteilung auf Berlin.
 - „Am meisten berlinert“: Top 3 Bezirke mit Prozent
 - „Am wenigsten“: die 2 untersten
 - Fußnote mit Quelle der Kartengeometrie
