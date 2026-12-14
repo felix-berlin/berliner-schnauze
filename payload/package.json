@@ -76,7 +76,7 @@
   },
   "devDependencies": {
     "@types/jsdom": "30.0.0",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@types/nodemailer": "8.0.2",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
