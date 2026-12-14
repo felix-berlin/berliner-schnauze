@@ -10,7 +10,7 @@ import { mkdirSync } from "node:fs";
 //     cookie is set; the run fails if a tracker request still finishes. Third-party images/fonts/CSS may load.
 //
 // Usage: scripts/prod-browser.sh [options] <url-or-/path> <out.png> [<url-or-/path> <out.png> …]
-//   --dark          toggle the `dark` class on <html> before the shot
+//   --dark          emulate prefers-color-scheme: dark (default: light)
 //   --full          full-page screenshot (default: the viewport)
 //   --width N       viewport width, 320-2560 (default 1280)
 //   --height N      viewport height, 400-4000 (default 900)
@@ -78,6 +78,8 @@ const ctx = await browser.newContext({
   viewport: { width, height },
   locale: "de-DE",
   serviceWorkers: "block",
+  // The design follows prefers-color-scheme (light-dark() tokens); the old `.dark` class is not the mechanism any more.
+  colorScheme: dark ? "dark" : "light",
 });
 await ctx.addCookies([{ name: "mtm_consent_removed", value: String(Date.now()), url: ORIGIN }]);
 
@@ -114,7 +116,6 @@ for (const { url, out } of jobs) {
     continue;
   }
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
-  await page.evaluate((d) => document.documentElement.classList.toggle("dark", d), dark);
   await page.waitForTimeout(800);
   mkdirSync(dirname(out), { recursive: true });
   await page.screenshot({ path: out, fullPage: full });
