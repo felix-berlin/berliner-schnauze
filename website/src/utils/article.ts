@@ -229,7 +229,8 @@ export const processArticleBlocks = (blocks: ArticleBlock[]): ProcessedArticle =
     const heading = html.match(/^\s*<h2\b([^>]*)>([\s\S]*?)<\/h2>\s*$/i);
     if (heading) {
       const [, attrs = "", inner = ""] = heading;
-      const text = stripTags(inner);
+      // Rendered as text by Astro (escaped again), so the entities of the stored html are decoded.
+      const text = htmlToText(inner).trim();
       inQuellen = /^quellen\b/i.test(text);
       if (inQuellen) continue;
       // lexicalToHtml already sets an id, but not unique against the other headings and the page's own ids.

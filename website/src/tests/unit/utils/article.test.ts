@@ -196,6 +196,12 @@ describe("processArticleBlocks review fixes", () => {
     warn.mockRestore();
   });
 
+  it("decodes the entities of a heading for the contents (Astro escapes the text again)", () => {
+    expect(processArticleBlocks(["<h2>„Berlinisch&quot; &amp; mehr</h2>"]).toc[0]?.text).toBe(
+      '„Berlinisch" & mehr',
+    );
+  });
+
   it("does not give a heading an id the page already uses", () => {
     expect(processArticleBlocks(["<h2>Wörter</h2>"]).toc[0]?.id).toBe("woerter-2");
     // lexicalToHtml already sets an id: it is replaced, so duplicates and page ids stay unique.
