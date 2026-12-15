@@ -3,7 +3,12 @@ import type { Media, Post } from "payload-app";
 import { ttl } from "@services/cache.ts";
 import { getPayloadClient, siteDocs } from "@services/payload.ts";
 import { type SiteMedia, toSiteMedia } from "@services/payload/words.ts";
-import { type DefaultTypedEditorState, lexicalToHtml } from "payload-app/lexical-html";
+import { decorateLink } from "@utils/article.ts";
+import {
+  type DefaultTypedEditorState,
+  lexicalToHtml,
+  sponsoredLink,
+} from "payload-app/lexical-html";
 
 /** A run of article html, or an image the article renders as a `<Picture>`. */
 export type ArticleBlock = string | SiteMedia;
@@ -33,6 +38,12 @@ const html = (state: DefaultTypedEditorState, children: Node[]) =>
     { root: { ...state.root, children } },
     {
       converters: {
+        // Affiliate label and word links are set per link node here, once per cached post (magazin SPEC F).
+        link: (args) =>
+          decorateLink(
+            (sponsoredLink as (a: typeof args) => string)(args),
+            !!(args.node.fields as { sponsored?: unknown }).sponsored,
+          ),
         // A Lexical quote holds inline children; the article styles the paragraphs inside the blockquote.
         quote: ({ node, nodesToHTML }) =>
           `<blockquote><p>${nodesToHTML({ nodes: node.children }).join("")}</p></blockquote>`,

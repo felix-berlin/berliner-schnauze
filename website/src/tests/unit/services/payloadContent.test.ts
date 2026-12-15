@@ -84,6 +84,27 @@ describe("toPostBlocks", () => {
     expect(toPostBlocks(state(upload(7), upload({ ...img, mimeType: "audio/mpeg" })))).toEqual([]);
   });
 
+  it("decorates links per node: affiliate label and word links (magazin SPEC F)", async () => {
+    const { toPostBlocks } = await import("@services/payload/posts.ts");
+    const link = (url: string, sponsored: boolean, label: string) => ({
+      children: [text(label)],
+      direction: "ltr",
+      fields: { linkType: "custom", newTab: false, sponsored, url },
+      format: "",
+      indent: 0,
+      type: "link",
+      version: 3,
+    });
+    const [block] = toPostBlocks(
+      state(para(link("https://amzn.to/1", true, "Buch"), link("/wort/kiez", false, "Kiez"))),
+    );
+    expect(block).toContain(
+      'rel="sponsored nofollow" target="_blank" aria-describedby="anzeige">Buch<svg',
+    );
+    expect(block).toContain('<span class="ad-tag">Anzeige</span>');
+    expect(block).toContain('<a href="/wort/kiez" data-word="kiez">Kiez</a>');
+  });
+
   it.each([[null], [undefined]])("returns no blocks for %s", async (value) => {
     const { toPostBlocks } = await import("@services/payload/posts.ts");
     expect(toPostBlocks(value)).toEqual([]);

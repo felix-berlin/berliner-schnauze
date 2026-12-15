@@ -2,6 +2,8 @@ import type { ArticleBlock } from "@services/payload/posts.ts";
 
 import { PAYLOAD_SERVER_URL } from "astro:env/server";
 import { decodeEntities, htmlToText } from "payload-app/html-text";
+// `?raw` yields the SVG string; the unplugin-icons astro types declare every ~icons import a component.
+import externalLinkSvg from "~icons/lucide/external-link?raw";
 
 export interface TocEntry {
   id: string;
@@ -35,8 +37,7 @@ export interface ProcessedArticle {
   wordSlugs: string[];
 }
 
-// The „Werbelink (Affiliate)“ checkbox of a Payload link renders as rel="sponsored"
-// (payload/src/lib/lexicalHtml.ts; content imported from WordPress kept Gutenberg's rel).
+// An affiliate link as decorateLink leaves it (rel="sponsored nofollow").
 const SPONSORED = /\brel="[^"]*\bsponsored\b[^"]*"/i;
 const ANCHOR = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
 
@@ -80,22 +81,16 @@ export const slugify = (value: string): string =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
-// lucide external-link, 12px (SPEC F: the „extern“ symbol after an affiliate link)
-const EXTERNAL_ICON =
-  '<svg class="external" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
+// SPEC F: the „extern“ symbol after an affiliate link (sized in _magazin.scss)
+const EXTERNAL_ICON = (externalLinkSvg as unknown as string).replace(
+  "<svg",
+  '<svg class="external" aria-hidden="true"',
+);
 export const AD_TAG = '<span class="ad-tag">Anzeige</span>';
 
-/** SPEC F: an affiliate link opens in a new tab, carries rel="sponsored nofollow", the symbol and the „Anzeige“ label. */
-const prepareAffiliateLinks = (html: string): string =>
-  html.replace(ANCHOR, (match, attrs: string, inner: string) => {
-    if (!SPONSORED.test(attrs)) return match;
-    const rest = attrs.replace(/\s(?:rel|target|aria-describedby)="[^"]*"/gi, "");
-    return `<a${rest} rel="sponsored nofollow" target="_blank" aria-describedby="anzeige">${inner}${EXTERNAL_ICON}</a>${AD_TAG}`;
-  });
-
 // A word page link: root-relative (Payload internal link, docPath) or absolute against the site.
-const WORD_LINK =
-  /<a\b([^>]*?)\shref="(?:https?:\/\/(?:www\.)?berliner-schnauze\.wtf)?\/wort\/([a-z0-9%-]+)\/?"([^>]*)>/gi;
+const WORD_HREF =
+  /^<a\b([^>]*?)\shref="(?:https?:\/\/(?:www\.)?berliner-schnauze\.wtf)?\/wort\/([^"/?#]+)\/?"/i;
 
 // Percent-encoded or capitalised slugs from WordPress links. Only letters, digits and hyphens survive decoding
 // (it lands in attributes: %22 must not become a quote); anything else is null and the link stays untouched.
@@ -107,6 +102,25 @@ const decodeSlug = (slug: string): string | null => {
     return null;
   }
   return /^[\p{L}\p{N}-]+$/u.test(decoded) ? decoded : null;
+};
+
+/**
+ * One rendered link node of a post (the Lexical link converter, see services/payload/posts.ts): CMS links become
+ * root-relative, an affiliate link (the „Werbelink“ checkbox) opens in a new tab with rel="sponsored nofollow",
+ * the symbol and the „Anzeige“ label (SPEC F), a word page link gets data-word for the preview and the word list.
+ */
+export const decorateLink = (html: string, sponsored: boolean): string => {
+  const link = rewriteCmsLinks(html);
+  if (sponsored) {
+    return link.replace(/^<a\b([^>]*)>([\s\S]*)<\/a>$/, (_match, attrs: string, inner: string) => {
+      const rest = attrs.replace(/\s(?:rel|target|aria-describedby)="[^"]*"/gi, "");
+      return `<a${rest} rel="sponsored nofollow" target="_blank" aria-describedby="anzeige">${inner}${EXTERNAL_ICON}</a>${AD_TAG}`;
+    });
+  }
+  return link.replace(WORD_HREF, (match, before: string, rawSlug: string) => {
+    const slug = decodeSlug(rawSlug);
+    return slug ? `<a${before} href="/wort/${slug}" data-word="${slug}"` : match;
+  });
 };
 
 // A footnote reference as stored today: a link to #quelle-N (text „[N]“), possibly already inside a <sup>.
@@ -152,11 +166,12 @@ const toSource = (inner: string, fallback: number): ArticleSource => {
   // The stored „[N]“ is the footnote number; the position counts only for entries without one.
   const n = Number(inner.match(/^\s*\[(\d+)\]/)?.[1] ?? fallback);
   const body = inner.replace(/^\s*\[\d+\]\s*/, "").trim();
-  const html = prepareAffiliateLinks(linkifyUrls(body));
+  const html = linkifyUrls(body);
   // Stored hrefs are html-escaped; Astro escapes the attribute again, so decode (keeps „&“ in query strings).
   const rawHref = html.match(/\bhref="([^"]+)"/)?.[1];
   const href = rawHref && decodeEntities(rawHref);
   const withoutUrls = body
+    .replaceAll(AD_TAG, "")
     .replace(ANCHOR, (_m, _a, text: string) => (looksLikeUrl(stripTags(text)) ? "" : text))
     .replace(BARE_URL, (match) => match.slice(trimUrl(match).length));
   // The name is rendered as text (escaped again by Astro), so the entities of the stored html are decoded.
@@ -183,7 +198,7 @@ const sourceEntries = (html: string): string[] => {
  *    into numbered sources (the stored „[N]“, else the position)
  *  - turns every footnote link (#quelle-N) into a superscript link to #qN and notes per block which sources it cites;
  *    a footnote without a matching source stays a plain number (logged)
- *  - marks word links (data-word) and collects their slugs; prepares affiliate links (SPEC F)
+ *  - collects the slugs of the word links (data-word, set by decorateLink)
  */
 export const processArticleBlocks = (blocks: ArticleBlock[]): ProcessedArticle => {
   const toc: TocEntry[] = [];
@@ -209,7 +224,7 @@ export const processArticleBlocks = (blocks: ArticleBlock[]): ProcessedArticle =
       if (!inQuellen) parts.push({ block, notes: [] });
       continue;
     }
-    let html = rewriteCmsLinks(block);
+    let html = block;
 
     const heading = html.match(/^\s*<h2\b([^>]*)>([\s\S]*?)<\/h2>\s*$/i);
     if (heading) {
@@ -236,14 +251,8 @@ export const processArticleBlocks = (blocks: ArticleBlock[]): ProcessedArticle =
       notes.add(Number(num));
       return `<sup><a href="#q${num}" aria-label="Quelle ${num}">${num}</a></sup>`;
     });
-    html = html.replace(WORD_LINK, (match, before: string, rawSlug: string, after: string) => {
-      if (SPONSORED.test(before + after)) return match;
-      const slug = decodeSlug(rawSlug);
-      if (!slug) return match;
-      wordSlugs.add(slug);
-      return `<a${before} href="/wort/${slug}" data-word="${slug}"${after}>`;
-    });
-    parts.push({ block: prepareAffiliateLinks(html), notes: [...notes] });
+    for (const [, slug = ""] of html.matchAll(/\bdata-word="([^"]+)"/g)) wordSlugs.add(slug);
+    parts.push({ block: html, notes: [...notes] });
   }
 
   // A footnote without a source would jump nowhere: it stays a plain number and its margin note drops.

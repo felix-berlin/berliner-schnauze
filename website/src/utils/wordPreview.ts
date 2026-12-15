@@ -1,3 +1,6 @@
+// `?raw` yields the SVG string; the unplugin-icons astro types declare every ~icons import a component.
+import playSvg from "~icons/lucide/play?raw";
+
 import type { WordPreview } from "@/pages/api/word-preview.ts";
 
 /**
@@ -28,8 +31,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, classN
   return node;
 };
 
-const PLAY_ICON =
-  '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
+const PLAY_ICON = (playSvg as unknown as string).replace("<svg", '<svg aria-hidden="true"');
 
 let teardown: AbortController | undefined;
 
@@ -132,61 +134,44 @@ export const initWordPreview = (root: HTMLElement, options: Options = {}): (() =
   const wordLink = (target: EventTarget | null) =>
     target instanceof Element ? target.closest<HTMLAnchorElement>("a[data-word]") : null;
 
-  root.addEventListener(
-    "mouseover",
-    (event) => {
-      if (inside(event.target)) window.clearTimeout(leaveTimer);
-      const link = wordLink(event.target);
-      if (!link || open?.link === link) return;
-      window.clearTimeout(hoverTimer);
-      hoverTimer = window.setTimeout(() => void show(link), HOVER_DELAY);
-    },
-    { signal },
-  );
-  root.addEventListener(
-    "mouseout",
-    (event) => {
-      if (wordLink(event.target)) window.clearTimeout(hoverTimer);
-      if (!open || inside(event.relatedTarget) || !inside(event.target)) return;
-      leaveTimer = window.setTimeout(close, LEAVE_DELAY);
-    },
-    { signal },
-  );
-  root.addEventListener(
-    "focusin",
-    (event) => {
-      const link = wordLink(event.target);
-      if (link) void show(link);
-    },
-    { signal },
-  );
-  root.addEventListener(
-    "focusout",
-    (event) => {
-      if (open && !inside(event.relatedTarget)) close();
-    },
-    { signal },
-  );
-  document.addEventListener(
-    "keydown",
-    (event) => {
-      if (event.key !== "Escape" || !open) return;
-      const { link } = open;
-      const hadFocus = inside(document.activeElement);
-      close();
-      if (hadFocus) link.focus({ preventScroll: true });
-      // Focus returns to the link: keep it from reopening the dialog right away.
-      if (open) close();
-    },
-    { signal },
-  );
-  document.addEventListener(
-    "click",
-    (event) => {
-      if (open && !inside(event.target)) close();
-    },
-    { signal },
-  );
+  // Every listener ends with the controller (teardown on the next page or init).
+  const on = <K extends keyof DocumentEventMap>(
+    target: Document | HTMLElement,
+    type: K,
+    handler: (event: DocumentEventMap[K]) => void,
+  ) => target.addEventListener(type, handler as EventListener, { signal });
+
+  on(root, "mouseover", (event) => {
+    if (inside(event.target)) window.clearTimeout(leaveTimer);
+    const link = wordLink(event.target);
+    if (!link || open?.link === link) return;
+    window.clearTimeout(hoverTimer);
+    hoverTimer = window.setTimeout(() => void show(link), HOVER_DELAY);
+  });
+  on(root, "mouseout", (event) => {
+    if (wordLink(event.target)) window.clearTimeout(hoverTimer);
+    if (!open || inside(event.relatedTarget) || !inside(event.target)) return;
+    leaveTimer = window.setTimeout(close, LEAVE_DELAY);
+  });
+  on(root, "focusin", (event) => {
+    const link = wordLink(event.target);
+    if (link) void show(link);
+  });
+  on(root, "focusout", (event) => {
+    if (open && !inside(event.relatedTarget)) close();
+  });
+  on(document, "keydown", (event) => {
+    if (event.key !== "Escape" || !open) return;
+    const { link } = open;
+    const hadFocus = inside(document.activeElement);
+    close();
+    if (hadFocus) link.focus({ preventScroll: true });
+    // Focus returns to the link: keep it from reopening the dialog right away.
+    if (open) close();
+  });
+  on(document, "click", (event) => {
+    if (open && !inside(event.target)) close();
+  });
 
   return () => {
     close();

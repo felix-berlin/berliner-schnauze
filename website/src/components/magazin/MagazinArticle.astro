@@ -7,6 +7,7 @@ import ArticleImage from './ArticleImage.astro';
 import ArticleShare from './ArticleShare.vue';
 import { Breadcrumbs } from 'astro-breadcrumbs';
 import MagazinPostList from './MagazinPostList.astro';
+import MagazinTocList from './MagazinTocList.astro';
 import { metaTail } from '@lib/magazin.ts';
 import { AD_TAG, stripTags } from '@utils/article.ts';
 import { formattedDate, routeToWord } from '@utils/helpers.ts';
@@ -47,15 +48,7 @@ const shortTitle = post.title.split(/[:?]/)[0]?.trim() || post.title;
       toc.length > 0 && (
         <nav aria-label='Inhalt' class='toc js-magazin-toc'>
           <p class='struct toc-head'>Inhalt</p>
-          <ol>
-            {toc.map((entry) => (
-              <li>
-                <a data-toc={entry.id} href={`#${entry.id}`}>
-                  {entry.text}
-                </a>
-              </li>
-            ))}
-          </ol>
+          <MagazinTocList toc={toc} />
         </nav>
       )
     }
@@ -95,15 +88,7 @@ const shortTitle = post.title.split(/[:?]/)[0]?.trim() || post.title;
           <summary class='struct'>
             Inhalt <span>{toc.length} {toc.length === 1 ? 'Abschnitt' : 'Abschnitte'}</span>
           </summary>
-          <ol>
-            {toc.map((entry) => (
-              <li>
-                <a data-toc={entry.id} href={`#${entry.id}`}>
-                  {entry.text}
-                </a>
-              </li>
-            ))}
-          </ol>
+          <MagazinTocList toc={toc} />
         </details>
       )
     }

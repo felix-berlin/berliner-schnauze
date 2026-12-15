@@ -1,6 +1,6 @@
 import type { Media } from "payload-app";
 
-import { processArticleBlocks, slugify, stripTags } from "@utils/article";
+import { decorateLink, processArticleBlocks, slugify, stripTags } from "@utils/article";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("astro:env/server", () => ({ PAYLOAD_SERVER_URL: "https://cms.example:3001" }));
@@ -106,21 +106,12 @@ describe("processArticleBlocks", () => {
     expect(parts[0]?.block).not.toContain("<sup><sup>");
   });
 
-  it("marks word links and collects their slugs once, in order", () => {
-    const { parts, wordSlugs } = processArticleBlocks([
-      '<p><a href="/wort/bulette">Bulette</a> und <a href="https://berliner-schnauze.wtf/wort/kiez/">Kiez</a></p>',
-      '<p><a href="/wort/bulette">nochmal</a> <a href="/magazin/x">kein Wort</a></p>',
+  it("collects the slugs of the word links once, in order", () => {
+    const { wordSlugs } = processArticleBlocks([
+      '<p><a href="/wort/bulette" data-word="bulette">Bulette</a> <a href="/wort/kiez" data-word="kiez">Kiez</a></p>',
+      '<p><a href="/wort/bulette" data-word="bulette">nochmal</a> <a href="/magazin/x">kein Wort</a></p>',
     ]);
     expect(wordSlugs).toEqual(["bulette", "kiez"]);
-    expect(parts[0]?.block).toContain('<a href="/wort/kiez" data-word="kiez">');
-    expect(parts[1]?.block).not.toContain('data-word="x"');
-  });
-
-  it("rewrites CMS-absolute links to root-relative ones", () => {
-    const { parts } = processArticleBlocks([
-      '<p><a href="https://cms.example:3001/wort/abjang">a</a></p>',
-    ]);
-    expect(parts[0]?.block).toContain('href="/wort/abjang" data-word="abjang"');
   });
 
   it("keeps images as image parts", () => {
@@ -128,33 +119,23 @@ describe("processArticleBlocks", () => {
   });
 
   describe("affiliate links (SPEC F)", () => {
-    it("adds rel, new tab, the notice reference, the external symbol and the Anzeige label", () => {
-      const { hasAffiliateLinks, parts } = processArticleBlocks([
-        '<p><a href="https://amzn.to/1" rel="sponsored noopener noreferrer" target="_blank">Buch</a></p>',
+    it("are counted in the body and in the sources; the source name drops the label", () => {
+      const link = (text: string) => decorateLink(`<a href="https://amzn.to/2">${text}</a>`, true);
+      expect(processArticleBlocks([`<p>${link("Buch")}</p>`]).hasAffiliateLinks).toBe(true);
+      const { hasAffiliateLinks, sources } = processArticleBlocks([
+        "<h2>Quellen</h2>",
+        `<ul><li>${link("Wörterbuch")}</li></ul>`,
       ]);
       expect(hasAffiliateLinks).toBe(true);
-      expect(parts[0]?.block).toMatch(
-        /^<p><a href="https:\/\/amzn.to\/1" rel="sponsored nofollow" target="_blank" aria-describedby="anzeige">Buch<svg[^]*<\/svg><\/a><span class="ad-tag">Anzeige<\/span><\/p>$/,
-      );
+      expect(sources[0]).toMatchObject({ name: "Wörterbuch", sponsored: true });
     });
 
-    it("is off without a sponsored link, even to amazon", () => {
-      const { hasAffiliateLinks, parts } = processArticleBlocks([
+    it("are off without a sponsored link, even to amazon", () => {
+      const { hasAffiliateLinks } = processArticleBlocks([
         '<p><a href="https://www.amazon.de/dp/1">hier</a></p>',
         image,
       ]);
       expect(hasAffiliateLinks).toBe(false);
-      expect(parts[0]?.block).not.toContain("Anzeige");
-    });
-
-    it("counts a sponsored source and labels it", () => {
-      const { hasAffiliateLinks, sources } = processArticleBlocks([
-        "<h2>Quellen</h2>",
-        '<ul><li><a href="https://amzn.to/2" rel="sponsored">Wörterbuch</a></li></ul>',
-      ]);
-      expect(hasAffiliateLinks).toBe(true);
-      expect(sources[0]).toMatchObject({ name: "Wörterbuch", sponsored: true });
-      expect(sources[0]?.html).toContain('<span class="ad-tag">Anzeige</span>');
     });
   });
 
@@ -227,14 +208,37 @@ describe("processArticleBlocks review fixes", () => {
   });
 
   it("decodes percent-encoded and capitalised word slugs", () => {
-    const { wordSlugs } = processArticleBlocks(['<p><a href="/wort/Gr%C3%BCn">x</a></p>']);
-    expect(wordSlugs).toEqual(["grün"]);
+    expect(decorateLink('<a href="/wort/Gr%C3%BCn">x</a>', false)).toBe(
+      '<a href="/wort/grün" data-word="grün">x</a>',
+    );
   });
 
   it("leaves a word link alone when its decoded slug would carry markup", () => {
-    const block = '<p><a href="/wort/x%22onmouseover%3D%22y">x</a></p>';
-    const { parts, wordSlugs } = processArticleBlocks([block]);
-    expect(wordSlugs).toEqual([]);
-    expect(parts[0]?.block).toBe(block);
+    const link = '<a href="/wort/x%22onmouseover%3D%22y">x</a>';
+    expect(decorateLink(link, false)).toBe(link);
+  });
+});
+
+describe("decorateLink (link converter, SPEC F)", () => {
+  it("gives an affiliate link rel, new tab, the notice reference, the external symbol and the Anzeige label", () => {
+    expect(
+      decorateLink(
+        '<a href="https://amzn.to/1" rel="sponsored noopener noreferrer" target="_blank">Buch</a>',
+        true,
+      ),
+    ).toMatch(
+      /^<a href="https:\/\/amzn.to\/1" rel="sponsored nofollow" target="_blank" aria-describedby="anzeige">Buch<svg class="external" aria-hidden="true"[^]*<\/svg><\/a><span class="ad-tag">Anzeige<\/span>$/,
+    );
+  });
+
+  it("marks word page links, also absolute and CMS-absolute ones, but not a sponsored one", () => {
+    expect(decorateLink('<a href="https://berliner-schnauze.wtf/wort/kiez/">Kiez</a>', false)).toBe(
+      '<a href="/wort/kiez" data-word="kiez">Kiez</a>',
+    );
+    expect(decorateLink('<a href="https://cms.example:3001/wort/abjang">a</a>', false)).toBe(
+      '<a href="/wort/abjang" data-word="abjang">a</a>',
+    );
+    expect(decorateLink('<a href="/magazin/x">x</a>', false)).toBe('<a href="/magazin/x">x</a>');
+    expect(decorateLink('<a href="/wort/kiez">Kiez</a>', true)).not.toContain("data-word");
   });
 });
