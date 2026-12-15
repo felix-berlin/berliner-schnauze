@@ -15,6 +15,10 @@
   .o-magazin {
     // SPEC B: --card, --t3 and --line of the mock
     --_card: var(--color-warm-sheet);
+    // SPEC F word preview card: 10px below the link, padding 14 14 12 16
+    --hovercard-bg: var(--_card);
+    --hovercard-offset: var(--_s10);
+    --hovercard-padding: var(--_s14) var(--_s14) var(--space-3) var(--space-4);
     --_t3: var(--color-warm-muted);
     --_line: var(--color-border-card);
     --_orange: var(--color-accent-active); // orange 500 in both themes
@@ -691,27 +695,15 @@
       }
     }
 
-    // SPEC F „Wortvorschau“ (utils/wordPreview.ts)
+    // SPEC F „Wortvorschau“ (utils/wordPreview.ts): the content of the hovercard; card surface via --hovercard-*
     .preview {
-      position: absolute;
-      z-index: var(--z-sticky);
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       gap: var(--space-1) var(--_s14);
-      inline-size: 280px;
-      box-sizing: border-box;
-      padding: var(--_s14) var(--_s14) var(--space-3) var(--space-4);
-      border-radius: var(--radius-sm);
-      background: var(--_card);
-      box-shadow: var(--shadow-menu);
       font-size: var(--font-size-md);
       font-weight: var(--font-weight-regular);
       line-height: 1.45;
       letter-spacing: 0.3px;
-
-      @include butler-mx.feature("motion") {
-        animation: magazin-preview-in var(--duration-fast) ease-out;
-      }
 
       b {
         grid-column: 1;
@@ -895,12 +887,6 @@
 
     .end > .posts {
       margin-block-start: var(--space-12);
-    }
-  }
-
-  @keyframes magazin-preview-in {
-    from {
-      opacity: 0;
     }
   }
 }

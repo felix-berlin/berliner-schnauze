@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
-import { HOVER_DELAY, initWordPreview, stopWordPreview } from "@utils/wordPreview.ts";
+import { initWordPreview, stopWordPreview } from "@utils/wordPreview.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { SHOW_DELAY } from "@/directives/hovercard";
+import { HIDE_DELAY } from "@/directives/tooltip";
+import { installPopover } from "@/tests/unit/helpers/popover";
 
 const data = { audio: "/a.mp3", translation: "Bedeutung", type: "Substantiv", word: "Testwort" };
 
@@ -12,13 +16,23 @@ const setup = (isDesktop = true, load = vi.fn().mockResolvedValue(data)) => {
   const link = root.querySelector<HTMLAnchorElement>("a[data-word]")!;
   return { cleanup, link, load, root };
 };
-const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
+// The open card (the hovercard keeps closed cards in the DOM; the popover helper shows an open one).
+const dialog = () =>
+  [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].find((c) => c.style.display === "block") ?? null;
+const pointer = (type: string) => Object.assign(new Event(type), { pointerType: "mouse" });
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 describe("initWordPreview (SPEC F)", () => {
   let cleanup: () => void = () => {};
-  beforeEach(() => vi.useRealTimers());
-  afterEach(() => cleanup());
+  let uninstall: () => void;
+  beforeEach(() => {
+    vi.useRealTimers();
+    uninstall = installPopover();
+  });
+  afterEach(() => {
+    cleanup();
+    uninstall();
+  });
 
   it("opens on focus as a dialog right after the link, with the loaded data", async () => {
     const s = setup();
@@ -57,8 +71,8 @@ describe("initWordPreview (SPEC F)", () => {
     vi.useFakeTimers();
     const s = setup();
     cleanup = s.cleanup;
-    s.link.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
-    vi.advanceTimersByTime(HOVER_DELAY - 1);
+    s.link.dispatchEvent(pointer("pointerenter"));
+    vi.advanceTimersByTime(SHOW_DELAY - 1);
     expect(dialog()).toBeNull();
     vi.advanceTimersByTime(1);
     expect(dialog()).not.toBeNull();
@@ -86,8 +100,8 @@ describe("initWordPreview (SPEC F)", () => {
     const s = setup(false);
     cleanup = s.cleanup;
     s.link.focus();
-    s.link.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
-    await new Promise((r) => setTimeout(r, HOVER_DELAY + 20));
+    s.link.dispatchEvent(pointer("pointerenter"));
+    await new Promise((r) => setTimeout(r, SHOW_DELAY + 20));
     expect(s.link.hasAttribute("aria-haspopup")).toBe(false);
     expect(dialog()).toBeNull();
     expect(s.load).not.toHaveBeenCalled();
@@ -120,21 +134,21 @@ describe("initWordPreview (SPEC F)", () => {
     vi.useFakeTimers();
     const s = setup();
     cleanup = s.cleanup;
-    s.link.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
-    vi.advanceTimersByTime(HOVER_DELAY);
+    s.link.dispatchEvent(pointer("pointerenter"));
+    vi.advanceTimersByTime(SHOW_DELAY);
     const panel = dialog()!;
 
     s.link.dispatchEvent(
-      new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }),
+      pointer("pointerleave"),
     );
-    panel.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
-    vi.advanceTimersByTime(200);
+    panel.dispatchEvent(pointer("pointerenter"));
+    vi.advanceTimersByTime(HIDE_DELAY);
     expect(dialog()).not.toBeNull();
 
     panel.dispatchEvent(
-      new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }),
+      pointer("pointerleave"),
     );
-    vi.advanceTimersByTime(200);
+    vi.advanceTimersByTime(HIDE_DELAY);
     expect(dialog()).toBeNull();
   });
 
@@ -218,14 +232,14 @@ describe("initWordPreview (SPEC F)", () => {
     cleanup = s.cleanup;
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     s.link.dispatchEvent(
-      new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }),
+      pointer("pointerleave"),
     );
-    s.root.firstChild!.firstChild!.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
-    vi.advanceTimersByTime(HOVER_DELAY);
+    s.root.firstChild!.firstChild!.dispatchEvent(pointer("pointerenter"));
+    vi.advanceTimersByTime(SHOW_DELAY);
     expect(dialog()).toBeNull();
 
-    s.link.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
-    vi.advanceTimersByTime(HOVER_DELAY);
+    s.link.dispatchEvent(pointer("pointerenter"));
+    vi.advanceTimersByTime(SHOW_DELAY);
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
     expect(dialog()).not.toBeNull();
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
