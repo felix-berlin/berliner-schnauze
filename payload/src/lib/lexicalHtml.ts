@@ -37,7 +37,7 @@ const internalDocToHref = ({
 
 const links = LinkHTMLConverter({ internalDocToHref });
 /** A link with the `sponsored` checkbox (payload.config) gets rel="sponsored", next to the new-tab rel if any. */
-const sponsoredLink: NonNullable<HTMLConverters["link"]> = (args) => {
+export const sponsoredLink: NonNullable<HTMLConverters["link"]> = (args) => {
   const html = (links.link as (a: typeof args) => string)(args);
   if (!(args.node.fields as { sponsored?: unknown }).sponsored) return html;
   return html.includes(' rel="noopener noreferrer"')

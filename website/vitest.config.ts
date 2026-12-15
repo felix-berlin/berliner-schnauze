@@ -15,7 +15,9 @@ function iconStubPlugin(): Plugin {
     },
     load(id) {
       if (id.startsWith(ICON_STUB_PREFIX)) {
-        const name = id.slice(ICON_STUB_PREFIX.length).replace(/\//g, "-");
+        const name = id.slice(ICON_STUB_PREFIX.length).replace(/\?.*$/, "").replace(/\//g, "-");
+        // `?raw` imports are SVG strings, not components.
+        if (id.includes("?raw")) return `export default '<svg data-testid="icon-${name}"></svg>';`;
         return `export default { template: '<span data-testid="icon-${name}" />' };`;
       }
     },

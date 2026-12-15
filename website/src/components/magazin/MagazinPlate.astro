@@ -1,0 +1,46 @@
+---
+import type { SiteMedia } from '@services/payload/words.ts';
+import { Picture } from 'astro:assets';
+
+// SPEC C „Bildplatte“: the illustration on a cream plate (also in dark mode), or the stand-in plate with a keyword.
+interface Props {
+  /** Alt text of a figure image; list plates are decorative (alt ""). */
+  alt?: string;
+  /** A list plate links to the post, out of the tab order and hidden: the title is the one focusable link. */
+  href?: string;
+  keyword: string;
+  loading?: 'eager' | 'lazy';
+  media?: SiteMedia | null;
+  /** Rendered width in px: picks the image size (twice for dense screens). */
+  width: number;
+}
+
+const { alt = '', href, keyword, loading = 'lazy', media, width } = Astro.props;
+const Tag = href ? 'a' : 'div';
+const height = Math.round((width * 908) / 1731);
+---
+
+<Tag
+  aria-hidden={href ? 'true' : undefined}
+  class='plate'
+  data-keyword={media?.url ? undefined : ''}
+  href={href}
+  tabindex={href ? -1 : undefined}
+>
+  {
+    media?.url ? (
+      <Picture
+        alt={href ? '' : alt}
+        densities={[1, 2]}
+        fallbackFormat='webp'
+        formats={['avif', 'webp']}
+        height={height}
+        loading={loading}
+        src={media.url}
+        width={width}
+      />
+    ) : (
+      <span class='keyword' style={`--_chars: ${Math.max(keyword.length, 4)}`}>{keyword}</span>
+    )
+  }
+</Tag>

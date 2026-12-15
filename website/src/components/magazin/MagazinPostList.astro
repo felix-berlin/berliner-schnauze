@@ -1,0 +1,48 @@
+---
+import type { SitePost } from '@services/payload/posts.ts';
+import { metaTail } from '@lib/magazin.ts';
+import { formattedDate } from '@utils/helpers.ts';
+import { stripTags } from '@utils/article.ts';
+import MagazinPlate from './MagazinPlate.astro';
+
+// SPEC D „Ältere Beiträge“ (also „Weiterlesen“ in E): head left, list of plate + title, excerpt and meta.
+interface Props {
+  excerpt?: boolean;
+  heading: string;
+  id: string;
+  items: { keyword: string; post: SitePost }[];
+}
+const { excerpt = true, heading, id, items } = Astro.props;
+---
+
+<section aria-labelledby={id} class='posts'>
+  <h2 class='struct posts-head' id={id}>{heading}</h2>
+  <ul class='posts-list'>
+    {
+      items.map(({ keyword, post }) => (
+        <li class='row'>
+          <MagazinPlate
+            href={`/magazin/${post.slug}`}
+            keyword={keyword}
+            media={post.featuredImage}
+            width={220}
+          />
+          <div>
+            <h3 class='row-title'>
+              <a href={`/magazin/${post.slug}`}>{post.title}</a>
+            </h3>
+            {excerpt && post.excerpt && <p class='row-excerpt' set:html={stripTags(post.excerpt)} />}
+            <p class='meta'>
+              {post.publishedAt && (
+                <>
+                  <time datetime={post.publishedAt}>{formattedDate(post.publishedAt)}</time>,{' '}
+                </>
+              )}
+              {metaTail(post.readingTime)}
+            </p>
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+</section>

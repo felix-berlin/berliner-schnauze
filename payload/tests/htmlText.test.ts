@@ -10,6 +10,7 @@ describe("htmlText", () => {
 
   it("decodes entities in one pass", () => {
     expect(decodeEntities("&lt;b&gt; &amp;lt; &quot;&#39;")).toBe(`<b> &lt; "'`);
+    expect(decodeEntities("a&nbsp;b &#8211; &amp;#8211;")).toBe("a b – &#8211;");
   });
 
   it("combines both", () => {

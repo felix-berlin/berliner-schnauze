@@ -1,0 +1,171 @@
+---
+import type { SitePost } from '@services/payload/posts.ts';
+import type { PostWord } from '@lib/magazin.ts';
+import type { ProcessedArticle } from '@utils/article.ts';
+import ArticleBody from './ArticleBody.astro';
+import ArticleImage from './ArticleImage.astro';
+import ArticleShare from './ArticleShare.vue';
+import { Breadcrumbs } from 'astro-breadcrumbs';
+import MagazinPostList from './MagazinPostList.astro';
+import MagazinTocList from './MagazinTocList.astro';
+import { metaTail } from '@lib/magazin.ts';
+import { AD_TAG, stripTags } from '@utils/article.ts';
+import { formattedDate, routeToWord } from '@utils/helpers.ts';
+import ChevronLeft from '~icons/lucide/chevron-left';
+
+import '@styles/plugins/astro-breadcrumbs.scss';
+import '@styles/objects/_magazin.scss';
+
+// SPEC E: the article page. Desktop grid 200 | 640 | 220 (contents, text, margin), tablet without the contents
+// column, mobile one column with the contents as <details>.
+interface Props {
+  article: ProcessedArticle;
+  keyword: string;
+  next: { keyword: string; post: SitePost }[];
+  post: SitePost;
+  words: PostWord[];
+}
+
+const { article, keyword, next, post, words } = Astro.props;
+const { hasAffiliateLinks, parts, sources, toc } = article;
+const WORDS_SHOWN = 9;
+const SOURCES_SHOWN = 3;
+// The breadcrumb's short title: the title up to its first colon or question mark.
+const shortTitle = post.title.split(/[:?]/)[0]?.trim() || post.title;
+---
+
+<div class='o-magazin'>
+  <Breadcrumbs ariaLabel='Brotkrumen' crumbs={[
+    { href: '/', text: 'Start' },
+    { href: '/magazin', text: 'Magazin' },
+    { href: `/magazin/${post.slug}`, text: shortTitle },
+  ]}>
+    <span aria-hidden='true' slot='separator'>›</span>
+  </Breadcrumbs>
+
+  <article class='article'>
+    {
+      toc.length > 0 && (
+        <nav aria-label='Inhalt' class='toc js-magazin-toc'>
+          <p class='struct toc-head'>Inhalt</p>
+          <MagazinTocList toc={toc} />
+        </nav>
+      )
+    }
+
+    <header class='head'>
+      <h1 class='head-title'>{post.title}</h1>
+      {post.excerpt && <p class='head-excerpt' set:html={stripTags(post.excerpt)} />}
+      <p class='meta'>
+        {
+          post.publishedAt && (
+            <>
+              <time datetime={post.publishedAt}>{formattedDate(post.publishedAt)}</time>,{' '}
+            </>
+          )
+        }
+        {metaTail(post.readingTime, sources.length)}
+      </p>
+      {
+        hasAffiliateLinks && (
+          <p class='ad-notice' id='anzeige'>
+            <Fragment set:html={AD_TAG} />
+            <span>
+              Links mit diesem Hinweis sind Affiliate-Links. Kaufst du darüber, bekomme ich eine kleine
+              Provision. Für dich bleibt der Preis gleich. Als Amazon-Partner verdiene ich an
+              qualifizierten Verkäufen.
+            </span>
+          </p>
+        )
+      }
+    </header>
+
+    <ArticleImage class='figure' keyword={keyword} loading='eager' media={post.featuredImage} />
+
+    {
+      toc.length > 0 && (
+        <details class='toc-mobile js-magazin-toc-mobile'>
+          <summary class='struct'>
+            Inhalt <span>{toc.length} {toc.length === 1 ? 'Abschnitt' : 'Abschnitte'}</span>
+          </summary>
+          <MagazinTocList toc={toc} />
+        </details>
+      )
+    }
+
+    <ArticleBody parts={parts} sources={sources} />
+
+    <div class='end'>
+      {
+        words.length > 0 && (
+          <section aria-labelledby='woerter-titel' class='words' id='woerter'>
+            <h2 class='struct section-head' id='woerter-titel'>
+              Wörter aus diesem Beitrag
+            </h2>
+            <p class='words-intro'>
+              {words.length} {words.length === 1 ? 'Wort' : 'Wörter'}, alle mit eigenem Eintrag im
+              Wörterbuch.
+            </p>
+            <ul class='words-list'>
+              {words.map((w, i) => (
+                <li hidden={i >= WORDS_SHOWN ? 'until-found' : undefined}>
+                  <div class='word'>
+                    <a class='word-link' href={routeToWord(w.slug)}>
+                      {w.word}
+                    </a>
+                    {w.translation && <small>{w.translation}</small>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {words.length > WORDS_SHOWN && (
+              <button aria-expanded='false' class='more js-magazin-more' type='button'>
+                Alle {words.length} Wörter zeigen
+              </button>
+            )}
+          </section>
+        )
+      }
+
+      {
+        sources.length > 0 && (
+          <section aria-labelledby='quellen-titel' class='sources'>
+            <h2 class='struct section-head' id='quellen-titel'>
+              Quellen
+            </h2>
+            <ol>
+              {sources.map((s, i) => (
+                <li hidden={i >= SOURCES_SHOWN ? 'until-found' : undefined} id={`q${s.n}`}>
+                  <div class='source' set:html={s.html} />
+                </li>
+              ))}
+            </ol>
+            {sources.length > SOURCES_SHOWN && (
+              <button aria-expanded='false' class='more js-magazin-more' type='button'>
+                Alle {sources.length} Quellen zeigen
+              </button>
+            )}
+          </section>
+        )
+      }
+
+      <div class='actions'>
+        <a href='/magazin'><ChevronLeft aria-hidden='true' height='18' width='18' />Zurück zum Magazin</a>
+        <ArticleShare client:visible title={post.title} url={`/magazin/${post.slug}`} />
+      </div>
+
+      {
+        next.length > 0 && (
+          <MagazinPostList excerpt={false} heading='Weiterlesen' id='weiterlesen' items={next} />
+        )
+      }
+    </div>
+  </article>
+</div>
+
+<script>
+  import { initMagazinArticle } from '@utils/magazinArticle.ts';
+
+  // Progressive enhancement: jump links and word links work without it; the folded list items need it (or find-in-page).
+  document.addEventListener('astro:page-load', initMagazinArticle);
+</script>

@@ -1,42 +1,28 @@
 <template>
-  <button
-    class="c-button c-magazin-article__share"
-    data-variant="center-icon"
-    type="button"
-    @click="shareArticle"
-  >
-    <component :is="icon" aria-hidden="true" />
-    {{ label }}
+  <button class="share" type="button" @click="copyLink">
+    <Link aria-hidden="true" height="18" width="18" />
+    Link kopieren
   </button>
 </template>
 
 <script setup lang="ts">
 import { createToastNotify } from "@stores/toastNotify.ts";
 import { trackEvent } from "@utils/analytics";
-import { useClipboard, useShare } from "@vueuse/core";
 import { SITE_URL } from "astro:env/client";
 import Link from "virtual:icons/lucide/link";
-import Share2 from "virtual:icons/lucide/share-2";
-import { computed } from "vue";
 
+// SPEC E „Aktionen“: copies the article URL and confirms with the toast „Link kopiert“ (Toasts v1).
 const { title, url } = defineProps<{ title: string; url: string }>();
 
-const { copy } = useClipboard();
-const { isSupported: shareIsSupported, share } = useShare();
-
-const icon = computed(() => (shareIsSupported.value ? Share2 : Link));
-const label = computed(() => (shareIsSupported.value ? "Teilen" : "Link kopieren"));
-
-const shareArticle = async (): Promise<void> => {
-  const fullUrl = SITE_URL + url;
-
-  if (shareIsSupported.value) {
-    share({ title: `${title} – Berliner Schnauze`, url: fullUrl }).catch((err) => err);
-  } else {
-    await copy(fullUrl);
-    createToastNotify({ message: "Link kopiert, teil ma!", status: "success" });
+// writeText is Baseline widely available; a denied permission must not report success.
+const copyLink = async (): Promise<void> => {
+  try {
+    await navigator.clipboard.writeText(SITE_URL + url);
+  } catch {
+    createToastNotify({ message: "Kopieren hat nich jeklappt.", status: "error" });
+    return;
   }
-
-  trackEvent("Magazin Share", "Article shared", title);
+  createToastNotify({ message: "Link kopiert", status: "success" });
+  trackEvent("Magazin Share", "Link copied", title);
 };
 </script>

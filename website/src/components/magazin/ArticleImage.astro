@@ -1,26 +1,20 @@
 ---
-import { Picture } from 'astro:assets';
 import type { SiteMedia } from '@services/payload/words.ts';
+import MagazinPlate from './MagazinPlate.astro';
 
+// SPEC E: title image and images in the text are a figure on the plate, with the media caption below.
 interface Props {
-  media: SiteMedia;
+  class?: string;
+  keyword?: string;
+  loading?: 'eager' | 'lazy';
+  /** Without an image (no url) the plate shows the keyword. */
+  media?: SiteMedia | null;
 }
 
-const { media } = Astro.props;
+const { class: className, keyword = '', loading, media } = Astro.props;
 ---
 
-{
-  media.url && (
-    <Picture
-      alt={media.alt ?? ''}
-      class='c-magazin-article__image'
-      densities={[1, 2]}
-      fallbackFormat='webp'
-      formats={['avif', 'webp']}
-      height={media.height || 400}
-      loading='lazy'
-      src={media.url}
-      width={media.width || 800}
-    />
-  )
-}
+<figure class={className}>
+  <MagazinPlate alt={media?.alt ?? ''} keyword={keyword} loading={loading} media={media} width={900} />
+  {media?.url && media.caption && <figcaption>{media.caption}</figcaption>}
+</figure>

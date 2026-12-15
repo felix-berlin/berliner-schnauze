@@ -1,0 +1,22 @@
+---
+import type { TocEntry } from '@utils/article.ts';
+
+// SPEC E „Inhaltsverzeichnis“: the entries, shared by the desktop column and the mobile <details>.
+interface Props {
+  toc: TocEntry[];
+}
+
+const { toc } = Astro.props;
+---
+
+<ol>
+  {
+    toc.map((entry) => (
+      <li>
+        <a data-toc={entry.id} href={`#${entry.id}`}>
+          {entry.text}
+        </a>
+      </li>
+    ))
+  }
+</ol>

@@ -539,6 +539,33 @@
         }
       }
     },
+    "plate": {
+      "surface": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.988235, 0.968627, 0.937255],
+          "hex": "#fcf7ef"
+        }
+      },
+      "border": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [1.0, 1.0, 1.0],
+          "hex": "#ffffff",
+          "alpha": 0.14
+        }
+      },
+      "word": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.768627, 0.313725, 0.180392],
+          "hex": "#c4502e"
+        }
+      }
+    },
     "ipa": {
       "outline": {
         "$value": {

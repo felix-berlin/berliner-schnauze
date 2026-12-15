@@ -1,12 +1,9 @@
 import type { Media } from "payload-app";
 
-import { processArticleBlocks, slugify } from "@utils/article";
+import { decorateLink, processArticleBlocks, slugify, stripTags } from "@utils/article";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("astro:env/server", () => ({ PAYLOAD_SERVER_URL: "https://cms.example:3001" }));
-
-const legacyOrigin = "https://cms.berliner-schnauze.wtf";
-const cmsOrigin = "https://cms.example:3001";
 
 const image = {
   alt: '<a href="https://amzn.to/3xyz123" rel="sponsored">Bild</a>',
@@ -15,6 +12,9 @@ const image = {
   updatedAt: "",
   url: "https://cms.example/bild.png",
 } satisfies Media;
+
+const html = (blocks: ReturnType<typeof processArticleBlocks>["parts"]) =>
+  blocks.map((p) => (typeof p.block === "string" ? p.block : "[img]")).join("");
 
 describe("slugify", () => {
   it("transliterates German umlauts and drops punctuation", () => {
@@ -25,164 +25,259 @@ describe("slugify", () => {
   });
 });
 
+describe("stripTags", () => {
+  it("never leaves angle brackets from crafted markup", () => {
+    expect(stripTags("<<b>script>x")).toBe("scriptx");
+  });
+});
+
 describe("processArticleBlocks", () => {
-  it("injects heading ids and builds a TOC excluding Quellen", () => {
-    const { blocks, toc } = processArticleBlocks([
-      '<h2 class="wp-block-heading">Erstens</h2>',
-      "<h2>Zweitens</h2>",
+  it("gives every h2 an id and builds the contents without the Quellen heading", () => {
+    const { parts, toc } = processArticleBlocks([
+      "<h2>Erstens</h2>",
+      "<h2>Fazit</h2>",
+      "<h2>Fazit</h2>",
+      '<h2 id="eigen">Eigen</h2>',
       "<h2>Quellen</h2>",
     ]);
-
-    expect(blocks[0]).toContain('id="erstens"');
     expect(toc).toEqual([
       { id: "erstens", text: "Erstens" },
-      { id: "zweitens", text: "Zweitens" },
+      { id: "fazit", text: "Fazit" },
+      { id: "fazit-2", text: "Fazit" },
+      { id: "eigen", text: "Eigen" },
+    ]);
+    expect(html(parts)).toContain('<h2 id="erstens">Erstens</h2>');
+    expect(html(parts)).not.toContain("Quellen");
+  });
+
+  it("falls back to a generic slug for a heading without letters", () => {
+    expect(processArticleBlocks(["<h2>!!!</h2>"]).toc[0]?.id).toBe("abschnitt");
+  });
+
+  it("lifts the Quellen list out of the body into numbered sources", () => {
+    const { parts, sources } = processArticleBlocks([
+      "<p>Text</p>",
+      "<h2>Quellen</h2>",
+      '<ol><li>Zeitung: <i>Ein Artikel</i>. <a href="https://example.org/a">example.org/a</a></li><li>Nur Text</li></ol>',
+      "<h2>Danach</h2>",
+    ]);
+    expect(sources).toEqual([
+      {
+        href: "https://example.org/a",
+        html: 'Zeitung: <i>Ein Artikel</i>. <a href="https://example.org/a">example.org/a</a>',
+        n: 1,
+        name: "Zeitung: Ein Artikel",
+        sponsored: false,
+      },
+      { html: "Nur Text", n: 2, name: "Nur Text", sponsored: false },
+    ]);
+    expect(html(parts)).toBe('<p>Text</p><h2 id="danach">Danach</h2>');
+  });
+
+  it("links bare URLs and cuts the margin name before an explanation in parentheses", () => {
+    const { sources } = processArticleBlocks([
+      "<h2>Quellen</h2>",
+      "<ol><li>Blatt: <em>Titel &amp; Co</em> (Erklärung, mit Komma). https://example.org/x/!1/</li></ol>",
+    ]);
+    expect(sources[0]).toMatchObject({
+      href: "https://example.org/x/!1/",
+      name: "Blatt: Titel & Co",
+    });
+    expect(sources[0]?.html).toContain(
+      '<a href="https://example.org/x/!1/">https://example.org/x/!1/</a>',
+    );
+  });
+
+  it("reads Quellen paragraphs with a leading [n] as sources", () => {
+    const { sources } = processArticleBlocks(["<h2>Quellen</h2>", "<p>[1] Ein Buch</p>"]);
+    expect(sources.map((s) => s.name)).toEqual(["Ein Buch"]);
+  });
+
+  it("turns footnote links into superscript links to #q<n> and notes them per block", () => {
+    const { parts } = processArticleBlocks([
+      '<p>Satz.<sup><a href="#quelle-3">[3]</a></sup> Noch <a href="#quelle-1">[1]</a> und <a href="#quelle-3">[3]</a></p>',
+      "<p>Ohne</p>",
+      "<h2>Quellen</h2>",
+      "<ol><li>[1] Eins</li><li>[3] Drei</li></ol>",
+    ]);
+    expect(parts[0]?.notes).toEqual([3, 1]);
+    expect(parts[1]?.notes).toEqual([]);
+    expect(parts[0]?.block).toContain('<sup><a href="#q3" aria-label="Quelle 3">3</a></sup>');
+    expect(parts[0]?.block).not.toContain("<sup><sup>");
+  });
+
+  it("collects the slugs of the word links once, in order", () => {
+    const { wordSlugs } = processArticleBlocks([
+      '<p><a href="/wort/bulette" data-word="bulette">Bulette</a> <a href="/wort/kiez" data-word="kiez">Kiez</a></p>',
+      '<p><a href="/wort/bulette" data-word="bulette">nochmal</a> <a href="/magazin/x">kein Wort</a></p>',
+    ]);
+    expect(wordSlugs).toEqual(["bulette", "kiez"]);
+  });
+
+  it("keeps images as image parts", () => {
+    expect(processArticleBlocks([image]).parts).toEqual([{ block: image, notes: [] }]);
+  });
+
+  describe("affiliate links (SPEC F)", () => {
+    it("are counted in the body and in the sources; the source name drops the label", () => {
+      const link = (text: string) => decorateLink(`<a href="https://amzn.to/2">${text}</a>`, true);
+      expect(processArticleBlocks([`<p>${link("Buch")}</p>`]).hasAffiliateLinks).toBe(true);
+      const { hasAffiliateLinks, sources } = processArticleBlocks([
+        "<h2>Quellen</h2>",
+        `<ul><li>${link("Wörterbuch")}</li></ul>`,
+      ]);
+      expect(hasAffiliateLinks).toBe(true);
+      expect(sources[0]).toMatchObject({ name: "Wörterbuch", sponsored: true });
+    });
+
+    it("are off without a sponsored link, even to amazon", () => {
+      const { hasAffiliateLinks } = processArticleBlocks([
+        '<p><a href="https://www.amazon.de/dp/1">hier</a></p>',
+        image,
+      ]);
+      expect(hasAffiliateLinks).toBe(false);
+    });
+  });
+
+  it("does not change the cached blocks it is given", () => {
+    const blocks = ['<p><a href="#quelle-1">[1]</a></p>'];
+    processArticleBlocks(blocks);
+    expect(blocks).toEqual(['<p><a href="#quelle-1">[1]</a></p>']);
+  });
+});
+
+describe("processArticleBlocks review fixes", () => {
+  const quellen = (...items: string[]) => [
+    "<h2>Quellen:</h2>",
+    `<ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul>`,
+  ];
+
+  it("takes the stored [n] as the number, not the position, and matches „Quellen:“", () => {
+    const { sources } = processArticleBlocks(
+      quellen("Abgerufen im Juli", "[2] Quelle Zwei", "[3] Quelle Drei"),
+    );
+    expect(sources.map((s) => s.n)).toEqual([1, 2, 3]);
+    const shifted = processArticleBlocks(quellen("[2] Quelle Zwei", "[5] Quelle Fünf"));
+    expect(shifted.sources.map((s) => s.n)).toEqual([2, 5]);
+  });
+
+  it("decodes &amp; in the margin note href so query strings survive", () => {
+    const { sources } = processArticleBlocks(
+      quellen('<a href="https://shop.example/x?a=1&amp;b=2">Shop</a>'),
+    );
+    expect(sources[0]?.href).toBe("https://shop.example/x?a=1&b=2");
+  });
+
+  it("keeps closing quotes and escaped quotes out of linked URLs, but a Wikipedia parenthesis in", () => {
+    const { sources } = processArticleBlocks(
+      quellen(
+        "„Titel“ https://x.example/a“",
+        "&quot;https://y.example/b&quot;",
+        "https://de.wikipedia.example/wiki/Wort_(Begriff).",
+      ),
+    );
+    expect(sources.map((s) => s.href)).toEqual([
+      "https://x.example/a",
+      "https://y.example/b",
+      "https://de.wikipedia.example/wiki/Wort_(Begriff)",
     ]);
   });
 
-  it("de-duplicates repeated heading slugs", () => {
-    const { toc } = processArticleBlocks(["<h2>Fazit</h2>", "<h2>Fazit</h2>"]);
-    expect(toc.map((t) => t.id)).toEqual(["fazit", "fazit-2"]);
-  });
-
-  it("adds a return anchor only to the first reference of each source", () => {
-    const { blocks } = processArticleBlocks([
-      'Erst <a href="#quelle-1">[1]</a> und nochmal <a href="#quelle-1">[1]</a>.',
+  it("turns a footnote without a source into a plain number and warns", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { parts } = processArticleBlocks([
+      '<p>Satz<a href="#quelle-1">[1]</a> und<a href="#quelle-7">[7]</a></p>',
+      ...quellen("[1] Quelle Eins"),
     ]);
-    const html = blocks[0] as string;
-    expect(html.match(/id="fnref-1"/g)).toHaveLength(1);
-    // the id lands on the first <a>, not the later duplicate reference
-    expect(html.slice(html.indexOf("<a"))).toMatch(/^<a id="fnref-1"/);
+    expect(parts[0]?.notes).toEqual([1]);
+    expect(parts[0]?.block).toContain('<sup><a href="#q1"');
+    expect(parts[0]?.block).toContain("<sup>7</sup>");
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("7"));
+    warn.mockRestore();
   });
 
-  it("appends a back-link to cited Quellen entries but not to uncited ones", () => {
-    const { blocks } = processArticleBlocks([
-      '<p><a href="#quelle-1">[1]</a></p>',
+  it("decodes the entities of a heading for the contents (Astro escapes the text again)", () => {
+    expect(processArticleBlocks(["<h2>„Berlinisch&quot; &amp; mehr</h2>"]).toc[0]?.text).toBe(
+      '„Berlinisch" & mehr',
+    );
+  });
+
+  it("does not give a heading an id the page already uses", () => {
+    expect(processArticleBlocks(["<h2>Wörter</h2>"]).toc[0]?.id).toBe("woerter-2");
+    // lexicalToHtml already sets an id: it is replaced, so duplicates and page ids stay unique.
+    const { parts, toc } = processArticleBlocks([
+      '<h2 id="woerter">Wörter</h2>',
+      '<h2 id="woerter">Wörter</h2>',
+    ]);
+    expect(toc.map((t) => t.id)).toEqual(["woerter-2", "woerter-3"]);
+    expect(parts[0]?.block).toBe('<h2 id="woerter-2">Wörter</h2>');
+  });
+
+  it("decodes percent-encoded and capitalised word slugs", () => {
+    expect(decorateLink('<a href="/wort/Gr%C3%BCn">x</a>', false)).toBe(
+      '<a href="/wort/grün" data-word="grün">x</a>',
+    );
+  });
+
+  it("leaves a word link with a malformed escape alone", () => {
+    const link = '<a href="/wort/kaputt%E0">x</a>';
+    expect(decorateLink(link, false)).toBe(link);
+  });
+
+  it("leaves a word link alone when its decoded slug would carry markup", () => {
+    const link = '<a href="/wort/x%22onmouseover%3D%22y">x</a>';
+    expect(decorateLink(link, false)).toBe(link);
+  });
+});
+
+describe("decorateLink (link converter, SPEC F)", () => {
+  it("gives an affiliate link rel, new tab, the notice reference, the external symbol and the Anzeige label", () => {
+    expect(
+      decorateLink(
+        '<a href="https://amzn.to/1" rel="sponsored noopener noreferrer" target="_blank">Buch</a>',
+        true,
+      ),
+    ).toMatch(
+      /^<a href="https:\/\/amzn.to\/1" rel="sponsored nofollow" target="_blank" aria-describedby="anzeige">Buch<svg class="external" aria-hidden="true"[^]*<\/svg><\/a><span class="ad-tag">Anzeige<\/span>$/,
+    );
+  });
+
+  it("marks word page links, also absolute and CMS-absolute ones, but not a sponsored one", () => {
+    expect(decorateLink('<a href="https://berliner-schnauze.wtf/wort/kiez/">Kiez</a>', false)).toBe(
+      '<a href="/wort/kiez" data-word="kiez">Kiez</a>',
+    );
+    expect(decorateLink('<a href="https://cms.example:3001/wort/abjang">a</a>', false)).toBe(
+      '<a href="/wort/abjang" data-word="abjang">a</a>',
+    );
+    expect(decorateLink('<a href="/magazin/x">x</a>', false)).toBe('<a href="/magazin/x">x</a>');
+    expect(decorateLink('<a href="/wort/kiez">Kiez</a>', true)).not.toContain("data-word");
+  });
+});
+
+describe("processArticleBlocks edge cases", () => {
+  it("drops a closing parenthesis that the URL did not open, skips empty and image blocks in Quellen", () => {
+    const { parts, sources } = processArticleBlocks([
+      "<h2>Quellen</h2>",
+      "<p>Erste (siehe https://x.example/a)</p>",
+      "<p> </p>",
       image,
-      '<ol><li id="quelle-1">Cited</li><li id="quelle-2">Uncited</li></ol>',
     ]);
-    const sources = blocks[2] as string;
-    expect(sources).toContain('href="#fnref-1"');
-    expect(sources).not.toContain('href="#fnref-2"');
+    expect(sources.map((s) => s.href)).toEqual(["https://x.example/a"]);
+    expect(parts).toEqual([]);
   });
 
-  it("never carries angle brackets from crafted heading markup into TOC/slug", () => {
-    const { blocks, toc } = processArticleBlocks([
-      "<h2>Hallo <scr<script>ipt>alert(1)</script></h2>",
+  it("keeps images when footnotes without a source are cleaned up", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { parts } = processArticleBlocks([
+      image,
+      '<p>A<a href="#quelle-9">[9]</a></p>',
+      "<p>B</p>",
     ]);
-    expect(toc[0].text).not.toMatch(/[<>]/);
-    expect(toc[0].id).toMatch(/^[a-z0-9-]+$/);
-    expect(blocks[0]).toContain(`id="${toc[0].id}"`);
-  });
-
-  it("reuses an existing heading id for the TOC without rewriting the markup", () => {
-    const { blocks, toc } = processArticleBlocks(['<h2 id="custom-anchor">Bereits gesetzt</h2>']);
-    expect(toc).toEqual([{ id: "custom-anchor", text: "Bereits gesetzt" }]);
-    expect(blocks[0]).toBe('<h2 id="custom-anchor">Bereits gesetzt</h2>');
-  });
-
-  it("keeps a pre-identified Quellen heading out of the TOC", () => {
-    const { toc } = processArticleBlocks(['<h2 id="q">Quellen</h2>']);
-    expect(toc).toHaveLength(0);
-  });
-
-  it("falls back to a generic slug when a heading has no slug-able text", () => {
-    const { blocks, toc } = processArticleBlocks(["<h2>—</h2>"]);
-    expect(toc[0].id).toBe("abschnitt");
-    expect(blocks[0]).toContain('id="abschnitt"');
-  });
-
-  it.each([[legacyOrigin], [cmsOrigin]])(
-    "rewrites CMS-absolute internal links (%s) to relative paths",
-    (origin) => {
-      const { blocks } = processArticleBlocks([
-        `<p>Siehe <a href="${origin}/wort/bulette/">Bulette</a>.</p>`,
-      ]);
-      expect(blocks[0]).toContain('href="/wort/bulette/"');
-    },
-  );
-
-  it("leaves external links untouched", () => {
-    const original = '<p><a href="https://example.com/foo">Extern</a></p>';
-    const { blocks } = processArticleBlocks([original]);
-    expect(blocks[0]).toBe(original);
-  });
-
-  it("returns image blocks untouched", () => {
-    const { blocks, toc } = processArticleBlocks([image]);
-    expect(blocks[0]).toBe(image);
-    expect(toc).toHaveLength(0);
-  });
-
-  it("does not change the cached blocks it is given, so a second render adds nothing twice", () => {
-    const cached = [
-      '<p><a href="https://amzn.to/1" rel="sponsored">x</a> <a href="#quelle-1">[1]</a></p>',
-      '<ol><li id="quelle-1">Cited</li></ol>',
-    ];
-    const snapshot = [...cached];
-    const first = processArticleBlocks(cached);
-    const second = processArticleBlocks(cached);
-    expect(cached).toEqual(snapshot);
-    expect(second.blocks).toEqual(first.blocks);
-  });
-
-  describe("hasAffiliateLinks", () => {
-    it("detects a link marked rel=sponsored", () => {
-      const { hasAffiliateLinks } = processArticleBlocks([
-        '<p>Kauf <a href="https://www.amazon.de/dp/B01N5IB20Q" rel="sponsored">hier</a>.</p>',
-      ]);
-      expect(hasAffiliateLinks).toBe(true);
-    });
-
-    it("detects rel=sponsored combined with other rel values", () => {
-      const { hasAffiliateLinks } = processArticleBlocks([
-        '<p><a href="https://amzn.to/3xyz123" rel="noopener sponsored nofollow">Angebot</a></p>',
-      ]);
-      expect(hasAffiliateLinks).toBe(true);
-    });
-
-    it("ignores a link without rel=sponsored, even to amazon.de", () => {
-      const { hasAffiliateLinks } = processArticleBlocks([
-        '<p><a href="https://www.amazon.de/dp/B01N5IB20Q">hier</a></p>',
-      ]);
-      expect(hasAffiliateLinks).toBe(false);
-    });
-
-    it("is false when no link is present", () => {
-      const { hasAffiliateLinks } = processArticleBlocks(["<p>Ganz normaler Text ohne Links.</p>"]);
-      expect(hasAffiliateLinks).toBe(false);
-    });
-
-    it("does not read image fields as html", () => {
-      expect(processArticleBlocks([image]).hasAffiliateLinks).toBe(false);
-    });
-  });
-
-  describe("sponsored link labeling", () => {
-    it("appends a visible Anzeige tag right after a rel=sponsored link", () => {
-      const { blocks } = processArticleBlocks([
-        '<p><a href="https://amzn.to/3xyz123" rel="sponsored">Angebot</a> lohnt sich.</p>',
-      ]);
-      expect(blocks[0]).toBe(
-        '<p><a href="https://amzn.to/3xyz123" rel="sponsored">Angebot</a>' +
-          '<span class="c-magazin-article__sponsored-tag">Anzeige</span> lohnt sich.</p>',
-      );
-    });
-
-    it("labels every sponsored link when there are several", () => {
-      const { blocks } = processArticleBlocks([
-        '<p><a href="https://amzn.to/1" rel="sponsored">Eins</a> und ' +
-          '<a href="https://amzn.to/2" rel="sponsored">Zwei</a></p>',
-      ]);
-      const html = blocks[0] as string;
-      expect(html.match(/c-magazin-article__sponsored-tag/g)).toHaveLength(2);
-    });
-
-    it("does not label a link without rel=sponsored", () => {
-      const { blocks } = processArticleBlocks([
-        '<p><a href="https://www.amazon.de/dp/B01N5IB20Q">hier</a></p>',
-      ]);
-      expect(blocks[0]).not.toContain("sponsored-tag");
-    });
+    expect(parts.map((p) => (typeof p.block === "string" ? p.block : "[img]"))).toEqual([
+      "[img]",
+      "<p>A<sup>9</sup></p>",
+      "<p>B</p>",
+    ]);
+    warn.mockRestore();
   });
 });
