@@ -18,7 +18,9 @@ const setup = (isDesktop = true, load = vi.fn().mockResolvedValue(data)) => {
 };
 // The open card (the hovercard keeps closed cards in the DOM; the popover helper shows an open one).
 const dialog = () =>
-  [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].find((c) => c.style.display === "block") ?? null;
+  [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].find(
+    (c) => c.style.display === "block",
+  ) ?? null;
 const pointer = (type: string) => Object.assign(new Event(type), { pointerType: "mouse" });
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -138,16 +140,12 @@ describe("initWordPreview (SPEC F)", () => {
     vi.advanceTimersByTime(SHOW_DELAY);
     const panel = dialog()!;
 
-    s.link.dispatchEvent(
-      pointer("pointerleave"),
-    );
+    s.link.dispatchEvent(pointer("pointerleave"));
     panel.dispatchEvent(pointer("pointerenter"));
     vi.advanceTimersByTime(HIDE_DELAY);
     expect(dialog()).not.toBeNull();
 
-    panel.dispatchEvent(
-      pointer("pointerleave"),
-    );
+    panel.dispatchEvent(pointer("pointerleave"));
     vi.advanceTimersByTime(HIDE_DELAY);
     expect(dialog()).toBeNull();
   });
@@ -231,9 +229,7 @@ describe("initWordPreview (SPEC F)", () => {
     const s = setup();
     cleanup = s.cleanup;
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-    s.link.dispatchEvent(
-      pointer("pointerleave"),
-    );
+    s.link.dispatchEvent(pointer("pointerleave"));
     s.root.firstChild!.firstChild!.dispatchEvent(pointer("pointerenter"));
     vi.advanceTimersByTime(SHOW_DELAY);
     expect(dialog()).toBeNull();
