@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.9.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.8.0...v6.9.0) (2026-12-15)
+
+### Bug Fixes
+
+* **dev:** emulate prefers-color-scheme in prod-browser instead of the dark class ([89539c5](https://github.com/felix-berlin/berliner-schnauze/commit/89539c5078cd36c02bf7e3cd061bdd128136e52e))
+* **magazin:** address review findings and simplify ([05c707e](https://github.com/felix-berlin/berliner-schnauze/commit/05c707ed6cc519150446952514f004e1f503da5e))
+* **magazin:** keep the contents column below the sticky header ([66f00f8](https://github.com/felix-berlin/berliner-schnauze/commit/66f00f83c929a79a2449b8d5ecfd308cb52b1e92))
+
+### Features
+
+* **magazin:** redesign overview and article page (magazin v1) ([f96de0f](https://github.com/felix-berlin/berliner-schnauze/commit/f96de0f439f33c0472adb8ac023f10b2fa2d97ff))
+
 # [6.8.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.7.0...v6.8.0) (2026-12-09)
 
 ### Features
