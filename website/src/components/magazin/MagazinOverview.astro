@@ -24,7 +24,7 @@ const [lead, ...older] = items;
 const LEAD_WORDS = 4;
 ---
 
-<div class='o-magazin' data-state={state}>
+<div class='o-magazin'>
   <Breadcrumbs ariaLabel='Brotkrumen' crumbs={[
     { href: '/', text: 'Start' },
     { href: '/magazin', text: 'Magazin' },
@@ -93,26 +93,18 @@ const LEAD_WORDS = 4;
   }
 
   {
-    state === 'eins' && (
-      <div class='note'>
-        <p>
-          <b>Bald jibt’s mehr.</b> Neue Beiträge erscheinen hier, sobald sie jeprüft sind.
-        </p>
-        <p class='note-links'>
-          <a href='/wort'>Zum Wort-Index</a>
-          <a href={randomHref}>Zufälliges Wort</a>
-        </p>
-      </div>
-    )
-  }
-
-  {
-    state === 'leer' && (
-      <div class='note' data-variant='empty'>
-        <p>
-          <b>Noch nix im Magazin.</b> Der erste Beitrag is in Arbeit. Bis dahin steckt jenug Jeschichte
-          im Wörterbuch.
-        </p>
+    state !== 'viele' && (
+      <div class='note' data-variant={state === 'leer' ? 'empty' : undefined}>
+        {state === 'eins' ? (
+          <p>
+            <b>Bald jibt’s mehr.</b> Neue Beiträge erscheinen hier, sobald sie jeprüft sind.
+          </p>
+        ) : (
+          <p>
+            <b>Noch nix im Magazin.</b> Der erste Beitrag is in Arbeit. Bis dahin steckt jenug
+            Jeschichte im Wörterbuch.
+          </p>
+        )}
         <p class='note-links'>
           <a href='/wort'>Zum Wort-Index</a>
           <a href={randomHref}>Zufälliges Wort</a>

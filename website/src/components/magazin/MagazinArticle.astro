@@ -6,7 +6,6 @@ import ArticleBody from './ArticleBody.astro';
 import ArticleImage from './ArticleImage.astro';
 import ArticleShare from './ArticleShare.vue';
 import { Breadcrumbs } from 'astro-breadcrumbs';
-import MagazinPlate from './MagazinPlate.astro';
 import MagazinPostList from './MagazinPostList.astro';
 import { metaTail } from '@lib/magazin.ts';
 import { AD_TAG, stripTags } from '@utils/article.ts';
@@ -34,7 +33,7 @@ const SOURCES_SHOWN = 3;
 const shortTitle = post.title.split(/[:?]/)[0]?.trim() || post.title;
 ---
 
-<div class='o-magazin' data-page='artikel'>
+<div class='o-magazin'>
   <Breadcrumbs ariaLabel='Brotkrumen' crumbs={[
     { href: '/', text: 'Start' },
     { href: '/magazin', text: 'Magazin' },
@@ -88,15 +87,7 @@ const shortTitle = post.title.split(/[:?]/)[0]?.trim() || post.title;
       }
     </header>
 
-    {
-      post.featuredImage?.url ? (
-        <ArticleImage class='figure' loading='eager' media={post.featuredImage} />
-      ) : (
-        <figure class='figure'>
-          <MagazinPlate keyword={keyword} width={900} />
-        </figure>
-      )
-    }
+    <ArticleImage class='figure' keyword={keyword} loading='eager' media={post.featuredImage} />
 
     {
       toc.length > 0 && (
@@ -190,6 +181,6 @@ const shortTitle = post.title.split(/[:?]/)[0]?.trim() || post.title;
 <script>
   import { initMagazinArticle } from '@utils/magazinArticle.ts';
 
-  // Progressive enhancement: the jump links, word links and lists work without it.
+  // Progressive enhancement: jump links and word links work without it; the folded list items need it (or find-in-page).
   document.addEventListener('astro:page-load', initMagazinArticle);
 </script>

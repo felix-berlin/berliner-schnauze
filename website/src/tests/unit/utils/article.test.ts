@@ -97,6 +97,8 @@ describe("processArticleBlocks", () => {
     const { parts } = processArticleBlocks([
       '<p>Satz.<sup><a href="#quelle-3">[3]</a></sup> Noch <a href="#quelle-1">[1]</a> und <a href="#quelle-3">[3]</a></p>',
       "<p>Ohne</p>",
+      "<h2>Quellen</h2>",
+      "<ol><li>[1] Eins</li><li>[3] Drei</li></ol>",
     ]);
     expect(parts[0]?.notes).toEqual([3, 1]);
     expect(parts[1]?.notes).toEqual([]);
@@ -160,5 +162,79 @@ describe("processArticleBlocks", () => {
     const blocks = ['<p><a href="#quelle-1">[1]</a></p>'];
     processArticleBlocks(blocks);
     expect(blocks).toEqual(['<p><a href="#quelle-1">[1]</a></p>']);
+  });
+});
+
+describe("processArticleBlocks review fixes", () => {
+  const quellen = (...items: string[]) => [
+    "<h2>Quellen:</h2>",
+    `<ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul>`,
+  ];
+
+  it("takes the stored [n] as the number, not the position, and matches „Quellen:“", () => {
+    const { sources } = processArticleBlocks(
+      quellen("Abgerufen im Juli", "[2] Quelle Zwei", "[3] Quelle Drei"),
+    );
+    expect(sources.map((s) => s.n)).toEqual([1, 2, 3]);
+    const shifted = processArticleBlocks(quellen("[2] Quelle Zwei", "[5] Quelle Fünf"));
+    expect(shifted.sources.map((s) => s.n)).toEqual([2, 5]);
+  });
+
+  it("decodes &amp; in the margin note href so query strings survive", () => {
+    const { sources } = processArticleBlocks(
+      quellen('<a href="https://shop.example/x?a=1&amp;b=2">Shop</a>'),
+    );
+    expect(sources[0]?.href).toBe("https://shop.example/x?a=1&b=2");
+  });
+
+  it("keeps closing quotes and escaped quotes out of linked URLs, but a Wikipedia parenthesis in", () => {
+    const { sources } = processArticleBlocks(
+      quellen(
+        "„Titel“ https://x.example/a“",
+        "&quot;https://y.example/b&quot;",
+        "https://de.wikipedia.example/wiki/Wort_(Begriff).",
+      ),
+    );
+    expect(sources.map((s) => s.href)).toEqual([
+      "https://x.example/a",
+      "https://y.example/b",
+      "https://de.wikipedia.example/wiki/Wort_(Begriff)",
+    ]);
+  });
+
+  it("turns a footnote without a source into a plain number and warns", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { parts } = processArticleBlocks([
+      '<p>Satz<a href="#quelle-1">[1]</a> und<a href="#quelle-7">[7]</a></p>',
+      ...quellen("[1] Quelle Eins"),
+    ]);
+    expect(parts[0]?.notes).toEqual([1]);
+    expect(parts[0]?.block).toContain('<sup><a href="#q1"');
+    expect(parts[0]?.block).toContain("<sup>7</sup>");
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("7"));
+    warn.mockRestore();
+  });
+
+  it("does not give a heading an id the page already uses", () => {
+    expect(processArticleBlocks(["<h2>Wörter</h2>"]).toc[0]?.id).toBe("woerter-2");
+    // lexicalToHtml already sets an id: it is replaced, so duplicates and page ids stay unique.
+    const { parts, toc } = processArticleBlocks([
+      '<h2 id="woerter">Wörter</h2>',
+      '<h2 id="woerter">Wörter</h2>',
+    ]);
+    expect(toc.map((t) => t.id)).toEqual(["woerter-2", "woerter-3"]);
+    expect(parts[0]?.block).toBe('<h2 id="woerter-2">Wörter</h2>');
+  });
+
+  it("decodes percent-encoded and capitalised word slugs", () => {
+    const { wordSlugs } = processArticleBlocks(['<p><a href="/wort/Gr%C3%BCn">x</a></p>']);
+    expect(wordSlugs).toEqual(["grün"]);
+  });
+
+  it("leaves a word link alone when its decoded slug would carry markup", () => {
+    const block = '<p><a href="/wort/x%22onmouseover%3D%22y">x</a></p>';
+    const { parts, wordSlugs } = processArticleBlocks([block]);
+    expect(wordSlugs).toEqual([]);
+    expect(parts[0]?.block).toBe(block);
   });
 });

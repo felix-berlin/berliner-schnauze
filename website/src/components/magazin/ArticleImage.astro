@@ -7,13 +7,14 @@ interface Props {
   class?: string;
   keyword?: string;
   loading?: 'eager' | 'lazy';
-  media: SiteMedia;
+  /** Without an image (no url) the plate shows the keyword. */
+  media?: SiteMedia | null;
 }
 
 const { class: className, keyword = '', loading, media } = Astro.props;
 ---
 
 <figure class={className}>
-  <MagazinPlate alt={media.alt ?? ''} keyword={keyword} loading={loading} media={media} width={900} />
-  {media.caption && <figcaption>{media.caption}</figcaption>}
+  <MagazinPlate alt={media?.alt ?? ''} keyword={keyword} loading={loading} media={media} width={900} />
+  {media?.url && media.caption && <figcaption>{media.caption}</figcaption>}
 </figure>

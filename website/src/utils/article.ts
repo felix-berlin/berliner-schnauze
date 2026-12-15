@@ -1,6 +1,7 @@
 import type { ArticleBlock } from "@services/payload/posts.ts";
 
 import { PAYLOAD_SERVER_URL } from "astro:env/server";
+import { decodeEntities, htmlToText } from "payload-app/html-text";
 
 export interface TocEntry {
   id: string;
@@ -14,12 +15,12 @@ export interface ArticleSource {
   /** The first link of the entry, if any: the margin note links the name to it. */
   href?: string;
   n: number;
-  /** The source name for the margin note: the entry text without bare URL links. */
+  /** The source name for the margin note, see toSource. */
   name: string;
   sponsored: boolean;
 }
 
-/** A body block and the footnote numbers it cites, in order: the desktop margin note of that block. */
+/** A body block and the footnote numbers it cites, in order: the margin note of that block (from 808px). */
 export interface ArticlePart {
   block: ArticleBlock;
   notes: number[];
@@ -96,19 +97,31 @@ const prepareAffiliateLinks = (html: string): string =>
 const WORD_LINK =
   /<a\b([^>]*?)\shref="(?:https?:\/\/(?:www\.)?berliner-schnauze\.wtf)?\/wort\/([a-z0-9%-]+)\/?"([^>]*)>/gi;
 
+// Percent-encoded or capitalised slugs from WordPress links. Only letters, digits and hyphens survive decoding
+// (it lands in attributes: %22 must not become a quote); anything else is null and the link stays untouched.
+const decodeSlug = (slug: string): string | null => {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(slug).toLowerCase();
+  } catch {
+    return null;
+  }
+  return /^[\p{L}\p{N}-]+$/u.test(decoded) ? decoded : null;
+};
+
 // A footnote reference as stored today: a link to #quelle-N (text „[N]“), possibly already inside a <sup>.
 const FOOTNOTE = /(?:<sup>\s*)?<a\b[^>]*\bhref="#quelle-(\d+)"[^>]*>[\s\S]*?<\/a>(?:\s*<\/sup>)?/gi;
 
 const looksLikeUrl = (text: string): boolean =>
   /^(?:https?:\/\/|www\.)|^[\w-]+(?:\.[\w-]+)+\//i.test(text.trim());
 
-const ENTITIES: Record<string, string> = { amp: "&", gt: ">", lt: "<", nbsp: " ", quot: '"' };
-const decodeEntities = (text: string): string =>
-  text.replace(/&(?:#(\d+)|([a-z]+));/gi, (match, code?: string, name?: string) =>
-    code ? String.fromCodePoint(Number(code)) : (ENTITIES[name?.toLowerCase() ?? ""] ?? match),
-  );
-
-const BARE_URL = /https?:\/\/[^\s<>"]+[^\s<>".,;:)]/g;
+// Stops at whitespace, tags and quotes (also German ones); trimUrl drops escaped quotes and trailing punctuation.
+const BARE_URL = /https?:\/\/[^\s<>"“”„«»']+/g;
+const trimUrl = (match: string): string => {
+  const url = match.replace(/&(?:quot|#0?39|#34|gt|lt);[^]*$/, "").replace(/[.,;:]+$/, "");
+  // A closing parenthesis belongs to the URL only when it opened one (Wikipedia „…_(Begriff)“).
+  return url.endsWith(")") && !url.includes("(") ? url.slice(0, -1) : url;
+};
 
 /** Bare URLs in the text parts of html (not in tags, not inside a link) become links. */
 const linkifyUrls = (html: string): string => {
@@ -121,7 +134,12 @@ const linkifyUrls = (html: string): string => {
         else if (/^<\/a>/i.test(part)) inLink = Math.max(0, inLink - 1);
         return part;
       }
-      return inLink ? part : part.replace(BARE_URL, (url) => `<a href="${url}">${url}</a>`);
+      return inLink
+        ? part
+        : part.replace(BARE_URL, (match) => {
+            const url = trimUrl(match);
+            return `<a href="${url}">${url}</a>${match.slice(url.length)}`;
+          });
     })
     .join("");
 };
@@ -130,19 +148,23 @@ const linkifyUrls = (html: string): string => {
  * One stored Quellen entry (the inner html of a list item or paragraph) as a source with number n. The margin note
  * name is the entry text without URLs and without a trailing explanation in parentheses („taz: Titel (…). url“).
  */
-const toSource = (inner: string, n: number): ArticleSource => {
-  const html = prepareAffiliateLinks(linkifyUrls(inner.replace(/^\s*\[\d+\]\s*/, "").trim()));
-  const href = html.match(/\bhref="([^"]+)"/)?.[1];
-  const withoutUrls = inner
+const toSource = (inner: string, fallback: number): ArticleSource => {
+  // The stored „[N]“ is the footnote number; the position counts only for entries without one.
+  const n = Number(inner.match(/^\s*\[(\d+)\]/)?.[1] ?? fallback);
+  const body = inner.replace(/^\s*\[\d+\]\s*/, "").trim();
+  const html = prepareAffiliateLinks(linkifyUrls(body));
+  // Stored hrefs are html-escaped; Astro escapes the attribute again, so decode (keeps „&“ in query strings).
+  const rawHref = html.match(/\bhref="([^"]+)"/)?.[1];
+  const href = rawHref && decodeEntities(rawHref);
+  const withoutUrls = body
     .replace(ANCHOR, (_m, _a, text: string) => (looksLikeUrl(stripTags(text)) ? "" : text))
-    .replace(BARE_URL, "");
+    .replace(BARE_URL, (match) => match.slice(trimUrl(match).length));
   // The name is rendered as text (escaped again by Astro), so the entities of the stored html are decoded.
-  const text = decodeEntities(stripTags(withoutUrls)).replace(/^\[\d+\]\s*/, "");
   const name =
-    text
+    htmlToText(withoutUrls)
       .replace(/\s\([^]*$/, "")
       .replace(/[\s.,:;–-]+$/, "")
-      .trim() || decodeEntities(stripTags(inner));
+      .trim() || htmlToText(body).trim();
   return { html, n, name, sponsored: SPONSORED.test(inner), ...(href && { href }) };
 };
 
@@ -158,13 +180,17 @@ const sourceEntries = (html: string): string[] => {
  * Prepares the blocks of a post (one per top-level rich text node, images separate) for the article page:
  *  - gives every <h2> an id and collects the table of contents
  *  - lifts the stored „Quellen“ section (an h2 „Quellen“ and the blocks up to the next h2) out of the body
- *    into numbered sources, the n-th entry is footnote n
- *  - turns every footnote link (#quelle-N) into a superscript link to #qN and notes per block which sources it cites
+ *    into numbered sources (the stored „[N]“, else the position)
+ *  - turns every footnote link (#quelle-N) into a superscript link to #qN and notes per block which sources it cites;
+ *    a footnote without a matching source stays a plain number (logged)
  *  - marks word links (data-word) and collects their slugs; prepares affiliate links (SPEC F)
  */
 export const processArticleBlocks = (blocks: ArticleBlock[]): ProcessedArticle => {
   const toc: TocEntry[] = [];
-  const slugCounts = new Map<string, number>();
+  // Ids the article page sets itself: a heading „Wörter“ must not take #woerter from the words section.
+  const slugCounts = new Map(
+    ["anzeige", "quellen-titel", "weiterlesen", "woerter", "woerter-titel"].map((id) => [id, 1]),
+  );
   const sources: ArticleSource[] = [];
   const parts: ArticlePart[] = [];
   const wordSlugs = new Set<string>();
@@ -177,7 +203,7 @@ export const processArticleBlocks = (blocks: ArticleBlock[]): ProcessedArticle =
     return seen === 0 ? key : `${key}-${seen + 1}`;
   };
 
-  // Returns new strings: the blocks come from the post cache and are rendered again on every request.
+  // Never mutates `blocks`: it is the cached array, rendered again on every request.
   for (const block of blocks) {
     if (typeof block !== "string") {
       if (!inQuellen) parts.push({ block, notes: [] });
@@ -189,17 +215,19 @@ export const processArticleBlocks = (blocks: ArticleBlock[]): ProcessedArticle =
     if (heading) {
       const [, attrs = "", inner = ""] = heading;
       const text = stripTags(inner);
-      inQuellen = text.toLowerCase() === "quellen";
+      inQuellen = /^quellen\b/i.test(text);
       if (inQuellen) continue;
-      const id = attrs.match(/\bid="([^"]+)"/)?.[1] ?? uniqueSlug(slugify(text));
+      // lexicalToHtml already sets an id, but not unique against the other headings and the page's own ids.
+      const id = uniqueSlug(slugify(text));
       toc.push({ id, text });
-      if (!attrs.includes("id=")) html = `<h2${attrs} id="${id}">${inner}</h2>`;
+      html = `<h2${attrs.replace(/\s+id="[^"]*"/, "")} id="${id}">${inner}</h2>`;
       parts.push({ block: html, notes: [] });
       continue;
     }
 
     if (inQuellen) {
-      for (const entry of sourceEntries(html)) sources.push(toSource(entry, sources.length + 1));
+      for (const entry of sourceEntries(html))
+        sources.push(toSource(entry, (sources.at(-1)?.n ?? 0) + 1));
       continue;
     }
 
@@ -208,12 +236,29 @@ export const processArticleBlocks = (blocks: ArticleBlock[]): ProcessedArticle =
       notes.add(Number(num));
       return `<sup><a href="#q${num}" aria-label="Quelle ${num}">${num}</a></sup>`;
     });
-    html = html.replace(WORD_LINK, (match, before: string, slug: string, after: string) => {
+    html = html.replace(WORD_LINK, (match, before: string, rawSlug: string, after: string) => {
       if (SPONSORED.test(before + after)) return match;
+      const slug = decodeSlug(rawSlug);
+      if (!slug) return match;
       wordSlugs.add(slug);
       return `<a${before} href="/wort/${slug}" data-word="${slug}"${after}>`;
     });
     parts.push({ block: prepareAffiliateLinks(html), notes: [...notes] });
+  }
+
+  // A footnote without a source would jump nowhere: it stays a plain number and its margin note drops.
+  const known = new Set(sources.map((s) => s.n));
+  const orphans = new Set(parts.flatMap((p) => p.notes.filter((n) => !known.has(n))));
+  if (orphans.size) {
+    console.warn(`[magazin] footnotes without a source: ${[...orphans].join(", ")}`);
+    for (const part of parts) {
+      if (typeof part.block !== "string" || !part.notes.some((n) => orphans.has(n))) continue;
+      part.block = part.block.replace(
+        /<sup><a href="#q(\d+)"[^>]*>\d+<\/a><\/sup>/g,
+        (match, num: string) => (orphans.has(Number(num)) ? `<sup>${num}</sup>` : match),
+      );
+      part.notes = part.notes.filter((n) => known.has(n));
+    }
   }
 
   const hasAffiliateLinks =

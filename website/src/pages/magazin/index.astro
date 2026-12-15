@@ -1,21 +1,15 @@
 ---
 import Layout from '@layouts/Layout.astro';
 import MagazinOverview from '@components/magazin/MagazinOverview.astro';
-import { plateKeyword, postWords } from '@lib/magazin.ts';
+import { postCard } from '@lib/magazin.ts';
 import { fetchAllPosts } from '@services/payload/posts.ts';
 import { fetchAllWords } from '@services/payload/words.ts';
-import { processArticleBlocks } from '@utils/article.ts';
 import { canonicalUrl, jsonLd, randomElement, routeToWord, seoData } from '@utils/helpers.ts';
 
 // newest first
 const posts = await fetchAllPosts();
 // TODO(magazin): SPEC I.4: from about 15 posts the list needs paging or topic filters; deliberately without until then.
-const items = await Promise.all(
-  posts.map(async (post) => {
-    const words = await postWords(processArticleBlocks(post.blocks).wordSlugs);
-    return { keyword: plateKeyword(post, words), post, words };
-  }),
-);
+const items = await Promise.all(posts.map(postCard));
 // Only the states with one or no post show „Zufälliges Wort“.
 const words = posts.length > 1 ? [] : await fetchAllWords();
 const randomHref = words.length > 0 ? routeToWord(randomElement(words).slug) : '/wort';

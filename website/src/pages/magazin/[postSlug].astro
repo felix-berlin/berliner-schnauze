@@ -1,7 +1,7 @@
 ---
 import Layout from '@layouts/Layout.astro';
 import MagazinArticle from '@components/magazin/MagazinArticle.astro';
-import { plateKeyword, postWords } from '@lib/magazin.ts';
+import { plateKeyword, postCard, postWords } from '@lib/magazin.ts';
 import { fetchAllPosts, fetchDraftPost } from '@services/payload/posts.ts';
 import { metaToSeo } from '@services/payload/seo.ts';
 import { previewDraft } from '@services/preview.ts';
@@ -23,10 +23,7 @@ const next = await Promise.all(
   allPosts
     .filter((p) => p.slug !== post.slug)
     .slice(0, 2)
-    .map(async (p) => ({
-      keyword: plateKeyword(p, await postWords(processArticleBlocks(p.blocks).wordSlugs)),
-      post: p,
-    })),
+    .map(postCard),
 );
 
 const seo = metaToSeo(post.meta, 'article');

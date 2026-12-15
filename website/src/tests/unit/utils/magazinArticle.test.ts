@@ -1,0 +1,89 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { initScrollSpy, stopSpy } = vi.hoisted(() => {
+  const stopSpy = vi.fn();
+  return { initScrollSpy: vi.fn(() => stopSpy), stopSpy };
+});
+vi.mock("@utils/scrollSpy", () => ({ initScrollSpy }));
+const { initWordPreview, stopWordPreview } = vi.hoisted(() => ({
+  initWordPreview: vi.fn(),
+  stopWordPreview: vi.fn(),
+}));
+vi.mock("@utils/wordPreview.ts", () => ({ initWordPreview, stopWordPreview }));
+
+import { initMagazinArticle } from "@utils/magazinArticle.ts";
+
+const page = () => {
+  document.body.innerHTML = `<main class="o-magazin"><article class="article">
+    <div class="body js-magazin-body"><p>Satz<sup><a href="#q2">2</a></sup></p></div>
+    <section class="sources"><ol>
+      <li id="q1"><div class="source"><a href="/a">Eins</a></div></li>
+      <li hidden="until-found" id="q2"><div class="source"><a href="/b">Zwei</a></div></li>
+    </ol><button aria-expanded="false" class="more js-magazin-more" type="button">Alle 2 Quellen zeigen</button></section>
+  </article></main>`;
+  return {
+    button: document.querySelector<HTMLButtonElement>(".js-magazin-more")!,
+    folded: document.getElementById("q2")!,
+  };
+};
+
+describe("initMagazinArticle (SPEC E folding)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    // jsdom has no beforematch; the tests opt in per case.
+    Object.defineProperty(HTMLElement.prototype, "onbeforematch", {
+      configurable: true,
+      value: null,
+    });
+  });
+  afterEach(() => {
+    delete (HTMLElement.prototype as { onbeforematch?: unknown }).onbeforematch;
+  });
+
+  it("„Alle n zeigen“ opens the rest, hides the button and focuses the first revealed link", () => {
+    const { button, folded } = page();
+    initMagazinArticle();
+    button.click();
+    expect(folded.hasAttribute("hidden")).toBe(false);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(button.hidden).toBe(true);
+    expect(document.activeElement?.textContent).toBe("Zwei");
+    expect(initWordPreview).toHaveBeenCalledWith(document.querySelector(".js-magazin-body"));
+  });
+
+  it("opens the list when a footnote to a folded source is clicked, and on beforematch", () => {
+    let { folded } = page();
+    initMagazinArticle();
+    document.querySelector<HTMLAnchorElement>('a[href="#q2"]')!.click();
+    expect(folded.hasAttribute("hidden")).toBe(false);
+
+    ({ folded } = page());
+    initMagazinArticle();
+    folded.dispatchEvent(new Event("beforematch", { bubbles: true }));
+    expect(folded.hasAttribute("hidden")).toBe(false);
+  });
+
+  it("opens every list right away without beforematch support", () => {
+    delete (HTMLElement.prototype as { onbeforematch?: unknown }).onbeforematch;
+    const { button, folded } = page();
+    initMagazinArticle();
+    expect(folded.hasAttribute("hidden")).toBe(false);
+    expect(button.hidden).toBe(true);
+  });
+
+  it("stops the word preview of the previous page on a page without an article", () => {
+    document.body.innerHTML = "<main></main>";
+    initMagazinArticle();
+    expect(stopWordPreview).toHaveBeenCalled();
+  });
+
+  it("stops the scroll spies of the previous article before starting new ones", () => {
+    page();
+    initMagazinArticle();
+    expect(initScrollSpy).toHaveBeenCalledTimes(2);
+    page();
+    initMagazinArticle();
+    expect(stopSpy).toHaveBeenCalledTimes(2);
+  });
+});

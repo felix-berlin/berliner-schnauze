@@ -2,8 +2,8 @@
 @use "@sass-butler/mixins" as butler-mx;
 
 // Magazin v1 (docs/design/magazin-v1/SPEC.md): overview (MagazinOverview.astro) and article (MagazinArticle.astro).
-// The layout follows the viewport (SPEC A: mobile below 808px = "word", desktop contents column from 1000px = "desktop"),
-// so it lives in objects like the word page shell. Parts: .plate, .posts, .row, .meta, .struct; overview .title,
+// The layout follows the viewport: below 808px mobile; "word" (808) adds the margin column, "desktop" (1000, SPEC E)
+// the contents column, so it lives in objects like the word page shell. Parts: .plate, .posts, .row, .meta, .struct; overview .title,
 // .intro, .lead, .note; article .toc, .head, .figure, .toc-mobile, .body (rich text), .note, .end, .preview.
 @layer objects {
   html:has(.o-magazin) body {

@@ -33,6 +33,9 @@ const PLAY_ICON =
 
 let teardown: AbortController | undefined;
 
+/** Removes the preview listeners of the previous page (a view transition keeps document listeners alive). */
+export const stopWordPreview = (): void => teardown?.abort();
+
 /** Sets up the preview for every word link (`a[data-word]`) in root. Returns the cleanup. */
 export const initWordPreview = (root: HTMLElement, options: Options = {}): (() => void) => {
   teardown?.abort();
@@ -52,6 +55,10 @@ export const initWordPreview = (root: HTMLElement, options: Options = {}): (() =
   let open: { link: HTMLAnchorElement; panel: HTMLElement } | null = null;
   let hoverTimer: number | undefined;
   let leaveTimer: number | undefined;
+  signal.addEventListener("abort", () => {
+    window.clearTimeout(hoverTimer);
+    window.clearTimeout(leaveTimer);
+  });
 
   const inside = (node: EventTarget | null) =>
     !!open && node instanceof Node && (open.link.contains(node) || open.panel.contains(node));
@@ -92,7 +99,11 @@ export const initWordPreview = (root: HTMLElement, options: Options = {}): (() =
     open = { link, panel };
     place(link, panel);
 
-    const data = await load(link.dataset.word ?? "").catch(() => null);
+    // SPEC F: without data the preview keeps the word and „Zur Wortseite“; the cause still goes to the console.
+    const data = await load(link.dataset.word ?? "").catch((error: unknown) => {
+      console.debug("[magazin] word preview failed", error);
+      return null;
+    });
     if (open?.panel !== panel || !data) return;
     name.textContent = data.word;
     panel.setAttribute("aria-label", `Kurzinfo zu ${data.word}`);
@@ -106,7 +117,14 @@ export const initWordPreview = (root: HTMLElement, options: Options = {}): (() =
       play.setAttribute("aria-label", `${data.word} anhören`);
       play.innerHTML = PLAY_ICON;
       const audio = data.audio;
-      play.addEventListener("click", () => void new Audio(audio).play().catch(() => {}));
+      // An audio file that does not load leaves no dead button behind.
+      play.addEventListener(
+        "click",
+        () =>
+          void new Audio(audio).play().catch(() => {
+            play.disabled = true;
+          }),
+      );
       name.after(play);
     }
   };
