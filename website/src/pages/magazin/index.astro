@@ -1,22 +1,30 @@
 ---
 import Layout from '@layouts/Layout.astro';
+import MagazinOverview from '@components/magazin/MagazinOverview.astro';
+import { plateKeyword, postWords } from '@lib/magazin.ts';
 import { fetchAllPosts } from '@services/payload/posts.ts';
-import { canonicalUrl, seoData, jsonLd } from '@utils/helpers.ts';
-import { Breadcrumbs } from 'astro-breadcrumbs';
-import ChevronRight from '~icons/lucide/chevron-right';
-import { Picture } from 'astro:assets';
+import { fetchAllWords } from '@services/payload/words.ts';
+import { processArticleBlocks } from '@utils/article.ts';
+import { canonicalUrl, jsonLd, randomElement, routeToWord, seoData } from '@utils/helpers.ts';
 
-import '@styles/plugins/astro-breadcrumbs.scss';
-import '@styles/components/_magazin-overview.scss';
-
-// newest first, as the article pages' previous/next links
-const sortedPosts = await fetchAllPosts();
+// newest first
+const posts = await fetchAllPosts();
+// TODO(magazin): SPEC I.4: from about 15 posts the list needs paging or topic filters; deliberately without until then.
+const items = await Promise.all(
+  posts.map(async (post) => {
+    const words = await postWords(processArticleBlocks(post.blocks).wordSlugs);
+    return { keyword: plateKeyword(post, words), post, words };
+  }),
+);
+// Only the states with one or no post show „Zufälliges Wort“.
+const words = posts.length > 1 ? [] : await fetchAllWords();
+const randomHref = words.length > 0 ? routeToWord(randomElement(words).slug) : '/wort';
 
 const content = {
   seo: {
     canonical: canonicalUrl('/magazin', Astro.site),
     opengraphDescription:
-      'Geschichte, Herkunft und Kuriositäten der Berliner Schnauze – Wissensartikel rund um den Berliner Dialekt.',
+      'Jeschichte, Herkunft und Kuriositäten der Berliner Schnauze, von Redewendungen bis Berolinismen.',
     opengraphType: 'website',
   },
   title: 'Magazin – Wissen rund um die Berliner Schnauze',
@@ -26,60 +34,20 @@ const itemListJson = () =>
   jsonLd({
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    itemListElement: sortedPosts.map((post, index) => ({
+    itemListElement: posts.map((post, index) => ({
       '@type': 'ListItem',
       name: post.title ?? '',
       position: index + 1,
       url: canonicalUrl(`/magazin/${post.slug}`, Astro.site),
     })),
     name: 'Magazin',
-    numberOfItems: sortedPosts.length,
+    numberOfItems: posts.length,
   });
 Astro.cache?.set({ maxAge: 60, swr: 300 });
 ---
 
 <Layout content={seoData(content)}>
-  <section class='o-container c-magazin-overview'>
-    <Breadcrumbs indexText='Start' linkTextFormat='capitalized'>
-      <ChevronRight height='20' slot='separator' width='20' />
-    </Breadcrumbs>
-
-    <h1 class='c-magazin-overview__title'>Magazin</h1>
-    <p class='c-magazin-overview__intro'>
-      Geschichte, Herkunft und Kuriositäten der Berliner Schnauze – von Redewendungen bis
-      Berolinismen.
-    </p>
-
-    <ul class='c-magazin-overview__list'>
-      {
-        sortedPosts.map((post) => (
-          <li class='c-magazin-overview__item'>
-            {post.featuredImage?.url && (
-              <Picture
-                alt={post.featuredImage.alt ?? ''}
-                class='c-magazin-overview__image'
-                fallbackFormat='webp'
-                formats={['avif', 'webp']}
-                height={200}
-                loading='lazy'
-                src={post.featuredImage.url}
-                width={320}
-              />
-            )}
-            <a class='c-magazin-overview__link' href={`/magazin/${post.slug}`}>
-              {post.title}
-            </a>
-            {post.publishedAt && (
-              <time class='c-magazin-overview__date' datetime={post.publishedAt}>
-                {new Date(post.publishedAt).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}
-              </time>
-            )}
-            {post.excerpt && <div class='c-magazin-overview__excerpt' set:html={post.excerpt} />}
-          </li>
-        ))
-      }
-    </ul>
-  </section>
+  <MagazinOverview items={items} randomHref={randomHref} />
 
   <script is:inline set:html={itemListJson()} type='application/ld+json' />
 </Layout>

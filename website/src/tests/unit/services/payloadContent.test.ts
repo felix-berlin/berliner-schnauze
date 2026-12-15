@@ -61,7 +61,7 @@ beforeEach(() => {
 });
 
 describe("toPostBlocks", () => {
-  it("splits rich text at images into html strings and absolute media", async () => {
+  it("makes one html block per node and each image a media block", async () => {
     const { toPostBlocks } = await import("@services/payload/posts.ts");
     const blocks = toPostBlocks(
       state(para(text("eins")), upload(img), para(text("zwei")), quote(text("Zitat", 1))),
@@ -69,13 +69,14 @@ describe("toPostBlocks", () => {
     expect(blocks).toEqual([
       "<p>eins</p>",
       { ...img, descriptionHtml: null, url: "https://cms.example/api/media/file/bild.png" },
-      '<p>zwei</p><blockquote class="c-magazin-article__quote"><p><strong>Zitat</strong></p></blockquote>',
+      "<p>zwei</p>",
+      "<blockquote><p><strong>Zitat</strong></p></blockquote>",
     ]);
   });
 
-  it("keeps consecutive non-image nodes in one html block", async () => {
+  it("keeps consecutive nodes as separate blocks (one margin note per paragraph)", async () => {
     const { toPostBlocks } = await import("@services/payload/posts.ts");
-    expect(toPostBlocks(state(para(text("a")), para(text("b"))))).toEqual(["<p>a</p><p>b</p>"]);
+    expect(toPostBlocks(state(para(text("a")), para(text("b"))))).toEqual(["<p>a</p>", "<p>b</p>"]);
   });
 
   it("drops uploads that are not populated images", async () => {
@@ -86,6 +87,19 @@ describe("toPostBlocks", () => {
   it.each([[null], [undefined]])("returns no blocks for %s", async (value) => {
     const { toPostBlocks } = await import("@services/payload/posts.ts");
     expect(toPostBlocks(value)).toEqual([]);
+  });
+});
+
+describe("readingTime", () => {
+  it("counts 200 words a minute, rounded up, ignoring tags and images", async () => {
+    const { readingTime } = await import("@services/payload/posts.ts");
+    expect(readingTime([`<p>${"wort ".repeat(200)}</p>`])).toBe(1);
+    expect(readingTime([`<p>${"wort ".repeat(201)}</p>`, img])).toBe(2);
+  });
+
+  it("is at least one minute", async () => {
+    const { readingTime } = await import("@services/payload/posts.ts");
+    expect(readingTime([])).toBe(1);
   });
 });
 

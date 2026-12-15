@@ -10,8 +10,6 @@ export default [
   "src/styles/components/_donation-page.scss",
   "src/styles/components/_donation-wallets.scss",
   "src/styles/components/_form.scss",
-  "src/styles/components/_magazin-article.scss",
-  "src/styles/components/_magazin-overview.scss",
   "src/styles/components/_pwa-cache.scss",
   "src/styles/components/_searchbar.scss",
   "src/styles/components/_single-loader.scss",

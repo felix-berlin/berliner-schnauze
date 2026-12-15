@@ -1,0 +1,124 @@
+---
+import type { SitePost } from '@services/payload/posts.ts';
+import type { PostWord } from '@lib/magazin.ts';
+import { Breadcrumbs } from 'astro-breadcrumbs';
+import MagazinPlate from './MagazinPlate.astro';
+import MagazinPostList from './MagazinPostList.astro';
+import { metaTail, overviewState } from '@lib/magazin.ts';
+import { stripTags } from '@utils/article.ts';
+import { formattedDate, routeToWord } from '@utils/helpers.ts';
+
+import '@styles/plugins/astro-breadcrumbs.scss';
+import '@styles/objects/_magazin.scss';
+
+// SPEC D: the magazin overview, a lead (newest post), the older posts and the states for one or no post.
+interface Props {
+  /** Newest first. */
+  items: { keyword: string; post: SitePost; words: PostWord[] }[];
+  randomHref: string;
+}
+
+const { items, randomHref } = Astro.props;
+const state = overviewState(items.length);
+const [lead, ...older] = items;
+const LEAD_WORDS = 4;
+---
+
+<div class='o-magazin' data-state={state}>
+  <Breadcrumbs ariaLabel='Brotkrumen' crumbs={[
+    { href: '/', text: 'Start' },
+    { href: '/magazin', text: 'Magazin' },
+  ]}>
+    <span aria-hidden='true' slot='separator'>›</span>
+  </Breadcrumbs>
+
+  <h1 class='struct title'>Magazin</h1>
+  <p class='intro'>
+    Jeschichte, Herkunft und Kuriositäten der Berliner Schnauze, von Redewendungen bis Berolinismen.
+  </p>
+
+  {
+    lead && (
+      <article class='lead'>
+        <MagazinPlate
+          href={`/magazin/${lead.post.slug}`}
+          keyword={lead.keyword}
+          loading='eager'
+          media={lead.post.featuredImage}
+          width={640}
+        />
+        <div>
+          <h2 class='lead-title'>
+            <a href={`/magazin/${lead.post.slug}`}>{lead.post.title}</a>
+          </h2>
+          {lead.post.excerpt && <p class='lead-excerpt' set:html={stripTags(lead.post.excerpt)} />}
+          <p class='meta'>
+            {lead.post.publishedAt && (
+              <>
+                <time datetime={lead.post.publishedAt}>{formattedDate(lead.post.publishedAt)}</time>,{' '}
+              </>
+            )}
+            {metaTail(lead.post.readingTime)}
+          </p>
+          {lead.words.length > 0 && (
+            <p class='lead-words'>
+              <b>Wörter im Beitrag</b>
+              {lead.words.slice(0, LEAD_WORDS).map((w, i) => (
+                <>
+                  {i > 0 && ', '}
+                  <a class='word-link' href={routeToWord(w.slug)}>
+                    {w.word}
+                  </a>
+                </>
+              ))}
+              {lead.words.length > LEAD_WORDS && (
+                <>
+                  {' und '}
+                  <a class='word-link' href={`/magazin/${lead.post.slug}#woerter`}>
+                    {lead.words.length - LEAD_WORDS} weitere
+                  </a>
+                </>
+              )}
+            </p>
+          )}
+        </div>
+      </article>
+    )
+  }
+
+  {
+    state === 'viele' && (
+      <MagazinPostList heading='Ältere Beiträge' id='aeltere-beitraege' items={older} />
+    )
+  }
+
+  {
+    state === 'eins' && (
+      <div class='note'>
+        <p>
+          <b>Bald jibt’s mehr.</b> Neue Beiträge erscheinen hier, sobald sie jeprüft sind.
+        </p>
+        <p class='note-links'>
+          <a href='/wort'>Zum Wort-Index</a>
+          <a href={randomHref}>Zufälliges Wort</a>
+        </p>
+      </div>
+    )
+  }
+
+  {
+    state === 'leer' && (
+      <div class='note' data-variant='empty'>
+        <p>
+          <b>Noch nix im Magazin.</b> Der erste Beitrag is in Arbeit. Bis dahin steckt jenug Jeschichte
+          im Wörterbuch.
+        </p>
+        <p class='note-links'>
+          <a href='/wort'>Zum Wort-Index</a>
+          <a href={randomHref}>Zufälliges Wort</a>
+        </p>
+      </div>
+    )
+  }
+</div>
+

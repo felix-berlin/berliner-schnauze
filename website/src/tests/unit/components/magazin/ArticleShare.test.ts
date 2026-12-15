@@ -1,126 +1,42 @@
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { nextTick, ref } from "vue";
+import { ref } from "vue";
 
 vi.mock("astro:env/client", () => ({
   SITE_URL: "https://berliner-schnauze.wtf",
 }));
 
-vi.mock("@vueuse/core", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@vueuse/core")>();
-  return {
-    ...actual,
-    useClipboard: vi.fn(() => ({
-      copied: ref(false),
-      copy: vi.fn().mockResolvedValue(undefined),
-      isSupported: ref(true),
-      text: ref(""),
-    })),
-    useShare: vi.fn(() => ({
-      isSupported: ref(true),
-      share: vi.fn().mockResolvedValue(undefined),
-    })),
-  };
-});
-
-vi.mock("@stores/toastNotify.ts", () => ({
-  createToastNotify: vi.fn(),
+const copy = vi.fn().mockResolvedValue(undefined);
+vi.mock("@vueuse/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@vueuse/core")>()),
+  useClipboard: vi.fn(() => ({ copied: ref(false), copy, isSupported: ref(true), text: ref("") })),
 }));
 
-vi.mock("@utils/analytics", () => ({
-  trackEvent: vi.fn(),
-}));
+vi.mock("@stores/toastNotify.ts", () => ({ createToastNotify: vi.fn() }));
+vi.mock("@utils/analytics", () => ({ trackEvent: vi.fn() }));
 
-const props = {
-  title: "Woher kommen die Berliner Wörter?",
-  url: "/magazin/berlinerische-woerter-herkunft",
-};
-const fullUrl = "https://berliner-schnauze.wtf/magazin/berlinerische-woerter-herkunft";
+const props = { title: "Ein Beispieltitel", url: "/magazin/ein-beispiel" };
 
 describe("ArticleShare.vue", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("labels the button 'Teilen' when Web Share is supported", async () => {
+  it("is a button labelled „Link kopieren“", async () => {
     const ArticleShare = (await import("@components/magazin/ArticleShare.vue")).default;
     const wrapper = mount(ArticleShare, { props });
-    expect(wrapper.find(".c-magazin-article__share").exists()).toBe(true);
-    expect(wrapper.text()).toContain("Teilen");
+    expect(wrapper.get("button").text()).toBe("Link kopieren");
   });
 
-  it("labels the button 'Link kopieren' when Web Share is unsupported", async () => {
-    const { useShare } = await import("@vueuse/core");
-    vi.mocked(useShare).mockReturnValueOnce({
-      isSupported: ref(false),
-      share: vi.fn().mockResolvedValue(undefined),
-    });
-    const ArticleShare = (await import("@components/magazin/ArticleShare.vue")).default;
-    const wrapper = mount(ArticleShare, { props });
-    expect(wrapper.text()).toContain("Link kopieren");
-  });
-
-  it("shares the full URL when Web Share is supported", async () => {
-    const { useShare } = await import("@vueuse/core");
-    const shareMock = vi.fn().mockResolvedValue(undefined);
-    vi.mocked(useShare).mockReturnValueOnce({
-      isSupported: ref(true),
-      share: shareMock,
-    });
-    const ArticleShare = (await import("@components/magazin/ArticleShare.vue")).default;
-    const wrapper = mount(ArticleShare, { props });
-    await wrapper.find(".c-magazin-article__share").trigger("click");
-    expect(shareMock).toHaveBeenCalledWith(expect.objectContaining({ url: fullUrl }));
-  });
-
-  it("falls back to clipboard + toast when Web Share is unsupported", async () => {
-    const { useShare, useClipboard } = await import("@vueuse/core");
-    vi.mocked(useShare).mockReturnValueOnce({
-      isSupported: ref(false),
-      share: vi.fn().mockResolvedValue(undefined),
-    });
-    const copyMock = vi.fn().mockResolvedValue(undefined);
-    vi.mocked(useClipboard).mockReturnValueOnce({
-      copied: ref(false),
-      copy: copyMock,
-      isSupported: ref(true),
-      text: ref(""),
-    });
-    const ArticleShare = (await import("@components/magazin/ArticleShare.vue")).default;
-    const wrapper = mount(ArticleShare, { props });
-    await wrapper.find(".c-magazin-article__share").trigger("click");
-    await nextTick();
-    expect(copyMock).toHaveBeenCalledWith(fullUrl);
+  it("copies the full URL and shows the toast „Link kopiert“", async () => {
     const { createToastNotify } = await import("@stores/toastNotify.ts");
-    expect(vi.mocked(createToastNotify)).toHaveBeenCalledWith(
-      expect.objectContaining({ message: "Link kopiert, teil ma!" }),
-    );
-  });
-
-  it("tracks the share event", async () => {
-    const ArticleShare = (await import("@components/magazin/ArticleShare.vue")).default;
-    const wrapper = mount(ArticleShare, { props });
-    await wrapper.find(".c-magazin-article__share").trigger("click");
     const { trackEvent } = await import("@utils/analytics");
-    expect(vi.mocked(trackEvent)).toHaveBeenCalledWith(
-      "Magazin Share",
-      "Article shared",
-      props.title,
-    );
-  });
-
-  it("swallows a share rejection without throwing", async () => {
-    const { useShare } = await import("@vueuse/core");
-    const shareMock = vi.fn().mockRejectedValue(new DOMException("AbortError", "AbortError"));
-    vi.mocked(useShare).mockReturnValueOnce({
-      isSupported: ref(true),
-      share: shareMock,
-    });
     const ArticleShare = (await import("@components/magazin/ArticleShare.vue")).default;
-    const wrapper = mount(ArticleShare, { props });
-    await wrapper.find(".c-magazin-article__share").trigger("click");
-    await nextTick();
-    const { trackEvent } = await import("@utils/analytics");
-    expect(vi.mocked(trackEvent)).toHaveBeenCalled();
+    await mount(ArticleShare, { props }).get("button").trigger("click");
+    await Promise.resolve();
+
+    expect(copy).toHaveBeenCalledWith("https://berliner-schnauze.wtf/magazin/ein-beispiel");
+    expect(createToastNotify).toHaveBeenCalledWith({ message: "Link kopiert", status: "success" });
+    expect(trackEvent).toHaveBeenCalledWith("Magazin Share", "Link copied", "Ein Beispieltitel");
   });
 });

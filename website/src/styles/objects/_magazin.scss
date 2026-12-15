@@ -1,0 +1,900 @@
+@use "@styles/mixins" as mx;
+@use "@sass-butler/mixins" as butler-mx;
+
+// Magazin v1 (docs/design/magazin-v1/SPEC.md): overview (MagazinOverview.astro) and article (MagazinArticle.astro).
+// The layout follows the viewport (SPEC A: mobile below 808px = "word", desktop contents column from 1000px = "desktop"),
+// so it lives in objects like the word page shell. Parts: .plate, .posts, .row, .meta, .struct; overview .title,
+// .intro, .lead, .note; article .toc, .head, .figure, .toc-mobile, .body (rich text), .note, .end, .preview.
+@layer objects {
+  html:has(.o-magazin) body {
+    // SPEC B --page: the warm ground of the word page, with the site's dot grid on top
+    background-color: var(--color-warm-ground);
+    background-image: radial-gradient(var(--color-pattern-dot) 1.1px, transparent 1.2px);
+  }
+
+  .o-magazin {
+    // SPEC B: --card, --t3 and --line of the mock
+    --_card: var(--color-warm-sheet);
+    --_t3: var(--color-warm-muted);
+    --_line: var(--color-border-card);
+    --_orange: var(--color-accent-active); // orange 500 in both themes
+    --_strong: var(--color-text-strong);
+    --_max: 1144px; // SPEC D: container width
+    --_fs-sm: 0.875rem; // SPEC: meta and breadcrumbs 14px
+    --_fs-caption: 0.8125rem; // SPEC: captions, margin notes 13px
+    --_fs-note: 0.9375rem; // SPEC: 15px secondary text
+    --_fs-lead: 1.125rem; // SPEC: 18px intro and body text
+    --_fs-h3: 1.375rem; // SPEC D: list titles 22px
+    // SPEC lengths without a token step (the mock's px and em): --_s<px> spacing, --_fs<px> font sizes, --_e<em>, --_p<%>
+    --_e0-3: 0.3em;
+    --_e0-35: 0.35em;
+    --_e0-55: 0.55em;
+    --_e0-6: 0.6em;
+    --_e1-1: 1.1em;
+    --_e1-6: 1.6em;
+    --_fs-e0-7: 0.7em;
+    --_fs17: 1.0625rem;
+    --_fs24: 1.5rem;
+    --_fs26: 1.625rem;
+    --_fs28: 1.75rem;
+    --_fs34: 2.125rem;
+    --_fs44: 2.75rem;
+    --_fs48: 3rem;
+    --_fs52: 3.25rem;
+    --_fs80: 5rem;
+    --_p50: 50%;
+    --_s1: 1px;
+    --_s10: 0.625rem;
+    --_s14: 0.875rem;
+    --_s18: 1.125rem;
+    --_s2: 2px;
+    --_s22: 1.375rem;
+    --_s28: 1.75rem;
+    --_s3: 3px;
+    --_s36: 2.25rem;
+    --_s40: 2.5rem;
+    --_s5: 0.3125rem;
+    --_s56: 3.5rem;
+    --_s6: 0.375rem;
+    --_s7: 0.4375rem;
+    --_s72: 4.5rem;
+    --_s88: 5.5rem;
+    --focus-ring-color: var(--_orange); // SPEC G
+    --focus-ring-style: solid;
+
+    box-sizing: border-box;
+    max-inline-size: var(--_max);
+    margin-inline: auto;
+    padding: var(--space-4) var(--space-4) var(--_s56); // SPEC D mobile: 16px 16px 56px
+    letter-spacing: 0.4px; // mock page tracking
+    line-height: 1.6;
+    color: var(--color-text-body);
+
+    @include mx.breakpoint("word") {
+      padding: var(--_s28) var(--space-6) var(--_s88); // SPEC D: 28px 24px 88px
+    }
+
+    :focus-visible {
+      outline-offset: 3px;
+    }
+
+    a {
+      color: var(--_strong);
+      text-decoration-line: underline;
+      text-decoration-color: var(--_line);
+      text-underline-offset: 4px;
+
+      &:hover {
+        text-decoration-color: currentcolor;
+      }
+    }
+
+    h1,
+    h2,
+    h3 {
+      font-family: var(--font-family-body);
+      color: var(--_strong);
+      letter-spacing: 0;
+    }
+
+    // Fira 800 structure heads (SPEC B).
+    // TODO(magazin): SPEC I.6: v1 keeps the capitals; a review proposed limiting them to the page title (v2). Not built.
+    .struct {
+      font-family: var(--font-condensed);
+      font-weight: 800; // Fira 800, no token between bold and black
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
+      color: var(--_strong);
+    }
+
+    .c-breadcrumbs {
+      margin-block: 0 var(--_s28); // SPEC D: 28px below
+      font-size: var(--_fs-sm);
+      color: var(--_t3);
+
+      a {
+        color: var(--_t3);
+      }
+    }
+
+    .meta {
+      margin: var(--_s10) 0 0;
+      font-size: var(--_fs-sm);
+      color: var(--_t3);
+    }
+
+    // SPEC C: the image plate, cream in both themes; the stand-in plate shows the keyword.
+    .plate {
+      box-sizing: border-box;
+      display: block;
+      overflow: hidden;
+      aspect-ratio: 1731 / 908;
+      border: 1px solid var(--color-plate-border);
+      border-radius: var(--radius-sm);
+      background: var(--color-plate-surface);
+      text-decoration: none;
+
+      img {
+        display: block;
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
+      }
+
+      &[data-keyword] {
+        container-type: inline-size;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+    }
+
+    .keyword {
+      // A long keyword shrinks to fit the plate (Berlin 800 runs about 0.42em a glyph, 85% of the width); the SPEC size is the cap.
+      --_fit: calc(200cqi / var(--_chars));
+      --_cap: var(--_fs24);
+
+      font-family: var(--font-family-body);
+      font-size: min(var(--_cap), var(--_fit)); // SPEC C: 1.5rem in mobile lists, 2.75rem elsewhere
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.5px;
+      color: var(--color-plate-word);
+    }
+
+    .figure .keyword,
+    .lead .keyword {
+      --_cap: var(--_fs44);
+    }
+
+    @include mx.breakpoint("word") {
+      .keyword {
+        --_cap: var(--_fs44);
+      }
+    }
+
+    // SPEC F: word link, 600 with a 2px orange underline
+    .word-link,
+    a[data-word] {
+      font-weight: 600;
+      text-decoration-color: var(--_orange);
+      text-decoration-thickness: 2px;
+    }
+
+    // Overview (SPEC D)
+    .title {
+      margin: 0;
+      font-size: var(--_fs48); // SPEC D mobile
+      line-height: 0.95;
+
+      @include mx.breakpoint("word") {
+        font-size: var(--_fs80);
+      }
+    }
+
+    .intro {
+      max-inline-size: 34em;
+      margin: var(--space-3) 0 0;
+      font-size: var(--_fs-lead);
+    }
+
+    .lead {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--_s18); // SPEC D mobile: 18px
+      align-items: center;
+      margin: var(--space-8) 0 var(--space-12);
+
+      @include mx.breakpoint("word") {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+        gap: var(--_s40);
+        margin: var(--space-12) 0 var(--_s72); // SPEC D: 48px / 72px
+      }
+    }
+
+    .lead-title {
+      margin: 0;
+      font-size: var(--_fs26); // SPEC D mobile
+      font-weight: var(--font-weight-bold);
+      line-height: 1.15;
+
+      @include mx.breakpoint("word") {
+        font-size: var(--font-size-4xl);
+      }
+    }
+
+    .lead-title a,
+    .row-title a {
+      text-decoration-line: none;
+
+      &:hover {
+        text-decoration-line: underline;
+      }
+    }
+
+    .lead-excerpt {
+      margin: var(--space-3) 0 0;
+      font-size: var(--_fs-lead);
+    }
+
+    .lead-words {
+      margin: var(--_s18) 0 0;
+      padding-block-start: var(--_s14);
+      border-block-start: 1px solid var(--_line);
+      font-size: var(--_fs-note);
+
+      b {
+        display: block;
+        font-size: var(--_fs-sm);
+        font-weight: 600;
+        color: var(--_t3);
+      }
+    }
+
+    .note {
+      margin: 0;
+      padding: var(--_s18) var(--space-5); // SPEC D: 18px 20px
+      border-radius: var(--radius-sm);
+      background: var(--_card);
+
+      p {
+        margin: 0;
+      }
+
+      b {
+        color: var(--_strong);
+      }
+
+      &[data-variant="empty"] {
+        margin-block-start: var(--_s40);
+      }
+    }
+
+    .note-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1) var(--space-6);
+      margin-block-start: var(--_s10);
+
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: var(--size-tap-target);
+        font-weight: 600;
+      }
+    }
+
+    // Post lists: „Ältere Beiträge“, „Weiterlesen“ (SPEC D)
+    .posts {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+
+      @include mx.breakpoint("word") {
+        grid-template-columns: 200px minmax(0, 1fr);
+        column-gap: var(--_s40);
+      }
+    }
+
+    .posts-head {
+      margin: 0 0 var(--space-2);
+      font-size: var(--_fs-h3);
+      line-height: 1.05;
+
+      @include mx.breakpoint("word") {
+        margin: 0;
+        font-size: var(--_fs26);
+      }
+    }
+
+    .posts-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 104px minmax(0, 1fr); // SPEC D mobile
+      gap: var(--_s14);
+      align-items: start;
+      padding-block: var(--space-4);
+      border-block-start: 1px solid var(--_line);
+
+      &:first-child {
+        padding-block-start: 0;
+        border-block-start: 0;
+      }
+
+      .meta {
+        margin-block-start: var(--space-1);
+        font-size: var(--_fs-caption);
+      }
+
+      @include mx.breakpoint("word") {
+        grid-template-columns: 220px minmax(0, 1fr);
+        gap: var(--_s28);
+        padding-block: var(--_s22); // SPEC D: 22px
+
+        .meta {
+          margin-block-start: var(--_s10);
+          font-size: var(--_fs-sm);
+        }
+      }
+    }
+
+    .row-title {
+      margin: 0;
+      font-size: var(--_fs17); // SPEC D mobile
+      font-weight: var(--font-weight-bold);
+      line-height: 1.25;
+
+      @include mx.breakpoint("word") {
+        font-size: var(--_fs-h3);
+      }
+    }
+
+    .row-excerpt {
+      display: none; // SPEC D: mobile hides the excerpt
+      margin: var(--_s6) 0 0;
+      font-size: var(--font-size-base);
+      line-clamp: 2;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+
+      @include mx.breakpoint("word") {
+        display: -webkit-box;
+      }
+    }
+
+    // Article (SPEC E): mobile one column; tablet text | margin; desktop contents | text | margin.
+    .article {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+
+      @include mx.breakpoint("word") {
+        grid-template-columns: minmax(0, 640px) 220px;
+        column-gap: var(--_s40);
+      }
+      @include mx.breakpoint("desktop") {
+        grid-template-columns: 200px minmax(0, 640px) 220px;
+      }
+    }
+
+    .head,
+    .figure,
+    .toc-mobile,
+    .body,
+    .end {
+      grid-column: 1 / -1;
+
+      @include mx.breakpoint("desktop") {
+        grid-column: 2 / 4;
+      }
+    }
+
+    .toc {
+      display: none;
+
+      @include mx.breakpoint("desktop") {
+        display: block;
+        position: sticky;
+        inset-block-start: var(--space-6);
+        grid-column: 1;
+        grid-row: 1 / span 20;
+        padding-block-start: var(--_s6);
+      }
+    }
+
+    .toc-head {
+      margin: 0 0 var(--space-2);
+      font-size: var(--font-size-base);
+    }
+
+    .toc ol,
+    .toc-mobile ol {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      border-inline-start: 2px solid var(--_line);
+    }
+
+    .toc li a,
+    .toc-mobile li a {
+      display: block;
+      margin-inline-start: calc(var(--_s2) * -1);
+      padding: var(--_s7) 0 var(--_s7) var(--_s14); // SPEC E: 7px 0 7px 14px
+      border-inline-start: 2px solid transparent;
+      font-size: var(--_fs-sm);
+      line-height: 1.35;
+      color: var(--_t3);
+      text-decoration-line: none;
+
+      &:hover {
+        color: var(--_strong);
+      }
+
+      &[aria-current="location"] {
+        border-inline-start-color: var(--_orange);
+        font-weight: 600;
+        color: var(--_strong);
+      }
+    }
+
+    .toc-mobile {
+      margin: 0 0 var(--space-6);
+      border-block: 1px solid var(--_line);
+
+      summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-block-size: 3rem; // SPEC E: at least 48px
+        font-size: var(--font-size-base);
+        list-style: none;
+        cursor: pointer;
+
+        &::-webkit-details-marker {
+          display: none;
+        }
+      }
+
+      ol {
+        margin-block-end: var(--space-3);
+      }
+
+      @include mx.breakpoint("desktop") {
+        display: none;
+      }
+    }
+
+    .head {
+      margin-block-end: var(--_s28);
+    }
+
+    .head-title {
+      max-inline-size: 19em;
+      margin: 0;
+      font-size: var(--_fs34); // SPEC E mobile
+      font-weight: var(--font-weight-bold);
+      line-height: 1.08;
+      letter-spacing: -0.2px;
+
+      @include mx.breakpoint("word") {
+        font-size: var(--_fs52);
+      }
+    }
+
+    .head-excerpt {
+      max-inline-size: 34em;
+      margin: var(--space-4) 0 0;
+      font-size: var(--_fs-lead);
+      line-height: 1.55;
+      color: var(--_strong);
+
+      @include mx.breakpoint("word") {
+        font-size: var(--font-size-xl);
+      }
+    }
+
+    // SPEC F: the affiliate notice and the „Anzeige“ label
+    .ad-notice {
+      display: flex;
+      gap: var(--_s10);
+      align-items: baseline;
+      margin: var(--_s14) 0 0;
+      padding: var(--_s10) var(--space-3);
+      border: 1px solid var(--_line);
+      border-radius: var(--radius-sm);
+      font-size: var(--_fs-caption);
+      line-height: 1.5;
+      color: var(--_t3);
+
+      .ad-tag {
+        flex: none;
+        margin-inline-start: 0;
+      }
+    }
+
+    .ad-tag {
+      display: inline-block;
+      margin-inline-start: var(--_s5);
+      padding: 0 var(--_s5);
+      border: 1px solid currentcolor;
+      border-radius: var(--radius-xs);
+      font-family: var(--font-condensed);
+      font-size: var(--font-size-xs);
+      font-weight: 600;
+      line-height: 1.45;
+      letter-spacing: 0.3px;
+      color: var(--_t3);
+      vertical-align: 0.12em;
+      white-space: nowrap;
+    }
+
+    a[rel~="sponsored"] {
+      text-decoration-style: dashed;
+      text-decoration-color: var(--_t3);
+
+      .external {
+        margin-inline-start: var(--_s3);
+        vertical-align: -1px;
+      }
+    }
+
+    .figure,
+    .inline-figure {
+      margin: 0 0 var(--_s36); // SPEC E: 36px below the title image
+
+      figcaption {
+        margin-block-start: var(--space-2);
+        font-size: var(--_fs-caption);
+        color: var(--_t3);
+      }
+    }
+
+    // Body text (SPEC E „Fließtext“); on tablet and desktop the margin notes sit in the second column.
+    .body {
+      position: relative; // anchors the word preview
+
+      @include mx.breakpoint("word") {
+        display: grid;
+        grid-template-columns: minmax(0, 640px) 220px;
+        column-gap: var(--_s40);
+        align-items: start;
+
+        > * {
+          grid-column: 1;
+        }
+
+        > .note {
+          grid-column: 2;
+        }
+
+        > .inline-figure {
+          grid-column: 1 / 3;
+        }
+      }
+
+      > p,
+      li {
+        font-size: var(--_fs-lead);
+        line-height: 1.7;
+      }
+
+      > p {
+        margin: 0 0 var(--_e1-1);
+      }
+
+      h2 {
+        margin: var(--_e1-6) 0 var(--_e0-55);
+        font-family: var(--font-condensed);
+        font-size: var(--_fs24); // SPEC E: 1.5rem on mobile
+        font-weight: 800; // SPEC E: Fira 800, normal case
+        line-height: 1.1;
+
+        @include mx.breakpoint("word") {
+          font-size: var(--_fs28);
+        }
+      }
+
+      ul,
+      ol {
+        margin: 0 0 var(--_e1-1);
+        padding-inline-start: var(--_e1-1);
+      }
+
+      li {
+        margin: var(--_e0-35) 0;
+
+        &::marker {
+          color: var(--_orange);
+        }
+      }
+
+      sup {
+        margin-inline-start: var(--_s1);
+        font-size: var(--_fs-e0-7);
+        line-height: 0;
+
+        a {
+          position: relative;
+          padding: 0 var(--_s1);
+          font-weight: var(--font-weight-bold);
+          text-decoration-line: none;
+
+          // SPEC F: a 44 x 44 hit area around the number
+          &::after {
+            content: "";
+            position: absolute;
+            inset-inline-start: var(--_p50);
+            inset-block-start: var(--_p50);
+            inline-size: var(--size-tap-target);
+            block-size: var(--size-tap-target);
+            translate: -50% -50%;
+          }
+        }
+      }
+
+      // Pull quote (not in the SPEC): the article's own voice, set off by the orange rule.
+      blockquote {
+        margin: 0 0 var(--space-6);
+        padding-inline-start: var(--space-4);
+        border-inline-start: 3px solid var(--_orange);
+        font-size: var(--font-size-xl);
+        color: var(--_strong);
+
+        p {
+          margin: 0;
+        }
+      }
+
+      .inline-figure {
+        margin: var(--_e0-6) 0 var(--_e1-6);
+      }
+
+      > .note {
+        display: none;
+        padding-block-start: var(--space-1);
+        border-radius: 0;
+        background: none;
+        font-size: var(--_fs-caption);
+        line-height: 1.45;
+        color: var(--_t3);
+
+        @include mx.breakpoint("word") {
+          display: block;
+        }
+
+        p + p {
+          margin-block-start: var(--space-2);
+        }
+
+        b {
+          display: inline-block;
+          min-inline-size: 1.25rem;
+          font-family: var(--font-condensed);
+          font-size: var(--_fs-note);
+          font-weight: 800;
+        }
+
+        a {
+          color: var(--_t3);
+
+          &:hover {
+            color: var(--_strong);
+          }
+        }
+      }
+    }
+
+    // SPEC F „Wortvorschau“ (utils/wordPreview.ts)
+    .preview {
+      position: absolute;
+      z-index: var(--z-sticky);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-1) var(--_s14);
+      inline-size: 280px;
+      box-sizing: border-box;
+      padding: var(--_s14) var(--_s14) var(--space-3) var(--space-4);
+      border-radius: var(--radius-sm);
+      background: var(--_card);
+      box-shadow: var(--shadow-menu);
+      font-size: var(--_fs-note);
+      font-weight: var(--font-weight-regular);
+      line-height: 1.45;
+      letter-spacing: 0.3px;
+
+      @include butler-mx.feature("motion") {
+        animation: magazin-preview-in var(--duration-fast) ease-out;
+      }
+
+      b {
+        grid-column: 1;
+        font-size: var(--font-size-xl);
+        line-height: 1.2;
+        color: var(--_strong);
+      }
+
+      small {
+        grid-column: 1;
+        font-size: var(--_fs-caption);
+        color: var(--_t3);
+      }
+
+      .translation {
+        grid-column: 1;
+      }
+
+      button {
+        display: inline-flex;
+        grid-row: 1 / span 2;
+        grid-column: 2;
+        align-items: center;
+        justify-content: center;
+        inline-size: var(--size-tap-target);
+        block-size: var(--size-tap-target);
+        border: 1.5px solid var(--_line);
+        border-radius: var(--_p50);
+        background: none;
+        color: var(--_strong);
+        cursor: pointer;
+      }
+
+      a {
+        display: inline-flex;
+        grid-column: 1 / 3;
+        justify-self: start;
+        align-items: center;
+        min-block-size: var(--size-tap-target);
+        font-size: var(--_fs-sm);
+        font-weight: 600;
+      }
+    }
+
+    // Article end (SPEC E „Ende des Artikels“)
+    .end {
+      margin-block-start: var(--_s40);
+    }
+
+    .section-head {
+      margin: 0 0 var(--space-1);
+      font-size: var(--_fs-h3);
+    }
+
+    .words {
+      padding: var(--_s18) var(--space-4); // SPEC E mobile: 18px 16px
+      border-radius: var(--radius-sm);
+      background: var(--_card);
+
+      @include mx.breakpoint("word") {
+        padding: var(--_s22) var(--space-6) var(--space-5); // SPEC E: 22px 24px
+      }
+    }
+
+    .words-intro {
+      margin: 0 0 var(--_s14);
+      font-size: var(--_fs-note);
+      color: var(--_t3);
+    }
+
+    .words-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 var(--space-4);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+
+      @include mx.breakpoint("word") {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0 var(--_s28);
+      }
+
+      // Box styles sit on the wrapper: a hidden="until-found" item must keep its own display (modern-web-guidance).
+      .word {
+        display: grid;
+        min-inline-size: 0;
+        padding-block: var(--space-2);
+        border-block-end: 1px solid var(--_line);
+      }
+
+      a {
+        justify-self: start;
+      }
+
+      small {
+        overflow: hidden;
+        font-size: var(--_fs-caption);
+        color: var(--_t3);
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+    }
+
+    .more {
+      min-block-size: var(--size-tap-target);
+      margin-block-start: var(--space-2);
+      padding: 0;
+      border: 0;
+      background: none;
+      font: inherit;
+      font-weight: 600;
+      color: var(--_strong);
+      text-decoration-line: underline;
+      text-underline-offset: 4px;
+      cursor: pointer;
+    }
+
+    .sources {
+      margin-block-start: var(--_s40);
+
+      .section-head {
+        margin-block-end: var(--_s10);
+      }
+
+      ol {
+        margin: 0;
+        padding-inline-start: var(--_e1-6);
+        font-size: var(--_fs-note);
+        line-height: 1.55;
+      }
+
+      .source {
+        margin: 0 0 var(--_e0-6);
+        padding-inline-start: var(--_e0-3);
+      }
+
+      li {
+        &::marker {
+          font-family: var(--font-condensed);
+          font-weight: 800;
+          color: var(--_strong);
+        }
+      }
+
+      a {
+        overflow-wrap: anywhere;
+      }
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-2) var(--space-6);
+      margin: var(--_s36) 0 0;
+      padding-block: var(--_s6);
+      border-block: 1px solid var(--_line);
+
+      a,
+      button {
+        display: inline-flex;
+        gap: var(--space-2);
+        align-items: center;
+        min-block-size: 3rem;
+        padding: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        font-weight: 600;
+        color: var(--_strong);
+        text-decoration-line: none;
+        cursor: pointer;
+      }
+    }
+
+    .end > .posts {
+      margin-block-start: var(--space-12);
+    }
+  }
+
+  @keyframes magazin-preview-in {
+    from {
+      opacity: 0;
+    }
+  }
+}

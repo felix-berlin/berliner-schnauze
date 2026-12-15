@@ -1,0 +1,51 @@
+---
+import type { ArticlePart, ArticleSource } from '@utils/article.ts';
+import { AD_TAG } from '@utils/article.ts';
+import ArticleImage from './ArticleImage.astro';
+
+// SPEC E „Fließtext“ and „Randspalte“: every block, then the margin note of the footnotes it cites (desktop only).
+interface Props {
+  parts: ArticlePart[];
+  sources: ArticleSource[];
+}
+
+const { parts, sources } = Astro.props;
+const byNumber = new Map(sources.map((s) => [s.n, s]));
+---
+
+<div class='body js-magazin-body'>
+  {
+    parts.map(({ block, notes }) => {
+      const cited = notes.flatMap((n) => byNumber.get(n) ?? []);
+      return (
+        <>
+          {typeof block === 'string' ? (
+            <Fragment set:html={block} />
+          ) : (
+            <ArticleImage class='inline-figure' media={block} />
+          )}
+          {cited.length > 0 && (
+            <aside class='note'>
+              {cited.map((s) => (
+                <p>
+                  <b>{s.n}</b> {s.href ? (
+                    <a
+                      href={s.href}
+                      rel={s.sponsored ? 'sponsored nofollow' : undefined}
+                      target={s.sponsored ? '_blank' : undefined}
+                    >
+                      {s.name}
+                    </a>
+                  ) : (
+                    s.name
+                  )}
+                  {s.sponsored && <Fragment set:html={AD_TAG} />}
+                </p>
+              ))}
+            </aside>
+          )}
+        </>
+      );
+    })
+  }
+</div>

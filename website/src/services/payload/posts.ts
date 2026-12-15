@@ -35,40 +35,31 @@ const html = (state: DefaultTypedEditorState, children: Node[]) =>
       converters: {
         // A Lexical quote holds inline children; the article styles the paragraphs inside the blockquote.
         quote: ({ node, nodesToHTML }) =>
-          `<blockquote class="c-magazin-article__quote"><p>${nodesToHTML({ nodes: node.children }).join("")}</p></blockquote>`,
+          `<blockquote><p>${nodesToHTML({ nodes: node.children }).join("")}</p></blockquote>`,
       },
     },
   );
 
-/** Splits stored rich text at its images: each image becomes its own block, everything between them one html block. */
+/**
+ * Stored rich text as blocks: one html block per top-level node, an image as its own block. Per node, so the article
+ * can place a margin note next to the paragraph that cites it (magazin SPEC E „Randspalte“).
+ */
 export const toPostBlocks = (content: Post["content"] | undefined): ArticleBlock[] => {
   const state = content as DefaultTypedEditorState | null | undefined;
   const nodes = state?.root?.children;
   if (!state || !nodes) return [];
 
-  const blocks: ArticleBlock[] = [];
-  let run: Node[] = [];
-  const flush = () => {
-    if (run.length) blocks.push(html(state, run));
-    run = [];
-  };
-
-  for (const node of nodes) {
-    if (node.type !== "upload") {
-      run.push(node);
-      continue;
-    }
-    flush();
+  return nodes.flatMap((node): ArticleBlock[] => {
+    if (node.type !== "upload") return [html(state, [node])];
     const media = toSiteMedia(node.value as Media | number);
-    if (media?.mimeType?.startsWith("image")) blocks.push(media);
-  }
-  flush();
-  return blocks;
+    return media?.mimeType?.startsWith("image") ? [media] : [];
+  });
 };
 
 const WORDS_PER_MINUTE = 200;
 
-const readingTime = (blocks: ArticleBlock[]): number => {
+/** Minutes to read the text blocks: 200 words a minute, rounded up, at least 1. */
+export const readingTime = (blocks: ArticleBlock[]): number => {
   const text = blocks
     .filter((b) => typeof b === "string")
     .join(" ")
