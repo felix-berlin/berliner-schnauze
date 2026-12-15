@@ -156,6 +156,33 @@ describe("MagazinArticle.astro (SPEC E/F)", () => {
     expect(html).toContain("7 Minuten, 4 Quellen");
   });
 
+  it("renders images in the text, margin notes with and without a link, and the affiliate label", async () => {
+    const affiliate =
+      '<a href="https://amzn.to/2" rel="sponsored nofollow" target="_blank">Testbuch</a>';
+    const article = processArticleBlocks([
+      "<h2>Eins</h2>",
+      "<h2>Zwei</h2>",
+      '<p>Satz<a href="#quelle-1">[1]</a><a href="#quelle-2">[2]</a></p>',
+      media,
+      "<h2>Quellen</h2>",
+      `<ol><li>${affiliate}</li><li>Nur ein Name</li></ol>`,
+    ]);
+    const html = await render({
+      ...props([]),
+      article,
+      post: post(1, { title: ": nur Doppelpunkt" }),
+      words: [words[0]],
+    });
+    expect(html).toMatch(
+      /<aside class="note">[\s\S]*rel="sponsored nofollow" target="_blank"[^>]*>\s*Testbuch\s*<\/a>\s*<span class="ad-tag">Anzeige<\/span>/,
+    );
+    expect(html).toMatch(/<b>2<\/b>\s*Nur ein Name/);
+    expect(html).toContain('class="inline-figure"');
+    expect(html).toContain("2 Abschnitte");
+    expect(html).toContain("1 Wort, alle mit eigenem Eintrag");
+    expect(html).toContain(": nur Doppelpunkt");
+  });
+
   it("orders the end: words, sources, actions, Weiterlesen", async () => {
     const html = await render(props(["<p>T</p>", "<h2>Quellen</h2>", "<ol><li>Q</li></ol>"]));
     const at = (s: string) => html.indexOf(s);

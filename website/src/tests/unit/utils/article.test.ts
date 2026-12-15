@@ -219,6 +219,11 @@ describe("processArticleBlocks review fixes", () => {
     );
   });
 
+  it("leaves a word link with a malformed escape alone", () => {
+    const link = '<a href="/wort/kaputt%E0">x</a>';
+    expect(decorateLink(link, false)).toBe(link);
+  });
+
   it("leaves a word link alone when its decoded slug would carry markup", () => {
     const link = '<a href="/wort/x%22onmouseover%3D%22y">x</a>';
     expect(decorateLink(link, false)).toBe(link);
@@ -246,5 +251,33 @@ describe("decorateLink (link converter, SPEC F)", () => {
     );
     expect(decorateLink('<a href="/magazin/x">x</a>', false)).toBe('<a href="/magazin/x">x</a>');
     expect(decorateLink('<a href="/wort/kiez">Kiez</a>', true)).not.toContain("data-word");
+  });
+});
+
+describe("processArticleBlocks edge cases", () => {
+  it("drops a closing parenthesis that the URL did not open, skips empty and image blocks in Quellen", () => {
+    const { parts, sources } = processArticleBlocks([
+      "<h2>Quellen</h2>",
+      "<p>Erste (siehe https://x.example/a)</p>",
+      "<p> </p>",
+      image,
+    ]);
+    expect(sources.map((s) => s.href)).toEqual(["https://x.example/a"]);
+    expect(parts).toEqual([]);
+  });
+
+  it("keeps images when footnotes without a source are cleaned up", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { parts } = processArticleBlocks([
+      image,
+      '<p>A<a href="#quelle-9">[9]</a></p>',
+      "<p>B</p>",
+    ]);
+    expect(parts.map((p) => (typeof p.block === "string" ? p.block : "[img]"))).toEqual([
+      "[img]",
+      "<p>A<sup>9</sup></p>",
+      "<p>B</p>",
+    ]);
+    warn.mockRestore();
   });
 });

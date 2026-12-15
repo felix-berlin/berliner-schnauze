@@ -16,7 +16,8 @@ const byNumber = new Map(sources.map((s) => [s.n, s]));
 <div class='body js-magazin-body'>
   {
     parts.map(({ block, notes }) => {
-      const cited = notes.flatMap((n) => byNumber.get(n) ?? []);
+      // processArticleBlocks keeps only notes that have a source.
+      const cited = notes.map((n) => byNumber.get(n)!);
       return (
         <>
           {typeof block === 'string' ? (

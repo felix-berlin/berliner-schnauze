@@ -86,4 +86,37 @@ describe("initMagazinArticle (SPEC E folding)", () => {
     initMagazinArticle();
     expect(stopSpy).toHaveBeenCalledTimes(2);
   });
+
+  it("marks the active contents entry with aria-current=location, one at a time", () => {
+    page();
+    initMagazinArticle();
+    const { onActivate } = (
+      initScrollSpy.mock.calls[0] as unknown as [{ onActivate: (l: Element, r: Element) => void }]
+    )[0];
+    const nav = document.createElement("nav");
+    nav.innerHTML = '<a data-toc="a">A</a><a data-toc="b">B</a>';
+    const [a, b] = [...nav.querySelectorAll("a")];
+    const { getSectionId } = (
+      initScrollSpy.mock.calls[0] as unknown as [{ getSectionId: (l: HTMLElement) => string }]
+    )[0];
+    expect(getSectionId(a as HTMLElement)).toBe("a");
+    onActivate(a!, nav);
+    onActivate(b!, nav);
+    expect(a!.hasAttribute("aria-current")).toBe(false);
+    expect(b!.getAttribute("aria-current")).toBe("location");
+  });
+
+  it("copes with a list without button, a stray button, clicks off links and a page without a body", () => {
+    document.body.innerHTML = `<main class="o-magazin"><article class="article">
+      <button class="js-magazin-more" type="button">lose</button>
+      <section><ol><li hidden="until-found" id="q1"><a href="/a">Eins</a></li></ol></section>
+      <p class="plain">Text</p>
+    </article></main>`;
+    initMagazinArticle();
+    document.querySelector<HTMLElement>(".plain")!.click();
+    const folded = document.getElementById("q1")!;
+    folded.dispatchEvent(new Event("beforematch", { bubbles: true }));
+    expect(folded.hasAttribute("hidden")).toBe(false);
+    expect(initWordPreview).not.toHaveBeenCalled();
+  });
 });
