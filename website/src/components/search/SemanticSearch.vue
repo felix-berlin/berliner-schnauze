@@ -40,7 +40,7 @@
       <template v-else-if="mode === 'fertig'">
         <div id="ki-treffer" class="list" role="listbox" aria-label="KI-Vorschläge">
           <HitRow
-            v-for="e in hits"
+            v-for="(e, i) in hits"
             :id="`ki-${e.slug}`"
             :key="e.slug"
             :hit="{ entry: e, tier: 3 }"
@@ -49,6 +49,8 @@
             :wotd="e.slug === wotd"
             :trend-rank="trendRanks.get(e.slug)"
             :scope="state"
+            :position="i + 1"
+            ai
           />
         </div>
         <div class="foot">

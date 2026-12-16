@@ -6,6 +6,7 @@
     tabindex="-1"
     :aria-selected="active ? 'true' : 'false'"
     class="c-hit-row"
+    @click="track"
   >
     <!-- The link is the option itself: an option has presentational children, so a link or button inside it is
          nested-interactive. tabindex -1: the combobox keeps the focus, Enter opens the active row (SPEC §12). -->
@@ -61,7 +62,7 @@
           class="play"
           data-play="audio"
           aria-hidden="true"
-          @click.prevent.stop="toggleVoice(voiceKey, entry.audio)"
+          @click.prevent.stop="toggleVoice(voiceKey, entry.audio, entry.slug)"
         >
           <IconSquare v-if="playing" aria-hidden="true" />
           <IconPlay v-else aria-hidden="true" />
@@ -80,6 +81,7 @@ import { isVoicePlaying, newVoiceKey, toggleVoice } from "@composables/useVoiceP
 import { foundVia } from "@lib/alternatives.ts";
 import { highlightParts } from "@lib/search/highlight";
 import { usageFor } from "@lib/search/usage";
+import { trackEvent } from "@utils/analytics";
 import { computed, defineAsyncComponent } from "vue";
 
 /** SPEC §6.1: the top 10 of the trend list get the badge. */
@@ -97,6 +99,10 @@ const props = withDefaults(
     id: string;
     /** Bezirk / Altersgruppe of the Gebrauch filter: the share shown is the one of that group. */
     scope?: Pick<SearchState, "area" | "age">;
+    /** 1-based rank in its list, for the click event. */
+    position?: number;
+    /** A hit of the AI search: its click is counted apart. */
+    ai?: boolean;
   }>(),
   { scope: () => ({}), trendRank: undefined },
 );
@@ -118,6 +124,14 @@ const trending = computed(
 );
 const share = computed(() => usageFor(entry.value.usage, props.scope));
 const percent = computed(() => Math.round((share.value?.say ?? 0) * 100));
+
+const track = (): void =>
+  trackEvent(
+    "Search",
+    props.ai ? "AI result clicked" : "Result clicked",
+    entry.value.slug,
+    props.position,
+  );
 
 const voiceKey = newVoiceKey();
 const playing = computed(() => isVoicePlaying(voiceKey));

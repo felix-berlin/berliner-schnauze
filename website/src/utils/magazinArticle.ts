@@ -1,3 +1,4 @@
+import { trackEvent } from "@utils/analytics";
 import { initScrollSpy } from "@utils/scrollSpy";
 import { initWordPreview, stopWordPreview } from "@utils/wordPreview.ts";
 
@@ -14,10 +15,42 @@ const expand = (section: Element, focus: boolean) => {
 
 // scrollSpy's window scroll listener outlives a view transition: stop the previous page's spies first.
 let stopSpies: (() => void)[] = [];
+let stopEnd = () => {};
+
+/**
+ * Matomo: the last block of the body came into view, once per page view. Armed by the first wheel, touch or key
+ * input, not by `scroll`: the router scrolls on every navigation (top, or the saved position on back), and a short
+ * article or a tall screen would count without the visitor reading on. Returns the cleanup.
+ */
+const watchEnd = (article: HTMLElement): (() => void) => {
+  const last = article.querySelector(".js-magazin-body")?.lastElementChild;
+  if (!last) return () => {};
+  let observer: IntersectionObserver | undefined;
+  const arm = () => {
+    observer = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      trackEvent("Magazin", "Read to end", location.pathname);
+      observer?.disconnect();
+    });
+    observer.observe(last);
+  };
+  const inputs = ["wheel", "touchmove", "keydown"] as const;
+  const onInput = () => {
+    inputs.forEach((type) => window.removeEventListener(type, onInput));
+    arm();
+  };
+  inputs.forEach((type) => window.addEventListener(type, onInput, { passive: true }));
+  return () => {
+    inputs.forEach((type) => window.removeEventListener(type, onInput));
+    observer?.disconnect();
+  };
+};
 
 /** SPEC E: active contents entry (aria-current="location"), the „Alle n … zeigen“ buttons and the word preview. */
 export const initMagazinArticle = (): void => {
   stopSpies.forEach((stop) => stop());
+  stopEnd();
+  stopEnd = () => {};
   const article = document.querySelector<HTMLElement>(".o-magazin .article");
   if (!article) {
     stopSpies = [];
@@ -36,13 +69,20 @@ export const initMagazinArticle = (): void => {
     }),
   );
 
+  stopEnd = watchEnd(article);
+
   // Without beforematch (Safari as of 2026-12) folded items are unreachable: the lists open in full
   // (modern-web-guidance search-hidden-content).
   const canFold = "onbeforematch" in HTMLElement.prototype;
   article.querySelectorAll(".js-magazin-more").forEach((button) => {
     const section = button.closest("section");
     if (!section) return;
-    if (canFold) button.addEventListener("click", () => expand(section, true));
+    const heading = section.querySelector("h2")?.textContent?.trim() ?? "";
+    if (canFold)
+      button.addEventListener("click", () => {
+        trackEvent("Magazin", "Section expanded", heading);
+        expand(section, true);
+      });
     else expand(section, false);
   });
   if (!canFold) return initPreview(article);

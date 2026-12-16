@@ -144,6 +144,7 @@ import { quickContext } from "@lib/search/quickContext";
 import { type SearchContext } from "@lib/search/run";
 import { EMPTY_STATE } from "@lib/search/state";
 import { MAX_QUERY } from "@lib/search/url";
+import { trackEvent } from "@utils/analytics";
 import { reportError } from "@utils/reportError.ts";
 import { useThrottleFn } from "@vueuse/core";
 import { navigate } from "astro:transitions/client";
@@ -369,6 +370,15 @@ function clearHistory() {
   field.value?.focus();
 }
 
+/** 1-based rank of a word among the word options shown; undefined when it is not in the current view. */
+const wordPosition = (slug: string): number | undefined => {
+  const words = (view.value?.options ?? []).flatMap((o) =>
+    o.kind === "word" ? [o.hit.entry.slug] : [],
+  );
+  const i = words.indexOf(slug);
+  return i < 0 ? undefined : i + 1;
+};
+
 /** Runs what a key or a click chose (SPEC §19: the query goes into the history when a hit or action is chosen). */
 function act(intent: QuickIntent) {
   switch (intent.type) {
@@ -387,6 +397,8 @@ function act(intent: QuickIntent) {
       else ki.value?.start();
       return;
     default:
+      if (intent.type === "open-word")
+        trackEvent("Search", "Result clicked", intent.slug, wordPosition(intent.slug));
       // „Meinste“ pills and footer links are plain links and deliberately not saved (SPEC §26.1).
       history.save(model.value?.q ?? "");
       emit("close");

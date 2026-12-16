@@ -10,6 +10,8 @@ vi.mock("@composables/useVoicePlayer.ts", () => ({
   newVoiceKey: () => "voice-1",
   toggleVoice: vi.fn(),
 }));
+const trackEvent = vi.hoisted(() => vi.fn());
+vi.mock("@utils/analytics", () => ({ trackEvent }));
 
 type Props = InstanceType<typeof HitRow>["$props"];
 const row = (props: Partial<Props> = {}) =>
@@ -131,7 +133,7 @@ describe("HitRow", () => {
     play.element.dispatchEvent(click);
     expect(click.defaultPrevented).toBe(true); // the link is not followed
     expect(parent).not.toHaveBeenCalled(); // and the click does not bubble to the row
-    expect(toggleVoice).toHaveBeenCalledWith("voice-1", "https://example.test/a.mp3");
+    expect(toggleVoice).toHaveBeenCalledWith("voice-1", "https://example.test/a.mp3", "quarkwolke");
   });
 
   it("shows jesagt from 10 votes, zu wenig Stimmen below", () => {
@@ -185,5 +187,19 @@ describe("HitRow", () => {
         .find(".pos")
         .exists(),
     ).toBe(false);
+  });
+});
+
+describe("HitRow tracking", () => {
+  it("tracks a click on the word with its position", async () => {
+    trackEvent.mockClear();
+    await row({ position: 3 }).trigger("click");
+    expect(trackEvent).toHaveBeenCalledExactlyOnceWith("Search", "Result clicked", "quarkwolke", 3);
+  });
+
+  it("names a click on an AI hit apart", async () => {
+    trackEvent.mockClear();
+    await row({ ai: true, position: 1 }).trigger("click");
+    expect(trackEvent).toHaveBeenCalledWith("Search", "AI result clicked", "quarkwolke", 1);
   });
 });

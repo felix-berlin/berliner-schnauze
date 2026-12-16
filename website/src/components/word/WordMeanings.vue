@@ -5,12 +5,13 @@
       <template v-else>{{ m }}</template>
     </li>
   </ol>
-  <button v-if="split.hidden.length && !open" class="more" type="button" @click="open = true">
+  <button v-if="split.hidden.length && !open" class="more" type="button" @click="expand">
     Alle {{ meanings.length }} Übersetzungen
   </button>
 </template>
 
 <script setup lang="ts">
+import { trackEvent } from "@utils/analytics";
 import { splitMeanings } from "@utils/wordMeanings.ts";
 import { computed, ref } from "vue";
 
@@ -20,4 +21,8 @@ const props = defineProps<{ meanings: string[] }>();
 const open = ref(false);
 const split = computed(() => splitMeanings(props.meanings));
 const shown = computed(() => (open.value ? props.meanings : split.value.visible));
+const expand = (): void => {
+  trackEvent("Word", "Meanings expanded", "", split.value.hidden.length);
+  open.value = true;
+};
 </script>

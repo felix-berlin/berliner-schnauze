@@ -6,6 +6,9 @@ import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, nextTick } from "vue";
 
+const trackEvent = vi.hoisted(() => vi.fn());
+vi.mock("@utils/analytics", () => ({ trackEvent }));
+
 vi.mock("@lib/wordSuggest.ts", () => ({
   suggestWords: vi.fn(async () => [
     { label: "Schusterjunge", meaning: "Roggenbrötchen", slug: "schusterjunge" },
@@ -56,6 +59,7 @@ const okResponse = (body: unknown = { ok: true }) => ({
 
 let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
+  trackEvent.mockClear();
   localStorage.clear();
   openForm.set(null);
   fetchMock = vi.fn().mockResolvedValue(okResponse());
@@ -950,5 +954,41 @@ describe("ContributeForm sources (fact only)", () => {
     // Editing the sources clears the refusal.
     await byLabel(w, "Quelle 1: Text").setValue("Duden");
     expect(w.find(".c-sources-field [role=alert]").exists()).toBe(false);
+  });
+});
+
+describe("ContributeForm tracking", () => {
+  const fill = async (w: VueWrapper) => {
+    await open("example");
+    await byLabel(w, "Satz uff Berlinerisch").setValue("Zwee Schrippen, bitte.");
+    await submit(w).trigger("click");
+    await flushPromises();
+  };
+
+  it("tracks a sent contribution with its type", async () => {
+    await fill(make("example"));
+    expect(trackEvent).toHaveBeenCalledWith("Word", "Contribute sent", "example");
+  });
+
+  it("tracks nothing as sent when the server refuses", async () => {
+    fetchMock.mockResolvedValue({ json: async () => ({}), ok: false, status: 502 });
+    await fill(make("example"));
+    expect(trackEvent).not.toHaveBeenCalledWith("Word", "Contribute sent", expect.anything());
+  });
+
+  it("tracks nothing as sent when the request throws", async () => {
+    fetchMock.mockRejectedValue(new TypeError("offline"));
+    await fill(make("example"));
+    expect(trackEvent).not.toHaveBeenCalledWith("Word", "Contribute sent", expect.anything());
+  });
+
+  it("tracks Abbrechen with the type", async () => {
+    const w = make("example");
+    await open("example");
+    await w
+      .findAll("button")
+      .find((b) => b.text() === "Abbrechen")!
+      .trigger("click");
+    expect(trackEvent).toHaveBeenCalledWith("Word", "Contribute cancelled", "example");
   });
 });

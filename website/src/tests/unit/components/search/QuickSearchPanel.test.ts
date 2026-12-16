@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   semanticLoaded: vi.fn(),
   setMatomoSearch: vi.fn(),
   toggleVoice: vi.fn(),
+  trackEvent: vi.fn(),
 }));
 
 vi.mock("@services/wordSearchDb", () => ({ FULL_TEXT: {}, getWordDb: mocks.getWordDb }));
@@ -30,7 +31,10 @@ vi.mock("@lib/search/semantic", async (original) => {
 });
 vi.mock("astro:transitions/client", () => ({ navigate: mocks.navigate }));
 vi.mock("@utils/reportError.ts", () => ({ reportError: vi.fn() }));
-vi.mock("@utils/analytics", () => ({ setMatomoSearch: mocks.setMatomoSearch }));
+vi.mock("@utils/analytics", () => ({
+  setMatomoSearch: mocks.setMatomoSearch,
+  trackEvent: mocks.trackEvent,
+}));
 vi.mock("@composables/useVoicePlayer.ts", () => ({
   isVoicePlaying: () => false,
   newVoiceKey: () => "voice-1",
@@ -252,8 +256,27 @@ describe("QuickSearchPanel: typing (SPEC §21.2, §23)", () => {
       for (const el of o.findAll("button, a, input")) expect(el.attributes("tabindex")).toBe("-1");
     const play = options(w)[0]!.get('[title="Quarkwolke anhören"]');
     await play.trigger("click");
-    expect(mocks.toggleVoice).toHaveBeenCalledWith("voice-1", "/media/quarkwolke.mp3");
+    expect(mocks.toggleVoice).toHaveBeenCalledWith(
+      "voice-1",
+      "/media/quarkwolke.mp3",
+      "quarkwolke",
+    );
     expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+
+  it("a click on a word option tracks it once with its rank", async () => {
+    twoHits();
+    const w = mountPanel();
+    await settle();
+    await type(w, "quark");
+    await options(w)[1]!.trigger("click");
+    expect(mocks.navigate).toHaveBeenCalledWith("/wort/zwiebelturm");
+    expect(mocks.trackEvent).toHaveBeenCalledExactlyOnceWith(
+      "Search",
+      "Result clicked",
+      "zwiebelturm",
+      2,
+    );
   });
 
   it("Enter opens the active word, saves the query and closes", async () => {
@@ -265,6 +288,7 @@ describe("QuickSearchPanel: typing (SPEC §21.2, §23)", () => {
     key(w, "ArrowDown");
     expect(key(w, "Enter").defaultPrevented).toBe(true);
     expect(mocks.navigate).toHaveBeenCalledWith("/wort/zwiebelturm");
+    expect(mocks.trackEvent).toHaveBeenCalledWith("Search", "Result clicked", "zwiebelturm", 2);
     expect(w.emitted("close")).toHaveLength(1);
     expect(JSON.parse(localStorage.getItem(HISTORY_KEY)!)).toEqual(["quark"]);
   });

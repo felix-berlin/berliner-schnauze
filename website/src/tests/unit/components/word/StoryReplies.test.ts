@@ -1,6 +1,8 @@
 import StoryReplies from "@components/word/StoryReplies.vue";
 import { mount } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+const trackEvent = vi.hoisted(() => vi.fn());
+vi.mock("@utils/analytics", () => ({ trackEvent }));
 
 import { installPopover } from "../../helpers/popover.ts";
 
@@ -78,5 +80,12 @@ describe("StoryReplies", () => {
     menu.vm.$emit("report");
     expect(w.emitted("copy")![0]![0]).toMatchObject({ id: "1" });
     expect(w.emitted("report")![0]![0]).toMatchObject({ id: "1" });
+  });
+});
+
+describe("StoryReplies tracking", () => {
+  it("tracks expanding with the number of replies it reveals", async () => {
+    await mountReplies(5).find("button.more").trigger("click");
+    expect(trackEvent).toHaveBeenCalledWith("Word", "Replies expanded", "", 3);
   });
 });

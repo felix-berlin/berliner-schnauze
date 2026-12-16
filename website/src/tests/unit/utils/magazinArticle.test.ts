@@ -11,6 +11,27 @@ const { initWordPreview, stopWordPreview } = vi.hoisted(() => ({
   stopWordPreview: vi.fn(),
 }));
 vi.mock("@utils/wordPreview.ts", () => ({ initWordPreview, stopWordPreview }));
+const trackEvent = vi.hoisted(() => vi.fn());
+vi.mock("@utils/analytics", () => ({ trackEvent }));
+
+/** jsdom has no IntersectionObserver: a fake that hands its callback to the test. */
+class FakeObserver {
+  static all: FakeObserver[] = [];
+  observed: Element[] = [];
+  disconnected = false;
+  constructor(readonly callback: (entries: { isIntersecting: boolean }[]) => void) {
+    FakeObserver.all.push(this);
+  }
+  observe(el: Element) {
+    this.observed.push(el);
+  }
+  disconnect() {
+    this.disconnected = true;
+  }
+  fire(isIntersecting = true) {
+    if (!this.disconnected) this.callback([{ isIntersecting }]);
+  }
+}
 
 import { initMagazinArticle } from "@utils/magazinArticle.ts";
 
@@ -31,6 +52,8 @@ const page = () => {
 describe("initMagazinArticle (SPEC E folding)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    FakeObserver.all = [];
+    vi.stubGlobal("IntersectionObserver", FakeObserver);
     // jsdom has no beforematch; the tests opt in per case.
     Object.defineProperty(HTMLElement.prototype, "onbeforematch", {
       configurable: true,
@@ -38,6 +61,7 @@ describe("initMagazinArticle (SPEC E folding)", () => {
     });
   });
   afterEach(() => {
+    vi.unstubAllGlobals();
     delete (HTMLElement.prototype as { onbeforematch?: unknown }).onbeforematch;
   });
 
@@ -118,5 +142,79 @@ describe("initMagazinArticle (SPEC E folding)", () => {
     folded.dispatchEvent(new Event("beforematch", { bubbles: true }));
     expect(folded.hasAttribute("hidden")).toBe(false);
     expect(initWordPreview).not.toHaveBeenCalled();
+  });
+
+  it("tracks a click on „Alle n zeigen“ with the section heading", () => {
+    const { button } = page();
+    button.closest("section")!.insertAdjacentHTML("afterbegin", "<h2> Quellen </h2>");
+    initMagazinArticle();
+    button.click();
+    expect(trackEvent).toHaveBeenCalledExactlyOnceWith("Magazin", "Section expanded", "Quellen");
+  });
+
+  it("tracks nothing when find-in-page or a footnote opens a list", () => {
+    const { folded } = page();
+    initMagazinArticle();
+    document.querySelector<HTMLAnchorElement>('a[href="#q2"]')!.click();
+    folded.dispatchEvent(new Event("beforematch", { bubbles: true }));
+    expect(trackEvent).not.toHaveBeenCalledWith("Magazin", "Section expanded", expect.anything());
+  });
+
+  it("does not watch the end before the visitor scrolls", () => {
+    page();
+    initMagazinArticle();
+    expect(FakeObserver.all).toHaveLength(0);
+  });
+
+  it("tracks reading to the end of the body once", () => {
+    page();
+    initMagazinArticle();
+    window.dispatchEvent(new Event("wheel"));
+    window.dispatchEvent(new Event("wheel"));
+    expect(FakeObserver.all).toHaveLength(1);
+    const [observer] = FakeObserver.all;
+    expect(observer!.observed).toEqual([
+      document.querySelector(".js-magazin-body")!.lastElementChild,
+    ]);
+    observer!.fire(false);
+    observer!.fire();
+    observer!.fire();
+    expect(trackEvent).toHaveBeenCalledExactlyOnceWith("Magazin", "Read to end", location.pathname);
+    expect(observer!.disconnected).toBe(true);
+  });
+
+  it("drops the previous page's observer on the next init", () => {
+    page();
+    initMagazinArticle();
+    window.dispatchEvent(new Event("wheel"));
+    page();
+    initMagazinArticle();
+    window.dispatchEvent(new Event("wheel"));
+    expect(FakeObserver.all).toHaveLength(2);
+    expect(FakeObserver.all[0]!.disconnected).toBe(true);
+    expect(FakeObserver.all[1]!.disconnected).toBe(false);
+  });
+
+  it("a page left before any scroll never arms its observer", () => {
+    page();
+    initMagazinArticle();
+    document.body.innerHTML = "<main></main>";
+    initMagazinArticle();
+    window.dispatchEvent(new Event("wheel"));
+    expect(FakeObserver.all).toHaveLength(0);
+  });
+
+  it("a scroll of the router (no user input) does not arm the observer", () => {
+    page();
+    initMagazinArticle();
+    window.dispatchEvent(new Event("scroll"));
+    expect(FakeObserver.all).toHaveLength(0);
+  });
+
+  it.each(["touchmove", "keydown"])("arms on %s", (type) => {
+    page();
+    initMagazinArticle();
+    window.dispatchEvent(new Event(type));
+    expect(FakeObserver.all).toHaveLength(1);
   });
 });

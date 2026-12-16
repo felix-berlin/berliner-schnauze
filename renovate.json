@@ -134,7 +134,7 @@
     },
     {
       "description": "Node major follows the image/CI, bumped by hand",
-      "matchPackageNames": ["node", "gcr.io/distroless/nodejs*"],
+      "matchPackageNames": ["node", "mirror.gcr.io/library/node", "gcr.io/distroless/nodejs*"],
       "matchUpdateTypes": ["major"],
       "enabled": false
     }

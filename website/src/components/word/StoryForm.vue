@@ -84,6 +84,7 @@
 <script setup lang="ts">
 import TurnStile from "@components/TurnStile.vue";
 import { useTurnstile } from "@composables/useTurnstile.ts";
+import { trackEvent } from "@utils/analytics";
 import { captchaWaitToast } from "@utils/captchaToast.ts";
 import { reportError } from "@utils/reportError.ts";
 import { TURNSTILE_SITE_KEY } from "astro:env/client";
@@ -196,6 +197,8 @@ const send = async (): Promise<void> => {
     if (res.ok) {
       done.value = true;
       emit("done", { editKey: data?.editKey, id: data?.id, text: text.value.trim() });
+      // Last: tracking must never turn an accepted send into the error state of the catch below.
+      trackEvent("Word", props.mode === "reply" ? "Story reply sent" : "Story reported", "");
       return;
     }
     // The server's German text (field message, captcha refusal, rate limit) for a refusal; a server fault keeps the

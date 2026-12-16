@@ -90,6 +90,7 @@
 <script setup lang="ts">
 import type { BonCard, BonStep } from "payload-app/home-stats-load";
 
+import { trackEvent } from "@utils/analytics";
 import { routeToWord } from "@utils/helpers.ts";
 import {
   computed,
@@ -151,6 +152,7 @@ const show = async () => {
 
 const give = (yes: boolean) => {
   if (answer.value !== null) return;
+  trackEvent("Home", "Bon teaser answered", yes ? "yes" : "no");
   answer.value = yes;
   // Without motion the transition never runs, so the result follows at once.
   const motion = window.matchMedia?.("(prefers-reduced-motion: no-preference)").matches;
@@ -159,6 +161,7 @@ const give = (yes: boolean) => {
 };
 
 const reset = async () => {
+  trackEvent("Home", "Bon teaser reset", "");
   clearTimeout(timer);
   answer.value = null;
   shown.value = false;
