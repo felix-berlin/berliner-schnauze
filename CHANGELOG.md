@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.14.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.13.0...v6.14.0) (2026-12-16)
+
+### Features
+
+* **changelog:** title image field for major versions ([afa336b](https://github.com/felix-berlin/berliner-schnauze/commit/afa336bde16fdbc9cc390975073e6f65672e25dc))
+
 # [6.13.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.12.0...v6.13.0) (2026-12-16)
 
 ### Bug Fixes
