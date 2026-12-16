@@ -14,12 +14,12 @@ Technische Commit-Listen aus CHANGELOG.md oder GitHub-PRs in verständliche, nut
 
 Die Einträge leben in Payload (Collection `changelogs`, Seite `/changelog/{version}`), nicht im Repo. Gelesen und geschrieben wird über das Payload-MCP:
 
-| Tool                                                                                                                   | Wofür                                                             |
-| ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `findChangelogs` mit `select: { version: true, title: true, releaseDate: true }`, `limit: 300`, `sort: "-releaseDate"` | welche Versionen es gibt, die letzten Titel                       |
-| `readChangelog({ version })`                                                                                           | einen Eintrag als Markdown holen (neuester Entwurf, sonst live)   |
-| `writeChangelog({ version, releaseDate, title, description, markdown })`                                               | Entwurf anlegen oder den neuesten Entwurf komplett ersetzen       |
-| `publishDocs({ collection: "changelogs", ids })`                                                                       | live schalten, **nur nach Felix' Freigabe genau dieser Einträge** |
+| Tool                                                                                                                                                                                                              | Wofür                                                             |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `findChangelogs` mit `select: { version: true, title: true, releaseDate: true }`, `limit: 100`, `sort: "-releaseDate"` (mehr als 100 Einträge: weitere Seiten mit `page: 2`, …; das Plugin erlaubt höchstens 100) | welche Versionen es gibt, die letzten Titel                       |
+| `readChangelog({ version })`                                                                                                                                                                                      | einen Eintrag als Markdown holen (neuester Entwurf, sonst live)   |
+| `writeChangelog({ version, releaseDate, title, description, markdown })`                                                                                                                                          | Entwurf anlegen oder den neuesten Entwurf komplett ersetzen       |
+| `publishDocs({ collection: "changelogs", ids })`                                                                                                                                                                  | live schalten, **nur nach Felix' Freigabe genau dieser Einträge** |
 
 Das MCP zeigt standardmäßig auf **Produktion** (`PAYLOAD_MCP_URL` nicht gesetzt). `writeChangelog` erzeugt dort nur Entwürfe, sichtbar wird nichts. Fehlt ein Tool in der Session, ist es am Key nicht angehakt: Felix Bescheid geben, nicht auf Dateien im Repo ausweichen.
 
