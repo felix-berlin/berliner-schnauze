@@ -28,7 +28,7 @@ const headingId = `heading-${id}`;
   A section of the word page (wortseite-v22 SPEC §5): the header (h2, count, add button) is the rail left of the
   content on tablet and desktop, one row above it on mobile (objects/_word-section.scss).
 -->
-<section class='o-word-section' data-form={contribute && slug ? contribute : undefined} aria-labelledby={headingId}>
+<section class='o-word-section' data-section={id} data-form={contribute && slug ? contribute : undefined} aria-labelledby={headingId}>
   <header class='rail'>
     <h2 class='title' id={headingId}>{title}</h2>
     {meta && <span class='count'>{meta}</span>}

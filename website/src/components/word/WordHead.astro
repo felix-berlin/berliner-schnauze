@@ -31,7 +31,7 @@ const hasImages = Astro.slots.has('images');
   DOM order is the focus order; on mobile the CSS `order` puts the image before the O-Ton; the DOM keeps the
   O-Ton first because the two-column layout reads left column, then image. Slot: `images`.
 */}
-<header class='c-word-head' data-variant={hasImages ? 'images' : undefined}>
+<header class='c-word-head' data-section='kopf' data-variant={hasImages ? 'images' : undefined}>
   {word.ipa && <div class='deco' aria-hidden='true'><p class='ipa-bg'>[{word.ipa}]</p></div>}
   <div class='inner'>
     {brow && (
