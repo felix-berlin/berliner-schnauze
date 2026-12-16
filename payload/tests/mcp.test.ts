@@ -1783,6 +1783,48 @@ describe("mcp changelog tools", () => {
     }
   });
 
+  it("points to restoreDocs for a trashed version instead of failing on the unique index", async () => {
+    const payload = await payloadP;
+    const trashed = await payload.create({
+      collection: "changelogs",
+      data: { ...entry, version: "999.0.4", markdown: undefined } as never,
+      draft: true,
+    });
+    await payload.update({
+      collection: "changelogs",
+      id: trashed.id,
+      data: { deletedAt: new Date().toISOString() },
+    });
+    try {
+      const result = await call("writeChangelog", { ...entry, version: "999.0.4" });
+      expect(result).toMatchObject({ ok: false });
+      expect(String(result.error)).toMatch(/Papierkorb.*restoreDocs/);
+    } finally {
+      await payload.delete({ collection: "changelogs", id: trashed.id, trash: true } as never);
+    }
+  });
+
+  it("refuses a malformed version in the collection itself (admin, plugin update)", async () => {
+    const payload = await payloadP;
+    for (const version of ["v999.0.5", "999.5"])
+      await expect(
+        payload.create({
+          collection: "changelogs",
+          data: { ...entry, version } as never,
+          draft: true,
+        }),
+      ).rejects.toThrow(/x\.y\.z/);
+    const [doc] = await docs();
+    await expect(
+      payload.update({
+        collection: "changelogs",
+        id: doc!.id,
+        data: { version: "v1" },
+        draft: true,
+      }),
+    ).rejects.toThrow(/x\.y\.z/);
+  });
+
   it("answers a missing version with an error", async () => {
     expect(await call("readChangelog", { version: "999.9.9" })).toMatchObject({ ok: false });
   });

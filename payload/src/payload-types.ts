@@ -1211,7 +1211,7 @@ export interface PayloadMcpApiKey {
      */
     addPostImages?: boolean | null;
     /**
-     * Nutzer-Changelog („Was ist neu?“) als Entwurf anlegen oder überarbeiten, Text als Markdown (Überschriften ##, Absätze, Listen, **fett**, Links, Trennlinien ---). Gibt es die version schon, wird ihr neuester Entwurf komplett ersetzt (alle Felder mitschicken); die Live-Fassung bleibt, bis publishDocs (collection changelogs) nach Freigabe läuft. releaseDate als JJJJ-MM-TT.
+     * Nutzer-Changelog („Was ist neu?“) als Entwurf anlegen oder überarbeiten, Text als Markdown (Überschriften ##, Absätze, Listen, **fett**, Links, Trennlinien ---). Gibt es die version schon, wird ihr neuester Entwurf komplett ersetzt (alle Felder mitschicken); die Live-Fassung bleibt, bis publishDocs (collection changelogs) nach Freigabe läuft. releaseDate als JJJJ-MM-TT. Liegt die version im Papierkorb, erst restoreDocs.
      */
     writeChangelog?: boolean | null;
     /**

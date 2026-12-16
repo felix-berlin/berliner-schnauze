@@ -71,17 +71,23 @@ const localReq = async (req: PayloadRequest) => {
   return createLocalReq({ user: req.user }, req.payload);
 };
 
-/** The doc of `version`, draft included, trashed ones left out (a trashed version must be restored in the admin). */
+/** The doc of `version`, draft included; a trashed one is refused (restore it first, admin or restoreDocs). */
 const findByVersion = async (local: PayloadRequest, v: string) => {
   const { docs } = await local.payload.find({
     collection: "changelogs",
     where: { version: { equals: v } },
     draft: true,
+    trash: true,
     depth: 0,
     limit: 1,
     overrideAccess: false,
     req: local,
   });
+  if (docs[0]?.deletedAt)
+    throw new APIError(
+      `Changelog ${v} liegt im Papierkorb: erst mit restoreDocs wiederherstellen`,
+      400,
+    );
   return docs[0];
 };
 
@@ -131,7 +137,7 @@ export const writeChangelog = async (
 export const readChangelog = async (req: PayloadRequest, v: string) => {
   const local = await localReq(req);
   const doc = await findByVersion(local, v);
-  if (!doc) throw new APIError(`Changelog ${v} nicht gefunden oder im Papierkorb`, 404);
+  if (!doc) throw new APIError(`Changelog ${v} nicht gefunden`, 404);
   return {
     id: doc.id,
     version: doc.version,
@@ -177,7 +183,7 @@ const run = async (
 export const writeChangelogTool = {
   name: "writeChangelog",
   description:
-    "Nutzer-Changelog („Was ist neu?“) als Entwurf anlegen oder überarbeiten, Text als Markdown (Überschriften ##, Absätze, Listen, **fett**, Links, Trennlinien ---). Gibt es die version schon, wird ihr neuester Entwurf komplett ersetzt (alle Felder mitschicken); die Live-Fassung bleibt, bis publishDocs (collection changelogs) nach Freigabe läuft. releaseDate als JJJJ-MM-TT.",
+    "Nutzer-Changelog („Was ist neu?“) als Entwurf anlegen oder überarbeiten, Text als Markdown (Überschriften ##, Absätze, Listen, **fett**, Links, Trennlinien ---). Gibt es die version schon, wird ihr neuester Entwurf komplett ersetzt (alle Felder mitschicken); die Live-Fassung bleibt, bis publishDocs (collection changelogs) nach Freigabe läuft. releaseDate als JJJJ-MM-TT. Liegt die version im Papierkorb, erst restoreDocs.",
   parameters: writeParams,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) =>
     run(req, "writeChangelog", args.version, () =>

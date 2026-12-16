@@ -9,8 +9,10 @@ const DIR = join(import.meta.dirname, "../../docs/user-changelog");
 const files = (() => {
   try {
     return readdirSync(DIR).filter((f) => f.endsWith(".md"));
-  } catch {
-    return []; // the folder goes away once the import is done
+  } catch (error) {
+    // The folder goes away once the import is done; any other error must fail, not skip.
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
   }
 })();
 /** The body below the frontmatter. */

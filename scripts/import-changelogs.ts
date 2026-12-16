@@ -52,7 +52,7 @@ const callTool = async (url: string, key: string, args: Entry) => {
     }),
   });
   const text = await res.text();
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}: ${text.slice(0, 300)}`);
   // The transport answers plain JSON or one SSE `data:` line.
   const body = JSON.parse(/^data: (.*)$/m.exec(text)?.[1] ?? text);
   const out = body.result?.content?.[0]?.text ?? JSON.stringify(body.error);
@@ -67,17 +67,23 @@ const main = async () => {
   const files = readdirSync(DIR).filter((f) => f.endsWith(".md"));
   let failed = 0;
   for (const file of files) {
-    const entry = parseChangelog(readFileSync(join(DIR, file), "utf8"));
-    if (`v${entry.version}.md` !== file)
-      throw new Error(`${file}: version ${entry.version} does not match`);
-    if (DRY_RUN) {
-      console.info(`${entry.version}  ${entry.releaseDate}  ${entry.title}`);
-      continue;
+    // One bad file or response must not end the run: count it and go on, the summary says how many failed.
+    try {
+      const entry = parseChangelog(readFileSync(join(DIR, file), "utf8"));
+      if (`v${entry.version}.md` !== file)
+        throw new Error(`version ${entry.version} does not match`);
+      if (DRY_RUN) {
+        console.info(`${entry.version}  ${entry.releaseDate}  ${entry.title}`);
+        continue;
+      }
+      // oxlint-disable-next-line no-await-in-loop -- one after another, the CMS writes each in its own transaction
+      const { ok, out } = await callTool(url!, key!, entry);
+      if (!ok) throw new Error(out);
+      console.info(`ok   ${entry.version}`);
+    } catch (error) {
+      failed += 1;
+      console.error(`FAIL ${file}: ${error instanceof Error ? error.message : String(error)}`);
     }
-    // oxlint-disable-next-line no-await-in-loop -- one after another, the CMS writes each in its own transaction
-    const { ok, out } = await callTool(url!, key!, entry);
-    if (!ok) failed += 1;
-    console.info(`${ok ? "ok  " : "FAIL"} ${entry.version}  ${ok ? "" : out}`);
   }
   console.info(`${files.length} files, ${failed} failed${DRY_RUN ? " (dry run)" : ""}`);
   if (failed) process.exitCode = 1;

@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { siteUrl } from "./routes";
 
-/** Collections with drafts, the only ones a preview shows something the live page does not. */
+/** Drafts collections with a site page the preview can show (words, posts, changelogs). */
 export const PREVIEW_COLLECTIONS = ["posts", "words", "changelogs"] as const;
 export type PreviewCollection = (typeof PREVIEW_COLLECTIONS)[number];
 
