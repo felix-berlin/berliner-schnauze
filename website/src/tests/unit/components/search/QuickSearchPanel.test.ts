@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   semanticLoaded: vi.fn(),
   setMatomoSearch: vi.fn(),
   toggleVoice: vi.fn(),
+  trackEvent: vi.fn(),
 }));
 
 vi.mock("@services/wordSearchDb", () => ({ FULL_TEXT: {}, getWordDb: mocks.getWordDb }));
@@ -30,7 +31,10 @@ vi.mock("@lib/search/semantic", async (original) => {
 });
 vi.mock("astro:transitions/client", () => ({ navigate: mocks.navigate }));
 vi.mock("@utils/reportError.ts", () => ({ reportError: vi.fn() }));
-vi.mock("@utils/analytics", () => ({ setMatomoSearch: mocks.setMatomoSearch }));
+vi.mock("@utils/analytics", () => ({
+  setMatomoSearch: mocks.setMatomoSearch,
+  trackEvent: mocks.trackEvent,
+}));
 vi.mock("@composables/useVoicePlayer.ts", () => ({
   isVoicePlaying: () => false,
   newVoiceKey: () => "voice-1",
@@ -265,6 +269,7 @@ describe("QuickSearchPanel: typing (SPEC §21.2, §23)", () => {
     key(w, "ArrowDown");
     expect(key(w, "Enter").defaultPrevented).toBe(true);
     expect(mocks.navigate).toHaveBeenCalledWith("/wort/zwiebelturm");
+    expect(mocks.trackEvent).toHaveBeenCalledWith("Search", "Result clicked", "zwiebelturm", 2);
     expect(w.emitted("close")).toHaveLength(1);
     expect(JSON.parse(localStorage.getItem(HISTORY_KEY)!)).toEqual(["quark"]);
   });

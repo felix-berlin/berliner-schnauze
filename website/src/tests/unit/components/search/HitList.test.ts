@@ -76,3 +76,10 @@ describe("HitList", () => {
     expect(virtua.scrollToIndex).toHaveBeenNthCalledWith(2, 3, { align: "start" });
   });
 });
+
+describe("HitList positions", () => {
+  it("hands each hit row its rank among the hits", () => {
+    const w = mountList();
+    expect(w.findAllComponents({ name: "HitRow" }).map((r) => r.props("position"))).toEqual([1, 2]);
+  });
+});

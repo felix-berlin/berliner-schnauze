@@ -81,7 +81,8 @@ describe("SemanticSearch", () => {
     await start(w);
     await button(w, "Ja").trigger("click");
     await button(w, "Ja").trigger("click");
-    expect(mocks.trackEvent).toHaveBeenCalledTimes(1);
+    const feedback = mocks.trackEvent.mock.calls.filter(([, action]) => action === "AI feedback");
+    expect(feedback).toHaveLength(1);
   });
 
   it("still answers when sessionStorage is blocked", async () => {
@@ -316,5 +317,27 @@ describe("SemanticSearch", () => {
       await flushPromises();
       expect(w.emitted("refocus")).toBeUndefined();
     });
+  });
+});
+
+describe("SemanticSearch tracking", () => {
+  it("tracks the start of a search", async () => {
+    model(async () => answer("quarkwolke"));
+    await button(mountBlock(), "Nach Bedeutung suchen").trigger("click");
+    expect(mocks.trackEvent).toHaveBeenCalledWith("Search", "AI search started", "");
+  });
+
+  it("tracks Nee, danke", async () => {
+    model(async () => answer("quarkwolke"));
+    await button(mountBlock(), "Nee, danke").trigger("click");
+    expect(mocks.trackEvent).toHaveBeenCalledWith("Search", "AI search dismissed", "");
+  });
+
+  it("an AI hit reports its rank as AI result", async () => {
+    model(async () => answer("zuckerkante", "quarkwolke"));
+    const w = mountBlock();
+    await start(w);
+    await w.get("#ki-quarkwolke").trigger("click");
+    expect(mocks.trackEvent).toHaveBeenCalledWith("Search", "AI result clicked", "quarkwolke", 2);
   });
 });

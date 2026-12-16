@@ -119,6 +119,7 @@ export function useSemanticSearch(props: {
   /** KI button, Shift+Enter, the offer and the empty state. Searches only after this click. */
   function start() {
     if (!props.state.q.trim()) return;
+    trackEvent("Search", "AI search started", "");
     if (props.availability !== "available" && !basePromise) mode.value = "laden";
     else void run();
   }
@@ -129,6 +130,7 @@ export function useSemanticSearch(props: {
   }
 
   function dismiss() {
+    trackEvent("Search", "AI search dismissed", "");
     dismissed = true;
     storage.set(DISMISSED, "1");
     mode.value = "aus";

@@ -45,7 +45,7 @@
           <span v-if="ai"><kbd>Shift</kbd><kbd>↵</kbd> nach Bedeutung</span>
         </p>
         <!-- Tablet (808–999px, SPEC §3.1) only: the chips and the sort no longer fit in one row. -->
-        <div class="tsort"><SortSelect :state="state" compact @update="set" /></div>
+        <div class="tsort"><SortSelect :state="state" compact @update="update" /></div>
       </div>
       <p class="u-sr-only" aria-live="polite">{{ announcement }}</p>
 
@@ -57,11 +57,11 @@
           :facets="result.facets"
           :total="result.total"
           :meta="meta"
-          @update="set"
+          @update="update"
           @reset="reset"
           @hidden="focusFilters"
         />
-        <SortSelect :state="state" compact @update="set" />
+        <SortSelect :state="state" compact @update="update" />
       </div>
       <div class="filters">
         <FilterBar
@@ -70,10 +70,10 @@
           :facets="result.facets"
           :total="result.total"
           :meta="meta"
-          @update="set"
+          @update="update"
         />
       </div>
-      <ActiveFilters :state="state" :meta="meta" @update="set" @reset="resetFilters" />
+      <ActiveFilters :state="state" :meta="meta" @update="update" @reset="resetFilters" />
 
       <SearchLoadState v-if="loadError" :online="online" @retry="load" />
 
@@ -132,10 +132,11 @@ import type { SearchResult } from "@lib/search/run";
 import { useAiAvailability } from "@composables/useAiAvailability";
 import { useSearchIndex } from "@composables/useSearchIndex";
 import { useSearchState } from "@composables/useSearchState";
-import { useSearchTracking } from "@composables/useSearchTracking";
+import { hitPositions, searchPatchEvents, useSearchTracking } from "@composables/useSearchTracking";
 import { runSearch } from "@lib/search/run";
 import { isFiltered, type SearchState } from "@lib/search/state";
 import { toParams } from "@lib/search/url";
+import { trackEvent } from "@utils/analytics";
 import { isEditableTarget } from "@utils/helpers.ts";
 import { reportError } from "@utils/reportError.ts";
 import { refThrottled, useEventListener, useTimeoutFn, watchDebounced } from "@vueuse/core";
@@ -193,6 +194,11 @@ const { flush, reset, set, state } = useSearchState(props.state, {
   pos: props.meta.pos,
   themes: props.meta.themes.map((t) => t.slug),
 });
+/** Every filter and sort change of the UI goes through here: one Matomo event per changed key, then the state. */
+const update = (patch: Partial<SearchState>): void => {
+  for (const [action, name] of searchPatchEvents(patch)) trackEvent("Search", action, name);
+  set(patch);
+};
 const ctx = {
   trendRanks: new Map((props.trend ?? []).map((slug, i) => [slug, i + 1])),
   wotd: props.wotd,
@@ -229,6 +235,7 @@ function focusFilters() {
   if (document.activeElement === before) sheet.value?.focus();
 }
 function resetFilters() {
+  trackEvent("Search", "Filter changed", "reset");
   reset();
   focusFilters();
 }
@@ -355,6 +362,7 @@ function onKeydown(e: KeyboardEvent) {
       if (picked) {
         e.preventDefault();
         flush();
+        trackEvent("Search", "AI result clicked", picked.slug, aiActive.value + 1);
         void navigate(`/wort/${picked.slug}`);
         return;
       }
@@ -365,7 +373,9 @@ function onKeydown(e: KeyboardEvent) {
       }
       e.preventDefault();
       flush();
-      void navigate(`/wort/${row.hit.entry.slug}`);
+      const { slug } = row.hit.entry;
+      trackEvent("Search", "Result clicked", slug, hitPositions(rows.value).get(slug));
+      void navigate(`/wort/${slug}`);
       return;
     }
     case "Escape":
@@ -427,6 +437,7 @@ const currentLetter = computed(() => {
 });
 
 function jump(letter: string) {
+  trackEvent("Search", "Alphabet jump", letter);
   const i = rows.value.findIndex((row) => row.kind === "letter" && row.letter === letter);
   if (i >= 0) list.value?.scrollToIndex(i, { align: "start" });
   else set({ letter }); // a letter filter (?buchstabe=) hides the other letters' rows

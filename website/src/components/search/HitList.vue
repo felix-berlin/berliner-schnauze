@@ -38,6 +38,7 @@
       :wotd="row.hit.entry.slug === wotd"
       :trend-rank="trendRanks.get(row.hit.entry.slug)"
       :scope="scope"
+      :position="positions.get(row.hit.entry.slug)"
     />
   </WindowVirtualizer>
 </template>
@@ -46,9 +47,10 @@
 import type { SearchState } from "@lib/search/state";
 import type { ListRow } from "@lib/search/types";
 
+import { hitPositions } from "@composables/useSearchTracking";
 import { useMounted } from "@vueuse/core";
 import { WindowVirtualizer } from "virtua/vue";
-import { ref, useTemplateRef, watch } from "vue";
+import { computed, ref, useTemplateRef, watch } from "vue";
 
 import HitRow from "./HitRow.vue";
 
@@ -65,6 +67,7 @@ const props = defineProps<{
 const emit = defineEmits<{ top: [index: number] }>();
 
 const virtualizer = useTemplateRef("virtualizer");
+const positions = computed(() => hitPositions(props.rows));
 
 const keyOf = (row: ListRow) =>
   row.kind === "letter"

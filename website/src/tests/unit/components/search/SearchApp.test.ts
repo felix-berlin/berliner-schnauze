@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
   runSearch: vi.fn(),
   scrollToIndex: vi.fn(),
   semanticCandidates: vi.fn(),
+  setMatomoSearch: vi.fn(),
+  trackEvent: vi.fn(),
 }));
 
 vi.mock("virtua/vue", () => ({
@@ -31,6 +33,10 @@ vi.mock("@lib/search/run", () => ({
 }));
 vi.mock("astro:transitions/client", () => ({ navigate: mocks.navigate }));
 vi.mock("@utils/reportError.ts", () => ({ reportError: vi.fn() }));
+vi.mock("@utils/analytics", () => ({
+  setMatomoSearch: mocks.setMatomoSearch,
+  trackEvent: mocks.trackEvent,
+}));
 
 const deferred = <T>() => {
   let resolve!: (v: T) => void;
@@ -59,6 +65,7 @@ const metaLine = (w: ReturnType<typeof mountApp>) =>
   w.get("[data-meta]").text().replace(/\s+/g, " ");
 
 beforeEach(() => {
+  mocks.trackEvent.mockClear();
   mocks.getWordDb.mockReturnValue(new Promise(() => {}));
   mocks.fetchSearchIndex.mockReturnValue(new Promise(() => {}));
   history.replaceState(null, "", "/wort");
@@ -186,6 +193,8 @@ describe("SearchApp", () => {
     await w.get('a[href="/wort?buchstabe=%C3%A4"]').trigger("click");
     // jsdom cannot navigate: only pushState (not location.assign) changes the url here.
     expect(decodeURIComponent(location.search)).toBe("?buchstabe=Ä");
+    expect(mocks.trackEvent).toHaveBeenCalledWith("Search", "Alphabet jump", expect.any(String));
+    expect(mocks.trackEvent).not.toHaveBeenCalledWith("Search", "Filter changed", expect.anything());
   });
 
   it("letter heading counts one Wort, several Wörter", () => {
@@ -306,6 +315,7 @@ describe("SearchApp", () => {
     await flushPromises();
     await input.trigger("keydown", { key: "Enter" });
     expect(mocks.navigate).toHaveBeenCalledWith("/wort/aalwurm");
+    expect(mocks.trackEvent).toHaveBeenCalledWith("Search", "Result clicked", "aalwurm", 1);
   });
 
   it("the meta row's sort (tablet, SPEC §3.1) sets the sort like the bar's", async () => {
@@ -317,6 +327,7 @@ describe("SearchApp", () => {
     select.dispatchEvent(new Event("change"));
     await flushPromises();
     expect(location.search).toBe("?q=aal&sort=neu");
+    expect(mocks.trackEvent).toHaveBeenCalledWith("Search", "Sort changed", "neu");
   });
 
   it("Alles zurücksetzen keeps q", async () => {
@@ -328,6 +339,7 @@ describe("SearchApp", () => {
       .trigger("click");
     expect(location.search).toBe("?q=aal");
     expect(w.find("button[aria-label^='Filter entfernen']").exists()).toBe(false);
+    expect(mocks.trackEvent).toHaveBeenCalledWith("Search", "Filter changed", "reset");
   });
 
   it("removing the last active filter moves focus to the first chip, not body", async () => {
