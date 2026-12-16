@@ -49,6 +49,7 @@
               tabindex="-1"
               :aria-selected="hit.index === active"
               :href="routeToWord(hit.slug)"
+              @click="trackHit(hit.slug, hit.index)"
             >
               <b
                 ><template v-for="(part, i) in lemmaParts(group.key, hit.lemma)" :key="i"
@@ -110,7 +111,9 @@
 import type { AlternativeHit, HomeHit } from "@utils/homeSearch.ts";
 
 import { search } from "@orama/orama";
+import { useSearchTracking } from "@composables/useSearchTracking";
 import { FULL_TEXT, getWordDb } from "@services/wordSearchDb.ts";
+import { trackEvent } from "@utils/analytics";
 import { isEditableTarget, routeToWord } from "@utils/helpers.ts";
 import {
   ALTERNATIVE_LABEL,
@@ -158,6 +161,10 @@ const query = ref("");
 const open = ref(false);
 const active = ref(-1);
 const result = shallowRef<null | Result>(null);
+const trackSearch = useSearchTracking("Home Search");
+/** `index` is the 0-based option index (the same one `active` uses). */
+const trackHit = (slug: string, index: number): void =>
+  trackEvent("Search", "Result clicked", slug, index + 1);
 const failed = ref(false);
 let reported = false; // one Sentry report per page, not one per debounced keystroke
 
@@ -240,6 +247,7 @@ async function runSearch(raw: string) {
         : [];
     if (q !== query.value.trim()) return; // a newer input has taken over
     result.value = { count: found.count, q, similar, ...groupHits(docs, q) };
+    trackSearch(q, found.count);
     active.value = -1;
     open.value = document.activeElement === field.value;
   } catch (err) {
@@ -295,7 +303,10 @@ function onKeydown(event: KeyboardEvent) {
       if (event.isComposing || event.keyCode === 229) return;
       event.preventDefault();
       const hit = showList.value ? options.value[active.value] : undefined;
-      if (hit) navigate(routeToWord(hit.slug));
+      if (hit) {
+        trackHit(hit.slug, active.value);
+        navigate(routeToWord(hit.slug));
+      }
       else submit();
       break;
     }

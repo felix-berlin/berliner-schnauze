@@ -49,6 +49,9 @@ vi.mock("@services/searchIndex.ts", () => ({ fetchSearchIndex }));
 const reportError = vi.fn();
 vi.mock("@utils/reportError.ts", () => ({ reportError }));
 
+const trackEvent = vi.fn();
+const setMatomoSearch = vi.fn();
+vi.mock("@utils/analytics", () => ({ setMatomoSearch, trackEvent }));
 const navigate = vi.fn();
 vi.mock("@utils/homeSearch.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@utils/homeSearch.ts")>()),
@@ -83,6 +86,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   fetchSearchIndex.mockClear();
   navigate.mockClear();
+  trackEvent.mockClear();
+  setMatomoSearch.mockClear();
   reportError.mockClear();
 });
 
@@ -291,5 +296,32 @@ describe("HomeSearch", () => {
     expect(reportError).toHaveBeenCalledTimes(1);
     fetchSearchIndex.mockImplementation(() => Promise.resolve(INDEX));
     consoleError.mockRestore();
+  });
+});
+
+describe("HomeSearch tracking", () => {
+  it("counts a shown answer as site search in Home Search", async () => {
+    const w = await mountSearch();
+    await type(w, "krömel");
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(setMatomoSearch).toHaveBeenCalledWith("krömel", "Home Search", expect.any(Number));
+  });
+
+  it("tracks a clicked hit with its 1-based position", async () => {
+    const w = await mountSearch();
+    await type(w, "krömel");
+    const second = options(w)[1]!;
+    const slug = second.attributes("href")!.split("/").at(-1);
+    await second.trigger("click");
+    expect(trackEvent).toHaveBeenCalledWith("Search", "Result clicked", slug, 2);
+  });
+
+  it("tracks a hit opened with Enter", async () => {
+    const w = await mountSearch();
+    await type(w, "krömel");
+    await input(w).trigger("keydown", { key: "ArrowDown" });
+    await input(w).trigger("keydown", { key: "Enter" });
+    expect(navigate).toHaveBeenCalled();
+    expect(trackEvent).toHaveBeenCalledWith("Search", "Result clicked", expect.any(String), 1);
   });
 });

@@ -8,9 +8,9 @@ import { useDebounceFn } from "@vueuse/core";
  * Matomo site search: call after an answer is shown; typing collapses into one hit per pause (1 s, at most every 5 s).
  * Only a changed query counts: a filter or sort change on the same query is no new search.
  */
-export function useSearchTracking() {
+export function useSearchTracking(category = "Word Search") {
   const track = useDebounceFn(
-    (q: string, total: number) => setMatomoSearch(q, "Word Search", total),
+    (q: string, total: number) => setMatomoSearch(q, category, total),
     1000,
     { maxWait: 5000 },
   );

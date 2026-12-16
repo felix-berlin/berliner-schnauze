@@ -1,6 +1,9 @@
 import BonTeaser from "@components/home/BonTeaser.vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+const trackEvent = vi.hoisted(() => vi.fn());
+vi.mock("@utils/analytics", () => ({ trackEvent }));
+
 
 // All data invented.
 const steps = [
@@ -124,5 +127,19 @@ describe("BonTeaser", () => {
     await button(w, "Ja, Berlinerisch")!.trigger("click");
     await flushPromises();
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("BonTeaser tracking", () => {
+  it("tracks the first answer only, then the reset", async () => {
+    trackEvent.mockClear();
+    const w = mountIt();
+    (button(w, "Ja, Berlinerisch")!.element as HTMLElement).focus();
+    await w.get("a").trigger("keydown", { key: "ArrowLeft" });
+    await w.get("a").trigger("keydown", { key: "ArrowRight" });
+    await flushPromises();
+    expect(trackEvent).toHaveBeenCalledExactlyOnceWith("Home", "Bon teaser answered", "no");
+    await button(w, "Nochmal die Probekarte")!.trigger("click");
+    expect(trackEvent).toHaveBeenLastCalledWith("Home", "Bon teaser reset", "");
   });
 });

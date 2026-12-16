@@ -99,11 +99,12 @@
 import type { HomeNewestWord } from "@services/payload/home.ts";
 import type { HomeStats } from "payload-app/home-stats-load";
 
+import { trackEvent } from "@utils/analytics";
 import { routeToWord } from "@utils/helpers.ts";
 import { relativeTime } from "@utils/relativeTime";
 import { moreMeaningsLabel } from "@utils/wordMeanings.ts";
 import { MIN_GROUP } from "payload-app/word-feedback";
-import { computed, defineAsyncComponent, ref, useId, useTemplateRef } from "vue";
+import { computed, defineAsyncComponent, ref, useId, useTemplateRef, watch } from "vue";
 
 const IconTrendingUp = defineAsyncComponent(() => import("virtual:icons/lucide/trending-up"));
 
@@ -119,6 +120,8 @@ const MIN_LIST = 3;
 type Key = "popular" | "rising";
 const uid = useId();
 const active = ref<Key>("popular");
+// Click and arrow keys both change the tab; the initial one is no choice.
+watch(active, (key) => trackEvent("Home", "Fresh list tab", key));
 const tabEls = useTemplateRef<HTMLButtonElement[]>("tabEls");
 
 const hasPopular = computed(() => props.popular.length >= MIN_LIST);

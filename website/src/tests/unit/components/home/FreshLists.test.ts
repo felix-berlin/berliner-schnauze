@@ -1,6 +1,9 @@
 import FreshLists from "@components/home/FreshLists.vue";
 import { mount } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+const trackEvent = vi.hoisted(() => vi.fn());
+vi.mock("@utils/analytics", () => ({ trackEvent }));
+
 
 // All data invented.
 const ref = (n: number) => ({ berlinerisch: `Testwort ${n}`, slug: `testwort-${n}` });
@@ -107,5 +110,16 @@ describe("FreshLists", () => {
     const w = mountIt({ popular: [], rising: [] });
     expect(w.find('[role="tablist"]').exists()).toBe(false);
     expect(w.text()).toContain("Neu im Wörterbuch");
+  });
+});
+
+describe("FreshLists tracking", () => {
+  it("tracks a tab switch, not the mount", async () => {
+    trackEvent.mockClear();
+    const w = mountIt();
+    expect(trackEvent).not.toHaveBeenCalled();
+    const tabs = w.findAll('[role="tab"]');
+    await tabs[1]!.trigger("click");
+    expect(trackEvent).toHaveBeenCalledExactlyOnceWith("Home", "Fresh list tab", expect.any(String));
   });
 });

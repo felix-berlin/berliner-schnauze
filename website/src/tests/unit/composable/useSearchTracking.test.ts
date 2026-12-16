@@ -71,3 +71,12 @@ describe("hitPositions", () => {
     ]);
   });
 });
+
+describe("useSearchTracking category", () => {
+  it("passes a custom category through", async () => {
+    vi.useFakeTimers();
+    useSearchTracking("Home Search")("kiez", 3);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(setMatomoSearch).toHaveBeenCalledWith("kiez", "Home Search", 3);
+  });
+});
