@@ -33,6 +33,7 @@ const word = (slug: string, over: Record<string, unknown> = {}) => ({
   berlinerisch: slug,
   berlinerischAudio: [],
   examples: [],
+  createdAt: "2025-01-01T00:00:00.000Z",
   id: slug.length,
   ipa: null,
   publishedAt: "2026-01-01T00:00:00.000Z",
@@ -124,6 +125,18 @@ describe("fetchHome", () => {
     );
     const { newest } = await load();
     expect(newest.map((n) => n.slug)).toEqual(["wort6", "wort5", "wort4", "wort3", "wort2"]);
+  });
+
+  it("falls back to createdAt for a word without publishedAt", async () => {
+    fetchAllWords.mockResolvedValue([
+      word("alt"),
+      word("neu", { createdAt: "2026-11-20T00:00:00.000Z", publishedAt: null }),
+    ]);
+    const { newest } = await load();
+    expect(newest.map((n) => [n.slug, n.publishedAt])).toEqual([
+      ["neu", "2026-11-20T00:00:00.000Z"],
+      ["alt", "2026-01-01T00:00:00.000Z"],
+    ]);
   });
 
   it("gives a card the first meaning and the count of the further ones", async () => {

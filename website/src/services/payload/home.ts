@@ -293,19 +293,14 @@ const load = async (): Promise<HomeData> => {
     ...opt("intro", global.intro),
     ...opt("knowledgeHtml", knowledgeHtml),
     magazine: toMagazine(posts),
+    // Words published before the CMS stamped publishedAt (hook on words) fall back to their creation time.
     newest: words
-      .flatMap((w) =>
-        w.publishedAt
-          ? [
-              {
-                lemma: w.berlinerisch,
-                ...cardMeaning(w),
-                publishedAt: w.publishedAt,
-                slug: w.slug,
-              },
-            ]
-          : [],
-      )
+      .map((w) => ({
+        lemma: w.berlinerisch,
+        ...cardMeaning(w),
+        publishedAt: w.publishedAt ?? w.createdAt,
+        slug: w.slug,
+      }))
       .toSorted((a, b) => b.publishedAt.localeCompare(a.publishedAt))
       .slice(0, NEWEST),
     poll,
