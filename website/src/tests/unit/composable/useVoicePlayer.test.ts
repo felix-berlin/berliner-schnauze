@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@stores/toastNotify.ts", () => ({ createToastNotify: vi.fn() }));
 vi.mock("@utils/reportError.ts", () => ({ reportError: vi.fn() }));
 vi.mock("@utils/wordPulse.ts", () => ({ reportWord: vi.fn() }));
+const trackEvent = vi.hoisted(() => vi.fn());
+vi.mock("@utils/analytics", () => ({ trackEvent }));
 
 class FakeAudio extends EventTarget {
   static last: FakeAudio;
@@ -156,5 +158,19 @@ describe("useVoicePlayer", () => {
     await pending;
     expect(m.isVoicePlaying(second)).toBe(true);
     expect(m.isVoicePlaying(first)).toBe(false);
+  });
+
+  it("tracks a started play once, not the pause of the same key", async () => {
+    const m = await load();
+    await m.toggleVoice("k1", "/a.mp3", 42);
+    await m.toggleVoice("k1", "/a.mp3", 42);
+    expect(trackEvent).toHaveBeenCalledTimes(1);
+    expect(trackEvent).toHaveBeenCalledWith("Word", "Audio played", "42");
+  });
+
+  it("names the play by its key without a word id", async () => {
+    const m = await load();
+    await m.toggleVoice("hit-kiez", "/a.mp3");
+    expect(trackEvent).toHaveBeenCalledWith("Word", "Audio played", "hit-kiez");
   });
 });

@@ -85,6 +85,7 @@
 import TurnStile from "@components/TurnStile.vue";
 import { useTurnstile } from "@composables/useTurnstile.ts";
 import { captchaWaitToast } from "@utils/captchaToast.ts";
+import { trackEvent } from "@utils/analytics";
 import { reportError } from "@utils/reportError.ts";
 import { TURNSTILE_SITE_KEY } from "astro:env/client";
 import { STORY_TEXT_MAX, SUBMISSION_NAME_MAX } from "payload-app/submission-limits";
@@ -194,6 +195,7 @@ const send = async (): Promise<void> => {
       message?: string;
     };
     if (res.ok) {
+      trackEvent("Word", props.mode === "reply" ? "Story reply sent" : "Story reported", "");
       done.value = true;
       emit("done", { editKey: data?.editKey, id: data?.id, text: text.value.trim() });
       return;

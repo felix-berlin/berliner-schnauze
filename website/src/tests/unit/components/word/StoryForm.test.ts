@@ -2,6 +2,9 @@ import StoryForm from "@components/word/StoryForm.vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent } from "vue";
+const trackEvent = vi.hoisted(() => vi.fn());
+vi.mock("@utils/analytics", () => ({ trackEvent }));
+
 
 const TurnStile = defineComponent({
   emits: ["token", "error"],
@@ -23,6 +26,7 @@ const respond = (ok: boolean, body: unknown = {}) =>
   fetchMock.mockResolvedValue({ json: async () => body, ok, status: ok ? 200 : 502 });
 
 beforeEach(() => {
+  trackEvent.mockClear();
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -151,5 +155,38 @@ describe("StoryForm reply", () => {
     expect(w.emitted("done")![0]).toEqual([
       { editKey: "k".repeat(43), id: 31, text: "Ditt kenn ick ooch" },
     ]);
+  });
+});
+
+describe("StoryForm tracking", () => {
+  const send = async (mode: "reply" | "report") => {
+    const w = mountForm(mode);
+    await w.find("textarea").setValue("Ditt kenn ick ooch");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+  };
+
+  it("tracks a sent reply", async () => {
+    respond(true, { editKey: "k".repeat(43), id: 31, ok: true });
+    await send("reply");
+    expect(trackEvent).toHaveBeenCalledExactlyOnceWith("Word", "Story reply sent", "");
+  });
+
+  it("tracks a sent report", async () => {
+    respond(true, { reported: true });
+    await send("report");
+    expect(trackEvent).toHaveBeenCalledExactlyOnceWith("Word", "Story reported", "");
+  });
+
+  it("tracks nothing when the server refuses", async () => {
+    respond(false);
+    await send("reply");
+    expect(trackEvent).not.toHaveBeenCalled();
+  });
+
+  it("tracks nothing when the request throws", async () => {
+    fetchMock.mockRejectedValue(new TypeError("offline"));
+    await send("report");
+    expect(trackEvent).not.toHaveBeenCalled();
   });
 });

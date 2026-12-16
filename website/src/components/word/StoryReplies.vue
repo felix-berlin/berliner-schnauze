@@ -23,7 +23,7 @@
         <slot v-if="reporting === r.id" name="form" :reply="r" />
       </li>
     </ul>
-    <button v-if="rest > 0" class="more" type="button" @click="all = true">
+    <button v-if="rest > 0" class="more" type="button" @click="expand">
       {{ rest === 1 ? "1 weitere Antwort zeigen" : `${rest} weitere Antworten zeigen` }}
     </button>
   </div>
@@ -33,6 +33,7 @@
 import BerlinerBaer from "@components/kalle/BerlinerBaer.vue";
 import StoryMenu from "@components/word/StoryMenu.vue";
 import { agoLabel, type Reply } from "@lib/story.ts";
+import { trackEvent } from "@utils/analytics";
 import { computed, onMounted, ref } from "vue";
 
 const props = defineProps<{
@@ -53,6 +54,10 @@ onMounted(() => (mounted.value = true));
 
 const shown = computed(() => (all.value ? props.replies : props.replies.slice(0, VISIBLE)));
 const rest = computed(() => props.replies.length - shown.value.length);
+const expand = (): void => {
+  trackEvent("Word", "Replies expanded", "", rest.value);
+  all.value = true;
+};
 </script>
 
 <style lang="scss">

@@ -203,6 +203,7 @@ import { RELATION_LABEL, RELATION_ORDER } from "@lib/wordNetwork.ts";
 import { suggestWords, type WordSuggestion } from "@lib/wordSuggest.ts";
 import { useStore } from "@nanostores/vue";
 import { closeContributeForm, openForm } from "@stores/contribute.ts";
+import { trackEvent } from "@utils/analytics";
 import { captchaWaitToast } from "@utils/captchaToast.ts";
 import { reportError } from "@utils/reportError.ts";
 import { TURNSTILE_SITE_KEY } from "astro:env/client";
@@ -534,6 +535,7 @@ onMounted(() => {
 });
 
 const cancel = (): void => {
+  trackEvent("Word", "Contribute cancelled", props.type);
   dropPendingCaptcha();
   closeContributeForm(props.type);
   // The trigger lives outside this island (SectionCard, WordReportLine): hand the focus back to the first visible one,
@@ -747,6 +749,7 @@ const rememberStory = (data: null | { editKey?: string; id?: number }): void => 
 };
 
 const succeed = (data: null | { editKey?: string; id?: number } = null): void => {
+  trackEvent("Word", "Contribute sent", props.type);
   if (props.type === "story") rememberStory(data);
   if (props.type !== "story" && props.type !== "error") {
     rememberSubmission(props.word, props.type, props.type === "related" ? v.target : v.text);

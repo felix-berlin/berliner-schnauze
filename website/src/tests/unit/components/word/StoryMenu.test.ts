@@ -1,6 +1,9 @@
 import StoryMenu from "@components/word/StoryMenu.vue";
 import { mount } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+const trackEvent = vi.hoisted(() => vi.fn());
+vi.mock("@utils/analytics", () => ({ trackEvent }));
+
 import { nextTick } from "vue";
 
 import { installPopover } from "../../helpers/popover.ts";
@@ -107,5 +110,21 @@ describe("StoryMenu", () => {
     expect(item.attributes("aria-disabled")).toBe("true");
     await item.trigger("click");
     expect(w.emitted("report")).toBeUndefined();
+  });
+});
+
+describe("StoryMenu tracking", () => {
+  it("tracks copy, not the opening of the report form", async () => {
+    trackEvent.mockClear();
+    const w = mountMenu();
+    await trigger(w).trigger("click");
+    await settle();
+    await items(w)[0]!.trigger("click");
+    await settle();
+    expect(trackEvent).toHaveBeenCalledExactlyOnceWith("Word", "Story copied", "");
+    await trigger(w).trigger("click");
+    await settle();
+    await items(w)[1]!.trigger("click");
+    expect(trackEvent).toHaveBeenCalledTimes(1);
   });
 });

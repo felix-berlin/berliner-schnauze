@@ -1,6 +1,7 @@
 import type { AudioRow } from "@services/payload/words.ts";
 
 import { createToastNotify } from "@stores/toastNotify.ts";
+import { trackEvent } from "@utils/analytics";
 import { reportError } from "@utils/reportError.ts";
 import { reportWord } from "@utils/wordPulse.ts";
 import { ref } from "vue";
@@ -48,6 +49,8 @@ export const toggleVoice = async (key: string, src: string, wordId?: number): Pr
   }
   el.src = src;
   current.value = key;
+  // Before play(): a blocked autoplay still was a click on play.
+  trackEvent("Word", "Audio played", String(wordId ?? key));
   try {
     await el.play();
     if (wordId !== undefined) reportWord(wordId, "audio");

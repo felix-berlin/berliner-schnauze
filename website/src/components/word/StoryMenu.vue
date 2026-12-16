@@ -50,6 +50,7 @@
 <script setup lang="ts">
 import DropdownPopover from "@components/DropdownPopover.vue";
 import { menuItems, onMenuKeydown } from "@composables/useMenuKeys.ts";
+import { trackEvent } from "@utils/analytics";
 import Ellipsis from "virtual:icons/lucide/ellipsis";
 import Flag from "virtual:icons/lucide/flag";
 import LinkIcon from "virtual:icons/lucide/link";
@@ -74,8 +75,10 @@ const close = (): void => popover.value?.close();
 
 const pick = (action: "copy" | "report"): void => {
   close();
-  if (action === "copy") emit("copy");
-  else emit("report");
+  if (action === "copy") {
+    trackEvent("Word", "Story copied", "");
+    emit("copy");
+  } else emit("report");
 };
 
 // The items exist only once the toggle event arrived.
