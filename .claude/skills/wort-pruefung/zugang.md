@@ -14,15 +14,17 @@ Leiter, wenn `curl` keinen lesbaren Text liefert:
 
 1. `curl` mit Browser-User-Agent (`-A "Mozilla/5.0 (X11; Linux x86_64) Firefox/146.0"`).
 2. `WebFetch` (fasst über ein kleines Modell zusammen: nur zum Finden, nicht als Beleg).
-3. **Orca-Browser** (Desktop-App des Nutzers, sein Netz, echter Browser). Außerhalb der Sandbox, Tab danach schließen:
+3. **Wayback-Kopie** per `curl`: `https://web.archive.org/web/2026/<url>` (leitet auf die jüngste Kopie). Als Archivkopie mit Zeitstempel aus der URL zitieren.
+4. **Orca-Browser** (Desktop-App des Nutzers, sein Netz, echter Browser). Außerhalb der Sandbox, Tab danach schließen:
    ```bash
    page=$(orca-ide tab create --url "<url>" --json | jq -r .result.browserPageId)
    orca-ide wait --text "<erwartetes Wort>" --timeout 15000   # wirkt auf den aktiven Tab (der neue)
    orca-ide eval --page "$page" --expression "document.body.innerText" --json | jq -r .result.result
    orca-ide tab close --page "$page"
    ```
+   `location.href` = `chrome-error://…` heißt: Host nicht erreichbar, nicht warten. Außerhalb der Sandbox zeigt `$TMPDIR` woandershin: absolute Pfade.
    Text nur im Bild (Buchvorschau): `orca-ide screenshot` (aktiver Tab; kein `--page`). Ohne Orca: Chrome DevTools MCP (`new_page`, `evaluate_script`). Nicht das Playwright-Test-MCP.
-4. `agent-reach`: läuft in der Sandbox nicht, außerhalb lehnt der Auto-Mode es ab. Nur mit Freigabe des Nutzers.
+5. `agent-reach`: läuft in der Sandbox nicht, außerhalb lehnt der Auto-Mode es ab. Nur mit Freigabe des Nutzers.
 
 Scheitert alles: andere Quellen prüfen, am Ende einmal erneut versuchen, sonst „Nicht erreichbar“ mit Uhrzeit. Abrufe beim selben Host nicht in schneller Folge.
 
