@@ -58,7 +58,7 @@
           :total="result.total"
           :meta="meta"
           @update="update"
-          @reset="reset"
+          @reset="resetSheet"
           @hidden="focusFilters"
         />
         <SortSelect :state="state" compact @update="update" />
@@ -233,6 +233,11 @@ function focusFilters() {
   bar.value?.focus();
   // Below 808px the bar is display: none and takes no focus: the mobile filter button does.
   if (document.activeElement === before) sheet.value?.focus();
+}
+/** The mobile sheet resets in place (its own focus handling): count it like the other reset. */
+function resetSheet() {
+  trackEvent("Search", "Filter changed", "reset");
+  reset();
 }
 function resetFilters() {
   trackEvent("Search", "Filter changed", "reset");

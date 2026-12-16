@@ -173,4 +173,10 @@ describe("useVoicePlayer", () => {
     await m.toggleVoice("hit-kiez", "/a.mp3");
     expect(trackEvent).toHaveBeenCalledWith("Word", "Audio played", "hit-kiez");
   });
+
+  it("names a play without word id by the given name", async () => {
+    const m = await load();
+    await m.toggleVoice("voice-3", "/a.mp3", undefined, "kiez");
+    expect(trackEvent).toHaveBeenCalledWith("Word", "Audio played", "kiez");
+  });
 });

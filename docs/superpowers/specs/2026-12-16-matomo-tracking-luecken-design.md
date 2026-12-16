@@ -42,50 +42,50 @@ Kategorien und Aktionen auf Englisch, wie die bestehenden (`Word Feedback`, `Sea
 
 ### Wortseite (Kategorie `Word`)
 
-| Aktion | Name | Wert | Wo |
-|---|---|---|---|
-| `Audio played` | Stimmen-Schlüssel bzw. Wort-ID | – | `composable/useVoicePlayer.ts` `toggleVoice`, nur beim Start, nicht beim Stoppen. Deckt Wortseite, Mobile Bar und Suchtreffer ab |
-| `Meanings expanded` | – (leer) | Anzahl verborgener Bedeutungen | `components/word/WordMeanings.vue` |
-| `Internal link` | `data-section` der umgebenden Sektion (`verwandt`, `herkunft` …, Wortkopf `kopf`, sonst `andere`) | – | ein delegierter Klick-Listener auf der Wortseite für `a[href^="/wort/"]` |
-| `Contribute opened` | Beitragstyp (`error`, `example`, `fact`, `related`, `story`) | – | `stores/contribute.ts` `openContributeForm` (deckt Ergänzen-Knöpfe, „Stimmt wat nich?“ und „Jeschichte erzählen“ ab) |
-| `Contribute sent` | Beitragstyp | – | `components/word/ContributeForm.vue`, nach erfolgreicher Antwort |
-| `Contribute cancelled` | Beitragstyp | – | `ContributeForm.vue` `cancel` |
-| `Story reply sent` | – | – | `components/word/StoryForm.vue` (Modus `reply`), nach erfolgreicher Antwort. Eine neue Geschichte ist `Contribute sent` / `story` |
-| `Replies expanded` | – | Anzahl nachgeladener Antworten | `components/word/StoryReplies.vue` |
-| `Story copied` | – | – | `components/word/StoryMenu.vue` `pick('copy')` |
-| `Story reported` | – | – | `components/word/StoryForm.vue` (Modus `report`), nach erfolgreicher Antwort |
+| Aktion                 | Name                                                                                              | Wert                           | Wo                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `Audio played`         | Wort-ID, in Suchlisten der Slug                                                                   | –                              | `composable/useVoicePlayer.ts` `toggleVoice`, nur beim Start, nicht beim Stoppen. Deckt Wortseite, Mobile Bar und Suchtreffer ab  |
+| `Meanings expanded`    | – (leer)                                                                                          | Anzahl verborgener Bedeutungen | `components/word/WordMeanings.vue`                                                                                                |
+| `Internal link`        | `data-section` der umgebenden Sektion (`verwandt`, `herkunft` …, Wortkopf `kopf`, sonst `andere`) | –                              | ein delegierter Klick-Listener auf der Wortseite für `a[href^="/wort/"]`                                                          |
+| `Contribute opened`    | Beitragstyp (`error`, `example`, `fact`, `related`, `story`)                                      | –                              | `stores/contribute.ts` `openContributeForm` (deckt Ergänzen-Knöpfe, „Stimmt wat nich?“ und „Jeschichte erzählen“ ab)              |
+| `Contribute sent`      | Beitragstyp                                                                                       | –                              | `components/word/ContributeForm.vue`, nach erfolgreicher Antwort                                                                  |
+| `Contribute cancelled` | Beitragstyp                                                                                       | –                              | `ContributeForm.vue` `cancel`                                                                                                     |
+| `Story reply sent`     | –                                                                                                 | –                              | `components/word/StoryForm.vue` (Modus `reply`), nach erfolgreicher Antwort. Eine neue Geschichte ist `Contribute sent` / `story` |
+| `Replies expanded`     | –                                                                                                 | Anzahl nachgeladener Antworten | `components/word/StoryReplies.vue`                                                                                                |
+| `Story copied`         | –                                                                                                 | –                              | `components/word/StoryMenu.vue` `pick('copy')`                                                                                    |
+| `Story reported`       | –                                                                                                 | –                              | `components/word/StoryForm.vue` (Modus `report`), nach erfolgreicher Antwort                                                      |
 
 ### Suche (Kategorie `Search`)
 
-| Aktion | Name | Wert | Wo |
-|---|---|---|---|
-| `Result clicked` | Slug | Position (ab 1) | `components/search/HitRow.vue`, `QuickSearchList.vue`, Treffer in `home/HomeSearch.vue` |
-| `Filter changed` | `key:value` (z. B. `pos:verb`, `rhyme`) | – | `components/search/FilterGroups.vue`, `ActiveFilters.vue` (Entfernen = `key:off`). Freitextfilter (`starts`, `ends`, `rhyme`) nur mit Schlüssel, ohne Eingabe |
-| `Sort changed` | Sortierschlüssel | – | `components/search/SortSelect.vue` |
-| `Alphabet jump` | Buchstabe | – | `components/search/AlphabetRegister.vue` |
-| `AI search started` / `AI search dismissed` | – | – | `components/search/SemanticSearch.vue` |
+| Aktion                                      | Name                                    | Wert            | Wo                                                                                                                                                            |
+| ------------------------------------------- | --------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Result clicked`                            | Slug                                    | Position (ab 1) | `components/search/HitRow.vue`, `QuickSearchList.vue`, Treffer in `home/HomeSearch.vue`                                                                       |
+| `Filter changed`                            | `key:value` (z. B. `pos:verb`, `rhyme`) | –               | `components/search/FilterGroups.vue`, `ActiveFilters.vue` (Entfernen = `key:off`). Freitextfilter (`starts`, `ends`, `rhyme`) nur mit Schlüssel, ohne Eingabe |
+| `Sort changed`                              | Sortierschlüssel                        | –               | `components/search/SortSelect.vue`                                                                                                                            |
+| `Alphabet jump`                             | Buchstabe                               | –               | `components/search/AlphabetRegister.vue`                                                                                                                      |
+| `AI search started` / `AI search dismissed` | –                                       | –               | `components/search/SemanticSearch.vue`                                                                                                                        |
 
 Site Search: `home/HomeSearch.vue` bekommt `useSearchTracking` wie `QuickSearchPanel.vue`, Kategorie `Home Search`. Suchen ohne Treffer zeigt Matomo dann von selbst im Bericht „Suchbegriffe ohne Ergebnis“.
 
 ### Startseite (Kategorie `Home`)
 
-| Aktion | Name | Wo |
-|---|---|---|
-| `Fresh list tab` | Tab-Schlüssel | `components/home/FreshLists.vue` |
-| `Bon teaser answered` / `Bon teaser reset` | `yes` / `no` | `components/home/BonTeaser.vue` |
+| Aktion                                     | Name          | Wo                               |
+| ------------------------------------------ | ------------- | -------------------------------- |
+| `Fresh list tab`                           | Tab-Schlüssel | `components/home/FreshLists.vue` |
+| `Bon teaser answered` / `Bon teaser reset` | `yes` / `no`  | `components/home/BonTeaser.vue`  |
 
 ### Magazin (Kategorie `Magazin`)
 
-| Aktion | Name | Wo |
-|---|---|---|
-| `Section expanded` | Überschrift der Sektion | `utils/magazinArticle.ts` `expand` (nur Nutzerklick, nicht `beforematch`) |
-| `Read to end` | Artikel-Slug | Sentinel am Ende von `ArticleBody`, `IntersectionObserver`, einmal pro Aufruf |
+| Aktion             | Name                    | Wo                                                                            |
+| ------------------ | ----------------------- | ----------------------------------------------------------------------------- |
+| `Section expanded` | Überschrift der Sektion | `utils/magazinArticle.ts` `expand` (nur Nutzerklick, nicht `beforematch`)     |
+| `Read to end`      | Artikel-Slug            | Sentinel am Ende von `ArticleBody`, `IntersectionObserver`, einmal pro Aufruf |
 
 ### Fehler (Kategorie `Error`)
 
-| Aktion | Name | Wo |
-|---|---|---|
-| `404` | `<Pfad> <- <Referrer-Pfad oder extern/leer>` | Script in `pages/404.astro`; greift auch, wenn eine andere Seite hierher umschreibt |
+| Aktion | Name                                         | Wo                                                                                  |
+| ------ | -------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `404`  | `<Pfad> <- <Referrer-Pfad oder extern/leer>` | Script in `pages/404.astro`; greift auch, wenn eine andere Seite hierher umschreibt |
 
 Der Referrer wird nur als Pfad (eigene Seite) bzw. `extern`/`direkt` übernommen, keine fremden URLs mit Query.
 

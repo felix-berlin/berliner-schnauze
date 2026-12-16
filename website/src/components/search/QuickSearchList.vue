@@ -42,7 +42,14 @@
                 data-variant="play"
                 aria-hidden="true"
                 :title="`${option.hit.entry.wordProperties.berlinerisch} anhören`"
-                @click.stop="toggleVoice(voiceKey(option.id), option.hit.entry.audio)"
+                @click.stop="
+                  toggleVoice(
+                    voiceKey(option.id),
+                    option.hit.entry.audio,
+                    undefined,
+                    option.hit.entry.slug,
+                  )
+                "
               >
                 <IconSquare v-if="isVoicePlaying(voiceKey(option.id))" />
                 <IconPlay v-else />

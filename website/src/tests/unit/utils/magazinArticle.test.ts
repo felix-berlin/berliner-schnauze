@@ -160,9 +160,18 @@ describe("initMagazinArticle (SPEC E folding)", () => {
     expect(trackEvent).not.toHaveBeenCalledWith("Magazin", "Section expanded", expect.anything());
   });
 
+  it("does not watch the end before the visitor scrolls", () => {
+    page();
+    initMagazinArticle();
+    expect(FakeObserver.all).toHaveLength(0);
+  });
+
   it("tracks reading to the end of the body once", () => {
     page();
     initMagazinArticle();
+    window.dispatchEvent(new Event("scroll"));
+    window.dispatchEvent(new Event("scroll"));
+    expect(FakeObserver.all).toHaveLength(1);
     const [observer] = FakeObserver.all;
     expect(observer!.observed).toEqual([
       document.querySelector(".js-magazin-body")!.lastElementChild,
@@ -177,9 +186,21 @@ describe("initMagazinArticle (SPEC E folding)", () => {
   it("drops the previous page's observer on the next init", () => {
     page();
     initMagazinArticle();
+    window.dispatchEvent(new Event("scroll"));
     page();
     initMagazinArticle();
+    window.dispatchEvent(new Event("scroll"));
+    expect(FakeObserver.all).toHaveLength(2);
     expect(FakeObserver.all[0]!.disconnected).toBe(true);
     expect(FakeObserver.all[1]!.disconnected).toBe(false);
+  });
+
+  it("a page left before any scroll never arms its observer", () => {
+    page();
+    initMagazinArticle();
+    document.body.innerHTML = "<main></main>";
+    initMagazinArticle();
+    window.dispatchEvent(new Event("scroll"));
+    expect(FakeObserver.all).toHaveLength(0);
   });
 });

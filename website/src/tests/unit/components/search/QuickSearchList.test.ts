@@ -129,6 +129,8 @@ describe("QuickSearchList", () => {
     expect(voice.toggleVoice).toHaveBeenCalledWith(
       expect.stringMatching(/^k\d+$/),
       "https://example.test/a.mp3",
+      undefined,
+      expect.any(String),
     );
     expect(w.emitted("pick")).toBeUndefined();
     // Words without audio keep an empty tile.

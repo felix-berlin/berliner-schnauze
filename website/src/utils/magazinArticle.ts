@@ -15,26 +15,36 @@ const expand = (section: Element, focus: boolean) => {
 
 // scrollSpy's window scroll listener outlives a view transition: stop the previous page's spies first.
 let stopSpies: (() => void)[] = [];
-let endObserver: IntersectionObserver | undefined;
+let stopEnd = () => {};
 
-/** Matomo: the last block of the body came into view, once per page view. */
+/**
+ * Matomo: the last block of the body came into view, once per page view. Armed only after the first scroll, so a
+ * short article, a tall screen or a restored scroll position sends nothing without the visitor reading on.
+ */
 const watchEnd = (article: HTMLElement) => {
   const last = article.querySelector(".js-magazin-body")?.lastElementChild;
   if (!last) return;
-  const observer = new IntersectionObserver((entries) => {
-    if (!entries.some((e) => e.isIntersecting)) return;
-    trackEvent("Magazin", "Read to end", location.pathname);
-    observer.disconnect();
-  });
-  observer.observe(last);
-  endObserver = observer;
+  let observer: IntersectionObserver | undefined;
+  const arm = () => {
+    observer = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      trackEvent("Magazin", "Read to end", location.pathname);
+      observer?.disconnect();
+    });
+    observer.observe(last);
+  };
+  window.addEventListener("scroll", arm, { once: true, passive: true });
+  stopEnd = () => {
+    window.removeEventListener("scroll", arm);
+    observer?.disconnect();
+  };
 };
 
 /** SPEC E: active contents entry (aria-current="location"), the „Alle n … zeigen“ buttons and the word preview. */
 export const initMagazinArticle = (): void => {
   stopSpies.forEach((stop) => stop());
-  endObserver?.disconnect();
-  endObserver = undefined;
+  stopEnd();
+  stopEnd = () => {};
   const article = document.querySelector<HTMLElement>(".o-magazin .article");
   if (!article) {
     stopSpies = [];

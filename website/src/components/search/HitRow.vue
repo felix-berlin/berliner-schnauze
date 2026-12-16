@@ -62,7 +62,7 @@
           class="play"
           data-play="audio"
           aria-hidden="true"
-          @click.prevent.stop="toggleVoice(voiceKey, entry.audio)"
+          @click.prevent.stop="toggleVoice(voiceKey, entry.audio, undefined, entry.slug)"
         >
           <IconSquare v-if="playing" aria-hidden="true" />
           <IconPlay v-else aria-hidden="true" />

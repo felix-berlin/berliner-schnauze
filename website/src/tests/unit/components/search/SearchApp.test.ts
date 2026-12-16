@@ -1,3 +1,4 @@
+import FilterSheet from "@components/search/FilterSheet.vue";
 import SearchApp from "@components/search/SearchApp.vue";
 import { showsLetterChip } from "@lib/search/state";
 import { flushPromises, mount } from "@vue/test-utils";
@@ -721,5 +722,14 @@ describe("SearchApp", () => {
       await flushPromises();
       expect(availability).toHaveBeenCalledTimes(calls + 1);
     });
+  });
+});
+
+describe("SearchApp tracking", () => {
+  it("tracks the reset of the mobile filter sheet", async () => {
+    const w = mountApp({ state: state({ pos: ["Verb"], q: "aal" }) });
+    w.findComponent(FilterSheet).vm.$emit("reset");
+    await flushPromises();
+    expect(mocks.trackEvent).toHaveBeenCalledWith("Search", "Filter changed", "reset");
   });
 });

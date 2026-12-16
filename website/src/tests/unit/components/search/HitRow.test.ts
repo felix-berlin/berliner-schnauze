@@ -133,7 +133,12 @@ describe("HitRow", () => {
     play.element.dispatchEvent(click);
     expect(click.defaultPrevented).toBe(true); // the link is not followed
     expect(parent).not.toHaveBeenCalled(); // and the click does not bubble to the row
-    expect(toggleVoice).toHaveBeenCalledWith("voice-1", "https://example.test/a.mp3");
+    expect(toggleVoice).toHaveBeenCalledWith(
+      "voice-1",
+      "https://example.test/a.mp3",
+      undefined,
+      "quarkwolke",
+    );
   });
 
   it("shows jesagt from 10 votes, zu wenig Stimmen below", () => {

@@ -256,7 +256,12 @@ describe("QuickSearchPanel: typing (SPEC §21.2, §23)", () => {
       for (const el of o.findAll("button, a, input")) expect(el.attributes("tabindex")).toBe("-1");
     const play = options(w)[0]!.get('[title="Quarkwolke anhören"]');
     await play.trigger("click");
-    expect(mocks.toggleVoice).toHaveBeenCalledWith("voice-1", "/media/quarkwolke.mp3");
+    expect(mocks.toggleVoice).toHaveBeenCalledWith(
+      "voice-1",
+      "/media/quarkwolke.mp3",
+      undefined,
+      "quarkwolke",
+    );
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 

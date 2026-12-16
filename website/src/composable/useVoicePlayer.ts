@@ -39,8 +39,13 @@ export const newVoiceKey = (): string => `voice-${++buttons}`;
 
 export const isVoicePlaying = (key: string): boolean => current.value === key;
 
-/** `wordId` is undefined for drafts: no pulse. */
-export const toggleVoice = async (key: string, src: string, wordId?: number): Promise<void> => {
+/** `wordId` is undefined for drafts: no pulse. `name` labels the Matomo event where there is no word id (search lists). */
+export const toggleVoice = async (
+  key: string,
+  src: string,
+  wordId?: number,
+  name?: string,
+): Promise<void> => {
   const el = player();
   if (current.value === key) {
     el.pause();
@@ -50,7 +55,7 @@ export const toggleVoice = async (key: string, src: string, wordId?: number): Pr
   el.src = src;
   current.value = key;
   // Before play(): a blocked autoplay still was a click on play.
-  trackEvent("Word", "Audio played", String(wordId ?? key));
+  trackEvent("Word", "Audio played", String(wordId ?? name ?? key));
   try {
     await el.play();
     if (wordId !== undefined) reportWord(wordId, "audio");
