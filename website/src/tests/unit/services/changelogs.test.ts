@@ -1,0 +1,127 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { getPayload, find, findByID } = vi.hoisted(() => ({
+  find: vi.fn(),
+  findByID: vi.fn(),
+  getPayload: vi.fn(),
+}));
+vi.mock("payload-app", () => ({ config: Promise.resolve({}), getPayload }));
+vi.mock("astro:env/server", () => ({ PAYLOAD_SERVER_URL: "https://cms.example" }));
+vi.mock("astro:env/client", () => ({ SHOW_TEST_DATA: false }));
+
+const text = (value: string) => ({
+  detail: 0,
+  format: 0,
+  mode: "normal",
+  style: "",
+  text: value,
+  type: "text",
+  version: 1,
+});
+const node = (type: string, children: unknown[] = [], extra = {}) => ({
+  children,
+  direction: "ltr",
+  format: "",
+  indent: 0,
+  type,
+  version: 1,
+  ...extra,
+});
+const content = {
+  root: node("root", [
+    node("paragraph", [text("Kurz gesagt.")]),
+    { type: "horizontalrule", version: 1 },
+    node("heading", [text("Suche")], { tag: "h2" }),
+    node("list", [node("listitem", [text("schneller")], { value: 1 })], {
+      listType: "bullet",
+      start: 1,
+      tag: "ul",
+    }),
+  ]),
+};
+const doc = (version: string, extra = {}) => ({
+  content,
+  description: "Kleinkram.",
+  id: Number(version.replaceAll(".", "")),
+  releaseDate: "2026-12-16T00:00:00.000Z",
+  title: `Version ${version}`,
+  version,
+  ...extra,
+});
+
+beforeEach(() => {
+  vi.resetModules();
+  find.mockReset();
+  findByID.mockReset();
+  getPayload.mockReset().mockResolvedValue({ find, findByID });
+});
+
+describe("fetchAllChangelogs", () => {
+  it("sorts numerically, newest first, and renders the rich text", async () => {
+    find.mockResolvedValue({ docs: [doc("6.9.0"), doc("6.10.0"), doc("5.2.1")] });
+    const { fetchAllChangelogs } = await import("@services/payload/changelogs.ts");
+    const all = await fetchAllChangelogs();
+    expect(all.map((c) => c.version)).toEqual(["6.10.0", "6.9.0", "5.2.1"]);
+    expect(all[0]).toMatchObject({ releaseDate: "2026-12-16", slug: "6.10.0" });
+    expect(all[0]!.html).toContain("<hr");
+    expect(all[0]!.html).toContain("<h2");
+    expect(all[0]!.html).toContain("<li");
+    expect(find).toHaveBeenCalledWith(expect.objectContaining({ collection: "changelogs" }));
+  });
+
+  it("reads only what the public may see (published docs, access checked)", async () => {
+    find.mockResolvedValue({ docs: [] });
+    const { fetchAllChangelogs } = await import("@services/payload/changelogs.ts");
+    await fetchAllChangelogs();
+    const args = find.mock.calls[0]![0];
+    expect(args).toMatchObject({ overrideAccess: false });
+    expect(args.draft).toBeUndefined();
+  });
+
+  it("keeps an entry without text or description (empty html, null description)", async () => {
+    find.mockResolvedValue({
+      docs: [doc("6.9.0", { content: null, description: undefined })],
+    });
+    const { fetchAllChangelogs } = await import("@services/payload/changelogs.ts");
+    expect(await fetchAllChangelogs()).toEqual([
+      expect.objectContaining({ description: null, html: "", version: "6.9.0" }),
+    ]);
+  });
+
+  it("skips a draft without title", async () => {
+    find.mockResolvedValue({ docs: [doc("6.9.0", { title: undefined })] });
+    const { fetchAllChangelogs } = await import("@services/payload/changelogs.ts");
+    expect(await fetchAllChangelogs()).toEqual([]);
+  });
+
+  it("throws when Payload fails instead of caching an empty list", async () => {
+    find.mockRejectedValueOnce(new Error("db down")).mockResolvedValue({ docs: [doc("6.9.0")] });
+    const { fetchAllChangelogs } = await import("@services/payload/changelogs.ts");
+    await expect(fetchAllChangelogs()).rejects.toThrow("db down");
+    expect(await fetchAllChangelogs()).toHaveLength(1);
+  });
+});
+
+describe("fetchDraftChangelog", () => {
+  it("reads the latest draft by id, errors disabled", async () => {
+    findByID.mockResolvedValue(doc("6.11.0", { title: "Entwurf" }));
+    const { fetchDraftChangelog } = await import("@services/payload/changelogs.ts");
+    expect(await fetchDraftChangelog(6110)).toMatchObject({ slug: "6.11.0", title: "Entwurf" });
+    expect(findByID).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: "changelogs",
+        disableErrors: true,
+        draft: true,
+        id: 6110,
+      }),
+    );
+  });
+
+  it("gives undefined for a missing doc or a draft without release date", async () => {
+    const { fetchDraftChangelog } = await import("@services/payload/changelogs.ts");
+    findByID.mockResolvedValueOnce(null);
+    expect(await fetchDraftChangelog(1)).toBeUndefined();
+    findByID.mockResolvedValueOnce(doc("6.11.0", { releaseDate: undefined }));
+    expect(await fetchDraftChangelog(1)).toBeUndefined();
+  });
+});

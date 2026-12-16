@@ -99,6 +99,7 @@ export interface Config {
     themen: Theman;
     words: Word;
     posts: Post;
+    changelogs: Changelog;
     pages: Page;
     suggestions: Suggestion;
     comments: Comment;
@@ -125,6 +126,7 @@ export interface Config {
     themen: ThemenSelect<false> | ThemenSelect<true>;
     words: WordsSelect<false> | WordsSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
+    changelogs: ChangelogsSelect<false> | ChangelogsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     suggestions: SuggestionsSelect<false> | SuggestionsSelect<true>;
     comments: CommentsSelect<false> | CommentsSelect<true>;
@@ -573,6 +575,42 @@ export interface Post {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "changelogs".
+ */
+export interface Changelog {
+  id: number;
+  /**
+   * Versionsnummer ohne v, z. B. 6.10.0
+   */
+  version: string;
+  releaseDate: string;
+  title: string;
+  /**
+   * Ein Satz für die Übersicht /changelog
+   */
+  description?: string | null;
+  content?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages".
  */
 export interface Page {
@@ -1001,6 +1039,16 @@ export interface PayloadMcpApiKey {
      */
     update?: boolean | null;
   };
+  changelogs?: {
+    /**
+     * Allow clients to find changelogs.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to update changelogs.
+     */
+    update?: boolean | null;
+  };
   themen?: {
     /**
      * Allow clients to find themen.
@@ -1135,19 +1183,19 @@ export interface PayloadMcpApiKey {
   };
   'payload-mcp-tool'?: {
     /**
-     * Veröffentlicht den gespeicherten neuesten Entwurf jedes Dokuments unverändert (words, posts, themen, word-types, pages; bis 100 ids). Nur nach ausdrücklicher Freigabe genau dieser Dokumente durch den Owner.
+     * Veröffentlicht den gespeicherten neuesten Entwurf jedes Dokuments unverändert (words, posts, changelogs, themen, word-types, pages; bis 100 ids). Nur nach ausdrücklicher Freigabe genau dieser Dokumente durch den Owner.
      */
     publishDocs?: boolean | null;
     /**
-     * Nimmt veröffentlichte Dokumente von der Seite (zurück in den Entwurf; words, posts, themen, word-types, pages; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.
+     * Nimmt veröffentlichte Dokumente von der Seite (zurück in den Entwurf; words, posts, changelogs, themen, word-types, pages; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.
      */
     unpublishDocs?: boolean | null;
     /**
-     * Verschiebt Dokumente in den Papierkorb (words, posts, themen, word-types, pages; bis 100 ids; wiederherstellbar mit restoreDocs, kein endgültiges Löschen). Nur nach ausdrücklicher Freigabe durch den Owner.
+     * Verschiebt Dokumente in den Papierkorb (words, posts, changelogs, themen, word-types, pages; bis 100 ids; wiederherstellbar mit restoreDocs, kein endgültiges Löschen). Nur nach ausdrücklicher Freigabe durch den Owner.
      */
     trashDocs?: boolean | null;
     /**
-     * Holt Dokumente aus dem Papierkorb zurück, mit ihrem alten Status (words, posts, themen, word-types, pages; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.
+     * Holt Dokumente aus dem Papierkorb zurück, mit ihrem alten Status (words, posts, changelogs, themen, word-types, pages; bis 100 ids). Nur nach ausdrücklicher Freigabe durch den Owner.
      */
     restoreDocs?: boolean | null;
     /**
@@ -1162,6 +1210,14 @@ export interface PayloadMcpApiKey {
      * Bilder in einen Magazin-Artikel setzen, nur als Entwurf (live erst mit publishDocs nach Freigabe). featuredImage = Medien-id des Titelbilds; images = [{ mediaId, after }]: das Bild kommt als eigener Block direkt nach dem einen Block (Absatz, Liste, Überschrift, Zitat), dessen Text `after` wörtlich enthält (Groß-/Kleinschreibung zählt; genau ein Treffer, sonst Fehler, und es wird nichts geschrieben). Medien-ids mit findMedia. Der übrige Inhalt bleibt unverändert, nichts muss neu geschickt werden.
      */
     addPostImages?: boolean | null;
+    /**
+     * Nutzer-Changelog („Was ist neu?“) als Entwurf anlegen oder überarbeiten, Text als Markdown (Überschriften ##, Absätze, Listen, **fett**, Links, Trennlinien ---). Gibt es die version schon, wird ihr neuester Entwurf komplett ersetzt (alle Felder mitschicken); die Live-Fassung bleibt, bis publishDocs (collection changelogs) nach Freigabe läuft. releaseDate als JJJJ-MM-TT. Liegt die version im Papierkorb, erst restoreDocs.
+     */
+    writeChangelog?: boolean | null;
+    /**
+     * Nutzer-Changelog einer version lesen (neuester Entwurf, sonst Live-Fassung) mit dem Text als Markdown, z. B. um ihn zu überarbeiten und mit writeChangelog zurückzuschreiben. status: draft | published.
+     */
+    readChangelog?: boolean | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -1319,6 +1375,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'posts';
         value: number | Post;
+      } | null)
+    | ({
+        relationTo: 'changelogs';
+        value: number | Changelog;
       } | null)
     | ({
         relationTo: 'pages';
@@ -1649,6 +1709,21 @@ export interface PostsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "changelogs_select".
+ */
+export interface ChangelogsSelect<T extends boolean = true> {
+  version?: T;
+  releaseDate?: T;
+  title?: T;
+  description?: T;
+  content?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages_select".
  */
 export interface PagesSelect<T extends boolean = true> {
@@ -1860,6 +1935,12 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         create?: T;
         update?: T;
       };
+  changelogs?:
+    | T
+    | {
+        find?: T;
+        update?: T;
+      };
   themen?:
     | T
     | {
@@ -1952,6 +2033,8 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         publishGlobal?: T;
         getStats?: T;
         addPostImages?: T;
+        writeChangelog?: T;
+        readChangelog?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -2573,10 +2656,15 @@ export interface TaskSchedulePublish {
   input: {
     type?: ('publish' | 'unpublish') | null;
     locale?: string | null;
-    doc?: {
-      relationTo: 'posts';
-      value: number | Post;
-    } | null;
+    doc?:
+      | ({
+          relationTo: 'posts';
+          value: number | Post;
+        } | null)
+      | ({
+          relationTo: 'changelogs';
+          value: number | Changelog;
+        } | null);
     global?: string | null;
     user?:
       | ({

@@ -19,4 +19,12 @@ describe("preview tokens", () => {
     expect(readPreviewToken("geheim", undefined, now)).toBeNull();
     expect(readPreviewToken("", token, now)).toBeNull();
   });
+
+  it("cover changelogs", () => {
+    const changelog = previewToken("geheim", { collection: "changelogs", id: 7 }, now);
+    expect(readPreviewToken("geheim", changelog, now)).toMatchObject({
+      collection: "changelogs",
+      id: 7,
+    });
+  });
 });

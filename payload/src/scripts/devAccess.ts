@@ -53,7 +53,7 @@ async function upsert(
 
 const user = await upsert("users", { email: { equals: email } }, { email, password });
 
-// Same capabilities as the production key: words find/create/update, suggestions find/update (see mcp.ts)
+// Words find/create/update and suggestions find/update as on the production key, plus the changelog tools (see mcp.ts)
 await upsert(
   "payload-mcp-api-keys",
   { label: { equals: "dev" } },
@@ -64,6 +64,9 @@ await upsert(
     apiKey,
     words: { find: true, create: true, update: true },
     suggestions: { find: true, update: true },
+    // The changelog skill's tools, so the skill (and the one-time import) can run against the worktree CMS.
+    changelogs: { find: true, update: true },
+    "payload-mcp-tool": { writeChangelog: true, readChangelog: true },
   },
 );
 

@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { fetchDraftPost, fetchDraftWord } = vi.hoisted(() => ({
+const { fetchDraftChangelog, fetchDraftPost, fetchDraftWord } = vi.hoisted(() => ({
+  fetchDraftChangelog: vi.fn(),
   fetchDraftPost: vi.fn(),
   fetchDraftWord: vi.fn(),
 }));
 vi.mock("@services/payload/words.ts", () => ({ fetchDraftWord }));
 vi.mock("@services/payload/posts.ts", () => ({ fetchDraftPost }));
+vi.mock("@services/payload/changelogs.ts", () => ({ fetchDraftChangelog }));
 
 import type { APIContext } from "astro";
 
@@ -27,6 +29,7 @@ beforeEach(() => {
   vi.stubEnv("PAYLOAD_SECRET", "geheim");
   fetchDraftWord.mockReset().mockResolvedValue({ slug: "neues-wort" });
   fetchDraftPost.mockReset().mockResolvedValue({ slug: "neuer-artikel" });
+  fetchDraftChangelog.mockReset().mockResolvedValue({ slug: "6.10.0" });
 });
 
 describe("GET /api/preview", () => {
@@ -49,6 +52,13 @@ describe("GET /api/preview", () => {
   it("routes posts to the magazine", async () => {
     const res = await get(previewToken("geheim", { collection: "posts", id: 3 })).response;
     expect(res.headers.get("Location")).toMatch(/^\/magazin\/neuer-artikel\?/);
+  });
+
+  it("routes changelogs to their version page", async () => {
+    const res = await get(previewToken("geheim", { collection: "changelogs", id: 4 })).response;
+    expect(res.headers.get("Location")).toMatch(/^\/changelog\/6\.10\.0\?/);
+    expect(fetchDraftChangelog).toHaveBeenCalledWith(4);
+    expect(fetchDraftPost).not.toHaveBeenCalled();
   });
 
   it.each([

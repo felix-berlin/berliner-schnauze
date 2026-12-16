@@ -8,7 +8,14 @@ import { textResult } from "./mcpResult";
 import { hasSchedule } from "./schedule";
 
 /** Collections the publish tools work on: every one with drafts. */
-export const MCP_DOC_COLLECTIONS = ["words", "posts", "themen", "word-types", "pages"] as const;
+export const MCP_DOC_COLLECTIONS = [
+  "words",
+  "posts",
+  "changelogs",
+  "themen",
+  "word-types",
+  "pages",
+] as const;
 /** Globals with drafts (`withDrafts` in `hooks/mcpDraftOnly.ts`) that `publishGlobal` may publish. */
 export const MCP_GLOBALS = [
   "home",
@@ -88,7 +95,7 @@ export const forEachDoc = async (
  * Validation and access errors are about the doc and safe to show; anything else stays in the cms log and reaches the
  * client only as a generic message (no DB or driver text).
  */
-const describeError = (req: PayloadRequest, what: string, error: unknown) => {
+export const describeError = (req: PayloadRequest, what: string, error: unknown) => {
   if (error instanceof APIError && error.status < 500)
     return { message: error.message, system: false };
   req.payload.logger.error({ err: error, msg: `[mcp] ${what} failed` });

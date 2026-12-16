@@ -3,6 +3,7 @@ import type { Field } from "payload";
 import { mcpPlugin } from "@payloadcms/plugin-mcp";
 
 import { version } from "../package.json";
+import { readChangelogTool, writeChangelogTool } from "./lib/mcpChangelog";
 import { mcpAuditLine } from "./lib/mcpGuards";
 import { addPostImagesTool } from "./lib/mcpPostImages";
 import { MCP_GLOBAL_LABELS, MCP_GLOBALS, mcpDocTools } from "./lib/mcpPublish";
@@ -51,7 +52,7 @@ export const mcp = mcpPlugin({
   }),
   mcp: {
     // One checkbox per key for each tool (default off); the tools that change the live site also have `ask` rules in .claude/settings.json.
-    tools: [...mcpDocTools, getStatsTool, addPostImagesTool],
+    tools: [...mcpDocTools, getStatsTool, addPostImagesTool, writeChangelogTool, readChangelogTool],
     serverOptions: { serverInfo: { name: "Berliner Schnauze CMS", version } },
     // Audit trail of what runs over the keys, in the cms container's log (metadata only, see mcpAuditLine).
     handlerOptions: {
@@ -79,6 +80,13 @@ export const mcp = mcpPlugin({
     posts: {
       enabled: { find: true, create: true, update: true },
       description: draft("Magazin-Artikel"),
+    },
+    // No plugin create: new entries come from writeChangelog (Markdown in, no hand-built Lexical).
+    changelogs: {
+      enabled: { find: true, update: true },
+      description: draft(
+        "Nutzer-Changelogs „Was ist neu?“ (version x.y.z, releaseDate, title, description, content). Anlegen und Text ändern mit writeChangelog, lesen als Markdown mit readChangelog",
+      ),
     },
     themen: {
       enabled: { find: true, create: true, update: true },
