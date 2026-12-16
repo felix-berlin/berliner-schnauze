@@ -1,12 +1,12 @@
 ---
 name: wort-pruefung
-description: Use when a Berliner Schnauze word entry (Payload `words`) needs a linguistic or scholarly check — meaning, translation, etymology, regional marking (berlinisch?), facts, IPA, stress, grammar, examples, related words — or when someone asks whether a word's content is correct, belegt, sourced or wissenschaftlich haltbar. Triggers on "prüf das Wort", "sprachwissenschaftlich prüfen", "Linguist", "stimmt die Herkunft", "ist das wirklich berlinisch", "Belege für", "Quellen zum Wort".
-argument-hint: "<Wort oder words-id> [weitere …]"
+description: Use when a Berliner Schnauze word entry (Payload `words`) or submission (Payload `suggestions`) needs a linguistic or scholarly check — meaning, translation, etymology, regional marking (berlinisch?), facts, IPA, stress, grammar, examples, related words — or when someone asks whether a word's content is correct, belegt, sourced or wissenschaftlich haltbar. Triggers on "prüf das Wort", "sprachwissenschaftlich prüfen", "Linguist", "stimmt die Herkunft", "ist das wirklich berlinisch", "Belege für", "Quellen zum Wort".
+argument-hint: "<Wort, words-ID oder Vorschlagslink> [weitere …]"
 ---
 
 # Wortprüfung (sprachwissenschaftlich, nur Bericht)
 
-Ein Wort-Eintrag wird so geprüft, wie Lexikografen einen Wörterbuchartikel erarbeiten: aus nachprüfbaren Belegen, nicht aus Sprachgefühl. Ergebnis ist **nur ein Bericht**; nichts in Payload schreiben (das Payload-MCP zeigt standardmäßig auf Production).
+Prüfe Wörter und Vorschläge anhand nachprüfbarer Belege. Ergebnis ist **nur ein Bericht**. Verwende ausschließlich lesende Payload-Tools. Das Payload-MCP zeigt standardmäßig auf Production.
 
 **Kernregel (Belegprinzip):** Eine Aussage ist nur so stark wie die Quelle, die du **selbst geöffnet** hast, mit Stellennachweis. Alles andere ist „unbelegt“, egal wie plausibel.
 
@@ -39,9 +39,11 @@ Zitiert eine Sekundärquelle ein Fachwerk, öffne das Fachwerk. Gelingt das nich
 ## Quellen-Rangfolge
 
 1. **Historisch-wissenschaftliche Wörterbücher:** DWDS mit Pfeifer-Etymologie (`https://www.dwds.de/wb/etymwb/<Lemma>`), Grimm (DWB), Adelung, Campe, Wander (Sprichwörter), Mecklenburgisches Wb. (Nachbarmundart), alle außer DWDS über das Wörterbuchnetz.
-2. **Fachliteratur und Sprachatlanten zum Berlinischen:** Lasch, Schlobinski, Brandenburg-Berlinisches Wörterbuch (BBW: **nicht online**, nur Google-Books-Vorschau/Bibliothek), Atlas zur deutschen Alltagssprache (`https://www.atlas-alltagssprache.de`, regionale Verbreitung). Aufsätze finden: OpenAlex `curl -s "https://api.openalex.org/works?search=<Begriffe>&per_page=10&select=display_name,publication_year,doi"`.
+2. **Fachliteratur und Sprachatlanten zum Berlinischen:** Lasch, Schlobinski, Brandenburg-Berlinisches Wörterbuch (BBW: **nicht online**, nur Google-Books-Vorschau/Bibliothek), Atlas zur deutschen Alltagssprache (`https://www.atlas-alltagssprache.de`, regionale Verbreitung). Aufsätze finden: OpenAlex-MCP (`mcp__claude_ai_OpenAlex__search_works`; `resolve_references` prüft, ob eine zitierte Literaturangabe existiert), wenn verbunden. Sonst `curl -s "https://api.openalex.org/works?search=<Begriffe>&per_page=10&select=display_name,publication_year,doi"` (ohne Key geteiltes Tagesbudget). OpenAlex findet Literatur, nicht den Beleg: den Text selbst öffnen.
 3. **Gegenwartswörterbücher:** Duden online.
 4. **Kollaborativ/populär:** Wiktionary, Wikipedia, berlin.de, Stadtmagazine. Nur als Wegweiser zu Primärquellen; als Beleg nur, wenn nichts anderes existiert, und dann als schwach markiert.
+
+**Datierte Primärtexte** (Literatur, Zeitschriften, Zeitungen, Briefe mit Ort und Jahr) sind keine Rangstufe, sondern die Belege selbst: Sie belegen Verwendung, Zeit und Ort. Im Bericht als „Primärbeleg“ führen. Für eine Bedeutung reichen mehrere übereinstimmende Primärbelege; für eine regionale Markierung müssen sie überwiegend aus der Region stammen (ein Berliner Beleg macht ein Wort nicht berlinisch).
 
 Widerspruch zwischen Quellen: der höhere Rang gilt. Gleichrangig: Status **widersprüchlich**, beide nennen.
 
@@ -65,28 +67,47 @@ Sandbox: jede `curl`-Domain braucht `allowed_domains` (z. B. `api.woerterbuchnet
    Ersatz, wenn Orca nicht läuft: Chrome DevTools MCP (`new_page`, dann `evaluate_script` → `document.body.innerText`). Nicht das Playwright-Test-MCP (braucht ein Test-Setup).
 4. Skill `agent-reach`: läuft in der Sandbox nicht (schreibt in seinen State-Ordner) und wird außerhalb vom Auto-Mode abgelehnt. Nur nutzen, wenn der Nutzer es freigibt.
 
-**Wörterbuchnetz:** Lemma-Suche per API `https://api.woerterbuchnetz.de/open-api/dictionaries/<SIGLE>/lemmata/<Lemma>` (Sigeln: `DWB` Grimm, `Adelung`, `Campe`, `Wander`, `MeckWB`/`MeckWBN` Mecklenburgisch, `EtymWb` Pfeifer, `DWDSWB`; Vorsicht: `MWB` ist Mittelhochdeutsch; volle Liste `curl …/open-api/dictionaries`). Liefert `wbnetzlink` und `bookref` (Band,Seite,Zeile). Der Artikeltext steht nur auf der JS-Seite `wbnetzlink`: im Browser öffnen (Stufe 3), nicht per `WebFetch`.
+**Wörterbuchnetz:** Lemma-Suche per API `https://api.woerterbuchnetz.de/open-api/dictionaries/<SIGLE>/lemmata/<Lemma>` (Sigeln: `DWB` Grimm, `Adelung`, `Campe`, `Wander`, `MeckWB`/`MeckWBN` Mecklenburgisch, `EtymWb` Pfeifer, `DWDSWB`; Vorsicht: `MWB` ist Mittelhochdeutsch; volle Liste `curl …/open-api/dictionaries`). Die Suche findet nur **exakte Lemmata**: Varianten mitsuchen (groß/klein, `ran`/`heran`, niederdeutsch `-maken`/`ranne-`, alte Schreibung wie `Kietz`); bei Komposita auch das Grundwort (`Reichstunke` → `Tunke`). Liefert `wbnetzlink` und `bookref` (Band,Seite,Zeile). Der Artikeltext steht nur auf der JS-Seite `wbnetzlink`: im Browser öffnen (Stufe 3), nicht per `WebFetch`.
+
+**DWDS/Pfeifer:** Ein fehlendes Lemma liefert trotzdem HTTP 200 mit „kein Eintrag“. Den Text prüfen, nicht den Statuscode.
+
+**Google Books:** Die API hat hier ein Tageskontingent von 0, nicht nutzen. Buchsuche und Vorschau im Orca-Browser (`https://www.google.com/search?tbm=bks&q=<Begriffe>`). Gemeinfreie Bücher mit Volltext: `https://books.google.de/books?id=<id>&pg=PA<Seite>&output=text` liefert den OCR-Text als `innerText`. Sonst steckt der Vorschautext im Seitenbild, `innerText` bleibt leer: mit `orca-ide screenshot` lesen. `curl` auf books.google.de wird mit 403 abgewiesen. Nur eine sichtbare Seite mit sichtbarem Text zählt als Beleg; Treffer ohne Vorschau sind Hinweise.
+
+**archive.org** (ergiebig für Texte vor ca. 1930): Volltextsuche `https://archive.org/services/search/beta/page_production?service_backend=fts&user_query=<Begriff>`; Treffer sind Snippets, also Hinweise. Gemeinfreie Texte per `curl` als `https://archive.org/download/<id>/<id>_djvu.txt` lesen (Dateiname vorher über `https://archive.org/metadata/<id>` prüfen); Fraktur-OCR ist fehlerhaft, Zitate gegen das Seitenbild prüfen. Ausleihexemplare (401) und die Search-inside-API sind gesperrt: nicht versuchen, als „Hinweis ohne Belegkraft“ mit Fundstelle melden.
+
+**Atlas zur deutschen Alltagssprache:** Die Seitensuche filtert nicht. Die Startseite listet alle Kartenlinks; deren Titel durchsuchen. Keine Karte zum Wort ist ein normaler Negativbefund.
 
 **Duden:** Betonung steht nur im HTML (`<u class="long-stress">` / `short-stress`); `WebFetch` verliert sie, also `curl` + Text suchen.
 
-## Eintrag lesen
+## Eintrag oder Vorschlag lesen
+
+Bei einem Link zu `/admin/collections/suggestions/<id>` oder einer ausdrücklich genannten Vorschlags-ID zuerst `mcp__payload__findSuggestions` mit `id`, `depth: 0` und einer Feldauswahl verwenden. Lese `type`, `status` und die für den Vorschlag relevanten Inhaltsfelder. Namen und E-Mail-Adressen der Einsender bleiben außen vor.
+
+- `word`: Prüfe `berlinerWord`, `translation`, `highdeutsch`, `example` und `sources`. Suche in `words` nach dem Lemma und Schreibvarianten, einschließlich Entwürfen. `similarWords` liefert Hinweise für die Suche.
+- `example`, `fact`, `related`: Lade `targetWord` aus `words` und vergleiche den Vorschlag mit dem vorhandenen Inhalt. Prüfe bei `example` den Kontext von `text`, bei `fact` die Aussage in `text` samt `kind` und `sources`, bei `related` die Beziehung `relation` zu `relatedText`. Prüfe bei einer vorgeschlagenen Redewendung, ob der Text tatsächlich eine feste Wendung ist.
+
+Bewerte Belege jeweils für die konkrete Bedeutung und für die regionale Markierung. Historische Fundstellen können die Verwendung belegen, auch wenn Wörterbücher das Lemma nicht führen. Ein Beleg für eine Verwendung an einem Ort genügt allein nicht für eine regionale Markierung.
+
+Nenne im Bericht Vorschlags-ID, Typ und gegebenenfalls Zielwort. Schließe mit einer begründeten Empfehlung zum Übernehmen, Überarbeiten, Zurückstellen oder Ablehnen. Benenne bei Änderungen die betroffenen Felder.
+
+Für einen Eintrag in `words`:
 
 `mcp__payload__findWords` mit `id`, `depth: 0` und
 `select: { berlinerisch: true, ipa: true, stress: true, article: true, translations: true, grammar: true, wordTypes: true, berolinismus: true, examples: true, facts: true, related: true, alternativeWords: true, learnMore: true, sources: true, derived: true }`.
 Herkunft steht in `facts` mit `kind: "herkunft"`. `berolinismus: true` heißt: der Berliner Umgangssprache eigentümlicher Ausdruck (Duden, s. v. Berolinismus). Geprüft wird also, ob das Wort als **berlinisch** markiert belegt ist; „landschaftlich“ oder „norddeutsch“ allein reicht nicht. Leere Felder sind Befunde. Abgeleitete Felder (`derived.*`) werden nachgerechnet, nicht belegt: Silben, Laute, `wordComponents` (Zerlegung sprachlich sinnvoll?). Fehler dort getrennt als Fehler der automatischen Ableitung melden.
 
-Zeitdruck ändert nichts an Rang, Belegprinzip oder Zugang. Fehlt Zeit, prüfe **weniger Felder vollständig** und setze den Rest auf „nicht geprüft“. Nicht verhandelbar auch unter Zeitdruck: Für die Markierung „berlinisch“ mindestens den Atlas zur deutschen Alltagssprache und eine OpenAlex-Suche versuchen. Stützt sich „berlinisch“ nur auf Duden/DWDS, schreib das ins Ergebnis.
+Zeitdruck ändert nichts an Rang, Belegprinzip oder Zugang. Fehlt Zeit, prüfe **weniger Felder vollständig** und setze den Rest auf „nicht geprüft“. Nicht verhandelbar auch unter Zeitdruck: Für die Markierung „berlinisch“ mindestens zwei Quellen außerhalb von Duden/DWDS versuchen. Gegenwartssprachliches Wort: Atlas zur deutschen Alltagssprache und OpenAlex. Veralteter oder historischer Ausdruck: datierte Primärtexte (archive.org, Google Books) und OpenAlex. Stützt sich „berlinisch“ nur auf Duden/DWDS, schreib das ins Ergebnis.
 
 ## Berichtsformat
 
 ```markdown
-# Wortprüfung: <Wort> (words id <id>), <Datum>
+# Wortprüfung: <Wort> (words id <id> | suggestions id <id>, Typ <type>), <Datum>
 
 ## Ergebnis
 <2–4 Sätze: Was ist falsch, was fehlt, ist das Wort als berlinisch belegt?>
 
 ## Befunde
-| Feld | Im Eintrag | Befund | Status | Belege |
+| Feld | Im Eintrag/Vorschlag | Befund | Status | Belege |
 |---|---|---|---|---|
 | Markierung (berlinisch?) | berolinismus: … | … | … | [2] |
 
@@ -97,6 +118,10 @@ Status: **belegt** (stimmt, Quelle gelesen) · **korrigieren** (widerspricht gel
 
 ## Negativbefunde
 - <Wörterbuch>: Lemma <fehlt | vorhanden ohne Bedeutung X>
+
+## Hinweise ohne Belegkraft
+- <Snippet/Treffer ohne Vorschau>: <was er andeutet, wo man ihn lesen könnte (z. B. BBW Bd. 3, S. 587)>
+- Hypothese (eigene Deutung ohne Quelle): <Deutung>. Gehört nur hierher, nie in die Befundtabelle.
 
 ## Nicht erreichbar
 - <Quelle>: <Stufen + Fehler + Uhrzeit>
