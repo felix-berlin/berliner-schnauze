@@ -18,8 +18,8 @@ Kein Arg angegeben? Nachfragen.
 
 ## Quelle
 
-User-Changelog lesen: `docs/user-changelog/v{VERSION}.md`
-Version aus dem Dateinamen oder Kontext entnehmen. Sollen mehrere Versionen zusammengefasst werden, die relevanten lesen und auf die zwei, drei Sachen eindampfen, die ein Nutzer wirklich merkt. Kein Vollständigkeits-Wahn: Tooltip-Fixes und Footer-Kleinkram gehören nicht in einen Post.
+User-Changelog aus Payload lesen: `readChangelog({ version })` (Payload-MCP, liefert Titel, Beschreibung und Text als Markdown; bei einem Entwurf `status: "draft"`: dann nachfragen, ob der Post vor der Veröffentlichung entstehen soll). Welche Versionen es gibt: `findChangelogs` mit `select: { version: true, title: true }`. Fehlt das Tool in der Session, Felix Bescheid geben statt auf CHANGELOG.md auszuweichen.
+Version aus dem Kontext entnehmen. Sollen mehrere Versionen zusammengefasst werden, die relevanten lesen und auf die zwei, drei Sachen eindampfen, die ein Nutzer wirklich merkt. Kein Vollständigkeits-Wahn: Tooltip-Fixes und Footer-Kleinkram gehören nicht in einen Post.
 
 ---
 
