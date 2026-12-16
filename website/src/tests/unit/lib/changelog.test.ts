@@ -10,8 +10,6 @@ const {
   cleanTitle,
   dayOfMonth,
   groupByYear,
-  heroSources,
-  imagorCrop,
   neighbours,
   screenshotSrc,
   splitChangelogNodes,
@@ -142,34 +140,11 @@ describe("splitChangelogNodes", () => {
   });
 });
 
-describe("Imagor urls", () => {
+describe("screenshotSrc", () => {
   const url = "https://cms.example/api/media/file/suche.png";
   const encoded = encodeURIComponent(url);
   const signed = (path: string) =>
     `https://img.example/${createHmac("sha256", "geheim").update(path).digest("base64url").slice(0, 40)}/${path}`;
-
-  it("crops around the focal point, divided by 100, with a signed hash (not unsafe)", () => {
-    const path = `390x293/filters:format(avif):quality(80):focal(0.25,0.6)/${encoded}`;
-    expect(imagorCrop({ focalX: 25, focalY: 60, url }, 390, 293)).toBe(signed(path));
-    expect(signed(path)).not.toContain("unsafe");
-  });
-
-  it("keeps a focal point of 100% below 1, which Imagor would read as a pixel", () => {
-    expect(imagorCrop({ focalX: 100, focalY: 0, url }, 390, 293)).toContain("focal(0.999,0)");
-  });
-
-  it("uses smart cropping without a focal point", () => {
-    expect(imagorCrop({ focalX: null, focalY: null, url }, 390, 293)).toBe(
-      signed(`390x293/smart/filters:format(avif):quality(80)/${encoded}`),
-    );
-  });
-
-  it("builds the mobile 4:3 srcset, the desktop size and a jpeg og image", () => {
-    const sources = heroSources({ focalX: 50, focalY: 50, url });
-    expect(sources.mobile).toMatch(/\/390x293\/.+ 1x, .+\/780x585\/.+ 2x$/);
-    expect(sources.desktop).toContain("/1800x944/");
-    expect(sources.og).toContain("/1200x630/filters:format(jpeg)");
-  });
 
   it("only scales screenshots down (fit-in, height 0), never crops", () => {
     expect(screenshotSrc(url, 1280)).toBe(

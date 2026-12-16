@@ -2,6 +2,25 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { createAstroRender } from "../../helpers";
 
+// The real call goes through the Imagor image service (its own tests); here the url echoes what the page asks for.
+vi.mock("astro:assets", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("astro:assets")>()),
+  getImage: vi.fn(
+    async (o: {
+      fit: string;
+      format: string;
+      height: number;
+      position?: string;
+      width: number;
+      widths?: number[];
+    }) => {
+      const src = `https://img.example/${o.width}x${o.height}/${o.fit}/${o.position ?? "smart"}/${o.format}`;
+      const widths = o.widths ?? [];
+      return { src, srcSet: { attribute: widths.map((w) => `${src}@${w} ${w}w`).join(", ") } };
+    },
+  ),
+}));
+
 const { entries, previewDraft } = vi.hoisted(() => {
   const entry = (version: string, title: string, extra = {}) => ({
     description: `Einzeiler ${version}.`,
@@ -18,11 +37,21 @@ const { entries, previewDraft } = vi.hoisted(() => {
   return {
     entries: [
       entry("6.0.0", "Die Suche ist neu", {
-        heroImage: { focalX: 50, focalY: 40, url: "https://cms.example/api/media/file/suche.png" },
+        heroImage: {
+          alt: "Karteikasten mit Lupe",
+          focalX: 50,
+          focalY: 40,
+          url: "https://cms.example/api/media/file/suche.png",
+        },
         pages: [{ href: "/wort", text: "Zur neuen Suche" }],
       }),
       entry("5.2.1", "Trends und Zeitstempel", {
-        heroImage: { focalX: null, focalY: null, url: "https://cms.example/api/media/file/x.png" },
+        heroImage: {
+          alt: "",
+          focalX: null,
+          focalY: null,
+          url: "https://cms.example/api/media/file/x.png",
+        },
         tech: null,
       }),
       entry("5.2.0", "Vorschläge landen im Wort"),
@@ -77,10 +106,10 @@ describe("changelog/[version].astro", () => {
   it("shows the title image only on a major version: 4:3 on mobile, 1731:908 on desktop", async () => {
     const major = await render({}, { version: "6.0.0" });
     expect(major).toMatch(
-      /<source media="\(max-width: 807px\)" srcset="[^"]*\/390x293\/[^"]*focal\(0\.5,0\.4\)/,
+      /<source media="\(max-width: 807px\)" sizes="100vw" srcset="https:\/\/img\.example\/1170x878\/cover\/50% 40%\/avif@390 390w, [^"]+@585 585w, [^"]+@780 780w, [^"]+@1170 1170w"/,
     );
     expect(major).toMatch(
-      /<img alt="" fetchpriority="high" height="908" src="[^"]*\/1800x944\/[^"]*" width="1731">/,
+      /<img alt="Karteikasten mit Lupe" fetchpriority="high" height="908" sizes="min\(900px, 100vw\)" src="https:\/\/img\.example\/1800x944\/cover\/50% 40%\/avif" srcset="[^"]+@900 900w, [^"]+@1350 1350w, [^"]+@1800 1800w" width="1731">/,
     );
     const patch = await render({}, { version: "5.2.1" });
     expect(patch).not.toContain("<picture");
@@ -89,7 +118,7 @@ describe("changelog/[version].astro", () => {
   it("shares the title image of a major version and a generated card otherwise", async () => {
     const major = await render({}, { version: "6.0.0" });
     expect(major).toMatch(
-      /content="https:\/\/img\.example\/[^"]+\/1200x630\/[^"]*" property="og:image"/,
+      /content="https:\/\/img\.example\/1200x630\/cover\/50% 40%\/jpeg" property="og:image"/,
     );
     const patch = await render({}, { version: "5.2.1" });
     expect(patch).toMatch(/content="[^"]*\/og\/changelog\/5\.2\.1\.png" property="og:image"/);

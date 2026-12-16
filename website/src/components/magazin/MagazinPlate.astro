@@ -11,13 +11,16 @@ interface Props {
   keyword: string;
   loading?: 'eager' | 'lazy';
   media?: SiteMedia | null;
-  /** Rendered width in px: picks the image size (twice for dense screens). */
+  /** `sizes` of the plate: how wide it renders per breakpoint, so a phone loads only what it needs. */
+  sizes: string;
+  /** Largest rendered width in px: the srcset runs from about a third of it (never below 100px) up to twice it (dense screens). */
   width: number;
 }
 
-const { alt = '', href, keyword, loading = 'lazy', media, width } = Astro.props;
+const { alt = '', href, keyword, loading = 'lazy', media, sizes, width } = Astro.props;
 const Tag = href ? 'a' : 'div';
 const height = Math.round((width * 908) / 1731);
+const widths = [0.35, 0.5, 0.75, 1, 1.5, 2].map((factor) => Math.round(width * factor)).filter((w) => w >= 100);
 ---
 
 <Tag
@@ -31,13 +34,14 @@ const height = Math.round((width * 908) / 1731);
     media?.url ? (
       <Picture
         alt={href ? '' : alt}
-        densities={[1, 2]}
         fallbackFormat='webp'
         formats={['avif', 'webp']}
         height={height}
         loading={loading}
+        sizes={sizes}
         src={media.url}
         width={width}
+        widths={widths}
       />
     ) : (
       <span class='keyword' style={`--_chars: ${Math.max(keyword.length, 4)}`}>{keyword}</span>

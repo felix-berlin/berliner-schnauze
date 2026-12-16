@@ -62,13 +62,20 @@ beforeEach(() => {
 
 describe("fetchAllChangelogs", () => {
   it("passes the populated title image with its focal point, and none for a bare id", async () => {
-    const image = { alt: "", focalX: 30, focalY: 60, id: 7, url: "/api/media/file/hero.png" };
+    const image = {
+      alt: "Lupe über Karteikarten",
+      focalX: 30,
+      focalY: 60,
+      id: 7,
+      url: "/api/media/file/hero.png",
+    };
     find.mockResolvedValue({
       docs: [doc("6.0.0", { heroImage: image }), doc("5.0.0", { heroImage: 7 })],
     });
     const { fetchAllChangelogs } = await import("@services/payload/changelogs.ts");
     const [six, five] = await fetchAllChangelogs();
     expect(six!.heroImage).toEqual({
+      alt: "Lupe über Karteikarten",
       focalX: 30,
       focalY: 60,
       url: expect.stringMatching(/\/api\/media\/file\/hero\.png$/),
