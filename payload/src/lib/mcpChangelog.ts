@@ -13,15 +13,40 @@ import type { Changelog } from "../payload-types";
 
 import { CHANGELOG_VERSION } from "../collections/Changelogs";
 import { textResult } from "./mcpResult";
+import { hasSchedule } from "./schedule";
 
 /** The site's editor (config-level lexicalEditor), so Markdown maps to the same nodes the admin makes. */
 const editorConfig = (config: SanitizedConfig) => editorConfigFactory.default({ config });
+
+const LIST_ITEM = /^( +)([-*+]|\d+\.) /;
+
+/**
+ * Lexical nests a list item per 4 spaces of indent; Markdown written with 2 (or 3) per level would come out flat.
+ * Scales the indent of list items so the smallest one counts as one level.
+ */
+export const normalizeListIndent = (markdown: string): string => {
+  const lines = markdown.split("\n");
+  const step = Math.min(...lines.map((l) => LIST_ITEM.exec(l)?.[1]!.length ?? Infinity));
+  if (!Number.isFinite(step) || step >= 4) return markdown;
+  return lines
+    .map((l) =>
+      l.replace(
+        LIST_ITEM,
+        (_, indent: string, marker: string) =>
+          `${" ".repeat(4 * Math.round(indent.length / step))}${marker} `,
+      ),
+    )
+    .join("\n");
+};
 
 export const markdownToLexical = async (
   config: SanitizedConfig,
   markdown: string,
 ): Promise<SerializedEditorState> =>
-  convertMarkdownToLexical({ editorConfig: await editorConfig(config), markdown });
+  convertMarkdownToLexical({
+    editorConfig: await editorConfig(config),
+    markdown: normalizeListIndent(markdown),
+  });
 
 export const lexicalToMarkdown = async (
   config: SanitizedConfig,
@@ -77,6 +102,12 @@ export const writeChangelog = async (
     )) as unknown as Changelog["content"],
   };
   const existing = await findByVersion(local, args.version);
+  // A scheduled publish would put this unreviewed draft live (the MCP guard does not see this local request).
+  if (existing && (await hasSchedule(local, "changelogs", existing.id)))
+    throw new APIError(
+      `Changelog ${args.version} hat eine geplante Veröffentlichung: erst im Admin entfernen`,
+      400,
+    );
   const doc = existing
     ? await local.payload.update({
         collection: "changelogs",

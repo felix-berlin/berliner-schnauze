@@ -1748,6 +1748,41 @@ describe("mcp changelog tools", () => {
     expect(totalDocs).toBe(0);
   });
 
+  it("keeps nested lists written with two-space indent", async () => {
+    const markdown = "- Suche\n  - schneller\n  - genauer\n- Spiel";
+    await call("writeChangelog", { ...entry, version: "999.0.3", markdown });
+    const read = await call("readChangelog", { version: "999.0.3" });
+    expect(read.markdown).toBe("- Suche\n    - schneller\n    - genauer\n- Spiel");
+    await (
+      await payloadP
+    ).delete({
+      collection: "changelogs",
+      where: { version: { equals: "999.0.3" } },
+    });
+  });
+
+  it("refuses to rewrite a changelog with a scheduled publish", async () => {
+    const payload = await payloadP;
+    const [doc] = await docs();
+    const job = await payload.jobs.queue({
+      task: "schedulePublish",
+      input: { type: "publish", doc: { relationTo: "changelogs", value: String(doc!.id) } },
+      waitUntil: new Date(Date.now() + 86_400_000),
+    } as never);
+    try {
+      const result = await call("writeChangelog", {
+        ...entry,
+        title: "Ungeprüft (Version 999.0.1)",
+      });
+      expect(result).toMatchObject({ ok: false });
+      expect(String(result.error)).toMatch(/geplant/);
+      const latest = await payload.findByID({ collection: "changelogs", id: doc!.id, draft: true });
+      expect(latest.title).not.toBe("Ungeprüft (Version 999.0.1)");
+    } finally {
+      await payload.delete({ collection: "payload-jobs", id: job.id });
+    }
+  });
+
   it("answers a missing version with an error", async () => {
     expect(await call("readChangelog", { version: "999.9.9" })).toMatchObject({ ok: false });
   });
