@@ -17,6 +17,9 @@ case "$file" in
   */website/*.vue | */website/*.astro)
     run pnpm --dir "$root/website" exec oxlint "$(dirname "$file")/" --deny-warnings --fix --fix-suggestions
     ;;
+  */payload/src/*.ts | */payload/tests/*.ts)
+    run pnpm --dir "$root/payload" exec oxlint "$file" --type-aware --deny-warnings --fix
+    ;;
 esac
 
 case "$file" in
