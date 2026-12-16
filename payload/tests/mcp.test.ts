@@ -54,6 +54,7 @@ beforeAll(async () => {
         restoreDocs: true,
         getStats: true,
         publishGlobal: true,
+        addPostImages: true,
       },
     },
   });
@@ -86,6 +87,7 @@ const READ_ONLY = Object.fromEntries(
     "redirects",
     "comments",
     "bonGames",
+    "media",
     "home",
     "wordPage",
     "anki",
@@ -136,6 +138,8 @@ describe("mcp endpoint", () => {
         "findReports",
         "updateReports",
         "findBonGames",
+        "findMedia",
+        "addPostImages",
         "findHome",
         "findWordPage",
         "findAnki",
@@ -767,6 +771,7 @@ describe("mcp read access", () => {
         "restoreDocs",
         "getStats",
         "publishGlobal",
+        "addPostImages",
       ])
         expect(flags["payload-mcp-tool"]?.[tool] ?? null).toBe(false);
     } finally {
@@ -1509,5 +1514,133 @@ describe("mcp stage 2", () => {
       });
       expect(body.result?.isError ?? !!body.error).toBe(true);
     });
+  });
+});
+
+describe("mcp addPostImages", () => {
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  const payloadP = getTestPayload();
+  const media: number[] = [];
+  const posts: number[] = [];
+  const paragraph = (text: string) => ({
+    type: "paragraph",
+    version: 1,
+    format: "",
+    indent: 0,
+    direction: null,
+    children: [{ type: "text", version: 1, text, format: 0, mode: "normal", style: "", detail: 0 }],
+  });
+  const content = (...texts: string[]) => ({
+    root: {
+      type: "root",
+      version: 1,
+      format: "",
+      indent: 0,
+      direction: null,
+      children: texts.map(paragraph),
+    },
+  });
+  // Payload sniffs the type from the bytes: an MPEG frame header reads as audio/mpeg.
+  const mp3 = Buffer.concat([Buffer.from([0xff, 0xfb, 0x90, 0x44]), Buffer.alloc(413)]);
+  const upload = async (name: string, mimetype = "image/png") => {
+    const data = mimetype === "image/png" ? png : mp3;
+    const doc = await (
+      await payloadP
+    ).create({
+      collection: "media",
+      data: {},
+      file: { data, name, mimetype, size: data.length },
+    });
+    media.push(doc.id);
+    return doc.id;
+  };
+  const livePost = async () => {
+    const doc = await (
+      await payloadP
+    ).create({
+      collection: "posts",
+      data: {
+        title: `${WORD}-bilder-${posts.length}`,
+        _status: "published",
+        content: content("Erster Absatz.", "Zweiter Absatz mit Hecht.", "Dritter."),
+      } as never,
+      draft: false,
+    });
+    posts.push(doc.id);
+    return doc.id;
+  };
+  const call = async (args: object) =>
+    JSON.parse(
+      text(await rpc("tools/call", `Bearer ${KEY}`, { name: "addPostImages", arguments: args })),
+    ) as { ok: boolean; error?: string };
+  const blocks = (doc: { content?: unknown }) =>
+    (doc.content as { root: { children: { type: string; value?: number }[] } }).root.children.map(
+      (n) => (n.type === "upload" ? `img:${n.value}` : n.type),
+    );
+  afterAll(async () => {
+    const payload = await payloadP;
+    for (const id of posts) await payload.delete({ collection: "posts", id, trash: true } as never);
+    for (const id of media) await payload.delete({ collection: "media", id });
+  });
+
+  it("finds media", async () => {
+    const id = await upload("mcp-find.png");
+    const body = await rpc("tools/call", `Bearer ${KEY}`, {
+      name: "findMedia",
+      arguments: { id, select: { filename: true } },
+    });
+    expect(text(body)).toContain("mcp-find.png");
+  });
+
+  it("sets the featured image and inserts images into the draft, the live post stays", async () => {
+    const payload = await payloadP;
+    const [a, b, c] = [
+      await upload("mcp-a.png"),
+      await upload("mcp-b.png"),
+      await upload("mcp-c.png"),
+    ];
+    const id = await livePost();
+    const result = await call({
+      id,
+      featuredImage: a,
+      images: [
+        { mediaId: b, after: "mit Hecht" },
+        { mediaId: c, after: "mit Hecht" },
+      ],
+    });
+    expect(result.ok).toBe(true);
+    const draft = await payload.findByID({ collection: "posts", id, draft: true, depth: 0 });
+    expect(draft.featuredImage).toBe(a);
+    expect(blocks(draft)).toEqual(["paragraph", "paragraph", `img:${b}`, `img:${c}`, "paragraph"]);
+    const live = await payload.findByID({ collection: "posts", id, draft: false, depth: 0 });
+    expect([live._status, live.featuredImage ?? null, blocks(live).length]).toEqual([
+      "published",
+      null,
+      3,
+    ]);
+  });
+
+  it("refuses an ambiguous or missing anchor and writes nothing", async () => {
+    const payload = await payloadP;
+    const img = await upload("mcp-d.png");
+    const id = await livePost();
+    for (const after of ["Absatz", "gibt es nicht"]) {
+      const result = await call({ id, images: [{ mediaId: img, after }] });
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/genau einer/);
+    }
+    const draft = await payload.findByID({ collection: "posts", id, draft: true, depth: 0 });
+    expect(blocks(draft)).toEqual(["paragraph", "paragraph", "paragraph"]);
+  });
+
+  it("refuses a medium that is not an image", async () => {
+    const audio = await upload("mcp-ton.mp3", "audio/mpeg");
+    const id = await livePost();
+    const result = await call({ id, featuredImage: audio });
+    expect(result.ok).toBe(false);
+    expect(result.error).toMatch(/kein Bild/);
   });
 });

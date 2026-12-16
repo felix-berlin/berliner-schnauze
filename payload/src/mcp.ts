@@ -4,6 +4,7 @@ import { mcpPlugin } from "@payloadcms/plugin-mcp";
 
 import { version } from "../package.json";
 import { mcpAuditLine } from "./lib/mcpGuards";
+import { addPostImagesTool } from "./lib/mcpPostImages";
 import { MCP_GLOBAL_LABELS, MCP_GLOBALS, mcpDocTools } from "./lib/mcpPublish";
 import { getStatsTool } from "./lib/mcpStats";
 
@@ -37,7 +38,7 @@ const read = (what: string) => `${what}. Bei find immer \`select\` setzen.`;
 /**
  * MCP endpoint (`/api/mcp`) so Claude can read the site's content, inbox and BON games, and maintain words, suggestions
  * and report status. Auth is a per-user API key made in the admin; the tools run with that user's access. No delete, and
- * no users/media/BON players; personal fields are hidden by `notOverMcp` field access.
+ * no users/BON players; media only read (uploads stay in the admin); personal fields are hidden by `notOverMcp` field access.
  * Word writes by the plugin stay drafts (hooks/mcpDraftOnly); only the custom tools in lib/mcpPublish.ts change what
  * is live (posts and the other collections have no plugin write access).
  */
@@ -50,7 +51,7 @@ export const mcp = mcpPlugin({
   }),
   mcp: {
     // One checkbox per key for each tool (default off); the four write tools also have `ask` rules in .claude/settings.json.
-    tools: [...mcpDocTools, getStatsTool],
+    tools: [...mcpDocTools, getStatsTool, addPostImagesTool],
     serverOptions: { serverInfo: { name: "Berliner Schnauze CMS", version } },
     // Audit trail of what runs over the keys, in the cms container's log (metadata only, see mcpAuditLine).
     handlerOptions: {
@@ -108,6 +109,13 @@ export const mcp = mcpPlugin({
       enabled: { find: true, update: true },
       description: read(
         "Fehlermeldungen zu Wörtern (Fehler melden). Über MCP lässt sich nur status ändern: open | closed (closed löscht die Mail)",
+      ),
+    },
+    // Read only: the MCP cannot upload files, so media are uploaded in the admin and placed with addPostImages.
+    media: {
+      enabled: { find: true },
+      description: read(
+        'Medien (Bilder, Audio) mit id, filename, alt, caption, mimeType, width, height. Neueste zuerst: sort "-createdAt", z. B. select { filename: true, alt: true }',
       ),
     },
     // Who played is hidden (visitor, token, player, playerName in collections/BonGames.ts).
