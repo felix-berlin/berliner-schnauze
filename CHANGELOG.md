@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.12.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.11.0...v6.12.0) (2026-12-16)
+
+### Bug Fixes
+
+* **changelog:** skills page findChangelogs at 100, test public list access ([7a9153c](https://github.com/felix-berlin/berliner-schnauze/commit/7a9153c570f472f42ab20124231b797a09bd4760))
+
+### Features
+
+* **changelog:** read user changelogs from payload ([f1a2444](https://github.com/felix-berlin/berliner-schnauze/commit/f1a24449f45693e00df1a9bca53a4650cbd780ab))
+
 # [6.11.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.10.0...v6.11.0) (2026-12-16)
 
 ### Bug Fixes
