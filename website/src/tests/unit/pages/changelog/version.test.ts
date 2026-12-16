@@ -141,11 +141,11 @@ describe("changelog/[version].astro", () => {
 
   it("renders an entry without description", async () => {
     previewDraft.mockResolvedValueOnce({
-      ...mockEntry,
+      ...entries[2],
       description: null,
       title: "Ohne Beschreibung",
     });
-    const result = await render({}, { version: "3.35.0" });
+    const result = await render({}, { version: "5.2.0" });
     expect(result).toContain("Ohne Beschreibung");
   });
 });
