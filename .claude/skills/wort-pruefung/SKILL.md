@@ -23,16 +23,16 @@ Prüfe Wörter und Vorschläge anhand nachprüfbarer Belege. Ergebnis ist **nur 
 5. **Herkunft:** Entlehnungsweg und Datierung nur nach etymologischem Wörterbuch (Pfeifer, Kluge). Populäre Erklärungen (z. B. „von den Hugenotten“) sind als **Volksetymologie-Verdacht** zu melden, solange kein Fachbeleg sie stützt.
 6. **Negativbefunde sind Befunde:** Führen erreichbare Rang-1-Wörterbücher die Bedeutung nicht, steht das im Bericht („Grimm: Lemma vorhanden, Bedeutung ‚Bierglas‘ fehlt“). Dann gilt die nächstrangige gelesene Quelle als Beleg.
 
-Grundlage: Belegprinzip und Arbeitsschritte nach Plate, *Historische Beleglexikographie heute* (2005), S. 13 (gelesen). Die Markierungstypen folgen der üblichen diasystematischen Einteilung der Lexikografie (Hausmann 1989, HSK „Wörterbücher“; nicht selbst eingesehen).
+Grundlage: Belegprinzip und Arbeitsschritte nach Plate, _Historische Beleglexikographie heute_ (2005), S. 13 (gelesen). Die Markierungstypen folgen der üblichen diasystematischen Einteilung der Lexikografie (Hausmann 1989, HSK „Wörterbücher“; nicht selbst eingesehen).
 
 ## Was als „selbst gelesen“ zählt
 
-| Zählt | Zählt NICHT |
-|---|---|
-| Seite im Browser oder per `curl` geöffnet, Text vor dir | Suchergebnis-Zusammenfassung, Snippet |
+| Zählt                                                             | Zählt NICHT                                                                                                             |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Seite im Browser oder per `curl` geöffnet, Text vor dir           | Suchergebnis-Zusammenfassung, Snippet                                                                                   |
 | `WebFetch`-Ergebnis für **Inhalt** (Bedeutung, Genus, Markierung) | `WebFetch` für **wörtliche Zitate**: es fasst über ein kleines Modell zusammen. Wörtliche Zitate nur aus Browser/`curl` |
-| Google-Books-Vorschau mit sichtbarer Seite | „Pfeifer laut Wiktionary“: das ist Wiktionary |
-| | Dein Vorwissen |
+| Google-Books-Vorschau mit sichtbarer Seite                        | „Pfeifer laut Wiktionary“: das ist Wiktionary                                                                           |
+|                                                                   | Dein Vorwissen                                                                                                          |
 
 Zitiert eine Sekundärquelle ein Fachwerk, öffne das Fachwerk. Gelingt das nicht: Sekundärquelle angeben, „Primärquelle nicht eingesehen“.
 
@@ -40,7 +40,7 @@ Zitiert eine Sekundärquelle ein Fachwerk, öffne das Fachwerk. Gelingt das nich
 
 1. **Historisch-wissenschaftliche Wörterbücher:** DWDS mit Pfeifer-Etymologie (`https://www.dwds.de/wb/etymwb/<Lemma>`), Grimm (DWB), Adelung, Campe, Wander (Sprichwörter), Mecklenburgisches Wb. (Nachbarmundart), alle außer DWDS über das Wörterbuchnetz.
 2. **Fachliteratur und Sprachatlanten zum Berlinischen:**
-   - Hans Meyer, *Der richtige Berliner in Wörtern und Redensarten* (gemeinfrei, Scan ohne Textebene → **PDF lesen** mit Texterkennung): archive.org `derrichtigeberl01meyegoog` (1880), `derrichtigeberl00meyegoog` (1882), `derrichtigeberli05meyeuoft` (1904); PDF unter `https://archive.org/download/<id>/<id>.pdf`; alphabetisch, M ab etwa PDF-Seite 66 (1880).
+   - Hans Meyer, _Der richtige Berliner in Wörtern und Redensarten_ (gemeinfrei, Scan ohne Textebene → **PDF lesen** mit Texterkennung): archive.org `derrichtigeberl01meyegoog` (1880), `derrichtigeberl00meyegoog` (1882), `derrichtigeberli05meyeuoft` (1904); PDF unter `https://archive.org/download/<id>/<id>.pdf`; alphabetisch, M ab etwa PDF-Seite 66 (1880).
      **Vorsicht Zirkel:** Viele Berliner-Schnauze-Einträge stammen aus Meyer. Übereinstimmung mit Meyer ist kein unabhängiger Beleg, nur die Bestätigung der Vorlage. Meyer dient (a) als Abschreibprüfung (Abweichung vom Eintrag = Befund) und (b) als datierter Beleg für Berliner Gebrauch um 1880.
    - Lasch, Schlobinski; Brandenburg-Berlinisches Wörterbuch (BBW: **nicht online**, nur Google-Books-Vorschau/Bibliothek).
    - Atlas zur deutschen Alltagssprache (`https://www.atlas-alltagssprache.de`, regionale Verbreitung der Gegenwart).
@@ -57,6 +57,7 @@ Widerspruch zwischen Quellen **derselben Zeit**: der höhere Rang gilt; gleichra
 Sandbox: jede `curl`-Domain braucht `allowed_domains` (z. B. `api.woerterbuchnetz.de`, `www.duden.de`, `api.openalex.org`).
 
 **Erst unterscheiden:** Antwortet der Host überhaupt? `curl -s -o /dev/null -m 15 -w '%{http_code}' <url>`.
+
 - `000`/Timeout: zuerst den Orca-Browser (Stufe 3) versuchen, er geht über das Netz des Nutzers. Scheitert auch er: Host gerade nicht erreichbar (oft vorübergehend oder Drosselung nach vielen Abrufen). Keine weiteren Stufen; erst die anderen Quellen prüfen, **am Ende einmal erneut versuchen**. Scheitert auch das: unter „Nicht erreichbar“ mit Uhrzeit melden. Viele Abrufe beim selben Host nicht hintereinander abfeuern.
 - `403`/Challenge-Seite/leeres Gerüst: Bot-Sperre → Leiter:
 
@@ -125,29 +126,36 @@ Zeitdruck ändert nichts an Rang, Belegprinzip oder Zugang. Fehlt Zeit, prüfe *
 # Wortprüfung: <Wort> (words id <id> | suggestions id <id>, Typ <type>), <Datum>
 
 ## Ergebnis
+
 <2–4 Sätze: Was ist falsch, was fehlt, ist das Wort als berlinisch belegt?>
 
 ## Befunde
-| Feld | Im Eintrag/Vorschlag | Befund | Status | Belege |
-|---|---|---|---|---|
-| Markierung (berlinisch?) | berolinismus: … | … | … | [2] |
+
+| Feld                     | Im Eintrag/Vorschlag | Befund | Status | Belege |
+| ------------------------ | -------------------- | ------ | ------ | ------ |
+| Markierung (berlinisch?) | berolinismus: …      | …      | …      | [2]    |
 
 Status: **belegt** (stimmt, Quelle gelesen, die nicht nur die Vorlage Meyer ist) · **korrigieren** (widerspricht gelesener Quelle, Vorschlag nennen) · **ergänzen** (leer/unvollständig, Ergänzung belegt) · **widersprüchlich** (gleichrangige Quellen uneins) · **unbelegt** (keine gelesene Quelle) · **nachgerechnet** (abgeleitetes Feld, stimmt) · **nicht geprüft** (Grund nennen)
 
 ## Quellen
+
 [1] Text: „<Werk>, s. v. <Lemma>, <Band/Seite/Bedeutung>“ · URL: <url> · abgerufen <Datum> · Rang <1–4 | Primärbeleg> · gelesen über <curl|WebFetch|Browser|API>
 
 ## Negativbefunde
+
 - <Wörterbuch>: Lemma <fehlt | vorhanden ohne Bedeutung X>
 
 ## Hinweise ohne Belegkraft
+
 - <Snippet/Treffer ohne Vorschau>: <was er andeutet, wo man ihn lesen könnte (z. B. BBW Bd. 3, S. 587)>
 - Hypothese (eigene Deutung ohne Quelle): <Deutung>. Gehört nur hierher, nie in die Befundtabelle.
 
 ## Nicht erreichbar
+
 - <Quelle>: <Stufen + Fehler + Uhrzeit>
 
 ## Nicht geprüft
+
 - <Quelle oder Feld>: <Grund>
 ```
 
@@ -159,14 +167,14 @@ Gehe jede Zeile der Befundtabelle mit Status **belegt/korrigieren/ergänzen** du
 
 ## Red Flags
 
-| Gedanke | Realität |
-|---|---|
-| „Der Suchauszug sagt es ja schon.“ | Snippet ≠ Beleg. Öffnen oder „unbelegt“. |
-| „Wiktionary nennt Kluge/Pfeifer, das reicht.“ | Dann ist Wiktionary die Quelle. |
-| „Steht im Duden, also ist es berlinisch.“ | Nur wenn Duden „berlinisch“ markiert. „landschaftlich“ ≠ berlinisch. |
-| „Die Hugenotten-Geschichte ist bekannt.“ | Bekannt ≠ belegt. Volksetymologie-Verdacht melden. |
-| „Für Mundart-Quellen fehlt die Zeit.“ | Weniger Felder, dafür richtig; Rest „nicht geprüft“. |
-| „Meyer bestätigt den Eintrag.“ | Der Eintrag stammt oft aus Meyer: Zirkel. Unabhängige Quelle nötig. |
+| Gedanke                                         | Realität                                                               |
+| ----------------------------------------------- | ---------------------------------------------------------------------- |
+| „Der Suchauszug sagt es ja schon.“              | Snippet ≠ Beleg. Öffnen oder „unbelegt“.                               |
+| „Wiktionary nennt Kluge/Pfeifer, das reicht.“   | Dann ist Wiktionary die Quelle.                                        |
+| „Steht im Duden, also ist es berlinisch.“       | Nur wenn Duden „berlinisch“ markiert. „landschaftlich“ ≠ berlinisch.   |
+| „Die Hugenotten-Geschichte ist bekannt.“        | Bekannt ≠ belegt. Volksetymologie-Verdacht melden.                     |
+| „Für Mundart-Quellen fehlt die Zeit.“           | Weniger Felder, dafür richtig; Rest „nicht geprüft“.                   |
+| „Meyer bestätigt den Eintrag.“                  | Der Eintrag stammt oft aus Meyer: Zirkel. Unabhängige Quelle nötig.    |
 | „Grimm kennt die Bedeutung nicht, also falsch.“ | Andere Zeit, kein Widerspruch. Heutige Bedeutung nach jüngerer Quelle. |
-| „Das weiß ich doch.“ | Vorwissen ist kein Beleg. |
-| „Ich schreib die Korrektur gleich in Payload.“ | Nur Bericht. Payload-MCP = Production. |
+| „Das weiß ich doch.“                            | Vorwissen ist kein Beleg.                                              |
+| „Ich schreib die Korrektur gleich in Payload.“  | Nur Bericht. Payload-MCP = Production.                                 |
