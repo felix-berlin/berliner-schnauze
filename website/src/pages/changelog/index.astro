@@ -1,13 +1,11 @@
 ---
 import Layout from '@layouts/Layout.astro';
 import type { Seo } from '@/types/seo';
-import { getCollection } from 'astro:content';
+import { fetchAllChangelogs } from '@services/payload/changelogs.ts';
 import { formattedDate } from '@utils/helpers';
 
-const changelogs = await getCollection('changelogs');
-const sorted = changelogs.sort((a, b) =>
-  b.data.version.localeCompare(a.data.version, undefined, { numeric: true }),
-);
+// Newest version first.
+const sorted = await fetchAllChangelogs();
 
 const seo: Seo = {
   opengraphDescription: 'Alle Neuigkeiten und Verbesserungen der Berliner Schnauze App.',
@@ -23,14 +21,14 @@ Astro.cache?.set({ maxAge: 3600, swr: 86400 });
       {
         sorted.map((entry) => (
           <li class='c-changelog-overview__item'>
-            <a class='c-changelog-overview__link' href={`/changelog/${entry.data.version}`}>
-              {entry.data.title}
+            <a class='c-changelog-overview__link' href={`/changelog/${entry.version}`}>
+              {entry.title}
             </a>
-            <time class='c-changelog-overview__date' datetime={entry.data.releaseDate}>
-              {formattedDate(entry.data.releaseDate)}
+            <time class='c-changelog-overview__date' datetime={entry.releaseDate}>
+              {formattedDate(entry.releaseDate)}
             </time>
-            {entry.data.description && (
-              <p class='c-changelog-overview__description'>{entry.data.description}</p>
+            {entry.description && (
+              <p class='c-changelog-overview__description'>{entry.description}</p>
             )}
           </li>
         ))

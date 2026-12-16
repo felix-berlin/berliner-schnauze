@@ -23,6 +23,10 @@ const cleanup = async () => {
   await payload.delete({ collection: "themen", where: { slug: { in: themen } } });
   await payload.delete({ collection: "posts", where: { slug: { in: SEEDED.posts } } });
   await payload.delete({ collection: "pages", where: { slug: { in: SEEDED.pages } } });
+  await payload.delete({
+    collection: "changelogs",
+    where: { version: { in: SEEDED.changelogs } },
+  });
   await payload.delete({ collection: "media", where: { wpPath: { in: SEEDED.media } } });
 };
 

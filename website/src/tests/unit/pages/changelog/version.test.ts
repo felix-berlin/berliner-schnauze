@@ -2,16 +2,17 @@ import { describe, expect, it, beforeAll, vi } from "vitest";
 
 import { createAstroRender } from "../../helpers";
 
-const { mockEntry } = vi.hoisted(() => ({
+const { mockEntry, previewDraft } = vi.hoisted(() => ({
   mockEntry: {
-    data: {
-      description: "Berliner oder Nicht-Spiel und Redesign.",
-      releaseDate: "2026-06-27",
-      title: "Was ist neu in Version 3.35.0?",
-      version: "3.35.0",
-    },
-    id: "v3.35.0",
+    description: "Berliner oder Nicht-Spiel und Redesign.",
+    html: "<h2>Spiel</h2><p>mock-content</p><hr>",
+    id: 1,
+    releaseDate: "2026-06-27",
+    slug: "3.35.0",
+    title: "Was ist neu in Version 3.35.0?",
+    version: "3.35.0",
   },
+  previewDraft: vi.fn(async () => undefined as unknown),
 }));
 
 vi.mock("@layouts/Layout.astro", async () => {
@@ -19,13 +20,11 @@ vi.mock("@layouts/Layout.astro", async () => {
   return { default: MockLayout };
 });
 
-vi.mock("astro:content", async () => {
-  const { default: MockContent } = await import("../../helpers/MockContent.astro");
-  return {
-    getCollection: vi.fn(async () => [mockEntry]),
-    render: vi.fn(async () => ({ Content: MockContent, headings: [] })),
-  };
-});
+vi.mock("@services/payload/changelogs.ts", () => ({
+  fetchAllChangelogs: vi.fn(async () => [mockEntry]),
+  fetchDraftChangelog: vi.fn(),
+}));
+vi.mock("@services/preview.ts", () => ({ previewDraft }));
 
 describe("changelog/[version].astro — rendering", () => {
   let render: (props?: Record<string, unknown>, params?: Record<string, string>) => Promise<string>;
@@ -71,5 +70,11 @@ describe("changelog/[version].astro — rendering", () => {
   it("renders the mocked entry content", async () => {
     const result = await render({}, { version: "3.35.0" });
     expect(result).toContain("mock-content");
+  });
+
+  it("renders the latest draft for an editor with a preview cookie", async () => {
+    previewDraft.mockResolvedValueOnce({ ...mockEntry, title: "Entwurfstitel (Version 3.35.0)" });
+    const result = await render({}, { version: "3.35.0" });
+    expect(result).toContain("Entwurfstitel (Version 3.35.0)");
   });
 });

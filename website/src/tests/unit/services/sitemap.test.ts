@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { fetchAllWords, fetchAllPosts, fetchAllThemen, getCollection } = vi.hoisted(() => ({
+const { fetchAllChangelogs, fetchAllWords, fetchAllPosts, fetchAllThemen } = vi.hoisted(() => ({
+  fetchAllChangelogs: vi.fn(),
   fetchAllPosts: vi.fn(),
   fetchAllThemen: vi.fn(),
   fetchAllWords: vi.fn(),
-  getCollection: vi.fn(),
 }));
 vi.mock("@services/payload/posts.ts", () => ({ fetchAllPosts }));
 vi.mock("@services/payload/themen.ts", () => ({ fetchAllThemen }));
@@ -13,7 +13,7 @@ vi.mock("@services/payload/words.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@services/payload/words.ts")>()),
   fetchAllWords,
 }));
-vi.mock("astro:content", () => ({ getCollection }));
+vi.mock("@services/payload/changelogs.ts", () => ({ fetchAllChangelogs }));
 
 import { buildSitemapEntries, renderSitemap, renderSitemapIndex } from "@services/sitemap.ts";
 
@@ -40,7 +40,7 @@ beforeEach(() => {
     },
   ]);
   fetchAllThemen.mockResolvedValue([{ slug: "alkohol-kneipe" }]);
-  getCollection.mockResolvedValue(baselineVersions.map((version) => ({ data: { version } })));
+  fetchAllChangelogs.mockResolvedValue(baselineVersions.map((version) => ({ version })));
 });
 
 describe("buildSitemapEntries", () => {

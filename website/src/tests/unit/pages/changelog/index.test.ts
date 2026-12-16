@@ -7,28 +7,28 @@ vi.mock("@layouts/Layout.astro", async () => {
   return { default: MockLayout };
 });
 
-vi.mock("astro:content", () => ({
-  getCollection: vi.fn(async () => [
+vi.mock("@services/payload/changelogs.ts", () => ({
+  // The service returns newest first.
+  fetchAllChangelogs: vi.fn(async () => [
     {
-      data: {
-        description: "Neueste Version.",
-        releaseDate: "2026-07-01",
-        title: "Was ist neu in Version 3.36.0?",
-        version: "3.36.0",
-      },
-      id: "v3.36.0",
+      description: "Neueste Version.",
+      html: "",
+      id: 2,
+      releaseDate: "2026-07-01",
+      slug: "3.36.0",
+      title: "Was ist neu in Version 3.36.0?",
+      version: "3.36.0",
     },
     {
-      data: {
-        description: "Berliner oder Nicht-Spiel und Redesign.",
-        releaseDate: "2026-06-27",
-        title: "Was ist neu in Version 3.35.0?",
-        version: "3.35.0",
-      },
-      id: "v3.35.0",
+      description: "Berliner oder Nicht-Spiel und Redesign.",
+      html: "",
+      id: 1,
+      releaseDate: "2026-06-27",
+      slug: "3.35.0",
+      title: "Was ist neu in Version 3.35.0?",
+      version: "3.35.0",
     },
   ]),
-  render: vi.fn(),
 }));
 
 describe("changelog/index.astro", () => {
