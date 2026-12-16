@@ -55,7 +55,7 @@ export function sample<T>(arr: readonly T[], k: number, random: () => number = M
 }
 
 export const seoData = (
-  data: { seo?: Record<string, unknown>; title: string },
+  data: { seo?: Seo; title: string },
   baseUrl: string = SITE_URL,
 ): { seo: Seo; title: string } => {
   return {

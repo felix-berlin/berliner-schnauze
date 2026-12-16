@@ -30,9 +30,9 @@ describe("seoData", () => {
 
   it("spreads existing seo fields from data", () => {
     const result = seoData({
-      seo: { description: "Eine Beschreibung" },
+      seo: { metaDesc: "Eine Beschreibung" },
       title: "Test",
     });
-    expect((result.seo as Record<string, unknown>).description).toBe("Eine Beschreibung");
+    expect(result.seo.metaDesc).toBe("Eine Beschreibung");
   });
 });

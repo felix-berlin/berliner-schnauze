@@ -2,6 +2,7 @@ import { createLocalReq } from "payload";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { MCP_GLOBALS } from "../src/lib/mcpPublish";
+import { PNG, WAV } from "../src/seed/fixtures";
 import { getTestPayload } from "./helpers/payload";
 
 const EMAIL = "mcp@test.local";
@@ -1518,10 +1519,6 @@ describe("mcp stage 2", () => {
 });
 
 describe("mcp addPostImages", () => {
-  const png = Buffer.from(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
-    "base64",
-  );
   const payloadP = getTestPayload();
   const media: number[] = [];
   const posts: number[] = [];
@@ -1543,10 +1540,8 @@ describe("mcp addPostImages", () => {
       children: texts.map(paragraph),
     },
   });
-  // Payload sniffs the type from the bytes: an MPEG frame header reads as audio/mpeg.
-  const mp3 = Buffer.concat([Buffer.from([0xff, 0xfb, 0x90, 0x44]), Buffer.alloc(413)]);
   const upload = async (name: string, mimetype = "image/png") => {
-    const data = mimetype === "image/png" ? png : mp3;
+    const data = mimetype === "image/png" ? PNG : WAV;
     const doc = await (
       await payloadP
     ).create({
@@ -1675,10 +1670,8 @@ describe("mcp addPostImages", () => {
   });
 
   it("refuses a medium that is not an image", async () => {
-    const audio = await upload("mcp-ton.mp3", "audio/mpeg");
+    const audio = await upload("mcp-ton.wav", "audio/wav");
     const id = await livePost();
-    const result = await call({ id, featuredImage: audio });
-    expect(result.ok).toBe(false);
-    expect(result.error).toMatch(/kein Bild/);
+    expect((await call({ id, featuredImage: audio })).error).toMatch(/kein Bild/);
   });
 });

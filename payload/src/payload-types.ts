@@ -1159,7 +1159,7 @@ export interface PayloadMcpApiKey {
      */
     getStats?: boolean | null;
     /**
-     * Bilder in einen Magazin-Artikel setzen, nur als Entwurf (live erst mit publishDocs nach Freigabe). featuredImage = Medien-id des Titelbilds; images = [{ mediaId, after }]: das Bild kommt als eigener Block direkt nach dem einen Absatz, der Liste oder Überschrift, deren Text `after` enthält (genau ein Treffer, sonst Fehler). Medien-ids mit findMedia. Der übrige Inhalt bleibt unverändert, nichts muss neu geschickt werden.
+     * Bilder in einen Magazin-Artikel setzen, nur als Entwurf (live erst mit publishDocs nach Freigabe). featuredImage = Medien-id des Titelbilds; images = [{ mediaId, after }]: das Bild kommt als eigener Block direkt nach dem einen Block (Absatz, Liste, Überschrift, Zitat), dessen Text `after` wörtlich enthält (Groß-/Kleinschreibung zählt; genau ein Treffer, sonst Fehler, und es wird nichts geschrieben). Medien-ids mit findMedia. Der übrige Inhalt bleibt unverändert, nichts muss neu geschickt werden.
      */
     addPostImages?: boolean | null;
   };

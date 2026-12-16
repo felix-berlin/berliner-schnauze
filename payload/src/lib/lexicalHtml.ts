@@ -56,7 +56,7 @@ export const slugifyHeading = (value: string): string =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
-const nodeText = (node: unknown): string => {
+export const nodeText = (node: unknown): string => {
   const { text, children } = node as { text?: unknown; children?: unknown[] };
   return typeof text === "string" ? text : (children ?? []).map(nodeText).join("");
 };
