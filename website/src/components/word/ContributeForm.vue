@@ -759,6 +759,8 @@ const succeed = (data: null | { editKey?: string; id?: number } = null): void =>
   void nextTick(() => thanks.value?.focus());
   // Last: succeed() runs inside the submit try, a throw here must not turn the accepted send into a failure.
   trackEvent("Word", "Contribute sent", props.type);
+  // A Matomo goal matches one field only: stories need an action of their own.
+  if (props.type === "story") trackEvent("Word", "Story sent", "");
 };
 </script>
 
