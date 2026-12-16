@@ -95,7 +95,7 @@ export const forEachDoc = async (
  * Validation and access errors are about the doc and safe to show; anything else stays in the cms log and reaches the
  * client only as a generic message (no DB or driver text).
  */
-const describeError = (req: PayloadRequest, what: string, error: unknown) => {
+export const describeError = (req: PayloadRequest, what: string, error: unknown) => {
   if (error instanceof APIError && error.status < 500)
     return { message: error.message, system: false };
   req.payload.logger.error({ err: error, msg: `[mcp] ${what} failed` });

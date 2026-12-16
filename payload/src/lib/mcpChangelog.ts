@@ -11,7 +11,8 @@ import { z } from "zod";
 
 import type { Changelog } from "../payload-types";
 
-import { CHANGELOG_VERSION } from "../collections/Changelogs";
+import { CHANGELOG_VERSION, VERSION_HINT } from "../collections/Changelogs";
+import { describeError } from "./mcpPublish";
 import { textResult } from "./mcpResult";
 import { hasSchedule } from "./schedule";
 
@@ -54,7 +55,7 @@ export const lexicalToMarkdown = async (
 ): Promise<string> =>
   data ? convertLexicalToMarkdown({ data, editorConfig: await editorConfig(config) }) : "";
 
-const version = z.string().regex(CHANGELOG_VERSION, "version im Format x.y.z ohne v, z. B. 6.10.0");
+const version = z.string().regex(CHANGELOG_VERSION, VERSION_HINT);
 
 const writeParams = {
   version,
@@ -159,24 +160,21 @@ const run = async (
   v: unknown,
   fn: () => Promise<Record<string, unknown>>,
 ) => {
+  const audit = (tail: string) =>
+    req.payload.logger.info(
+      `[mcp] ${tool} changelogs user=${String(req.user?.id)} version=${JSON.stringify(String(v).slice(0, 20))} ${tail}`,
+    );
   try {
     const result = await fn();
-    req.payload.logger.info(
-      `[mcp] ${tool} changelogs user=${String(req.user?.id)} version=${JSON.stringify(String(v).slice(0, 20))} id=${String(result.id)} ok=true`,
-    );
+    audit(`id=${String(result.id)} ok=true`);
     return textResult(result);
   } catch (error) {
     const message =
       error instanceof z.ZodError
         ? error.issues.map((i) => i.message).join("; ")
-        : error instanceof APIError && error.status < 500
-          ? error.message
-          : null;
-    if (message === null) req.payload.logger.error({ err: error, msg: `[mcp] ${tool} failed` });
-    req.payload.logger.info(
-      `[mcp] ${tool} changelogs user=${String(req.user?.id)} version=${JSON.stringify(String(v).slice(0, 20))} ok=false`,
-    );
-    return textResult({ ok: false, error: message ?? "interner Fehler (siehe CMS-Log)" }, true);
+        : describeError(req, tool, error).message;
+    audit("ok=false");
+    return textResult({ ok: false, error: message }, true);
   }
 };
 
