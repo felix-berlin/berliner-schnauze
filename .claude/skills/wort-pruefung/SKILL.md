@@ -39,13 +39,18 @@ Zitiert eine Sekundärquelle ein Fachwerk, öffne das Fachwerk. Gelingt das nich
 ## Quellen-Rangfolge
 
 1. **Historisch-wissenschaftliche Wörterbücher:** DWDS mit Pfeifer-Etymologie (`https://www.dwds.de/wb/etymwb/<Lemma>`), Grimm (DWB), Adelung, Campe, Wander (Sprichwörter), Mecklenburgisches Wb. (Nachbarmundart), alle außer DWDS über das Wörterbuchnetz.
-2. **Fachliteratur und Sprachatlanten zum Berlinischen:** Hans Meyer, *Der richtige Berliner in Wörtern und Redensarten* (gemeinfrei, Scan ohne Textebene → PDF lesen mit Texterkennung): archive.org `derrichtigeberl01meyegoog` (1880), `derrichtigeberl00meyegoog` (1882), `derrichtigeberli05meyeuoft` (1904), PDF unter `https://archive.org/download/<id>/<id>.pdf`; alphabetisch, M ab etwa PDF-Seite 66 (1880). **Vorsicht Zirkel:** Viele Berliner-Schnauze-Einträge stammen aus Meyer. Stimmt ein Eintrag mit Meyer überein, ist das kein unabhängiger Beleg, sondern nur die Bestätigung der Vorlage. Meyer dient daher (a) als Abschreibprüfung (weicht der Eintrag von Meyer ab? dann Befund) und (b) als datierter Beleg für Berliner Gebrauch um 1880. Für „belegt“ zusätzlich eine Quelle, die nicht auf Meyer beruht. Lasch, Schlobinski, Brandenburg-Berlinisches Wörterbuch (BBW: **nicht online**, nur Google-Books-Vorschau/Bibliothek), Atlas zur deutschen Alltagssprache (`https://www.atlas-alltagssprache.de`, regionale Verbreitung). Aufsätze finden: OpenAlex-MCP (`mcp__claude_ai_OpenAlex__search_works`; `resolve_references` prüft, ob eine zitierte Literaturangabe existiert), wenn verbunden. Sonst `curl -s "https://api.openalex.org/works?search=<Begriffe>&per_page=10&select=display_name,publication_year,doi"` (ohne Key geteiltes Tagesbudget). OpenAlex findet Literatur, nicht den Beleg: den Text selbst öffnen.
+2. **Fachliteratur und Sprachatlanten zum Berlinischen:**
+   - Hans Meyer, *Der richtige Berliner in Wörtern und Redensarten* (gemeinfrei, Scan ohne Textebene → **PDF lesen** mit Texterkennung): archive.org `derrichtigeberl01meyegoog` (1880), `derrichtigeberl00meyegoog` (1882), `derrichtigeberli05meyeuoft` (1904); PDF unter `https://archive.org/download/<id>/<id>.pdf`; alphabetisch, M ab etwa PDF-Seite 66 (1880).
+     **Vorsicht Zirkel:** Viele Berliner-Schnauze-Einträge stammen aus Meyer. Übereinstimmung mit Meyer ist kein unabhängiger Beleg, nur die Bestätigung der Vorlage. Meyer dient (a) als Abschreibprüfung (Abweichung vom Eintrag = Befund) und (b) als datierter Beleg für Berliner Gebrauch um 1880.
+   - Lasch, Schlobinski; Brandenburg-Berlinisches Wörterbuch (BBW: **nicht online**, nur Google-Books-Vorschau/Bibliothek).
+   - Atlas zur deutschen Alltagssprache (`https://www.atlas-alltagssprache.de`, regionale Verbreitung der Gegenwart).
+   - Aufsätze finden: OpenAlex-MCP (`mcp__claude_ai_OpenAlex__search_works`; `resolve_references` prüft, ob eine zitierte Literaturangabe existiert), wenn verbunden. Sonst `curl -s "https://api.openalex.org/works?search=<Begriffe>&per_page=10&select=display_name,publication_year,doi"` (ohne Key geteiltes Tagesbudget). OpenAlex findet Literatur, nicht den Beleg: den Text selbst öffnen.
 3. **Gegenwartswörterbücher:** Duden online.
 4. **Kollaborativ/populär:** Wiktionary, Wikipedia, berlin.de, Stadtmagazine. Nur als Wegweiser zu Primärquellen; als Beleg nur, wenn nichts anderes existiert, und dann als schwach markiert.
 
 **Datierte Primärtexte** (Literatur, Zeitschriften, Zeitungen, Briefe mit Ort und Jahr) sind keine Rangstufe, sondern die Belege selbst: Sie belegen Verwendung, Zeit und Ort. Im Bericht als „Primärbeleg“ führen. Für eine Bedeutung reichen mehrere übereinstimmende Primärbelege; für eine regionale Markierung müssen sie überwiegend aus der Region stammen (ein Berliner Beleg macht ein Wort nicht berlinisch).
 
-Widerspruch zwischen Quellen: der höhere Rang gilt. Gleichrangig: Status **widersprüchlich**, beide nennen.
+Widerspruch zwischen Quellen **derselben Zeit**: der höhere Rang gilt; gleichrangig: Status **widersprüchlich**, beide nennen. Unterscheiden sich Quellen verschiedener Zeit (Grimm 1885 kennt „Molle“ als Bierglas nicht, Duden heute schon), ist das Wortgeschichte, kein Widerspruch: für die heutige Bedeutung zählt die jüngere Quelle, die ältere geht als Datierung in den Bericht.
 
 ## Zugang
 
@@ -71,7 +76,7 @@ Sandbox: jede `curl`-Domain braucht `allowed_domains` (z. B. `api.woerterbuchnet
 
 **DWDS/Pfeifer:** Ein fehlendes Lemma liefert trotzdem HTTP 200 mit „kein Eintrag“. Den Text prüfen, nicht den Statuscode.
 
-**Google Books:** Die API hat hier ein Tageskontingent von 0, nicht nutzen. Buchsuche und Vorschau im Orca-Browser (`https://www.google.com/search?tbm=bks&q=<Begriffe>`). Gemeinfreie Bücher mit Volltext: `https://books.google.de/books?id=<id>&pg=PA<Seite>&output=text` liefert den OCR-Text als `innerText`. Sonst steckt der Vorschautext im Seitenbild, `innerText` bleibt leer: mit `orca-ide screenshot` lesen. `curl` auf books.google.de wird mit 403 abgewiesen. Nur eine sichtbare Seite mit sichtbarem Text zählt als Beleg; Treffer ohne Vorschau sind Hinweise.
+**Google Books:** Die API braucht einen Key; ohne Key ist das geteilte Kontingent sofort erschöpft (429), also nicht nutzen. Buchsuche und Vorschau im Orca-Browser (`https://www.google.com/search?tbm=bks&q=<Begriffe>`). Gemeinfreie Bücher mit Volltext: `https://books.google.de/books?id=<id>&pg=PA<Seite>&output=text` liefert den OCR-Text als `innerText`. Sonst steckt der Vorschautext im Seitenbild, `innerText` bleibt leer: mit `orca-ide screenshot` lesen. `curl` auf books.google.de wird mit 403 abgewiesen. Nur eine sichtbare Seite mit sichtbarem Text zählt als Beleg; Treffer ohne Vorschau sind Hinweise.
 
 **archive.org** (ergiebig für Texte vor ca. 1930): Volltextsuche `https://archive.org/services/search/beta/page_production?service_backend=fts&user_query=<Begriff>`; Treffer sind Snippets, also Hinweise. Gemeinfreie Texte per `curl` als `https://archive.org/download/<id>/<id>_djvu.txt` lesen (Dateiname vorher über `https://archive.org/metadata/<id>` prüfen); Fraktur-OCR ist fehlerhaft, Zitate gegen das Seitenbild prüfen. Ausleihexemplare (401) und die Search-inside-API sind gesperrt: nicht versuchen, als „Hinweis ohne Belegkraft“ mit Fundstelle melden.
 
@@ -127,10 +132,10 @@ Zeitdruck ändert nichts an Rang, Belegprinzip oder Zugang. Fehlt Zeit, prüfe *
 |---|---|---|---|---|
 | Markierung (berlinisch?) | berolinismus: … | … | … | [2] |
 
-Status: **belegt** (stimmt, Quelle gelesen) · **korrigieren** (widerspricht gelesener Quelle, Vorschlag nennen) · **ergänzen** (leer/unvollständig, Ergänzung belegt) · **widersprüchlich** (gleichrangige Quellen uneins) · **unbelegt** (keine gelesene Quelle) · **nachgerechnet** (abgeleitetes Feld, stimmt) · **nicht geprüft** (Grund nennen)
+Status: **belegt** (stimmt, Quelle gelesen, die nicht nur die Vorlage Meyer ist) · **korrigieren** (widerspricht gelesener Quelle, Vorschlag nennen) · **ergänzen** (leer/unvollständig, Ergänzung belegt) · **widersprüchlich** (gleichrangige Quellen uneins) · **unbelegt** (keine gelesene Quelle) · **nachgerechnet** (abgeleitetes Feld, stimmt) · **nicht geprüft** (Grund nennen)
 
 ## Quellen
-[1] Text: „<Werk>, s. v. <Lemma>, <Band/Seite/Bedeutung>“ · URL: <url> · abgerufen <Datum> · Rang <1–4> · gelesen über <curl|WebFetch|Browser|API>
+[1] Text: „<Werk>, s. v. <Lemma>, <Band/Seite/Bedeutung>“ · URL: <url> · abgerufen <Datum> · Rang <1–4 | Primärbeleg> · gelesen über <curl|WebFetch|Browser|API>
 
 ## Negativbefunde
 - <Wörterbuch>: Lemma <fehlt | vorhanden ohne Bedeutung X>
@@ -161,5 +166,7 @@ Gehe jede Zeile der Befundtabelle mit Status **belegt/korrigieren/ergänzen** du
 | „Steht im Duden, also ist es berlinisch.“ | Nur wenn Duden „berlinisch“ markiert. „landschaftlich“ ≠ berlinisch. |
 | „Die Hugenotten-Geschichte ist bekannt.“ | Bekannt ≠ belegt. Volksetymologie-Verdacht melden. |
 | „Für Mundart-Quellen fehlt die Zeit.“ | Weniger Felder, dafür richtig; Rest „nicht geprüft“. |
+| „Meyer bestätigt den Eintrag.“ | Der Eintrag stammt oft aus Meyer: Zirkel. Unabhängige Quelle nötig. |
+| „Grimm kennt die Bedeutung nicht, also falsch.“ | Andere Zeit, kein Widerspruch. Heutige Bedeutung nach jüngerer Quelle. |
 | „Das weiß ich doch.“ | Vorwissen ist kein Beleg. |
 | „Ich schreib die Korrektur gleich in Payload.“ | Nur Bericht. Payload-MCP = Production. |
