@@ -69,7 +69,7 @@ describe("MagazinPlate.astro (SPEC C)", () => {
     const sizes = "(min-width: 808px) 220px, 104px";
     const html = await render({ keyword: "Kiez", media, sizes, width: 220 });
     // The w-descriptors themselves come from the Imagor service, which this container does not run.
-    expect(html).toMatch(new RegExp(`<img[^>]*sizes="${sizes.replace(/[()]/g, "\\$&")}"`));
+    expect(/<img[^>]*>/.exec(html)?.[0]).toContain(`sizes="${sizes}"`);
     expect(html).not.toMatch(/\s2x[,"]/);
   });
 
