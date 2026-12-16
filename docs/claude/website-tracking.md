@@ -14,6 +14,7 @@ Pfade relativ zu `website/src/`.
 | Word                                    | Contribute opened                                                          | Formulartyp (`error`, `example`, `fact`, `related`, `story`)                                              | –                              | `stores/contribute.ts`                                                                                            |
 | Word                                    | Contribute sent                                                            | Formulartyp                                                                                               | –                              | `components/word/ContributeForm.vue` (nur nach 2xx)                                                               |
 | Word                                    | Contribute cancelled                                                       | Formulartyp                                                                                               | –                              | `components/word/ContributeForm.vue`                                                                              |
+| Word                                    | Story sent                                                                 | –                                                                                                         | –                              | `components/word/ContributeForm.vue` (nur nach 2xx, zusätzlich zu `Contribute sent` / `story`)                    |
 | Word                                    | Story reply sent / Story reported                                          | –                                                                                                         | –                              | `components/word/StoryForm.vue` (nur nach 2xx)                                                                    |
 | Word                                    | Replies expanded                                                           | –                                                                                                         | Anzahl aufgedeckter Antworten  | `components/word/StoryReplies.vue`                                                                                |
 | Word                                    | Story copied                                                               | –                                                                                                         | –                              | `components/word/StoryMenu.vue`                                                                                   |
@@ -51,12 +52,12 @@ Dazu Content-Impressions (`data-track-content`) für Zufallswort-Links, Banner, 
 
 ## Matomo-Ziele
 
-In der Matomo-Oberfläche als Event-Ziele anlegen (Abgleich auf Kategorie und Aktion):
+In der Matomo-Oberfläche als Ziel „Ein Ereignis auslösen“ anlegen, Abgleich auf die Ereignisaktion („ist genau“): Matomo prüft pro Ziel nur ein Feld, jede Aktion hier ist eindeutig. „Beitrag gesendet“ zählt Geschichten mit.
 
-| Ziel                | Kategorie | Aktion                    | Name    |
-| ------------------- | --------- | ------------------------- | ------- |
-| Wort vorgeschlagen  | Form      | Send                      | –       |
-| Beitrag gesendet    | Word      | Contribute sent           | –       |
-| Geschichte gesendet | Word      | Contribute sent           | `story` |
-| Anki gekauft        | Anki      | Purchase Full             | –       |
-| Push aktiviert      | App       | Push subscription enabled | –       |
+| Ziel                | Kategorie | Aktion                    | Name |
+| ------------------- | --------- | ------------------------- | ---- |
+| Wort vorgeschlagen  | Form      | Send                      | –    |
+| Beitrag gesendet    | Word      | Contribute sent           | –    |
+| Geschichte gesendet | Word      | Story sent                | –    |
+| Anki gekauft        | Anki      | Purchase Full             | –    |
+| Push aktiviert      | App       | Push subscription enabled | –    |

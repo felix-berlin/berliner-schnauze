@@ -968,6 +968,17 @@ describe("ContributeForm tracking", () => {
   it("tracks a sent contribution with its type", async () => {
     await fill(make("example"));
     expect(trackEvent).toHaveBeenCalledWith("Word", "Contribute sent", "example");
+    expect(trackEvent).not.toHaveBeenCalledWith("Word", "Story sent", expect.anything());
+  });
+
+  it("tracks a sent story with its own action for the Matomo goal", async () => {
+    const w = make("story");
+    await open("story");
+    await byLabel(w, "Deine Jeschichte").setValue("Eene Jeschichte");
+    await submit(w).trigger("click");
+    await flushPromises();
+    expect(trackEvent).toHaveBeenCalledWith("Word", "Contribute sent", "story");
+    expect(trackEvent).toHaveBeenCalledWith("Word", "Story sent", "");
   });
 
   it("tracks nothing as sent when the server refuses", async () => {
