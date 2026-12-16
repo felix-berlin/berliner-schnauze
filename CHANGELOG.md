@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.13.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.12.0...v6.13.0) (2026-12-16)
+
+### Bug Fixes
+
+* **changelog:** leave year jumps to the router, harden hash and content split ([6bc0cad](https://github.com/felix-berlin/berliner-schnauze/commit/6bc0cade9f464482ba0c656ea14fdcca17dfb8f1))
+
+### Features
+
+* **changelog:** was ist neu v1 overview and version page ([f177552](https://github.com/felix-berlin/berliner-schnauze/commit/f177552b335e257f5366b72be6ed9ec9f5ed5459))
+
 # [6.12.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.11.0...v6.12.0) (2026-12-16)
 
 ### Bug Fixes
