@@ -15,8 +15,8 @@ export const GET: APIRoute = async ({ params }) => {
     : undefined;
   if (!entry) return new Response(null, { status: 404 });
 
-  // TODO(changelog): SPEC F2 wants the title image of the matching major version small on the right; it waits for
-  // the image field (SPEC G.5).
+  // TODO(changelog): SPEC F2 wants the title image of the matching major version small on the right; astro-og-canvas
+  // only draws a local file as logo, so it needs a download of the Imagor crop first.
   const image = await card(entry.version);
   return new Response(image, {
     headers: { "Cache-Control": "public, max-age=86400", "Content-Type": "image/png" },

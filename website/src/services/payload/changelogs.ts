@@ -8,8 +8,7 @@ import { type DefaultTypedEditorState, escapeHtml, lexicalToHtml } from "payload
 /** A user changelog as the site renders it; `slug` is the version, so the preview helpers can match it. */
 export type SiteChangelog = {
   description: string | null;
-  // TODO(changelog): SPEC G.5 open: title image and screenshots as upload fields or as blocks in the text. No field
-  // yet, so `heroImage` stays unset and the version page shows no title image.
+  /** SPEC F2: the uploaded title image; the page shows it on a major version only. */
   heroImage?: HeroMedia;
   /** The text below the lede, without the rules and without the technical section. */
   html: string;
@@ -58,6 +57,14 @@ const toParts = (content: Changelog["content"] | undefined) => {
   };
 };
 
+/** The populated title image with its focal point; none without a populated upload. */
+const hero = (media: Changelog["heroImage"]): Pick<SiteChangelog, "heroImage"> => {
+  const url = mediaUrl(media);
+  return url && typeof media === "object" && media
+    ? { heroImage: { focalX: media.focalX, focalY: media.focalY, url } }
+    : {};
+};
+
 /** A draft may lack its required fields (strictDraftTypes). */
 type StoredChangelog = Partial<Changelog> & Pick<Changelog, "id">;
 
@@ -65,6 +72,7 @@ type StoredChangelog = Partial<Changelog> & Pick<Changelog, "id">;
 const toSiteChangelog = ({
   content,
   description,
+  heroImage,
   id,
   releaseDate,
   title,
@@ -72,6 +80,7 @@ const toSiteChangelog = ({
 }: StoredChangelog): SiteChangelog | undefined => {
   if (!version || !title || !releaseDate) return undefined;
   return {
+    ...hero(heroImage),
     description: description ?? null,
     id,
     ...toParts(content),

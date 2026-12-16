@@ -589,6 +589,10 @@ export interface Changelog {
    * Ein Satz für die Übersicht /changelog
    */
   description?: string | null;
+  /**
+   * Titelbild, nur bei Hauptversionen (x.0.0): 1731 × 908 px, Motiv in den mittleren 70 %, kein Text im Bild. Fokuspunkt im Bild setzen (Handy schneidet 4:3 zu).
+   */
+  heroImage?: (number | null) | Media;
   content?: {
     root: {
       type: string;
@@ -1716,6 +1720,7 @@ export interface ChangelogsSelect<T extends boolean = true> {
   releaseDate?: T;
   title?: T;
   description?: T;
+  heroImage?: T;
   content?: T;
   updatedAt?: T;
   createdAt?: T;

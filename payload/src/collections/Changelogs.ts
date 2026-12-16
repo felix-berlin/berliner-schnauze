@@ -60,6 +60,16 @@ export const Changelogs: CollectionConfig = {
       type: "textarea",
       admin: { description: "Ein Satz für die Übersicht /changelog" },
     },
+    {
+      // Was ist neu v1 (SPEC F2): shown and shared only for a major version (x.0.0).
+      name: "heroImage",
+      type: "upload",
+      relationTo: "media",
+      admin: {
+        description:
+          "Titelbild, nur bei Hauptversionen (x.0.0): 1731 × 908 px, Motiv in den mittleren 70 %, kein Text im Bild. Fokuspunkt im Bild setzen (Handy schneidet 4:3 zu).",
+      },
+    },
     { name: "content", type: "richText" },
   ],
 };
