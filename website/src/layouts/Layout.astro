@@ -59,6 +59,7 @@ const footerMode = resolveFooterMode(Astro.slots.has('footer-callout'), footerCa
 
 <script>
   import { initHistoryNavigationFallback } from '@utils/historyNavigationFallback';
+  import { watchNotFound } from '@utils/notFoundEvent.ts';
   import { initWordLoading } from '@utils/wordLoading';
 
   // Intentionally NOT wrapped in astro:page-load: the popstate listener must
@@ -66,6 +67,8 @@ const footerMode = resolveFooterMode(Astro.slots.has('footer-callout'), footerCa
   initHistoryNavigationFallback();
   // Same for the word page loading skeleton: one pair of listeners per tab session.
   initWordLoading();
+  // From the first page on, so a 404 reached by client-side navigation knows the page before it.
+  watchNotFound();
   // A client navigation replaces the <html> attributes and does not re-run the word page's inline script that sets
   // `data-js` (the contribute buttons are hidden without it): set it again before the new page is painted.
   document.addEventListener('astro:after-swap', () => {

@@ -18,8 +18,9 @@ let stopSpies: (() => void)[] = [];
 let stopEnd = () => {};
 
 /**
- * Matomo: the last block of the body came into view, once per page view. Armed only after the first scroll, so a
- * short article, a tall screen or a restored scroll position sends nothing without the visitor reading on.
+ * Matomo: the last block of the body came into view, once per page view. Armed by the first wheel, touch or key
+ * input, not by `scroll`: the router scrolls on every navigation (top, or the saved position on back), and a short
+ * article or a tall screen would count without the visitor reading on.
  */
 const watchEnd = (article: HTMLElement) => {
   const last = article.querySelector(".js-magazin-body")?.lastElementChild;
@@ -33,9 +34,14 @@ const watchEnd = (article: HTMLElement) => {
     });
     observer.observe(last);
   };
-  window.addEventListener("scroll", arm, { once: true, passive: true });
+  const inputs = ["wheel", "touchmove", "keydown"] as const;
+  const onInput = () => {
+    inputs.forEach((type) => window.removeEventListener(type, onInput));
+    arm();
+  };
+  inputs.forEach((type) => window.addEventListener(type, onInput, { passive: true }));
   stopEnd = () => {
-    window.removeEventListener("scroll", arm);
+    inputs.forEach((type) => window.removeEventListener(type, onInput));
     observer?.disconnect();
   };
 };
@@ -63,10 +69,10 @@ export const initMagazinArticle = (): void => {
     }),
   );
 
-  // Without beforematch (Safari as of 2026-12) folded items are unreachable: the lists open in full
-  // (modern-web-guidance search-hidden-content).
   watchEnd(article);
 
+  // Without beforematch (Safari as of 2026-12) folded items are unreachable: the lists open in full
+  // (modern-web-guidance search-hidden-content).
   const canFold = "onbeforematch" in HTMLElement.prototype;
   article.querySelectorAll(".js-magazin-more").forEach((button) => {
     const section = button.closest("section");

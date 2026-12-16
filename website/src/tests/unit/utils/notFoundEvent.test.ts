@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { notFoundEventName, trackNotFound } from "@utils/notFoundEvent.ts";
-import { describe, expect, it, vi } from "vitest";
+import { notFoundEventName, watchNotFound } from "@utils/notFoundEvent.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 const trackEvent = vi.hoisted(() => vi.fn());
 vi.mock("@utils/analytics", () => ({ trackEvent }));
@@ -27,10 +27,36 @@ describe("notFoundEventName", () => {
   });
 });
 
-describe("trackNotFound", () => {
-  it("sends one Error 404 event for the current page", () => {
-    history.replaceState(null, "", "/gibtsnicht");
-    trackNotFound();
+describe("watchNotFound", () => {
+  let stop: (() => void) | undefined;
+  afterEach(() => {
+    stop?.();
+    trackEvent.mockClear();
+    document.body.innerHTML = "";
+  });
+  const load = (path: string, notFound = false) => {
+    history.replaceState(null, "", path);
+    document.body.innerHTML = notFound ? "<section data-not-found></section>" : "<main></main>";
+    document.dispatchEvent(new Event("astro:page-load"));
+  };
+
+  it("names the referrer on the first load of the tab", () => {
+    stop = watchNotFound();
+    load("/gibtsnicht", true);
     expect(trackEvent).toHaveBeenCalledExactlyOnceWith("Error", "404", "/gibtsnicht <- direkt");
+  });
+
+  it("names the previous page after a client-side navigation", () => {
+    stop = watchNotFound();
+    load("/wort/kiez");
+    load("/kaputt", true);
+    expect(trackEvent).toHaveBeenCalledExactlyOnceWith("Error", "404", "/kaputt <- /wort/kiez");
+  });
+
+  it("sends nothing on other pages", () => {
+    stop = watchNotFound();
+    load("/wort/kiez");
+    load("/magazin");
+    expect(trackEvent).not.toHaveBeenCalled();
   });
 });

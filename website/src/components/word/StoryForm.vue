@@ -195,9 +195,10 @@ const send = async (): Promise<void> => {
       message?: string;
     };
     if (res.ok) {
-      trackEvent("Word", props.mode === "reply" ? "Story reply sent" : "Story reported", "");
       done.value = true;
       emit("done", { editKey: data?.editKey, id: data?.id, text: text.value.trim() });
+      // Last: tracking must never turn an accepted send into the error state of the catch below.
+      trackEvent("Word", props.mode === "reply" ? "Story reply sent" : "Story reported", "");
       return;
     }
     // The server's German text (field message, captcha refusal, rate limit) for a refusal; a server fault keeps the

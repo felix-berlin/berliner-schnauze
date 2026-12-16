@@ -11,12 +11,3 @@ Astro.response.status = 404;
     <h1>Blöd jelaufen, die Seite gibts nicht.</h1>
   </section>
 </Layout>
-
-<script>
-  import { trackNotFound } from '@utils/notFoundEvent.ts';
-
-  // The bundled script runs once per tab: count only page loads that are this page.
-  document.addEventListener('astro:page-load', () => {
-    if (document.querySelector('[data-not-found]')) trackNotFound();
-  });
-</script>

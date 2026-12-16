@@ -169,8 +169,8 @@ describe("initMagazinArticle (SPEC E folding)", () => {
   it("tracks reading to the end of the body once", () => {
     page();
     initMagazinArticle();
-    window.dispatchEvent(new Event("scroll"));
-    window.dispatchEvent(new Event("scroll"));
+    window.dispatchEvent(new Event("wheel"));
+    window.dispatchEvent(new Event("wheel"));
     expect(FakeObserver.all).toHaveLength(1);
     const [observer] = FakeObserver.all;
     expect(observer!.observed).toEqual([
@@ -186,10 +186,10 @@ describe("initMagazinArticle (SPEC E folding)", () => {
   it("drops the previous page's observer on the next init", () => {
     page();
     initMagazinArticle();
-    window.dispatchEvent(new Event("scroll"));
+    window.dispatchEvent(new Event("wheel"));
     page();
     initMagazinArticle();
-    window.dispatchEvent(new Event("scroll"));
+    window.dispatchEvent(new Event("wheel"));
     expect(FakeObserver.all).toHaveLength(2);
     expect(FakeObserver.all[0]!.disconnected).toBe(true);
     expect(FakeObserver.all[1]!.disconnected).toBe(false);
@@ -200,7 +200,21 @@ describe("initMagazinArticle (SPEC E folding)", () => {
     initMagazinArticle();
     document.body.innerHTML = "<main></main>";
     initMagazinArticle();
+    window.dispatchEvent(new Event("wheel"));
+    expect(FakeObserver.all).toHaveLength(0);
+  });
+
+  it("a scroll of the router (no user input) does not arm the observer", () => {
+    page();
+    initMagazinArticle();
     window.dispatchEvent(new Event("scroll"));
     expect(FakeObserver.all).toHaveLength(0);
+  });
+
+  it.each(["touchmove", "keydown"])("arms on %s", (type) => {
+    page();
+    initMagazinArticle();
+    window.dispatchEvent(new Event(type));
+    expect(FakeObserver.all).toHaveLength(1);
   });
 });

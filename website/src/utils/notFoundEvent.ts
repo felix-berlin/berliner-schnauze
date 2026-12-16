@@ -14,10 +14,23 @@ export const notFoundEventName = (path: string, referrer: string, host: string):
   }
 };
 
-/** Matomo: one `Error / 404` event for the current page. */
-export const trackNotFound = (): void =>
-  trackEvent(
-    "Error",
-    "404",
-    notFoundEventName(location.pathname, document.referrer, location.host),
-  );
+/**
+ * Matomo: one `Error / 404` event per 404 page view, also when ClientRouter swaps the 404 in. After such a soft
+ * navigation `document.referrer` still names the first page of the tab, so the previous path is kept here instead.
+ * Call once per tab from a script on every page. Returns the removal of the listener.
+ */
+export const watchNotFound = (doc: Document = document): (() => void) => {
+  let previous: string | undefined;
+  const onLoad = () => {
+    if (doc.querySelector("[data-not-found]")) {
+      const name =
+        previous === undefined
+          ? notFoundEventName(location.pathname, doc.referrer, location.host)
+          : `${location.pathname} <- ${previous}`;
+      trackEvent("Error", "404", name);
+    }
+    previous = location.pathname;
+  };
+  doc.addEventListener("astro:page-load", onLoad);
+  return () => doc.removeEventListener("astro:page-load", onLoad);
+};

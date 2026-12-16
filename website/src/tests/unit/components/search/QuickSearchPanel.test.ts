@@ -265,6 +265,21 @@ describe("QuickSearchPanel: typing (SPEC §21.2, §23)", () => {
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
+  it("a click on a word option tracks it once with its rank", async () => {
+    twoHits();
+    const w = mountPanel();
+    await settle();
+    await type(w, "quark");
+    await options(w)[1]!.trigger("click");
+    expect(mocks.navigate).toHaveBeenCalledWith("/wort/zwiebelturm");
+    expect(mocks.trackEvent).toHaveBeenCalledExactlyOnceWith(
+      "Search",
+      "Result clicked",
+      "zwiebelturm",
+      2,
+    );
+  });
+
   it("Enter opens the active word, saves the query and closes", async () => {
     twoHits();
     const w = mountPanel();

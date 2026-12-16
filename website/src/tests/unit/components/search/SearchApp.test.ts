@@ -1,3 +1,5 @@
+import ActiveFilters from "@components/search/ActiveFilters.vue";
+import FilterBar from "@components/search/FilterBar.vue";
 import FilterSheet from "@components/search/FilterSheet.vue";
 import SearchApp from "@components/search/SearchApp.vue";
 import { showsLetterChip } from "@lib/search/state";
@@ -486,6 +488,13 @@ describe("SearchApp", () => {
       await flushPromises();
       await input.trigger("keydown", { key: "Enter" });
       expect(mocks.navigate).toHaveBeenCalledWith("/wort/quarkwolke");
+      expect(mocks.trackEvent).toHaveBeenCalledWith("Search", "AI result clicked", "quarkwolke", 1);
+      expect(mocks.trackEvent).not.toHaveBeenCalledWith(
+        "Search",
+        "Result clicked",
+        expect.anything(),
+        expect.anything(),
+      );
     });
 
     const available = () => {
@@ -726,6 +735,17 @@ describe("SearchApp", () => {
 });
 
 describe("SearchApp tracking", () => {
+  it.each([
+    ["FilterBar", FilterBar],
+    ["FilterSheet", FilterSheet],
+    ["ActiveFilters", ActiveFilters],
+  ] as const)("%s updates go through the tracked path", async (_, control) => {
+    const w = mountApp({ state: state({ q: "aal" }) });
+    w.findComponent(control as never).vm.$emit("update", { pos: ["Verb"] });
+    await flushPromises();
+    expect(mocks.trackEvent).toHaveBeenCalledWith("Search", "Filter changed", "pos:Verb");
+  });
+
   it("tracks the reset of the mobile filter sheet", async () => {
     const w = mountApp({ state: state({ pos: ["Verb"], q: "aal" }) });
     w.findComponent(FilterSheet).vm.$emit("reset");

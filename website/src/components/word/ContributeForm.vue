@@ -749,7 +749,6 @@ const rememberStory = (data: null | { editKey?: string; id?: number }): void => 
 };
 
 const succeed = (data: null | { editKey?: string; id?: number } = null): void => {
-  trackEvent("Word", "Contribute sent", props.type);
   if (props.type === "story") rememberStory(data);
   if (props.type !== "story" && props.type !== "error") {
     rememberSubmission(props.word, props.type, props.type === "related" ? v.target : v.text);
@@ -758,6 +757,8 @@ const succeed = (data: null | { editKey?: string; id?: number } = null): void =>
   sources.value = [];
   done.value = true;
   void nextTick(() => thanks.value?.focus());
+  // Last: succeed() runs inside the submit try, a throw here must not turn the accepted send into a failure.
+  trackEvent("Word", "Contribute sent", props.type);
 };
 </script>
 

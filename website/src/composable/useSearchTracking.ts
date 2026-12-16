@@ -27,7 +27,7 @@ const FREE_TEXT = new Set(["starts", "ends", "rhyme"]);
 const isEmpty = (v: unknown) =>
   v === undefined || v === "" || v === false || (Array.isArray(v) && v.length === 0);
 
-/** Matomo events of a search state patch (SPEC: Suche): `q` is site search, not a filter. */
+/** Matomo events of a search state patch (docs/claude/website-tracking.md): `q` is site search, not a filter. */
 export const searchPatchEvents = (patch: Partial<SearchState>): [action: string, name: string][] =>
   Object.entries(patch).flatMap(([key, value]): [string, string][] => {
     if (key === "q") return [];
