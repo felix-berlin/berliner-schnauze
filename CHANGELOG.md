@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.15.2](https://github.com/felix-berlin/berliner-schnauze/compare/v6.15.1...v6.15.2) (2026-12-16)
+
+### Bug Fixes
+
+* **home:** keep newest-word meanings on one line ([2e4ce7b](https://github.com/felix-berlin/berliner-schnauze/commit/2e4ce7b3bfb658f77eb5b673b995cef093aa58fc))
+
 ## [6.15.1](https://github.com/felix-berlin/berliner-schnauze/compare/v6.15.0...v6.15.1) (2026-12-16)
 
 ### Bug Fixes
