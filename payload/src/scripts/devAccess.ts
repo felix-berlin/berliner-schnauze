@@ -64,6 +64,9 @@ await upsert(
     apiKey,
     words: { find: true, create: true, update: true },
     suggestions: { find: true, update: true },
+    // The changelog skill's tools, so scripts/import-changelogs.ts and the skill can run against the worktree CMS.
+    changelogs: { find: true, update: true },
+    "payload-mcp-tool": { writeChangelog: true, readChangelog: true },
   },
 );
 
