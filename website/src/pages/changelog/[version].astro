@@ -7,7 +7,8 @@ import ChevronLeft from '~icons/lucide/chevron-left';
 import ChevronRight from '~icons/lucide/chevron-right';
 import { fetchAllChangelogs, fetchDraftChangelog } from '@services/payload/changelogs.ts';
 import { previewDraft } from '@services/preview.ts';
-import { heroSources, neighbours, versionKind } from '@lib/changelog.ts';
+import { neighbours, versionKind } from '@lib/changelog.ts';
+import { getImage } from 'astro:assets';
 import { formattedDate } from '@utils/helpers';
 import { SITE_URL } from 'astro:env/client';
 
@@ -23,14 +24,35 @@ const { description, heroImage, html, lede, pages = [], releaseDate, tech, title
 
 const major = versionKind(entry.version) === 'major';
 // SPEC F2: the title image only on major versions.
-const hero = major && heroImage ? heroSources(heroImage) : undefined;
+const hero = major && heroImage ? await heroSources(heroImage) : undefined;
 const { newer, older } = neighbours(all, entry.version);
+
+/**
+ * Mobile 4:3 (full bleed, 100vw), desktop 1731:908 (up to 900px wide), og:image 1200 x 630: exact crops through the
+ * Imagor image service (`fit: 'cover'`), around the focal point Payload stores in percent, else Imagor's smart crop.
+ * Width descriptors, so a phone loads what its screen needs, not a fixed 2x.
+ */
+async function heroSources({ focalX, focalY, url }: NonNullable<typeof heroImage>) {
+  const crop = {
+    fit: 'cover',
+    position: typeof focalX === 'number' && typeof focalY === 'number' ? `${focalX}% ${focalY}%` : undefined,
+    src: url,
+  } as const;
+  const [mobile, desktop, og] = await Promise.all([
+    getImage({ ...crop, format: 'avif', height: 878, width: 1170, widths: [390, 585, 780, 1170] }),
+    getImage({ ...crop, format: 'avif', height: 944, width: 1800, widths: [900, 1350, 1800] }),
+    getImage({ ...crop, format: 'jpeg', height: 630, width: 1200 }),
+  ]);
+  // The service leaves the base size out of the srcset (it is the src), so it is added back here.
+  const srcset = (image: typeof mobile) => [`${image.src} ${image.attributes.width}w`, image.srcSet.attribute].filter(Boolean).join(', ');
+  return { desktop: desktop.src, desktopSet: srcset(desktop), mobile: srcset(mobile), og: og.src };
+}
 
 const seo: Seo = {
   opengraphDescription: description ?? undefined,
   // SPEC F2: a major version shares its title image, every other version (or one without image) a generated card.
   opengraphImage: {
-    alt: '',
+    alt: hero ? (heroImage?.alt ?? '') : '',
     height: '630',
     sourceUrl: hero?.og ?? new URL(`/og/changelog/${entry.version}.png`, SITE_URL).href,
     type: hero ? 'image/jpeg' : 'image/png',
@@ -62,8 +84,8 @@ if (!draft) Astro.cache?.set({ maxAge: 3600, swr: 86400 });
       {
         hero && (
           <picture class='hero'>
-            <source media='(max-width: 807px)' srcset={hero.mobile} />
-            <img alt='' fetchpriority='high' height='908' src={hero.desktop} width='1731' />
+            <source media='(max-width: 807px)' sizes='100vw' srcset={hero.mobile} />
+            <img alt={heroImage?.alt ?? ''} fetchpriority='high' height='908' sizes='min(900px, 100vw)' src={hero.desktop} srcset={hero.desktopSet} width='1731' />
           </picture>
         )
       }

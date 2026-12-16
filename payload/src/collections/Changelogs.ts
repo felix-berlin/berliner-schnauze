@@ -67,7 +67,7 @@ export const Changelogs: CollectionConfig = {
       relationTo: "media",
       admin: {
         description:
-          "Titelbild, nur bei Hauptversionen (x.0.0): 1731 × 908 px, Motiv in den mittleren 70 %, kein Text im Bild. Fokuspunkt im Bild setzen (Handy schneidet 4:3 zu).",
+          "Titelbild, nur bei Hauptversionen (x.0.0): 1731 × 908 px, Motiv in den mittleren 70 %, kein Text im Bild. Fokuspunkt und Alt-Text im Bild pflegen (Handy schneidet 4:3 zu; der Alt-Text wird angezeigt).",
       },
     },
     { name: "content", type: "richText" },

@@ -61,7 +61,7 @@ const toParts = (content: Changelog["content"] | undefined) => {
 const hero = (media: Changelog["heroImage"]): Pick<SiteChangelog, "heroImage"> => {
   const url = mediaUrl(media);
   return url && typeof media === "object" && media
-    ? { heroImage: { focalX: media.focalX, focalY: media.focalY, url } }
+    ? { heroImage: { alt: media.alt ?? "", focalX: media.focalX, focalY: media.focalY, url } }
     : {};
 };
 
