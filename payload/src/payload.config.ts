@@ -9,12 +9,12 @@ import { fileURLToPath } from "url";
 
 import { BonGames } from "./collections/BonGames";
 import { BonPlayers } from "./collections/BonPlayers";
+import { Changelogs } from "./collections/Changelogs";
 import { CommentReports } from "./collections/CommentReports";
 import { Comments } from "./collections/Comments";
 import { CommentVotes } from "./collections/CommentVotes";
 import { Media } from "./collections/Media";
 import { Pages } from "./collections/Pages";
-import { Changelogs } from "./collections/Changelogs";
 import { Posts } from "./collections/Posts";
 import { Reports } from "./collections/Reports";
 import { Suggestions } from "./collections/Suggestions";

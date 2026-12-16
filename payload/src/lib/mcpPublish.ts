@@ -8,7 +8,14 @@ import { textResult } from "./mcpResult";
 import { hasSchedule } from "./schedule";
 
 /** Collections the publish tools work on: every one with drafts. */
-export const MCP_DOC_COLLECTIONS = ["words", "posts", "changelogs", "themen", "word-types", "pages"] as const;
+export const MCP_DOC_COLLECTIONS = [
+  "words",
+  "posts",
+  "changelogs",
+  "themen",
+  "word-types",
+  "pages",
+] as const;
 /** Globals with drafts (`withDrafts` in `hooks/mcpDraftOnly.ts`) that `publishGlobal` may publish. */
 export const MCP_GLOBALS = [
   "home",

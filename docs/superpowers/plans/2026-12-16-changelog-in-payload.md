@@ -32,12 +32,14 @@
 ### Task 1: Collection `changelogs`, Vorschau, Cache-Stamp, Doc-Tools, Migration
 
 **Files:**
+
 - Create: `payload/src/collections/Changelogs.ts`
 - Modify: `payload/src/payload.config.ts` (collections), `payload/src/hooks/cacheStamp.ts` (`STAMPED_COLLECTIONS`), `payload/src/lib/mcpPublish.ts` (`MCP_DOC_COLLECTIONS`), `payload/src/lib/preview.ts` (`PreviewCollection`, `readPreviewToken`), `payload/src/mcp.ts` (`collections.changelogs: { find, update }`)
 - Create: migration via `pnpm cms:migrate:create changelogs`
 - Test: `payload/tests/access.test.ts`, `payload/tests/preview.test.ts`, `payload/tests/mcp.test.ts` (DRAFT_WRITES/READ_ONLY)
 
 **Interfaces:**
+
 - Produces: collection slug `changelogs`, fields `version: string`, `releaseDate: string (date)`, `title: string`, `description?: string`, `content?: Lexical`; type `Changelog` in `payload-types`; `PreviewCollection = "posts" | "words" | "changelogs"`.
 
 - [ ] Test: `readPreviewToken` akzeptiert `changelogs.<id>`; access test: anonymous liest nur veröffentlichte Changelogs (Muster der posts-Fälle).
@@ -49,11 +51,13 @@
 ### Task 2: MCP-Tools `writeChangelog` / `readChangelog`
 
 **Files:**
+
 - Create: `payload/src/lib/mcpChangelog.ts`
 - Modify: `payload/src/mcp.ts` (tools)
 - Test: `payload/tests/mcpChangelog.test.ts` (Round-Trip über `docs/user-changelog/*.md`), `payload/tests/mcp.test.ts` (Tool-Aufrufe)
 
 **Interfaces:**
+
 - Produces: `markdownToChangelog(markdown: string, config): Promise<SerializedEditorState>`, `changelogToMarkdown(state, config): Promise<string>`; Tool `writeChangelog({ version, releaseDate, title, description?, markdown })` → `{ id, version, status: "draft", ok: true }` bzw. `isError`; Tool `readChangelog({ version })` → `{ id, version, releaseDate, title, description, markdown, status }`.
 
 - [ ] Test Round-Trip: für jede Datei Body → Lexical → Markdown; normalisiert (Whitespace) gleich dem Original-Body; mind. ein `horizontalrule`-Node pro Datei mit `---`.
@@ -65,6 +69,7 @@
 ### Task 3: Import-Skript
 
 **Files:**
+
 - Create: `scripts/import-changelogs.ts` (MCP-HTTP, `PAYLOAD_MCP_URL`/`PAYLOAD_MCP_KEY`, ruft `writeChangelog` pro Datei; `--dry-run` listet nur)
 
 - [ ] Gegen Worktree-CMS laufen lassen: 92 ok, zweiter Lauf idempotent (92 ok, keine neuen Docs).
@@ -73,6 +78,7 @@
 ### Task 4: Website liest aus Payload (Branch R2)
 
 **Files:**
+
 - Create: `website/src/services/payload/changelogs.ts`
 - Modify: `website/src/pages/changelog/index.astro`, `[version].astro`, `website/src/services/sitemap.ts`, `website/src/pages/api/preview.ts`
 - Delete: `website/src/content.config.ts`, `docs/user-changelog/`
@@ -80,6 +86,7 @@
 - Test: `website/src/tests/unit/pages/changelog/*.test.ts`, Service-Test, `website/src/tests/unit/pages/api/preview.test.ts`, E2E `changelog.spec.ts`
 
 **Interfaces:**
+
 - Produces: `type SiteChangelog = { id; version; slug /* = version */; releaseDate; title; description?; html: string }`, `fetchAllChangelogs(): Promise<SiteChangelog[]>` (ttl 60 s, `siteDocs()`, Sortierung numerisch absteigend), `fetchDraftChangelog(id): Promise<SiteChangelog | undefined>`.
 
 - [ ] Tests auf Service-Mock umstellen; Fehler im Service propagiert.

@@ -26,11 +26,11 @@ Die Nutzer-Changelogs (`/changelog`, `/changelog/[version]`) kommen heute aus 92
 
 ## Ansätze
 
-| | Ansatz | Abwägung |
-|---|---|---|
+|                 | Ansatz                                                                                               | Abwägung                                                                                                                                         |
+| --------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **A (gewählt)** | Lexical-Richtext wie `posts`, plus eigenes MCP-Tool, das Markdown annimmt und serverseitig umwandelt | Einheitlich im Admin, Website nutzt vorhandene Lexical-Renderlogik, Skill schreibt weiter Markdown. Kostet ein eigenes Tool samt Rechte-Häkchen. |
-| B | Lexical-Richtext, Skill baut das JSON selbst und nutzt das Standard-`createChangelogs` | Kein Zusatzcode, aber langes, fehleranfälliges JSON im Skill; die grep-Prüfung greift nicht mehr. |
-| C | Markdown als einfaches Textfeld | Skill fast unverändert, aber rohes Markdown im Admin und ein neuer Markdown-Renderer auf der Website: widerspricht „einheitlich“. |
+| B               | Lexical-Richtext, Skill baut das JSON selbst und nutzt das Standard-`createChangelogs`               | Kein Zusatzcode, aber langes, fehleranfälliges JSON im Skill; die grep-Prüfung greift nicht mehr.                                                |
+| C               | Markdown als einfaches Textfeld                                                                      | Skill fast unverändert, aber rohes Markdown im Admin und ein neuer Markdown-Renderer auf der Website: widerspricht „einheitlich“.                |
 
 `posts` mitzunutzen ist verworfen: eigene URLs, Versionsfeld, würde ins Magazin rutschen.
 
@@ -42,13 +42,13 @@ Felix hat A gewählt.
 
 Vorbild `payload/src/collections/Posts.ts`.
 
-| Feld | Typ | Regeln |
-|---|---|---|
-| `version` | text | required, unique, Index, Format `x.y.z` ohne `v` (Validierung) |
-| `releaseDate` | date | required (nur Tag) |
-| `title` | text | required, `useAsTitle` |
-| `description` | textarea | optional, eine Zeile für die Übersicht |
-| `content` | richText | Default-Lexical des Projekts |
+| Feld          | Typ      | Regeln                                                         |
+| ------------- | -------- | -------------------------------------------------------------- |
+| `version`     | text     | required, unique, Index, Format `x.y.z` ohne `v` (Validierung) |
+| `releaseDate` | date     | required (nur Tag)                                             |
+| `title`       | text     | required, `useAsTitle`                                         |
+| `description` | textarea | optional, eine Zeile für die Übersicht                         |
+| `content`     | richText | Default-Lexical des Projekts                                   |
 
 - `access: draftsAccess`, `versions: { drafts: true }`, `trash: true`, Admin-Gruppe „Inhalt“, Default-Sortierung `-releaseDate`.
 - Hooks wie bei `posts`: `mcpUpdateDraftOnly`, `mcpDraftOnly`; in `STAMPED_COLLECTIONS` (`hooks/cacheStamp.ts`) aufnehmen, damit die Website-Caches beim Veröffentlichen verfallen.
@@ -89,8 +89,7 @@ Ohne Zwischenzustand mit leerer Seite, darum zwei Releases:
 3. **Import:** Ein Skript liest jede Datei, trennt Frontmatter und Body und ruft `writeChangelog` auf (idempotent über `version`, darf also wiederholt laufen). Erst gegen die Worktree-Datenbank, dann gegen Produktion. Ergebnis: 92 Entwürfe.
 4. Felix prüft Stichproben in der Vorschau, dann ein `publishDocs` mit allen 92 ids (Grenze 100).
 
-Wer: Claude führt den Produktions-Import (Schritt 3) und das `publishDocs` (Schritt 4) aus, jeweils erst nach Felix' ausdrücklichem Go für genau diesen Schritt. Das Skript muss deshalb nicht für Handbetrieb poliert sein; Ziel-URL und Key kommen wie beim MCP aus `PAYLOAD_MCP_URL`/`PAYLOAD_MCP_KEY`.
-5. **Release 2 (Website):** Service, Seiten, Tests umgestellt, `docs/user-changelog/` gelöscht, beide Skills angepasst. Vor dem Löschen läuft der Import noch einmal (idempotent), damit ein Changelog, der zwischen den Releases noch als Datei entstand, nicht verloren geht (Entscheidung Claude).
+Wer: Claude führt den Produktions-Import (Schritt 3) und das `publishDocs` (Schritt 4) aus, jeweils erst nach Felix' ausdrücklichem Go für genau diesen Schritt. Das Skript muss deshalb nicht für Handbetrieb poliert sein; Ziel-URL und Key kommen wie beim MCP aus `PAYLOAD_MCP_URL`/`PAYLOAD_MCP_KEY`. 5. **Release 2 (Website):** Service, Seiten, Tests umgestellt, `docs/user-changelog/` gelöscht, beide Skills angepasst. Vor dem Löschen läuft der Import noch einmal (idempotent), damit ein Changelog, der zwischen den Releases noch als Datei entstand, nicht verloren geht (Entscheidung Claude).
 
 ### 5. Skill `user-changelog-german`
 
