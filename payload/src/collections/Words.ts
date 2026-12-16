@@ -1,4 +1,10 @@
-import type { CollectionBeforeDeleteHook, CollectionConfig, Field, PayloadRequest } from "payload";
+import type {
+  CollectionBeforeChangeHook,
+  CollectionBeforeDeleteHook,
+  CollectionConfig,
+  Field,
+  PayloadRequest,
+} from "payload";
 
 import { text } from "payload/shared";
 
@@ -49,6 +55,13 @@ const deleteComments: CollectionBeforeDeleteHook = async ({ id, req }) => {
     );
 };
 
+/** The start page's "Neu im Wörterbuch" sorts by publishedAt: stamp the first publish (any later save fills a missing one). */
+const stampPublishedAt: CollectionBeforeChangeHook = ({ data }) => {
+  // On update `data` is merged with the stored doc, so a set publishedAt is kept.
+  if (data._status === "published") data.publishedAt ??= new Date().toISOString();
+  return data;
+};
+
 export const Words: CollectionConfig = {
   slug: "words",
   access: draftsAccess,
@@ -69,6 +82,7 @@ export const Words: CollectionConfig = {
       mcpKeepCredits,
       preserveOnTrash,
       touchContentModifiedAt,
+      stampPublishedAt,
       setDerivedWordFields,
     ],
     beforeDelete: [deleteComments],

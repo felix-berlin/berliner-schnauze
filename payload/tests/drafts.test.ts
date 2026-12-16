@@ -93,6 +93,27 @@ describe("drafts of site content", () => {
     expect(((docs[0]?.wordTypes ?? []) as { name: string }[]).map((t) => t.name)).toEqual(["Alt"]);
   });
 
+  it("stamps publishedAt on a word's first publish and keeps it afterwards", async () => {
+    const draft = await payload.create({
+      collection: "words",
+      data: { berlinerisch: "Neutest", slug: `${P}neu` } as never,
+      draft: true,
+    });
+    expect(draft.publishedAt ?? null).toBeNull();
+    const published = await payload.update({
+      collection: "words",
+      id: draft.id,
+      data: { _status: "published" },
+    });
+    expect(published.publishedAt).toBeTruthy();
+    const again = await payload.update({
+      collection: "words",
+      id: draft.id,
+      data: { berlinerisch: "Neutest 2" },
+    });
+    expect(again.publishedAt).toBe(published.publishedAt);
+  });
+
   it("hides a draft change of a legal page from the site", async () => {
     const page = await live("pages", { title: "Alt", slug: `${P}seite` });
     await payload.update({ collection: "pages", id: page.id, data: { title: "Neu" }, draft: true });
