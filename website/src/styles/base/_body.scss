@@ -42,9 +42,8 @@
     }
   }
 
+  // A jump target lands just below the sticky header (MainHeader keeps --site-header-height current).
   :target {
-    --_scroll-offset: 100px; // clears the sticky header; no space token that large
-
-    scroll-margin-block-start: var(--_scroll-offset);
+    scroll-margin-block-start: calc(var(--site-header-height) + var(--space-4));
   }
 }

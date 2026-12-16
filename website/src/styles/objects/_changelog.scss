@@ -1,21 +1,23 @@
 @use "@styles/mixins" as mx;
 @use "@sass-butler/mixins" as butler-mx;
 
+// Fira 800 in the strong text colour: page title, years, months, section heads (SPEC A)
+@mixin condensed-heavy {
+  font-family: var(--font-condensed);
+  font-weight: 800; // Fira 800, no token between bold and black
+  color: var(--_strong);
+}
+
 // „Was ist neu“ v1 (docs/design/was-ist-neu-v1/SPEC.md): overview (pages/changelog/index.astro) and version page
 // (pages/changelog/[version].astro). Ground, card, --t3, line and links as in Magazin v1. Below 808px ("word") mobile.
 @layer objects {
   html:has(.o-changelog) body {
-    // SPEC A: the Magazin page ground with the dot grid
-    background-color: var(--color-warm-ground);
-    background-image: radial-gradient(var(--color-pattern-dot) 1.1px, transparent 1.2px);
+    @include mx.warm-ground; // SPEC A: the Magazin page ground with the dot grid
   }
 
   .o-changelog {
-    --_card: var(--color-warm-sheet);
-    --_t3: var(--color-warm-muted);
-    --_line: var(--color-border-card);
-    --_orange: var(--color-accent-active); // orange 500 in both themes
-    --_strong: var(--color-text-strong);
+    @include mx.warm-tokens;
+
     // SPEC lengths without a token step within 0.1rem: --_s<px> spacing, --_fs<px> font sizes, --_e<em> em lengths
     --_fs22: 1.375rem;
     --_fs28: 1.75rem;
@@ -83,12 +85,10 @@
       letter-spacing: 0;
     }
 
-    // Fira 800: page title, years, months, section heads (SPEC A)
     .fx {
-      font-family: var(--font-condensed);
-      font-weight: 800; // Fira 800, no token between bold and black
+      @include condensed-heavy;
+
       letter-spacing: 0.2px;
-      color: var(--_strong);
     }
 
     .c-breadcrumbs {
@@ -99,13 +99,6 @@
       a {
         color: var(--_t3);
       }
-    }
-
-    // Jump targets (#j<year>, #v<version>) land below the sticky site header.
-    .year,
-    .older,
-    .entry {
-      scroll-margin-block-start: calc(var(--site-header-height) + var(--space-4));
     }
 
     .arrow {
@@ -394,11 +387,10 @@
       }
 
       .year-number {
-        font-family: var(--font-condensed);
+        @include condensed-heavy;
+
         font-size: var(--font-size-3xl);
-        font-weight: 800;
         line-height: 1;
-        color: var(--_strong);
       }
 
       .count {
@@ -492,10 +484,10 @@
       margin-block-start: var(--_s28);
 
       h2 {
+        @include condensed-heavy;
+
         margin: var(--_e1-6) 0 var(--_e0-5);
-        font-family: var(--font-condensed);
         font-size: var(--font-size-2xl); // SPEC C mobile: 1.5rem
-        font-weight: 800;
         line-height: 1.1;
 
         @include mx.breakpoint("word") {
@@ -565,11 +557,10 @@
       }
 
       .tech-title {
+        @include condensed-heavy;
+
         flex: 1;
-        font-family: var(--font-condensed);
         font-size: var(--_fs22);
-        font-weight: 800;
-        color: var(--_strong);
       }
 
       .count {

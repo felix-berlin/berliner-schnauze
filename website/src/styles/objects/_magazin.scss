@@ -7,22 +7,16 @@
 // .intro, .lead, .note; article .toc, .head, .figure, .toc-mobile, .body (rich text), .note, .end, .preview.
 @layer objects {
   html:has(.o-magazin) body {
-    // SPEC B --page: the warm ground of the word page, with the site's dot grid on top
-    background-color: var(--color-warm-ground);
-    background-image: radial-gradient(var(--color-pattern-dot) 1.1px, transparent 1.2px);
+    @include mx.warm-ground; // SPEC B --page: the warm ground of the word page, with the site's dot grid on top
   }
 
   .o-magazin {
-    // SPEC B: --card, --t3 and --line of the mock
-    --_card: var(--color-warm-sheet);
+    @include mx.warm-tokens; // SPEC B: --card, --t3 and --line of the mock
+
     // SPEC F word preview card: 10px below the link, padding 14 14 12 16
     --hovercard-bg: var(--_card);
     --hovercard-offset: var(--_s10);
     --hovercard-padding: var(--_s14) var(--_s14) var(--space-3) var(--space-4);
-    --_t3: var(--color-warm-muted);
-    --_line: var(--color-border-card);
-    --_orange: var(--color-accent-active); // orange 500 in both themes
-    --_strong: var(--color-text-strong);
     --_max: 1144px; // SPEC D: container width
     --_fs-h3: 1.375rem; // SPEC D: list titles 22px
     // Mock values within about 0.1rem of a token step use the token (design-system spec §5.6), the rest stay here.
