@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.15.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.14.0...v6.15.0) (2026-12-16)
+
+### Features
+
+* **changelog:** title image via getImage with alt text and w-srcsets ([23869cd](https://github.com/felix-berlin/berliner-schnauze/commit/23869cd38a5b4adb33132aa77942ff8ede496ba5))
+
+### Performance Improvements
+
+* **images:** magazin plates as w-srcsets with sizes instead of 1x/2x ([b270e69](https://github.com/felix-berlin/berliner-schnauze/commit/b270e69161852563819a35453db2d9e60f5d8cb9))
+
 # [6.14.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.13.0...v6.14.0) (2026-12-16)
 
 ### Features
