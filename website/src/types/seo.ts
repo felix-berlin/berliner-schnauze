@@ -22,12 +22,3 @@ export interface Seo {
   twitterDescription?: string;
   twitterTitle?: string;
 }
-
-export interface Title {
-  title: string;
-}
-
-export interface SeoProps {
-  seo: Seo;
-  title: Title;
-}

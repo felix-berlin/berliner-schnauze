@@ -6,11 +6,14 @@ import { IMAGOR_HOST } from 'astro:env/server';
 import { pwaInfo } from 'virtual:pwa-info';
 
 import { canonicalUrl, hasCanonicalLink } from '@utils/helpers';
-import type { Seo, SeoProps, Title } from '@/types/seo';
+import type { Seo } from '@/types/seo';
 
-export type { Seo, SeoProps, Title };
+interface Props {
+  seo?: Seo;
+  title: string;
+}
 
-const { seo, title } = Astro.props as SeoProps & Title;
+const { seo, title } = Astro.props;
 // An editor-set canonical (CMS SEO field) wins; empty means the page's own URL on the main domain.
 const canonicalURL = seo?.canonical || canonicalUrl(Astro.url.pathname, Astro.site);
 ---

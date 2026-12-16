@@ -5,6 +5,26 @@ import { MCP_GLOBALS } from "../src/lib/mcpPublish";
 import { PNG, WAV } from "../src/seed/fixtures";
 import { getTestPayload } from "./helpers/payload";
 
+const paragraph = (text: string) => ({
+  type: "paragraph",
+  version: 1,
+  format: "",
+  indent: 0,
+  direction: null,
+  children: [{ type: "text", version: 1, text, format: 0, mode: "normal", style: "", detail: 0 }],
+});
+/** A Lexical root with one paragraph per text. */
+const content = (...texts: string[]) => ({
+  root: {
+    type: "root",
+    version: 1,
+    format: "",
+    indent: 0,
+    direction: null,
+    children: texts.map(paragraph),
+  },
+});
+
 const EMAIL = "mcp@test.local";
 const KEY = "mcp-test-key";
 
@@ -357,25 +377,13 @@ describe("mcp endpoint", () => {
     }
   });
 
-  const rich = (t: string) => ({
-    root: {
-      type: "root",
-      children: [
-        { type: "paragraph", children: [{ type: "text", text: t, version: 1 }], version: 1 },
-      ],
-      direction: null,
-      format: "",
-      indent: 0,
-      version: 1,
-    },
-  });
   const madeWithCredits = async () =>
     (await getTestPayload()).create({
       collection: "words",
       draft: true,
       data: {
         berlinerisch: WORD,
-        facts: [{ kind: "herkunft", text: rich("alt"), contributorName: "Anna Geheim" }],
+        facts: [{ kind: "herkunft", text: content("alt"), contributorName: "Anna Geheim" }],
         related: [{ label: "Brot", relation: "gleich", contributorName: "Bert Geheim" }],
         examples: [{ example: "Ein Satz.", contributorName: "Cora Geheim" }],
       } as never,
@@ -420,7 +428,7 @@ describe("mcp endpoint", () => {
         arguments: {
           id: made.id,
           draft: true,
-          facts: [{ kind: "geschichte", text: rich("neu"), contributorName: "Hacker" }],
+          facts: [{ kind: "geschichte", text: content("neu"), contributorName: "Hacker" }],
         },
       });
       expect(text(body)).toContain("updated successfully");
@@ -1522,24 +1530,8 @@ describe("mcp addPostImages", () => {
   const payloadP = getTestPayload();
   const media: number[] = [];
   const posts: number[] = [];
-  const paragraph = (text: string) => ({
-    type: "paragraph",
-    version: 1,
-    format: "",
-    indent: 0,
-    direction: null,
-    children: [{ type: "text", version: 1, text, format: 0, mode: "normal", style: "", detail: 0 }],
-  });
-  const content = (...texts: string[]) => ({
-    root: {
-      type: "root",
-      version: 1,
-      format: "",
-      indent: 0,
-      direction: null,
-      children: texts.map(paragraph),
-    },
-  });
+  const read = async (id: number, draft: boolean) =>
+    (await payloadP).findByID({ collection: "posts", id, draft, depth: 0 });
   const upload = async (name: string, mimetype = "image/png") => {
     const data = mimetype === "image/png" ? PNG : WAV;
     const doc = await (
@@ -1591,7 +1583,6 @@ describe("mcp addPostImages", () => {
   });
 
   it("sets the featured image and inserts images into the draft, the live post stays", async () => {
-    const payload = await payloadP;
     const [a, b, c] = [
       await upload("mcp-a.png"),
       await upload("mcp-b.png"),
@@ -1607,10 +1598,10 @@ describe("mcp addPostImages", () => {
       ],
     });
     expect(result.ok).toBe(true);
-    const draft = await payload.findByID({ collection: "posts", id, draft: true, depth: 0 });
+    const draft = await read(id, true);
     expect(draft.featuredImage).toBe(a);
     expect(blocks(draft)).toEqual(["paragraph", "paragraph", `img:${b}`, `img:${c}`, "paragraph"]);
-    const live = await payload.findByID({ collection: "posts", id, draft: false, depth: 0 });
+    const live = await read(id, false);
     expect([live._status, live.featuredImage ?? null, blocks(live).length]).toEqual([
       "published",
       null,
@@ -1638,10 +1629,10 @@ describe("mcp addPostImages", () => {
       /genau einer/,
     );
     expect((await call({ id, images: [{ mediaId: b, after: "mit Spree" }] })).ok).toBe(true);
-    const draft = await payload.findByID({ collection: "posts", id, draft: true, depth: 0 });
+    const draft = await read(id, true);
     expect([draft.title, draft.featuredImage]).toEqual([`${WORD}-entwurf`, a]);
     expect(blocks(draft)).toEqual(["paragraph", "paragraph", `img:${b}`, "paragraph"]);
-    const live = await payload.findByID({ collection: "posts", id, draft: false, depth: 0 });
+    const live = await read(id, false);
     expect([live.featuredImage ?? null, blocks(live).length]).toEqual([null, 3]);
   });
 
@@ -1657,7 +1648,6 @@ describe("mcp addPostImages", () => {
   });
 
   it("refuses an ambiguous or missing anchor and writes nothing", async () => {
-    const payload = await payloadP;
     const img = await upload("mcp-d.png");
     const id = await livePost();
     for (const after of ["Absatz", "gibt es nicht"]) {
@@ -1665,7 +1655,7 @@ describe("mcp addPostImages", () => {
       expect(result.ok).toBe(false);
       expect(result.error).toMatch(/genau einer/);
     }
-    const draft = await payload.findByID({ collection: "posts", id, draft: true, depth: 0 });
+    const draft = await read(id, true);
     expect(blocks(draft)).toEqual(["paragraph", "paragraph", "paragraph"]);
   });
 

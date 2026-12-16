@@ -60,13 +60,20 @@ export const insertImages = (children: unknown[], images: Image[]): unknown[] =>
 /** Sets the featured image and/or adds image blocks to the latest draft of a post; the live version stays as is. */
 export const addPostImages = (req: PayloadRequest, args: z.infer<typeof schema>) =>
   forEachDoc(req, "addPostImages", [args.id], async (local, postId) => {
-    for (const mediaId of new Set(mediaIdsOf(args))) {
-      // oxlint-disable-next-line no-await-in-loop -- at most 11 ids, readable errors in order
-      const media = await local.payload
-        .findByID({ collection: "media", id: mediaId, depth: 0, overrideAccess: false, req: local })
-        .catch(orNull);
-      if (!media) throw new APIError(`Medium ${mediaId} nicht gefunden`, 400);
-      if (!media.mimeType?.startsWith("image/"))
+    const mediaIds = [...new Set(mediaIdsOf(args))];
+    const { docs } = await local.payload.find({
+      collection: "media",
+      where: { id: { in: mediaIds } },
+      select: { mimeType: true },
+      depth: 0,
+      pagination: false,
+      overrideAccess: false,
+      req: local,
+    });
+    const mimeTypes = new Map(docs.map((m) => [m.id, m.mimeType]));
+    for (const mediaId of mediaIds) {
+      if (!mimeTypes.has(mediaId)) throw new APIError(`Medium ${mediaId} nicht gefunden`, 400);
+      if (!mimeTypes.get(mediaId)?.startsWith("image/"))
         throw new APIError(`Medium ${mediaId} ist kein Bild`, 400);
     }
     const post = await local.payload

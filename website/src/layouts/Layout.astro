@@ -1,6 +1,6 @@
 ---
 import '@styles/app.scss';
-import type { SeoProps } from '@components/BaseHead.astro';
+import type { Seo } from '@/types/seo';
 
 import BaseHead from '@components/BaseHead.astro';
 import SiteFooter from '@components/footer/SiteFooter.astro';
@@ -10,10 +10,10 @@ import Modal from '@components/Modal.vue';
 import ScrollToTop from '@components/ScrollToTop.vue';
 import ToastNotifyContainer from '@components/toast/ToastNotifyContainer.vue';
 
-export interface DefaultLayoutProps {
+export interface Props {
   bodyClasses?: Array<string> | string;
   content: {
-    seo?: SeoProps;
+    seo?: Seo;
     title: string;
   };
   contentClasses?: Array<string> | string;
@@ -29,7 +29,7 @@ const {
   contentClasses,
   footerCallout = 'app',
   footerExcludeSlug,
-} = Astro.props as DefaultLayoutProps;
+} = Astro.props;
 
 const footerMode = resolveFooterMode(Astro.slots.has('footer-callout'), footerCallout);
 
