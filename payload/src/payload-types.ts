@@ -1061,6 +1061,12 @@ export interface PayloadMcpApiKey {
      */
     update?: boolean | null;
   };
+  media?: {
+    /**
+     * Allow clients to find media.
+     */
+    find?: boolean | null;
+  };
   bonGames?: {
     /**
      * Allow clients to find bon-games.
@@ -1152,6 +1158,10 @@ export interface PayloadMcpApiKey {
      * Statistik (nur lesen): overview = Summen und Top-Listen wie /admin/stats; trending = Trends der letzten 7 Tage; feedback = Wörter mit den meisten Umfrage-Antworten (sagt man/sagt man nicht, nach Ost/West, Bezirk, Alter); bon = BON-Spiele: Anzahl, Punkte, und pro Wort Trefferquote (schwerste zuerst). from/to als YYYY-MM-DD, ohne: letzte 30 Tage (trending und feedback ignorieren den Zeitraum und geben keinen range aus; nur eine Grenze: die andere wird aus 30 Tagen bzw. heute ergänzt).
      */
     getStats?: boolean | null;
+    /**
+     * Bilder in einen Magazin-Artikel setzen, nur als Entwurf (live erst mit publishDocs nach Freigabe). featuredImage = Medien-id des Titelbilds; images = [{ mediaId, after }]: das Bild kommt als eigener Block direkt nach dem einen Block (Absatz, Liste, Überschrift, Zitat), dessen Text `after` wörtlich enthält (Groß-/Kleinschreibung zählt; genau ein Treffer, sonst Fehler, und es wird nichts geschrieben). Medien-ids mit findMedia. Der übrige Inhalt bleibt unverändert, nichts muss neu geschickt werden.
+     */
+    addPostImages?: boolean | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -1886,6 +1896,11 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         find?: T;
         update?: T;
       };
+  media?:
+    | T
+    | {
+        find?: T;
+      };
   bonGames?:
     | T
     | {
@@ -1936,6 +1951,7 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         restoreDocs?: T;
         publishGlobal?: T;
         getStats?: T;
+        addPostImages?: T;
       };
   updatedAt?: T;
   createdAt?: T;

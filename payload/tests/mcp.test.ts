@@ -2,7 +2,28 @@ import { createLocalReq } from "payload";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { MCP_GLOBALS } from "../src/lib/mcpPublish";
+import { PNG, WAV } from "../src/seed/fixtures";
 import { getTestPayload } from "./helpers/payload";
+
+const paragraph = (text: string) => ({
+  type: "paragraph",
+  version: 1,
+  format: "",
+  indent: 0,
+  direction: null,
+  children: [{ type: "text", version: 1, text, format: 0, mode: "normal", style: "", detail: 0 }],
+});
+/** A Lexical root with one paragraph per text. */
+const content = (...texts: string[]) => ({
+  root: {
+    type: "root",
+    version: 1,
+    format: "",
+    indent: 0,
+    direction: null,
+    children: texts.map(paragraph),
+  },
+});
 
 const EMAIL = "mcp@test.local";
 const KEY = "mcp-test-key";
@@ -54,6 +75,7 @@ beforeAll(async () => {
         restoreDocs: true,
         getStats: true,
         publishGlobal: true,
+        addPostImages: true,
       },
     },
   });
@@ -86,6 +108,7 @@ const READ_ONLY = Object.fromEntries(
     "redirects",
     "comments",
     "bonGames",
+    "media",
     "home",
     "wordPage",
     "anki",
@@ -136,6 +159,8 @@ describe("mcp endpoint", () => {
         "findReports",
         "updateReports",
         "findBonGames",
+        "findMedia",
+        "addPostImages",
         "findHome",
         "findWordPage",
         "findAnki",
@@ -352,25 +377,13 @@ describe("mcp endpoint", () => {
     }
   });
 
-  const rich = (t: string) => ({
-    root: {
-      type: "root",
-      children: [
-        { type: "paragraph", children: [{ type: "text", text: t, version: 1 }], version: 1 },
-      ],
-      direction: null,
-      format: "",
-      indent: 0,
-      version: 1,
-    },
-  });
   const madeWithCredits = async () =>
     (await getTestPayload()).create({
       collection: "words",
       draft: true,
       data: {
         berlinerisch: WORD,
-        facts: [{ kind: "herkunft", text: rich("alt"), contributorName: "Anna Geheim" }],
+        facts: [{ kind: "herkunft", text: content("alt"), contributorName: "Anna Geheim" }],
         related: [{ label: "Brot", relation: "gleich", contributorName: "Bert Geheim" }],
         examples: [{ example: "Ein Satz.", contributorName: "Cora Geheim" }],
       } as never,
@@ -415,7 +428,7 @@ describe("mcp endpoint", () => {
         arguments: {
           id: made.id,
           draft: true,
-          facts: [{ kind: "geschichte", text: rich("neu"), contributorName: "Hacker" }],
+          facts: [{ kind: "geschichte", text: content("neu"), contributorName: "Hacker" }],
         },
       });
       expect(text(body)).toContain("updated successfully");
@@ -767,6 +780,7 @@ describe("mcp read access", () => {
         "restoreDocs",
         "getStats",
         "publishGlobal",
+        "addPostImages",
       ])
         expect(flags["payload-mcp-tool"]?.[tool] ?? null).toBe(false);
     } finally {
@@ -1509,5 +1523,145 @@ describe("mcp stage 2", () => {
       });
       expect(body.result?.isError ?? !!body.error).toBe(true);
     });
+  });
+});
+
+describe("mcp addPostImages", () => {
+  const payloadP = getTestPayload();
+  const media: number[] = [];
+  const posts: number[] = [];
+  const read = async (id: number, draft: boolean) =>
+    (await payloadP).findByID({ collection: "posts", id, draft, depth: 0 });
+  const upload = async (name: string, mimetype = "image/png") => {
+    const data = mimetype === "image/png" ? PNG : WAV;
+    const doc = await (
+      await payloadP
+    ).create({
+      collection: "media",
+      data: {},
+      file: { data, name, mimetype, size: data.length },
+    });
+    media.push(doc.id);
+    return doc.id;
+  };
+  const livePost = async () => {
+    const doc = await (
+      await payloadP
+    ).create({
+      collection: "posts",
+      data: {
+        title: `${WORD}-bilder-${posts.length}`,
+        _status: "published",
+        content: content("Erster Absatz.", "Zweiter Absatz mit Hecht.", "Dritter."),
+      } as never,
+      draft: false,
+    });
+    posts.push(doc.id);
+    return doc.id;
+  };
+  const call = async (args: object) =>
+    JSON.parse(
+      text(await rpc("tools/call", `Bearer ${KEY}`, { name: "addPostImages", arguments: args })),
+    ) as { ok: boolean; error?: string };
+  const blocks = (doc: { content?: unknown }) =>
+    (doc.content as { root: { children: { type: string; value?: number }[] } }).root.children.map(
+      (n) => (n.type === "upload" ? `img:${n.value}` : n.type),
+    );
+  afterAll(async () => {
+    const payload = await payloadP;
+    for (const id of posts) await payload.delete({ collection: "posts", id, trash: true } as never);
+    for (const id of media) await payload.delete({ collection: "media", id });
+  });
+
+  it("finds media", async () => {
+    const id = await upload("mcp-find.png");
+    const body = await rpc("tools/call", `Bearer ${KEY}`, {
+      name: "findMedia",
+      arguments: { id, select: { filename: true } },
+    });
+    expect(text(body)).toContain("mcp-find.png");
+  });
+
+  it("sets the featured image and inserts images into the draft, the live post stays", async () => {
+    const [a, b, c] = [
+      await upload("mcp-a.png"),
+      await upload("mcp-b.png"),
+      await upload("mcp-c.png"),
+    ];
+    const id = await livePost();
+    const result = await call({
+      id,
+      featuredImage: a,
+      images: [
+        { mediaId: b, after: "mit Hecht" },
+        { mediaId: c, after: "mit Hecht" },
+      ],
+    });
+    expect(result.ok).toBe(true);
+    const draft = await read(id, true);
+    expect(draft.featuredImage).toBe(a);
+    expect(blocks(draft)).toEqual(["paragraph", "paragraph", `img:${b}`, `img:${c}`, "paragraph"]);
+    const live = await read(id, false);
+    expect([live._status, live.featuredImage ?? null, blocks(live).length]).toEqual([
+      "published",
+      null,
+      3,
+    ]);
+  });
+
+  it("builds on a pending draft: anchors and content come from the draft, live stays", async () => {
+    const payload = await payloadP;
+    const [a, b] = [await upload("mcp-e.png"), await upload("mcp-f.png")];
+    const id = await livePost();
+    await payload.update({
+      collection: "posts",
+      id,
+      data: {
+        title: `${WORD}-entwurf`,
+        content: content("Erster Absatz.", "Neuer Absatz mit Spree.", "Dritter."),
+      } as never,
+      draft: true,
+    });
+    // Featured image alone: the draft content must survive the partial update.
+    expect((await call({ id, featuredImage: a })).ok).toBe(true);
+    // Text that exists only in the live version is no anchor.
+    expect((await call({ id, images: [{ mediaId: b, after: "mit Hecht" }] })).error).toMatch(
+      /genau einer/,
+    );
+    expect((await call({ id, images: [{ mediaId: b, after: "mit Spree" }] })).ok).toBe(true);
+    const draft = await read(id, true);
+    expect([draft.title, draft.featuredImage]).toEqual([`${WORD}-entwurf`, a]);
+    expect(blocks(draft)).toEqual(["paragraph", "paragraph", `img:${b}`, "paragraph"]);
+    const live = await read(id, false);
+    expect([live.featuredImage ?? null, blocks(live).length]).toEqual([null, 3]);
+  });
+
+  it("names a missing medium or post", async () => {
+    const id = await livePost();
+    expect((await call({ id, featuredImage: 2_147_000_000 })).error).toMatch(
+      /Medium 2147000000 nicht gefunden/,
+    );
+    const img = await upload("mcp-g.png");
+    expect((await call({ id: 2_147_000_000, featuredImage: img })).error).toMatch(
+      /Beitrag nicht gefunden/,
+    );
+  });
+
+  it("refuses an ambiguous or missing anchor and writes nothing", async () => {
+    const img = await upload("mcp-d.png");
+    const id = await livePost();
+    for (const after of ["Absatz", "gibt es nicht"]) {
+      const result = await call({ id, images: [{ mediaId: img, after }] });
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/genau einer/);
+    }
+    const draft = await read(id, true);
+    expect(blocks(draft)).toEqual(["paragraph", "paragraph", "paragraph"]);
+  });
+
+  it("refuses a medium that is not an image", async () => {
+    const audio = await upload("mcp-ton.wav", "audio/wav");
+    const id = await livePost();
+    expect((await call({ id, featuredImage: audio })).error).toMatch(/kein Bild/);
   });
 });

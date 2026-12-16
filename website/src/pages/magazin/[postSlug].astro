@@ -32,7 +32,7 @@ const seoProps = seoData({
     canonical: seo.canonical ?? canonicalUrl(`/magazin/${post.slug}/`, Astro.site),
     opengraphDescription: seo.opengraphDescription ?? seo.metaDesc ?? post.excerpt ?? '',
     ...(seo.opengraphImage && { opengraphImage: seo.opengraphImage }),
-    ...(!seo.opengraphImage && post.featuredImage?.url && { opengraphImage: post.featuredImage.url }),
+    ...(!seo.opengraphImage && post.featuredImage?.url && { opengraphImage: { sourceUrl: post.featuredImage.url } }),
     opengraphType: 'article',
     title: seo.title ?? post.title,
   },
