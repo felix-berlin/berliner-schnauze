@@ -259,7 +259,6 @@ describe("QuickSearchPanel: typing (SPEC §21.2, §23)", () => {
     expect(mocks.toggleVoice).toHaveBeenCalledWith(
       "voice-1",
       "/media/quarkwolke.mp3",
-      undefined,
       "quarkwolke",
     );
     expect(mocks.navigate).not.toHaveBeenCalled();

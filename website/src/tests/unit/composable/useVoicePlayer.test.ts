@@ -176,7 +176,7 @@ describe("useVoicePlayer", () => {
 
   it("names a play without word id by the given name", async () => {
     const m = await load();
-    await m.toggleVoice("voice-3", "/a.mp3", undefined, "kiez");
+    await m.toggleVoice("voice-3", "/a.mp3", "kiez");
     expect(trackEvent).toHaveBeenCalledWith("Word", "Audio played", "kiez");
   });
 });

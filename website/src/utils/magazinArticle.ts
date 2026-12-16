@@ -20,11 +20,11 @@ let stopEnd = () => {};
 /**
  * Matomo: the last block of the body came into view, once per page view. Armed by the first wheel, touch or key
  * input, not by `scroll`: the router scrolls on every navigation (top, or the saved position on back), and a short
- * article or a tall screen would count without the visitor reading on.
+ * article or a tall screen would count without the visitor reading on. Returns the cleanup.
  */
-const watchEnd = (article: HTMLElement) => {
+const watchEnd = (article: HTMLElement): (() => void) => {
   const last = article.querySelector(".js-magazin-body")?.lastElementChild;
-  if (!last) return;
+  if (!last) return () => {};
   let observer: IntersectionObserver | undefined;
   const arm = () => {
     observer = new IntersectionObserver((entries) => {
@@ -40,7 +40,7 @@ const watchEnd = (article: HTMLElement) => {
     arm();
   };
   inputs.forEach((type) => window.addEventListener(type, onInput, { passive: true }));
-  stopEnd = () => {
+  return () => {
     inputs.forEach((type) => window.removeEventListener(type, onInput));
     observer?.disconnect();
   };
@@ -69,7 +69,7 @@ export const initMagazinArticle = (): void => {
     }),
   );
 
-  watchEnd(article);
+  stopEnd = watchEnd(article);
 
   // Without beforematch (Safari as of 2026-12) folded items are unreachable: the lists open in full
   // (modern-web-guidance search-hidden-content).

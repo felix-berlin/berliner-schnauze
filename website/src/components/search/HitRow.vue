@@ -62,7 +62,7 @@
           class="play"
           data-play="audio"
           aria-hidden="true"
-          @click.prevent.stop="toggleVoice(voiceKey, entry.audio, undefined, entry.slug)"
+          @click.prevent.stop="toggleVoice(voiceKey, entry.audio, entry.slug)"
         >
           <IconSquare v-if="playing" aria-hidden="true" />
           <IconPlay v-else aria-hidden="true" />
@@ -104,7 +104,7 @@ const props = withDefaults(
     /** A hit of the AI search: its click is counted apart. */
     ai?: boolean;
   }>(),
-  { ai: false, position: undefined, scope: () => ({}), trendRank: undefined },
+  { scope: () => ({}), trendRank: undefined },
 );
 
 const IconCalendar = defineAsyncComponent(() => import("virtual:icons/lucide/calendar"));

@@ -370,7 +370,6 @@ function clearHistory() {
   field.value?.focus();
 }
 
-/** Runs what a key or a click chose (SPEC §19: the query goes into the history when a hit or action is chosen). */
 /** 1-based rank of a word among the word options shown; undefined when it is not in the current view. */
 const wordPosition = (slug: string): number | undefined => {
   const words = (view.value?.options ?? []).flatMap((o) =>
@@ -380,6 +379,7 @@ const wordPosition = (slug: string): number | undefined => {
   return i < 0 ? undefined : i + 1;
 };
 
+/** Runs what a key or a click chose (SPEC §19: the query goes into the history when a hit or action is chosen). */
 function act(intent: QuickIntent) {
   switch (intent.type) {
     case "fill":
