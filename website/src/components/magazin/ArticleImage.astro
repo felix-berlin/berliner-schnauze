@@ -15,6 +15,6 @@ const { class: className, keyword = '', loading, media } = Astro.props;
 ---
 
 <figure class={className}>
-  <MagazinPlate alt={media?.alt ?? ''} keyword={keyword} loading={loading} media={media} width={900} />
+  <MagazinPlate alt={media?.alt ?? ''} keyword={keyword} loading={loading} media={media} sizes='(min-width: 1000px) 900px, calc(100vw - 72px)' width={900} />
   {media?.url && media.caption && <figcaption>{media.caption}</figcaption>}
 </figure>

@@ -65,6 +65,14 @@ describe("MagazinPlate.astro (SPEC C)", () => {
     expect(html).not.toContain("Kiez");
   });
 
+  it("passes the caller's sizes instead of fixed 1x/2x densities", async () => {
+    const sizes = "(min-width: 808px) 220px, 104px";
+    const html = await render({ keyword: "Kiez", media, sizes, width: 220 });
+    // The w-descriptors themselves come from the Imagor service, which this container does not run.
+    expect(html).toMatch(new RegExp(`<img[^>]*sizes="${sizes.replace(/[()]/g, "\\$&")}"`));
+    expect(html).not.toMatch(/\s2x[,"]/);
+  });
+
   it("as a list link is out of the tab order, hidden and decorative", async () => {
     const html = await render({ href: "/magazin/x", keyword: "Kiez", media, width: 220 });
     expect(html).toContain('tabindex="-1"');
