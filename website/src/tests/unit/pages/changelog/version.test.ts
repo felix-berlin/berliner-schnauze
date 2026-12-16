@@ -77,4 +77,14 @@ describe("changelog/[version].astro — rendering", () => {
     const result = await render({}, { version: "3.35.0" });
     expect(result).toContain("Entwurfstitel (Version 3.35.0)");
   });
+
+  it("renders an entry without description", async () => {
+    previewDraft.mockResolvedValueOnce({
+      ...mockEntry,
+      description: null,
+      title: "Ohne Beschreibung",
+    });
+    const result = await render({}, { version: "3.35.0" });
+    expect(result).toContain("Ohne Beschreibung");
+  });
 });
