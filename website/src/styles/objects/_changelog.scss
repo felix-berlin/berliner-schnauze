@@ -195,10 +195,6 @@
       font-weight: 600;
       color: var(--_strong);
       cursor: pointer;
-
-      &[hidden] {
-        display: none;
-      }
     }
 
     // SPEC B: the 34 x 20 slider; the mock's track (--t3 at 40%) has no token, the full --t3 keeps the knob visible
@@ -358,10 +354,6 @@
           font-weight: 600;
         }
       }
-
-      &[hidden] {
-        display: none;
-      }
     }
 
     .version {
@@ -385,10 +377,6 @@
         grid-row: 1;
         margin: 0;
       }
-    }
-
-    .month[hidden] {
-      display: none;
     }
 
     // Older years (SPEC B „Ältere Jahre“)
@@ -654,6 +642,11 @@
       min-block-size: var(--space-12); // SPEC C: at least 48px
       margin-block-start: var(--space-5);
       font-weight: 600;
+    }
+
+    // Last, so it beats the display of .switch, .month and .entry (same specificity).
+    [hidden] {
+      display: none;
     }
   }
 }

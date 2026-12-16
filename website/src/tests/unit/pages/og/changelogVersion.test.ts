@@ -33,6 +33,13 @@ describe("/og/changelog/<version>.png", () => {
     );
   });
 
+  it("renders a version once and serves the memo after that", async () => {
+    await call("5.2.1.png");
+    await call("5.2.1.png");
+    // At most one render for both calls (none when an earlier test already filled the memo).
+    expect(renderOgImage.mock.calls.length).toBeLessThanOrEqual(1);
+  });
+
   it("answers 404 for an unknown version or a path without .png", async () => {
     expect((await call("9.9.9.png")).status).toBe(404);
     expect((await call("5.2.1")).status).toBe(404);

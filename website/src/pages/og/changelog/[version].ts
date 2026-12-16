@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 
+import { ttlBy } from "@services/cache.ts";
 import { renderOgImage } from "@services/ogImage.ts";
 import { fetchAllChangelogs } from "@services/payload/changelogs.ts";
 
@@ -16,13 +17,21 @@ export const GET: APIRoute = async ({ params }) => {
 
   // TODO(changelog): SPEC F2 wants the title image of the matching major version small on the right; it waits for
   // the image field (SPEC G.5).
-  // shortcut: no disk cache like /og/<word>.png, each request renders (~90 versions, rarely shared); add one if
-  // the renders show up in the server load.
-  const image = await renderOgImage({
+  const image = await card(entry.version);
+  return new Response(image, {
+    headers: { "Cache-Control": "public, max-age=86400", "Content-Type": "image/png" },
+  });
+};
+
+// One render per version and day in memory (~90 small PNGs); a CMS edit empties it through the cache stamp.
+// shortcut: lost on restart, unlike the disk cache of /og/<word>.png; add one if cold renders show up in the load.
+const card = ttlBy(86_400_000, 200, async (version: string) => {
+  const title = (await fetchAllChangelogs()).find((e) => e.version === version)?.title ?? "";
+  return renderOgImage({
     bgGradient: [[252, 247, 239]], // the Magazin plate cream (--color-plate-surface)
     border: { color: [207, 87, 54], side: "inline-start", width: 16 },
     cacheDir: false,
-    description: entry.title,
+    description: title,
     font: {
       description: {
         color: [43, 51, 59],
@@ -35,9 +44,6 @@ export const GET: APIRoute = async ({ params }) => {
     },
     fonts: ["./src/assets/fonts/Berlin-Bold.woff2"],
     padding: 72,
-    title: `Version ${entry.version}`,
+    title: `Version ${version}`,
   });
-  return new Response(image, {
-    headers: { "Cache-Control": "public, max-age=86400", "Content-Type": "image/png" },
-  });
-};
+});

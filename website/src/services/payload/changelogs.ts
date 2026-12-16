@@ -50,11 +50,11 @@ const toHtml = (state: DefaultTypedEditorState, children: Node[]) =>
 const toParts = (content: Changelog["content"] | undefined) => {
   const state = content as DefaultTypedEditorState | null | undefined;
   if (!state?.root?.children) return { html: "", lede: "", tech: null };
-  const { body, lede, tech, techCount } = splitChangelogNodes(state.root.children);
+  const { body, lede, tech } = splitChangelogNodes(state.root.children);
   return {
     html: toHtml(state, body),
     lede: toHtml(state, lede),
-    tech: tech.length > 0 ? { count: techCount, html: toHtml(state, tech) } : null,
+    tech: tech && { count: tech.count, html: toHtml(state, tech.nodes) },
   };
 };
 

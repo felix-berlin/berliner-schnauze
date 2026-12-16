@@ -1,6 +1,6 @@
 import type { Media } from "payload-app";
 
-import { buildImagorPath, signImagorPath } from "@utils/imagor";
+import { buildImagorPath, focalFilter, signImagorPath } from "@utils/imagor";
 import { nodeText } from "payload-app/lexical-html";
 
 // „Was ist neu“ v1 (docs/design/was-ist-neu-v1/SPEC.md): version kinds, year/month groups, neighbours, content split
@@ -95,10 +95,10 @@ export const splitChangelogNodes = <N extends LexicalNode>(nodes: N[]) => {
     }
     if (node.type !== "horizontalrule") (inTech ? tech : body).push(node);
   }
-  const techCount = tech
+  const count = tech
     .filter((node) => node.type === "list")
     .reduce((sum, list) => sum + (list.children?.length ?? 0), 0);
-  return { body, lede, tech, techCount };
+  return { body, lede, tech: tech.length > 0 ? { count, nodes: tech } : null };
 };
 
 /** An uploaded title image: its url and the focal point Payload stores in percent. */
@@ -114,10 +114,7 @@ export const imagorCrop = (
   const focal = typeof focalX === "number" && typeof focalY === "number";
   return signImagorPath(
     buildImagorPath(url, {
-      // Capped below 1: Imagor reads a whole number as pixels, so 100% would become pixel 1.
-      filters: focal
-        ? [`focal(${Math.min(focalX / 100, 0.999)},${Math.min(focalY / 100, 0.999)})`]
-        : [],
+      filters: focal ? [focalFilter(focalX, focalY)] : [],
       format,
       height,
       mode: false,

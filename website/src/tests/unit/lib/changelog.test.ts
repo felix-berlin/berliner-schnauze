@@ -117,27 +117,27 @@ describe("splitChangelogNodes", () => {
       h2("Verbesserungen im Hintergrund"),
       list("x", "y", "z"),
     ];
-    const { body, lede, tech, techCount } = splitChangelogNodes(nodes);
+    const { body, lede, tech } = splitChangelogNodes(nodes);
     expect(lede).toEqual([nodes[0]]);
     expect(body).toEqual([nodes[2], nodes[3]]);
-    expect(tech).toEqual([nodes[6]]);
-    expect(techCount).toBe(3);
+    expect(tech?.nodes).toEqual([nodes[6]]);
+    expect(tech?.count).toBe(3);
   });
 
   it("still finds the technical heading with a trailing colon", () => {
     const nodes = [hr, h2("Verbesserungen im Hintergrund:"), list("x")];
-    expect(splitChangelogNodes(nodes).techCount).toBe(1);
+    expect(splitChangelogNodes(nodes).tech?.count).toBe(1);
   });
 
   it("has no lede without a rule and no technical section without its heading", () => {
     const nodes = [p("Text"), h2("Suche")];
-    expect(splitChangelogNodes(nodes)).toEqual({ body: nodes, lede: [], tech: [], techCount: 0 });
+    expect(splitChangelogNodes(nodes)).toEqual({ body: nodes, lede: [], tech: null });
   });
 
   it("ends the technical section at the next h2", () => {
     const nodes = [hr, h2("Verbesserungen im Hintergrund"), list("x"), h2("Danach"), p("weiter")];
     const { body, tech } = splitChangelogNodes(nodes);
-    expect(tech).toEqual([nodes[2]]);
+    expect(tech?.nodes).toEqual([nodes[2]]);
     expect(body).toEqual([nodes[3], nodes[4]]);
   });
 });

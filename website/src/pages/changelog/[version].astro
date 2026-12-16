@@ -102,17 +102,17 @@ if (!draft) Astro.cache?.set({ maxAge: 3600, swr: 86400 });
       {
         (older || newer) && (
           <nav aria-label='Andere Versionen' class='neighbours'>
-            {older && (
-              <a href={`/changelog/${older.version}`} rel='prev'>
-                <small>Ältere Version {older.version}</small>
-                <b>{older.title}</b>
-              </a>
-            )}
-            {newer && (
-              <a href={`/changelog/${newer.version}`} rel='next'>
-                <small>Neuere Version {newer.version}</small>
-                <b>{newer.title}</b>
-              </a>
+            {[
+              { entry: older, label: 'Ältere', rel: 'prev' },
+              { entry: newer, label: 'Neuere', rel: 'next' },
+            ].map(
+              ({ entry: other, label, rel }) =>
+                other && (
+                  <a href={`/changelog/${other.version}`} rel={rel}>
+                    <small>{`${label} Version ${other.version}`}</small>
+                    <b>{other.title}</b>
+                  </a>
+                ),
             )}
           </nav>
         )

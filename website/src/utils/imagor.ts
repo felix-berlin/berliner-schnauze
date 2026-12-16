@@ -74,6 +74,13 @@ export function buildImagorPath(
   return `${modePrefix}${width}x${height}${paddingPrefix}${alignmentPrefix}${smartPrefix}/filters:format(${targetFormat}):quality(${targetQuality})${filterSuffix}/${encodeURIComponent(upstreamUrl)}`;
 }
 
+/**
+ * Imagor `focal()` filter from a focal point in percent (Payload's focalX/focalY). Capped below 1: Imagor reads a
+ * whole number as pixels, so 100% would become pixel 1.
+ */
+export const focalFilter = (xPercent: number, yPercent: number): string =>
+  `focal(${Math.min(xPercent / 100, 0.999)},${Math.min(yPercent / 100, 0.999)})`;
+
 export function signImagorPath(path: string): string {
   const hash = createHmac("sha256", IMAGOR_SECRET)
     .update(path)

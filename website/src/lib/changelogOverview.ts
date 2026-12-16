@@ -83,7 +83,6 @@ const jumpTo = (doc: Document, hash: string) => {
 const onHashChange = () => jumpTo(document, location.hash);
 
 // An older year (`<details>`) focuses its summary (SPEC D); the open current year and `#v` entries have nothing to focus.
-const focusSummary = (target: HTMLElement) =>
-  (target.matches("details") ? target.querySelector("summary") : null)?.focus({
-    preventScroll: true,
-  });
+const focusSummary = (target: HTMLElement) => {
+  if (target.matches("details")) target.querySelector("summary")?.focus({ preventScroll: true });
+};

@@ -7,6 +7,14 @@ vi.mock("astro:env/server", () => ({
 
 const { buildImagorPath, signImagorPath } = await import("@utils/imagor");
 
+describe("focalFilter", () => {
+  it("turns percent into Imagor's 0..1 floats and keeps 100% below 1", async () => {
+    const { focalFilter } = await import("@utils/imagor");
+    expect(focalFilter(50, 25)).toBe("focal(0.5,0.25)");
+    expect(focalFilter(100, 0)).toBe("focal(0.999,0)");
+  });
+});
+
 describe("buildImagorPath", () => {
   it("defaults to fit-in and leaves the mode out with mode false (exact crop)", () => {
     const url = "https://x.test/a.png";
