@@ -121,7 +121,10 @@ export const addPostImagesTool = {
     // One id in, so forEachDoc returns exactly one result.
     const result = (await addPostImages(req, parsed))[0]!;
     const media = [parsed.featuredImage, ...parsed.images.map((i) => i.mediaId)].filter(Boolean);
-    const outcome = result.ok ? "ok=true" : `ok=false error=${result.error}`;
+    // The error can quote the model's `after` snippet: JSON-escape it (no forged log lines) and cap its length.
+    const outcome = result.ok
+      ? "ok=true"
+      : `ok=false error=${JSON.stringify(result.error.slice(0, 200))}`;
     req.payload.logger.info(
       `[mcp] addPostImages posts user=${String(req.user?.id)} id=${parsed.id} media=[${media.join(",")}] ${outcome}`,
     );
