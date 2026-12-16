@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const trackEvent = vi.hoisted(() => vi.fn());
 vi.mock("@utils/analytics", () => ({ trackEvent }));
 
-
 // All data invented.
 const steps = [
   { from: 0, mult: 1 },

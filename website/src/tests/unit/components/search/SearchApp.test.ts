@@ -194,7 +194,11 @@ describe("SearchApp", () => {
     // jsdom cannot navigate: only pushState (not location.assign) changes the url here.
     expect(decodeURIComponent(location.search)).toBe("?buchstabe=Ä");
     expect(mocks.trackEvent).toHaveBeenCalledWith("Search", "Alphabet jump", expect.any(String));
-    expect(mocks.trackEvent).not.toHaveBeenCalledWith("Search", "Filter changed", expect.anything());
+    expect(mocks.trackEvent).not.toHaveBeenCalledWith(
+      "Search",
+      "Filter changed",
+      expect.anything(),
+    );
   });
 
   it("letter heading counts one Wort, several Wörter", () => {

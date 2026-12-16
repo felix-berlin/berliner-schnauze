@@ -126,7 +126,12 @@ const share = computed(() => usageFor(entry.value.usage, props.scope));
 const percent = computed(() => Math.round((share.value?.say ?? 0) * 100));
 
 const track = (): void =>
-  trackEvent("Search", props.ai ? "AI result clicked" : "Result clicked", entry.value.slug, props.position);
+  trackEvent(
+    "Search",
+    props.ai ? "AI result clicked" : "Result clicked",
+    entry.value.slug,
+    props.position,
+  );
 
 const voiceKey = newVoiceKey();
 const playing = computed(() => isVoicePlaying(voiceKey));

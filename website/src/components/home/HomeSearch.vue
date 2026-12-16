@@ -110,8 +110,8 @@
 <script setup lang="ts">
 import type { AlternativeHit, HomeHit } from "@utils/homeSearch.ts";
 
-import { search } from "@orama/orama";
 import { useSearchTracking } from "@composables/useSearchTracking";
+import { search } from "@orama/orama";
 import { FULL_TEXT, getWordDb } from "@services/wordSearchDb.ts";
 import { trackEvent } from "@utils/analytics";
 import { isEditableTarget, routeToWord } from "@utils/helpers.ts";
@@ -306,8 +306,7 @@ function onKeydown(event: KeyboardEvent) {
       if (hit) {
         trackHit(hit.slug, active.value);
         navigate(routeToWord(hit.slug));
-      }
-      else submit();
+      } else submit();
       break;
     }
     case "Escape": {

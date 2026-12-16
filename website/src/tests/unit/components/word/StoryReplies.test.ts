@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const trackEvent = vi.hoisted(() => vi.fn());
 vi.mock("@utils/analytics", () => ({ trackEvent }));
 
-
 import { installPopover } from "../../helpers/popover.ts";
 
 const reply = (id: number, extra: Record<string, unknown> = {}) => ({

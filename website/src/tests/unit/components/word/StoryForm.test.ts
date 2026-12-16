@@ -5,7 +5,6 @@ import { defineComponent } from "vue";
 const trackEvent = vi.hoisted(() => vi.fn());
 vi.mock("@utils/analytics", () => ({ trackEvent }));
 
-
 const TurnStile = defineComponent({
   emits: ["token", "error"],
   methods: { reset() {} },

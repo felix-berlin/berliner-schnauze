@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from "vitest";
 const trackEvent = vi.hoisted(() => vi.fn());
 vi.mock("@utils/analytics", () => ({ trackEvent }));
 
-
 const make = (n: number) => Array.from({ length: n }, (_, i) => `Bedeutung ${i + 1}`);
 const mountIt = (n: number) => mount(WordMeanings, { props: { meanings: make(n) } });
 

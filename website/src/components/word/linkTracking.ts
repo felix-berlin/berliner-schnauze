@@ -12,7 +12,11 @@ export const initWordLinkTracking = (root: Document | HTMLElement = document): (
   const onClick = (e: Event) => {
     const link = (e.target as Element | null)?.closest<HTMLElement>('a[href^="/wort/"]');
     if (!link) return;
-    trackEvent("Word", "Internal link", link.closest<HTMLElement>("[data-section]")?.dataset["section"] ?? "andere");
+    trackEvent(
+      "Word",
+      "Internal link",
+      link.closest<HTMLElement>("[data-section]")?.dataset["section"] ?? "andere",
+    );
   };
   page.addEventListener("click", onClick);
   return () => page.removeEventListener("click", onClick);

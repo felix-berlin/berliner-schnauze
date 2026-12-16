@@ -164,7 +164,9 @@ describe("initMagazinArticle (SPEC E folding)", () => {
     page();
     initMagazinArticle();
     const [observer] = FakeObserver.all;
-    expect(observer!.observed).toEqual([document.querySelector(".js-magazin-body")!.lastElementChild]);
+    expect(observer!.observed).toEqual([
+      document.querySelector(".js-magazin-body")!.lastElementChild,
+    ]);
     observer!.fire(false);
     observer!.fire();
     observer!.fire();

@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const trackEvent = vi.hoisted(() => vi.fn());
 vi.mock("@utils/analytics", () => ({ trackEvent }));
 
-
 // All data invented.
 const ref = (n: number) => ({ berlinerisch: `Testwort ${n}`, slug: `testwort-${n}` });
 const day = 86_400_000;
@@ -120,6 +119,10 @@ describe("FreshLists tracking", () => {
     expect(trackEvent).not.toHaveBeenCalled();
     const tabs = w.findAll('[role="tab"]');
     await tabs[1]!.trigger("click");
-    expect(trackEvent).toHaveBeenCalledExactlyOnceWith("Home", "Fresh list tab", expect.any(String));
+    expect(trackEvent).toHaveBeenCalledExactlyOnceWith(
+      "Home",
+      "Fresh list tab",
+      expect.any(String),
+    );
   });
 });

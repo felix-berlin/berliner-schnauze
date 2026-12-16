@@ -8,7 +8,9 @@ const page = (inner: string) => {
   document.body.innerHTML = `<article class="o-word-v18">${inner}</article>`;
 };
 const click = (selector: string) =>
-  document.querySelector(selector)!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+  document
+    .querySelector(selector)!
+    .dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 // jsdom would try to navigate: keep the click, drop the default.
 const noNavigation = (e: Event) => e.preventDefault();
 
@@ -39,7 +41,9 @@ describe("word link tracking", () => {
   });
 
   it("ignores links that do not lead to a word", () => {
-    page(`<a class="m" href="/magazin/x">M</a><a class="e" href="https://example.org/wort/x">E</a>`);
+    page(
+      `<a class="m" href="/magazin/x">M</a><a class="e" href="https://example.org/wort/x">E</a>`,
+    );
     const stop = initWordLinkTracking();
     click("a.m");
     click("a.e");

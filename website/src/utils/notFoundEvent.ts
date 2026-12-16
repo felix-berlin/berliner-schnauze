@@ -16,4 +16,8 @@ export const notFoundEventName = (path: string, referrer: string, host: string):
 
 /** Matomo: one `Error / 404` event for the current page. */
 export const trackNotFound = (): void =>
-  trackEvent("Error", "404", notFoundEventName(location.pathname, document.referrer, location.host));
+  trackEvent(
+    "Error",
+    "404",
+    notFoundEventName(location.pathname, document.referrer, location.host),
+  );

@@ -84,8 +84,8 @@
 <script setup lang="ts">
 import TurnStile from "@components/TurnStile.vue";
 import { useTurnstile } from "@composables/useTurnstile.ts";
-import { captchaWaitToast } from "@utils/captchaToast.ts";
 import { trackEvent } from "@utils/analytics";
+import { captchaWaitToast } from "@utils/captchaToast.ts";
 import { reportError } from "@utils/reportError.ts";
 import { TURNSTILE_SITE_KEY } from "astro:env/client";
 import { STORY_TEXT_MAX, SUBMISSION_NAME_MAX } from "payload-app/submission-limits";
