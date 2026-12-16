@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.11.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.10.0...v6.11.0) (2026-12-16)
+
+### Bug Fixes
+
+* **changelog:** enforce version format on drafts, name trashed versions, sturdier import ([cdb32c6](https://github.com/felix-berlin/berliner-schnauze/commit/cdb32c65aae88fa40be9ef7ae5a572806982b602))
+* **changelog:** refuse writes under a scheduled publish, keep 2-space nested lists ([9a0d257](https://github.com/felix-berlin/berliner-schnauze/commit/9a0d2577f2e29b65b1278215b87f7d8c579a7534))
+
+### Features
+
+* **changelog:** changelogs collection with mcp tools to write and read markdown ([b1df6bb](https://github.com/felix-berlin/berliner-schnauze/commit/b1df6bb7d4e8d44a6f6cde24ad4c363e17c631e9))
+* **changelog:** import script for user changelog files ([7258cc8](https://github.com/felix-berlin/berliner-schnauze/commit/7258cc8893cc49543b7942e16cf67bef82c730bb))
+
 # [6.10.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.9.0...v6.10.0) (2026-12-16)
 
 ### Bug Fixes
