@@ -1,3 +1,4 @@
+import { trackEvent } from "@utils/analytics";
 import { initScrollSpy } from "@utils/scrollSpy";
 import { initWordPreview, stopWordPreview } from "@utils/wordPreview.ts";
 
@@ -14,10 +15,26 @@ const expand = (section: Element, focus: boolean) => {
 
 // scrollSpy's window scroll listener outlives a view transition: stop the previous page's spies first.
 let stopSpies: (() => void)[] = [];
+let endObserver: IntersectionObserver | undefined;
+
+/** Matomo: the last block of the body came into view, once per page view. */
+const watchEnd = (article: HTMLElement) => {
+  const last = article.querySelector(".js-magazin-body")?.lastElementChild;
+  if (!last) return;
+  const observer = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    trackEvent("Magazin", "Read to end", location.pathname);
+    observer.disconnect();
+  });
+  observer.observe(last);
+  endObserver = observer;
+};
 
 /** SPEC E: active contents entry (aria-current="location"), the „Alle n … zeigen“ buttons and the word preview. */
 export const initMagazinArticle = (): void => {
   stopSpies.forEach((stop) => stop());
+  endObserver?.disconnect();
+  endObserver = undefined;
   const article = document.querySelector<HTMLElement>(".o-magazin .article");
   if (!article) {
     stopSpies = [];
@@ -38,11 +55,18 @@ export const initMagazinArticle = (): void => {
 
   // Without beforematch (Safari as of 2026-12) folded items are unreachable: the lists open in full
   // (modern-web-guidance search-hidden-content).
+  watchEnd(article);
+
   const canFold = "onbeforematch" in HTMLElement.prototype;
   article.querySelectorAll(".js-magazin-more").forEach((button) => {
     const section = button.closest("section");
     if (!section) return;
-    if (canFold) button.addEventListener("click", () => expand(section, true));
+    const heading = section.querySelector("h2")?.textContent?.trim() ?? "";
+    if (canFold)
+      button.addEventListener("click", () => {
+        trackEvent("Magazin", "Section expanded", heading);
+        expand(section, true);
+      });
     else expand(section, false);
   });
   if (!canFold) return initPreview(article);
