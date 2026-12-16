@@ -68,7 +68,7 @@ Always use TypeScript path aliases — never relative paths like `../../stores/`
 
 **Icons**: Load asynchronously via `defineAsyncComponent(() => import("virtual:icons/lucide/icon-name"))`. All icons from Lucide.
 
-**Analytics**: Track user interactions with `trackEvent(category, action, label)` from `@utils/analytics`.
+**Analytics**: Track user interactions with `trackEvent(category, action, label)` from `@utils/analytics`. Every event and the Matomo goals are listed in `docs/claude/website-tracking.md`: add a new one there, rename one only together with that table.
 
 **VueUse** ([vueuse.org/functions](https://vueuse.org/functions.html)): check it before writing a browser-API wrapper or Vue utility by hand; grep `@vueuse/core` for the set already in use.
 

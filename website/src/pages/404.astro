@@ -7,7 +7,16 @@ Astro.response.status = 404;
 ---
 
 <Layout content={{ title: "Seite konnte nicht gefunden werden" }}>
-  <section class="o-error-page">
+  <section class="o-error-page" data-not-found>
     <h1>Blöd jelaufen, die Seite gibts nicht.</h1>
   </section>
 </Layout>
+
+<script>
+  import { trackNotFound } from '@utils/notFoundEvent.ts';
+
+  // The bundled script runs once per tab: count only page loads that are this page.
+  document.addEventListener('astro:page-load', () => {
+    if (document.querySelector('[data-not-found]')) trackNotFound();
+  });
+</script>
