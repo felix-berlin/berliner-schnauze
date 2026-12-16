@@ -34,28 +34,30 @@
 ### Task 1: Word page island events
 
 **Files:**
+
 - Modify: `src/composable/useVoicePlayer.ts` (`toggleVoice`)
 - Modify: `src/components/word/WordMeanings.vue`, `StoryReplies.vue`, `StoryMenu.vue`, `StoryForm.vue`, `ContributeForm.vue`
 - Modify: `src/stores/contribute.ts` (`openContributeForm`)
 - Test: `src/tests/unit/composable/useVoicePlayer.test.ts`, `src/tests/unit/components/word/{WordMeanings,StoryReplies,StoryMenu,StoryForm,ContributeForm}.test.ts`, `src/tests/unit/stores/contribute.test.ts`
 
 **Interfaces:**
+
 - Consumes: `trackEvent` from `@utils/analytics`.
 - Produces: nothing for other tasks.
 
 Events (category `Word`):
 
-| Where | When | action | name | value |
-|---|---|---|---|---|
-| `toggleVoice(key, src, wordId?)` | starts playing (not on pause branch) | `Audio played` | `String(wordId ?? key)` | – |
-| `WordMeanings` "more" click | `open = true` | `Meanings expanded` | `""` | `split.hidden.length` |
-| `StoryReplies` "more" click | `all = true` | `Replies expanded` | `""` | `rest` before expanding |
-| `StoryMenu.pick("copy")` | | `Story copied` | `""` | – |
-| `StoryForm.send` | after `res.ok`, mode `reply` | `Story reply sent` | `""` | – |
-| `StoryForm.send` | after `res.ok`, mode `report` | `Story reported` | `""` | – |
-| `openContributeForm(id)` | every call | `Contribute opened` | `id` | – |
-| `ContributeForm` submit | where `done.value = true` | `Contribute sent` | `props.type` | – |
-| `ContributeForm.cancel` | | `Contribute cancelled` | `props.type` | – |
+| Where                            | When                                 | action                 | name                    | value                   |
+| -------------------------------- | ------------------------------------ | ---------------------- | ----------------------- | ----------------------- |
+| `toggleVoice(key, src, wordId?)` | starts playing (not on pause branch) | `Audio played`         | `String(wordId ?? key)` | –                       |
+| `WordMeanings` "more" click      | `open = true`                        | `Meanings expanded`    | `""`                    | `split.hidden.length`   |
+| `StoryReplies` "more" click      | `all = true`                         | `Replies expanded`     | `""`                    | `rest` before expanding |
+| `StoryMenu.pick("copy")`         |                                      | `Story copied`         | `""`                    | –                       |
+| `StoryForm.send`                 | after `res.ok`, mode `reply`         | `Story reply sent`     | `""`                    | –                       |
+| `StoryForm.send`                 | after `res.ok`, mode `report`        | `Story reported`       | `""`                    | –                       |
+| `openContributeForm(id)`         | every call                           | `Contribute opened`    | `id`                    | –                       |
+| `ContributeForm` submit          | where `done.value = true`            | `Contribute sent`      | `props.type`            | –                       |
+| `ContributeForm.cancel`          |                                      | `Contribute cancelled` | `props.type`            | –                       |
 
 - [ ] **Step 1: Write the failing tests** — one `it` per row, asserting e.g. `expect(trackEvent).toHaveBeenCalledWith("Word", "Contribute sent", "example")`. Plus negatives: `toggleVoice` twice with the same key → exactly one call; `StoryForm` with a mocked 500 and with a rejected fetch → no `Story reply sent`; `ContributeForm` with a refused (4xx) answer → no `Contribute sent`. `useVoicePlayer.test.ts` and `contribute.test.ts` mock `@utils/analytics` the same way.
 - [ ] **Step 2: Run them, expect FAIL** — `(cd website && rtk vitest run src/tests/unit/composable/useVoicePlayer.test.ts src/tests/unit/stores/contribute.test.ts src/tests/unit/components/word)`; the new cases fail with "expected trackEvent to have been called".
@@ -66,11 +68,13 @@ Events (category `Word`):
 ### Task 2: Word page internal links
 
 **Files:**
+
 - Create: `src/components/word/linkTracking.ts`
 - Modify: `src/components/word/SectionCard.astro` (add `data-section={id}` on the `<section class='o-word-section'>`), `src/components/word/WordHead.astro` (add `data-section='kopf'` on its root), `src/components/word/WordPage.astro` (register next to `watchContributeTriggers`)
 - Test: `src/tests/unit/components/word/linkTracking.test.ts`
 
 **Interfaces:**
+
 - Produces: `initWordLinkTracking(root?: Document | HTMLElement): () => void` and `watchWordLinkTracking(doc?: Document): () => void` (the latter = `onPage(() => initWordLinkTracking(doc), { doc })`, same shape as `watchContributeTriggers`).
 
 Behaviour: one click listener on `root`; target `closest('a[href^="/wort/"]')`; if found, `trackEvent("Word", "Internal link", link.closest<HTMLElement>("[data-section]")?.dataset.section ?? "andere")`. Modified clicks (ctrl/cmd/middle) count too: they still are an internal navigation choice.
@@ -84,14 +88,17 @@ Behaviour: one click listener on `root`; target `closest('a[href^="/wort/"]')`; 
 ### Task 3: Search page and quick search
 
 **Files:**
+
 - Modify: `src/composable/useSearchTracking.ts` (add `searchPatchEvents`), `src/components/search/SearchApp.vue` (`set` wrapper, `jump`), `src/components/search/HitList.vue`, `src/components/search/HitRow.vue`, `src/components/search/SemanticSearch.vue`, `src/components/search/QuickSearchPanel.vue` (`act`)
 - Test: `src/tests/unit/composable/useSearchTracking.test.ts`, `src/tests/unit/components/search/{SearchApp,HitList,HitRow,SemanticSearch,QuickSearchPanel}.test.ts`
 
 **Interfaces:**
+
 - Produces: `searchPatchEvents(patch: Partial<SearchState>): [action: string, name: string][]` (pure, in `useSearchTracking.ts`).
 - Produces: `HitRow` props `position?: number` and `ai?: boolean`.
 
 `searchPatchEvents` rules, per key of the patch, in key order:
+
 - `q` → nothing.
 - `sort` → `["Sort changed", value ?? "off"]`.
 - `starts` / `ends` / `rhyme` → `["Filter changed", value ? key : `${key}:off`]`.
@@ -100,6 +107,7 @@ Behaviour: one click listener on `root`; target `closest('a[href^="/wort/"]')`; 
 - else → `["Filter changed", `${key}:${String(value)}`]`.
 
 Wiring:
+
 - `SearchApp`: every template `@update="set"` becomes `@update="update"`, with `update(patch)` = send each `searchPatchEvents(patch)` as `trackEvent("Search", action, name)`, then `set(patch)`. `SearchField` (q) keeps calling `set` or goes through `update`, both fine since `q` yields nothing. `resetFilters` → `trackEvent("Search", "Filter changed", "reset")`. `jump(letter)` → `trackEvent("Search", "Alphabet jump", letter)`.
 - `HitList`: a `positions` computed (`Map<slug, number>`, 1-based rank over `row.kind === "hit"` rows only, letter/divider rows skipped) passed as `:position`.
 - `HitRow`: click on its link → `trackEvent("Search", props.ai ? "AI result clicked" : "Result clicked", entry.slug, props.position)`; the play button (`@click.prevent.stop`) sends no click event.
@@ -115,13 +123,16 @@ Wiring:
 ### Task 4: Home
 
 **Files:**
+
 - Modify: `src/components/home/HomeSearch.vue`, `src/components/home/FreshLists.vue`, `src/components/home/BonTeaser.vue`
 - Test: `src/tests/unit/components/home/{HomeSearch,FreshLists,BonTeaser}.test.ts`
 
 **Interfaces:**
+
 - Consumes: `useSearchTracking()` (unchanged signature `(q: string, total: number) => void`), but HomeSearch needs category `Home Search`: give `useSearchTracking` an optional parameter `category = "Word Search"` and pass it through to `setMatomoSearch`.
 
 Wiring:
+
 - `HomeSearch`: after `result.value = { count: found.count, q, … }` call the tracker with `(q, found.count)`. A hit link click (and the keyboard path that opens a hit) → `trackEvent("Search", "Result clicked", hit.slug, hit.index + 1)`.
 - `FreshLists`: `watch(active, (key) => trackEvent("Home", "Fresh list tab", key))` — covers click and arrow keys, not the initial value.
 - `BonTeaser`: `give(yes)` (only when it proceeds, i.e. after the `answer !== null` guard) → `trackEvent("Home", "Bon teaser answered", yes ? "yes" : "no")`; `reset` → `trackEvent("Home", "Bon teaser reset", "")`.
@@ -135,10 +146,12 @@ Wiring:
 ### Task 5: Magazin
 
 **Files:**
+
 - Modify: `src/utils/magazinArticle.ts`
 - Test: `src/tests/unit/utils/magazinArticle.test.ts`
 
 Wiring:
+
 - The button click handler (`canFold` branch) → `trackEvent("Magazin", "Section expanded", section.querySelector("h2")?.textContent?.trim() ?? "")` before `expand`. The `beforematch` / footnote paths and the no-fold path send nothing.
 - Read to end: in `initMagazinArticle`, an `IntersectionObserver` on the last child of `.js-magazin-body`; first intersection → `trackEvent("Magazin", "Read to end", location.pathname)`, then `disconnect()`. Keep the observer in a module variable and disconnect it at the start of the next `initMagazinArticle` (same as `stopSpies`).
 
@@ -151,11 +164,13 @@ Wiring:
 ### Task 6: 404 and the tracking overview
 
 **Files:**
+
 - Create: `src/utils/notFoundEvent.ts`, `src/tests/unit/utils/notFoundEvent.test.ts`
 - Modify: `src/pages/404.astro` (a `<script>` that calls it on `astro:page-load`)
 - Create: `docs/claude/website-tracking.md` (repo root `docs/`)
 
 **Interfaces:**
+
 - Produces: `notFoundEventName(path: string, referrer: string, host: string): string` and `trackNotFound(): void` (= `trackEvent("Error", "404", notFoundEventName(location.pathname, document.referrer, location.host))`).
 
 `notFoundEventName` rules: referrer empty → `"<path> <- direkt"`; referrer on `host` → `"<path> <- <referrer pathname>"` (no query, no hash); anything else → `"<path> <- extern"`.
