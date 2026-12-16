@@ -13,6 +13,7 @@ import type {
 export const STAMPED_COLLECTIONS: readonly string[] = [
   "words",
   "posts",
+  "changelogs",
   "pages",
   "themen",
   "media",

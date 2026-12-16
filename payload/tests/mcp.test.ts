@@ -76,6 +76,8 @@ beforeAll(async () => {
         getStats: true,
         publishGlobal: true,
         addPostImages: true,
+        writeChangelog: true,
+        readChangelog: true,
       },
     },
   });
@@ -96,12 +98,14 @@ const DRAFT_WRITES = {
   wordTypes: { find: true, update: true },
   pages: { find: true, update: true },
   posts: { find: true, create: true, update: true },
+  changelogs: { find: true, update: true },
 };
 
 /** Collections and globals Claude may only read; key fields are the camel-cased slugs. */
 const READ_ONLY = Object.fromEntries(
   [
     "posts",
+    "changelogs",
     "themen",
     "wordTypes",
     "pages",
@@ -151,6 +155,8 @@ describe("mcp endpoint", () => {
         "updateSuggestions",
         "updateWords",
         "findPosts",
+        "findChangelogs",
+        "updateChangelogs",
         "findThemen",
         "findWordTypes",
         "findPages",
@@ -161,6 +167,8 @@ describe("mcp endpoint", () => {
         "findBonGames",
         "findMedia",
         "addPostImages",
+        "writeChangelog",
+        "readChangelog",
         "findHome",
         "findWordPage",
         "findAnki",
@@ -781,6 +789,8 @@ describe("mcp read access", () => {
         "getStats",
         "publishGlobal",
         "addPostImages",
+        "writeChangelog",
+        "readChangelog",
       ])
         expect(flags["payload-mcp-tool"]?.[tool] ?? null).toBe(false);
     } finally {
@@ -1663,5 +1673,82 @@ describe("mcp addPostImages", () => {
     const audio = await upload("mcp-ton.wav", "audio/wav");
     const id = await livePost();
     expect((await call({ id, featuredImage: audio })).error).toMatch(/kein Bild/);
+  });
+});
+
+describe("mcp changelog tools", () => {
+  const payloadP = getTestPayload();
+  const VERSION = "999.0.1";
+  const call = async (name: string, args: object) =>
+    JSON.parse(text(await rpc("tools/call", `Bearer ${KEY}`, { name, arguments: args }))) as Record<
+      string,
+      unknown
+    >;
+  const entry = {
+    version: VERSION,
+    releaseDate: "2026-12-16",
+    title: "Feinschliff überall (Version 999.0.1)",
+    description: "Kleinkram.",
+    markdown:
+      "Ein Satz.\n\n---\n\n## Suche\n\n- **schneller**\n- [Link](https://berliner-schnauze.wtf)",
+  };
+  const docs = async () =>
+    (
+      await (
+        await payloadP
+      ).find({ collection: "changelogs", where: { version: { equals: VERSION } }, draft: true })
+    ).docs;
+  afterAll(async () => {
+    const payload = await payloadP;
+    await payload.delete({ collection: "changelogs", where: { version: { equals: VERSION } } });
+  });
+
+  it("creates a draft, replaces it on a second write and reads it back as markdown", async () => {
+    expect(await call("writeChangelog", entry)).toMatchObject({ ok: true, created: true });
+    const [first] = await docs();
+    expect(first?._status).toBe("draft");
+    expect(
+      await call("writeChangelog", { ...entry, title: "Neu (Version 999.0.1)" }),
+    ).toMatchObject({ ok: true, created: false });
+    expect(await docs()).toHaveLength(1);
+    const read = await call("readChangelog", { version: VERSION });
+    expect(read).toMatchObject({
+      title: "Neu (Version 999.0.1)",
+      releaseDate: "2026-12-16",
+      status: "draft",
+    });
+    expect(read.markdown).toBe(entry.markdown);
+  });
+
+  it("keeps the live version until it is published", async () => {
+    const payload = await payloadP;
+    const [doc] = await docs();
+    await payload.update({ collection: "changelogs", id: doc!.id, data: { _status: "published" } });
+    await call("writeChangelog", { ...entry, title: "Entwurf (Version 999.0.1)" });
+    const live = await payload.findByID({ collection: "changelogs", id: doc!.id });
+    expect(live.title).toBe("Neu (Version 999.0.1)");
+    expect(await call("readChangelog", { version: VERSION })).toMatchObject({
+      title: "Entwurf (Version 999.0.1)",
+      status: "draft",
+    });
+  });
+
+  it("refuses a version with v or two parts and writes nothing", async () => {
+    for (const version of ["v999.0.2", "999.0"]) {
+      // The plugin checks the zod parameters before the handler runs.
+      const body = await rpc("tools/call", `Bearer ${KEY}`, {
+        name: "writeChangelog",
+        arguments: { ...entry, version },
+      });
+      expect(text(body)).toMatch(/x\.y\.z/);
+    }
+    const { totalDocs } = await (
+      await payloadP
+    ).count({ collection: "changelogs", where: { version: { in: ["v999.0.2", "999.0"] } } });
+    expect(totalDocs).toBe(0);
+  });
+
+  it("answers a missing version with an error", async () => {
+    expect(await call("readChangelog", { version: "999.9.9" })).toMatchObject({ ok: false });
   });
 });

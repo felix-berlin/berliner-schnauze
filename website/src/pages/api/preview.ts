@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 
+import { fetchDraftChangelog } from "@services/payload/changelogs.ts";
 import { fetchDraftPost } from "@services/payload/posts.ts";
 import { fetchDraftWord } from "@services/payload/words.ts";
 import { PREVIEW_CACHE_CONTROL, PREVIEW_COOKIE } from "@services/preview.ts";
@@ -26,7 +27,9 @@ export const GET: APIRoute = async ({ cookies, url }) => {
   const doc =
     target.collection === "words"
       ? await fetchDraftWord(target.id)
-      : await fetchDraftPost(target.id);
+      : target.collection === "changelogs"
+        ? await fetchDraftChangelog(target.id)
+        : await fetchDraftPost(target.id);
   // a deleted doc, or a draft without a slug or headword yet (the adapter logs which)
   if (!doc)
     return answer(
@@ -44,7 +47,8 @@ export const GET: APIRoute = async ({ cookies, url }) => {
   return new Response(null, {
     headers: {
       "Cache-Control": PREVIEW_CACHE_CONTROL,
-      Location: `${docPath(target.collection, doc.slug)}?preview=${target.expires}`,
+      // Changelogs are not a routed collection (no slug redirects, no IndexNow): their path is built here.
+      Location: `${target.collection === "changelogs" ? `/changelog/${doc.slug}` : docPath(target.collection, doc.slug)}?preview=${target.expires}`,
     },
     status: 302,
   });

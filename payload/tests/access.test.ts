@@ -10,6 +10,7 @@ const lockedCollections = [
   "word-types",
   "themen",
   "posts",
+  "changelogs",
   "pages",
   "suggestions",
   "redirects",
@@ -92,7 +93,7 @@ describe("anonymous reads", () => {
     });
   }
 
-  for (const collection of ["words", "posts", "pages"] as const) {
+  for (const collection of ["words", "posts", "changelogs", "pages"] as const) {
     it(`${collection} versions and count are Forbidden`, async () => {
       const payload = await getTestPayload();
       await expect(payload.findVersions({ collection, overrideAccess: false })).rejects.toThrow(

@@ -14,6 +14,7 @@ import { Comments } from "./collections/Comments";
 import { CommentVotes } from "./collections/CommentVotes";
 import { Media } from "./collections/Media";
 import { Pages } from "./collections/Pages";
+import { Changelogs } from "./collections/Changelogs";
 import { Posts } from "./collections/Posts";
 import { Reports } from "./collections/Reports";
 import { Suggestions } from "./collections/Suggestions";
@@ -65,6 +66,7 @@ export default buildConfig({
     Themen,
     Words,
     Posts,
+    Changelogs,
     Pages,
     Suggestions,
     Comments,

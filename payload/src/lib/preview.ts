@@ -4,7 +4,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { siteUrl } from "./routes";
 
 /** Collections with drafts, the only ones a preview shows something the live page does not. */
-export type PreviewCollection = "posts" | "words";
+export const PREVIEW_COLLECTIONS = ["posts", "words", "changelogs"] as const;
+export type PreviewCollection = (typeof PREVIEW_COLLECTIONS)[number];
 
 export interface PreviewTarget {
   collection: PreviewCollection;
@@ -36,7 +37,7 @@ export const readPreviewToken = (
   const [collection, id, expires, signature] = token?.split(".") ?? [];
   if (
     !secret ||
-    (collection !== "posts" && collection !== "words") ||
+    !(PREVIEW_COLLECTIONS as readonly string[]).includes(collection ?? "") ||
     !id ||
     !expires ||
     !signature
@@ -46,7 +47,7 @@ export const readPreviewToken = (
   const given = Buffer.from(signature);
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
   if (Number(expires) * 1000 <= now) return null;
-  return { collection, expires: Number(expires), id: Number(id) };
+  return { collection: collection as PreviewCollection, expires: Number(expires), id: Number(id) };
 };
 
 /** `admin.preview` of a drafts collection: a signed link to the site's preview route (a saved doc only). */

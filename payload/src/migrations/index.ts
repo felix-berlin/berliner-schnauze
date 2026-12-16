@@ -55,6 +55,7 @@ import * as migration_20261208_220545_suggestion_sources from './20261208_220545
 import * as migration_20261209_143833_mcp_redirects_create from './20261209_143833_mcp_redirects_create';
 import * as migration_20261209_150949_drop_facts_source from './20261209_150949_drop_facts_source';
 import * as migration_20261216_001522_mcp_media_post_images from './20261216_001522_mcp_media_post_images';
+import * as migration_20261216_123004_changelogs from './20261216_123004_changelogs';
 
 export const migrations = [
   {
@@ -340,6 +341,11 @@ export const migrations = [
   {
     up: migration_20261216_001522_mcp_media_post_images.up,
     down: migration_20261216_001522_mcp_media_post_images.down,
-    name: '20261216_001522_mcp_media_post_images'
+    name: '20261216_001522_mcp_media_post_images',
+  },
+  {
+    up: migration_20261216_123004_changelogs.up,
+    down: migration_20261216_123004_changelogs.down,
+    name: '20261216_123004_changelogs'
   },
 ];
