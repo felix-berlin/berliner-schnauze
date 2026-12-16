@@ -1,6 +1,6 @@
 import type { Media } from "payload-app";
 
-import { buildImagorPath, focalFilter, signImagorPath } from "@utils/imagor";
+import { buildImagorPath, signImagorPath } from "@utils/imagor";
 import { nodeText } from "payload-app/lexical-html";
 
 // „Was ist neu“ v1 (docs/design/was-ist-neu-v1/SPEC.md): version kinds, year/month groups, neighbours, content split
@@ -102,34 +102,7 @@ export const splitChangelogNodes = <N extends LexicalNode>(nodes: N[]) => {
 };
 
 /** An uploaded title image: its url and the focal point Payload stores in percent. */
-export type HeroMedia = Pick<Media, "focalX" | "focalY"> & { url: string };
-
-/** Signed Imagor url that crops to exactly width x height around the focal point, `smart` without one (SPEC F2). */
-export const imagorCrop = (
-  { focalX, focalY, url }: HeroMedia,
-  width: number,
-  height: number,
-  format = "avif",
-): string => {
-  const focal = typeof focalX === "number" && typeof focalY === "number";
-  return signImagorPath(
-    buildImagorPath(url, {
-      filters: focal ? [focalFilter(focalX, focalY)] : [],
-      format,
-      height,
-      mode: false,
-      smart: !focal,
-      width,
-    }),
-  );
-};
-
-/** SPEC F2 title image: mobile 4:3 at 1x/2x, desktop 1731:908 (1800 x 944), og:image 1200 x 630 as jpeg. */
-export const heroSources = (media: HeroMedia) => ({
-  desktop: imagorCrop(media, 1800, 944),
-  mobile: `${imagorCrop(media, 390, 293)} 1x, ${imagorCrop(media, 780, 585)} 2x`,
-  og: imagorCrop(media, 1200, 630, "jpeg"),
-});
+export type HeroMedia = Pick<Media, "focalX" | "focalY"> & { alt: string; url: string };
 
 /** SPEC F2 screenshot: `fit-in/<width>x0`, only ever scaled down, never cropped. */
 export const screenshotSrc = (url: string, width: number): string =>

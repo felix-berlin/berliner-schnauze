@@ -139,7 +139,7 @@ Ersetzt das heutige Layout von `/changelog` (Übersicht) und `/changelog/<versio
 
 - Fokuspunkt aus dem Payload-Upload (`focalX`/`focalY` in Prozent) durch 100 teilen. Ohne Fokuspunkt `smart` statt `focal(...)`.
 - Signierte Adressen (`<hash>`), nicht `unsafe`. Die Adressbildung gehört in eine Hilfsfunktion mit Unit-Test.
-- Das Titelbild ist dekorativ (`alt=""`), der Titel steht daneben.
+- Das Titelbild bekommt den Alt-Text aus der Mediathek (Entscheidung 2026-12-16, Barrierefreiheit; ursprünglich `alt=""`). Ohne gepflegten Alt-Text bleibt es leer.
 - Screenshots: `fit-in/<breite>x0`, nie beschneiden. `alt` beschreibt, was zu sehen ist.
 - Bildvorgabe für die Erstellung: Motiv innerhalb der mittleren 70 % der Breite, weil der 4:3-Ausschnitt nur 1211 von 1731px breit ist. Kein Text im Bild.
 

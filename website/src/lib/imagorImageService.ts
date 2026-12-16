@@ -1,6 +1,6 @@
 import type { ExternalImageService, ImageTransform } from "astro";
 
-import { buildImagorPath, signImagorPath } from "@utils/imagor";
+import { buildImagorPath, focalFilter, signImagorPath } from "@utils/imagor";
 import { baseService } from "astro/assets";
 import { isRemoteAllowed } from "astro/assets/utils";
 
@@ -25,6 +25,24 @@ type ImagorImageTransform = ImageTransform & {
 const isSignable = (src: string, imageConfig: ImageConfig): boolean =>
   isRemoteAllowed(src, imageConfig);
 
+/** `"30% 60%"` (Astro's `position`, CSS object-position in percent) as Imagor's focal filter. */
+const focalFromPosition = (position: unknown): string | undefined => {
+  const match = typeof position === "string" ? /^([\d.]+)% ([\d.]+)%$/.exec(position.trim()) : null;
+  return match ? focalFilter(Number(match[1]), Number(match[2])) : undefined;
+};
+
+/**
+ * `fit: "cover"` crops to exactly width x height (no fit-in): around `position` given in percent, else Imagor's
+ * smart crop. Every other fit keeps the default fit-in, so existing images are unchanged.
+ */
+const coverOptions = (options: ImagorImageTransform) => {
+  if (options.fit !== "cover") return {};
+  const focal = focalFromPosition(options.position);
+  return focal
+    ? { filters: [...(options.filters ?? []), focal], mode: false as const }
+    : { mode: false as const, smart: true };
+};
+
 function getImagorURLForTransform(options: ImagorImageTransform, imageConfig: ImageConfig): string {
   if (typeof options.src !== "string") {
     // Local (ESM-imported) images are served at their original, Vite-processed
@@ -43,6 +61,7 @@ function getImagorURLForTransform(options: ImagorImageTransform, imageConfig: Im
     height: options.height,
     quality: typeof options.quality === "number" ? options.quality : undefined,
     width: options.width,
+    ...coverOptions(options),
   });
 
   return signImagorPath(path);

@@ -9,6 +9,7 @@ const signImagorPathMock = vi.fn(
 
 vi.mock("@utils/imagor", () => ({
   buildImagorPath: buildImagorPathMock,
+  focalFilter: (x: number, y: number) => `focal(${x / 100},${y / 100})`,
   signImagorPath: signImagorPathMock,
 }));
 
@@ -42,6 +43,27 @@ describe("imagorImageService.getURL", () => {
     expect(url).toBe(
       "https://assets.kasimir.dev/signed-hash/fit-in/400x200/filters:format(webp):quality(80)/encoded-url",
     );
+  });
+
+  it("crops exactly with fit cover: around a percent position, else smart", () => {
+    const base = {
+      format: "webp",
+      height: 293,
+      src: "https://cms.berliner-schnauze.wtf/hero.png",
+      width: 390,
+    } as const;
+    void imagorImageService.getURL({ ...base, fit: "cover", position: "30% 60%" }, IMAGE_CONFIG);
+    expect(buildImagorPathMock).toHaveBeenLastCalledWith(
+      base.src,
+      expect.objectContaining({ filters: ["focal(0.3,0.6)"], mode: false }),
+    );
+    void imagorImageService.getURL({ ...base, fit: "cover" }, IMAGE_CONFIG);
+    expect(buildImagorPathMock).toHaveBeenLastCalledWith(
+      base.src,
+      expect.objectContaining({ mode: false, smart: true }),
+    );
+    void imagorImageService.getURL({ ...base, fit: "contain", position: "30% 60%" }, IMAGE_CONFIG);
+    expect(buildImagorPathMock.mock.lastCall?.[1]).not.toHaveProperty("mode");
   });
 
   it("throws when width is missing", () => {
