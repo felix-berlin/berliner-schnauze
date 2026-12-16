@@ -1,6 +1,8 @@
 import { createLocalReq } from "payload";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { Changelogs, VERSION_HINT } from "../src/collections/Changelogs";
+import { writeChangelogTool } from "../src/lib/mcpChangelog";
 import { MCP_GLOBALS } from "../src/lib/mcpPublish";
 import { PNG, WAV } from "../src/seed/fixtures";
 import { getTestPayload } from "./helpers/payload";
@@ -1801,6 +1803,60 @@ describe("mcp changelog tools", () => {
       expect(String(result.error)).toMatch(/Papierkorb.*restoreDocs/);
     } finally {
       await payload.delete({ collection: "changelogs", id: trashed.id, trash: true } as never);
+    }
+  });
+
+  it("shows the version hint in the admin form (field validate)", () => {
+    const field = Changelogs.fields.find((f) => "name" in f && f.name === "version") as {
+      validate: (value: unknown) => true | string;
+    };
+    expect(field.validate("6.10.0")).toBe(true);
+    expect(field.validate("v6.10")).toBe(VERSION_HINT);
+  });
+
+  it("answers bad arguments that reach the handler directly with the zod messages", async () => {
+    const logger = { error: vi.fn<() => void>(), info: vi.fn<() => void>() };
+    const result = await writeChangelogTool.handler({ version: "v1" }, {
+      payload: { logger },
+      user: { id: 1 },
+    } as never);
+    expect(result.isError).toBe(true);
+    expect(result.content[0]!.text).toMatch(/x\.y\.z/);
+    expect(logger.error).not.toHaveBeenCalled();
+  });
+
+  it("refuses a request without a user before touching the database", async () => {
+    const logger = { error: vi.fn<() => void>(), info: vi.fn<() => void>() };
+    const result = await writeChangelogTool.handler({ ...entry, version: "999.0.6" }, {
+      payload: { logger },
+    } as never);
+    expect(JSON.parse(result.content[0]!.text)).toEqual({ ok: false, error: "Nicht angemeldet." });
+  });
+
+  it("writes without description and reads an entry without text as empty fields", async () => {
+    const payload = await payloadP;
+    const { description: _, ...noDescription } = entry;
+    expect(await call("writeChangelog", { ...noDescription, version: "999.0.7" })).toMatchObject({
+      ok: true,
+    });
+    const bare = await payload.create({
+      collection: "changelogs",
+      data: { version: "999.0.8", releaseDate: "2026-12-16", title: "Leer" },
+      draft: true,
+    });
+    try {
+      expect(await call("readChangelog", { version: "999.0.7" })).toMatchObject({
+        description: null,
+      });
+      expect(await call("readChangelog", { version: "999.0.8" })).toMatchObject({
+        description: null,
+        markdown: "",
+      });
+    } finally {
+      await payload.delete({
+        collection: "changelogs",
+        where: { version: { in: ["999.0.7", bare.version] } },
+      });
     }
   });
 

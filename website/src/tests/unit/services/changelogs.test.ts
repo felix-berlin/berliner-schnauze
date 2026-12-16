@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getPayload, find } = vi.hoisted(() => ({
+const { getPayload, find, findByID } = vi.hoisted(() => ({
   find: vi.fn(),
+  findByID: vi.fn(),
   getPayload: vi.fn(),
 }));
 vi.mock("payload-app", () => ({ config: Promise.resolve({}), getPayload }));
@@ -51,7 +52,8 @@ const doc = (version: string, extra = {}) => ({
 beforeEach(() => {
   vi.resetModules();
   find.mockReset();
-  getPayload.mockReset().mockResolvedValue({ find });
+  findByID.mockReset();
+  getPayload.mockReset().mockResolvedValue({ find, findByID });
 });
 
 describe("fetchAllChangelogs", () => {
@@ -67,6 +69,25 @@ describe("fetchAllChangelogs", () => {
     expect(find).toHaveBeenCalledWith(expect.objectContaining({ collection: "changelogs" }));
   });
 
+  it("reads only what the public may see (published docs, access checked)", async () => {
+    find.mockResolvedValue({ docs: [] });
+    const { fetchAllChangelogs } = await import("@services/payload/changelogs.ts");
+    await fetchAllChangelogs();
+    const args = find.mock.calls[0]![0];
+    expect(args).toMatchObject({ overrideAccess: false });
+    expect(args.draft).toBeUndefined();
+  });
+
+  it("keeps an entry without text or description (empty html, null description)", async () => {
+    find.mockResolvedValue({
+      docs: [doc("6.9.0", { content: null, description: undefined })],
+    });
+    const { fetchAllChangelogs } = await import("@services/payload/changelogs.ts");
+    expect(await fetchAllChangelogs()).toEqual([
+      expect.objectContaining({ description: null, html: "", version: "6.9.0" }),
+    ]);
+  });
+
   it("skips a draft without title", async () => {
     find.mockResolvedValue({ docs: [doc("6.9.0", { title: undefined })] });
     const { fetchAllChangelogs } = await import("@services/payload/changelogs.ts");
@@ -78,5 +99,29 @@ describe("fetchAllChangelogs", () => {
     const { fetchAllChangelogs } = await import("@services/payload/changelogs.ts");
     await expect(fetchAllChangelogs()).rejects.toThrow("db down");
     expect(await fetchAllChangelogs()).toHaveLength(1);
+  });
+});
+
+describe("fetchDraftChangelog", () => {
+  it("reads the latest draft by id, errors disabled", async () => {
+    findByID.mockResolvedValue(doc("6.11.0", { title: "Entwurf" }));
+    const { fetchDraftChangelog } = await import("@services/payload/changelogs.ts");
+    expect(await fetchDraftChangelog(6110)).toMatchObject({ slug: "6.11.0", title: "Entwurf" });
+    expect(findByID).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: "changelogs",
+        disableErrors: true,
+        draft: true,
+        id: 6110,
+      }),
+    );
+  });
+
+  it("gives undefined for a missing doc or a draft without release date", async () => {
+    const { fetchDraftChangelog } = await import("@services/payload/changelogs.ts");
+    findByID.mockResolvedValueOnce(null);
+    expect(await fetchDraftChangelog(1)).toBeUndefined();
+    findByID.mockResolvedValueOnce(doc("6.11.0", { releaseDate: undefined }));
+    expect(await fetchDraftChangelog(1)).toBeUndefined();
   });
 });
