@@ -1,6 +1,5 @@
 import type { APIRoute } from "astro";
 
-import { cleanTitle } from "@lib/changelog.ts";
 import { renderOgImage } from "@services/ogImage.ts";
 import { fetchAllChangelogs } from "@services/payload/changelogs.ts";
 
@@ -23,7 +22,7 @@ export const GET: APIRoute = async ({ params }) => {
     bgGradient: [[252, 247, 239]], // the Magazin plate cream (--color-plate-surface)
     border: { color: [207, 87, 54], side: "inline-start", width: 16 },
     cacheDir: false,
-    description: cleanTitle(entry.title),
+    description: entry.title,
     font: {
       description: {
         color: [43, 51, 59],

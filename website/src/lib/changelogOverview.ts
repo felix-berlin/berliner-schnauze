@@ -35,7 +35,7 @@ export const revealTarget = (doc: Document, hash: string): HTMLElement | undefin
   const target = id ? doc.getElementById(id) : null;
   if (!target) return undefined;
   const details = target.closest("details");
-  if (details && !details.open) details.open = true;
+  if (details) details.open = true;
   return target;
 };
 

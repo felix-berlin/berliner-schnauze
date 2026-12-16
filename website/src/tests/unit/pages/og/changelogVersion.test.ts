@@ -10,7 +10,7 @@ vi.mock("@services/payload/changelogs.ts", () => ({
   fetchAllChangelogs: vi.fn(async () => [
     {
       releaseDate: "2026-11-28",
-      title: "Trends und Zeitstempel (Version 5.2.1)",
+      title: "Trends und Zeitstempel",
       version: "5.2.1",
     },
   ]),
@@ -24,7 +24,7 @@ beforeEach(() => {
 });
 
 describe("/og/changelog/<version>.png", () => {
-  it("renders „Version x.y.z“ and the title without its number as a png", async () => {
+  it("renders „Version x.y.z“ and the title as a png", async () => {
     const response = await call("5.2.1.png");
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("image/png");

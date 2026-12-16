@@ -75,6 +75,12 @@ describe("fetchAllChangelogs", () => {
     expect(find).toHaveBeenCalledWith(expect.objectContaining({ collection: "changelogs" }));
   });
 
+  it("drops the version number from the stored title (SPEC G.1, until the field is clean)", async () => {
+    find.mockResolvedValue({ docs: [doc("6.9.0", { title: "Version 6.9.0: Die Suche ist neu" })] });
+    const { fetchAllChangelogs } = await import("@services/payload/changelogs.ts");
+    expect((await fetchAllChangelogs())[0]!.title).toBe("Die Suche ist neu");
+  });
+
   it("reads only what the public may see (published docs, access checked)", async () => {
     find.mockResolvedValue({ docs: [] });
     const { fetchAllChangelogs } = await import("@services/payload/changelogs.ts");

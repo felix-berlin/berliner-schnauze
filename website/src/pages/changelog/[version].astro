@@ -2,9 +2,12 @@
 import Layout from '@layouts/Layout.astro';
 import type { Seo } from '@/types/seo';
 import { Breadcrumbs } from 'astro-breadcrumbs';
+import ChevronDown from '~icons/lucide/chevron-down';
+import ChevronLeft from '~icons/lucide/chevron-left';
+import ChevronRight from '~icons/lucide/chevron-right';
 import { fetchAllChangelogs, fetchDraftChangelog } from '@services/payload/changelogs.ts';
 import { previewDraft } from '@services/preview.ts';
-import { cleanTitle, heroSources, neighbours, versionKind } from '@lib/changelog.ts';
+import { heroSources, neighbours, versionKind } from '@lib/changelog.ts';
 import { formattedDate } from '@utils/helpers';
 import { SITE_URL } from 'astro:env/client';
 
@@ -13,13 +16,11 @@ import '@styles/objects/_changelog.scss';
 
 const { version } = Astro.params;
 // An editor with a preview cookie for this changelog sees its latest draft.
-const draft = await previewDraft(Astro, 'changelogs', version, fetchDraftChangelog);
-const all = await fetchAllChangelogs();
+const [draft, all] = await Promise.all([previewDraft(Astro, 'changelogs', version, fetchDraftChangelog), fetchAllChangelogs()]);
 const entry = draft ?? all.find((e) => e.version === version);
 if (!entry) return Astro.rewrite('/404');
-const { description, heroImage, html, lede, pages = [], releaseDate, tech } = entry;
+const { description, heroImage, html, lede, pages = [], releaseDate, tech, title } = entry;
 
-const title = cleanTitle(entry.title);
 const major = versionKind(entry.version) === 'major';
 // SPEC F2: the title image only on major versions.
 const hero = major && heroImage ? heroSources(heroImage) : undefined;
@@ -40,7 +41,6 @@ const seo: Seo = {
 // A draft never reaches the cache (previewAwareCache skips the preview cookie); this is the second guard.
 if (!draft) Astro.cache?.set({ maxAge: 3600, swr: 86400 });
 
-const chevron = 'm9 6 6 6-6 6';
 ---
 
 <Layout content={{ title, seo }}>
@@ -76,9 +76,7 @@ const chevron = 'm9 6 6 6-6 6';
             {pages.map((page) => (
               <a href={page.href}>
                 {page.text}
-                <svg aria-hidden='true' fill='none' height='16' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.4' viewBox='0 0 24 24' width='16'>
-                  <path d={chevron} />
-                </svg>
+                <ChevronRight aria-hidden='true' height='16' width='16' />
               </a>
             ))}
           </div>
@@ -94,9 +92,7 @@ const chevron = 'm9 6 6 6-6 6';
             <summary>
               <span class='tech-title'>Verbesserungen im Hintergrund</span>
               <span class='count'>{tech.count} {tech.count === 1 ? 'Punkt' : 'Punkte'}</span>
-              <svg aria-hidden='true' class='arrow' fill='none' height='20' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.4' viewBox='0 0 24 24' width='20'>
-                <path d='m6 9 6 6 6-6' />
-              </svg>
+              <ChevronDown aria-hidden='true' class='arrow' height='20' width='20' />
             </summary>
             <Fragment set:html={tech.html} />
           </details>
@@ -109,13 +105,13 @@ const chevron = 'm9 6 6 6-6 6';
             {older && (
               <a href={`/changelog/${older.version}`} rel='prev'>
                 <small>Ältere Version {older.version}</small>
-                <b>{cleanTitle(older.title)}</b>
+                <b>{older.title}</b>
               </a>
             )}
             {newer && (
               <a href={`/changelog/${newer.version}`} rel='next'>
                 <small>Neuere Version {newer.version}</small>
-                <b>{cleanTitle(newer.title)}</b>
+                <b>{newer.title}</b>
               </a>
             )}
           </nav>
@@ -123,9 +119,7 @@ const chevron = 'm9 6 6 6-6 6';
       }
 
       <a class='back' href={`/changelog#v${entry.version}`}>
-        <svg aria-hidden='true' fill='none' height='18' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' viewBox='0 0 24 24' width='18'>
-          <path d='M15 6l-6 6 6 6' />
-        </svg>
+        <ChevronLeft aria-hidden='true' height='18' width='18' />
         Alle Versionen
       </a>
     </article>

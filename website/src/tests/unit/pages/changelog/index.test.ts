@@ -27,11 +27,11 @@ const entry = (
 vi.mock("@services/payload/changelogs.ts", () => ({
   // The service returns newest first.
   fetchAllChangelogs: vi.fn(async () => [
-    entry("6.0.0", "2026-11-30", "Version 6.0.0: Die Suche ist neu", "Komplett neue Suche."),
-    entry("5.2.1", "2026-11-28", "Trends auf der Startseite (Version 5.2.1)", "Patch-Einzeiler."),
-    entry("5.2.0", "2026-10-27", "Vorschläge landen im Wort (Version 5.2.0)", "Unterversion."),
-    entry("3.22.0", "2025-12-20", "Alt und gut (Version 3.22.0)", "Älter."),
-    entry("3.3.0", "2025-01-04", "Ganz alt (Version 3.3.0)", null),
+    entry("6.0.0", "2026-11-30", "Die Suche ist neu", "Komplett neue Suche."),
+    entry("5.2.1", "2026-11-28", "Trends auf der Startseite", "Patch-Einzeiler."),
+    entry("5.2.0", "2026-10-27", "Vorschläge landen im Wort", "Unterversion."),
+    entry("3.22.0", "2025-12-20", "Alt und gut", "Älter."),
+    entry("3.3.0", "2025-01-04", "Ganz alt", null),
   ]),
 }));
 

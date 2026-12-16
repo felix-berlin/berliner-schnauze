@@ -17,15 +17,15 @@ const { entries, previewDraft } = vi.hoisted(() => {
   });
   return {
     entries: [
-      entry("6.0.0", "Version 6.0.0: Die Suche ist neu", {
+      entry("6.0.0", "Die Suche ist neu", {
         heroImage: { focalX: 50, focalY: 40, url: "https://cms.example/api/media/file/suche.png" },
         pages: [{ href: "/wort", text: "Zur neuen Suche" }],
       }),
-      entry("5.2.1", "Trends und Zeitstempel (Version 5.2.1)", {
+      entry("5.2.1", "Trends und Zeitstempel", {
         heroImage: { focalX: null, focalY: null, url: "https://cms.example/api/media/file/x.png" },
         tech: null,
       }),
-      entry("5.2.0", "Vorschläge landen im Wort (Version 5.2.0)"),
+      entry("5.2.0", "Vorschläge landen im Wort"),
     ],
     previewDraft: vi.fn(async () => undefined as unknown),
   };
@@ -98,7 +98,9 @@ describe("changelog/[version].astro", () => {
   it("renders the lede, the links to affected pages and the body", async () => {
     const result = await render({}, { version: "6.0.0" });
     expect(result).toContain("Die Suche ist neu gebaut.");
-    expect(result).toMatch(/<a href="\/wort">\s*Zur neuen Suche\s*<svg aria-hidden="true"/);
+    expect(result).toMatch(
+      /<a href="\/wort">\s*Zur neuen Suche\s*<span data-testid="icon-lucide-chevron-right"/,
+    );
     expect(result).toContain("mock-content");
   });
 
@@ -132,7 +134,7 @@ describe("changelog/[version].astro", () => {
   });
 
   it("renders the latest draft for an editor with a preview cookie", async () => {
-    previewDraft.mockResolvedValueOnce({ ...entries[2], title: "Entwurfstitel (Version 5.2.0)" });
+    previewDraft.mockResolvedValueOnce({ ...entries[2], title: "Entwurfstitel" });
     const result = await render({}, { version: "5.2.0" });
     expect(result).toContain("Entwurfstitel");
   });

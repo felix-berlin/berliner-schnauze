@@ -1,7 +1,7 @@
 ---
 import type { ChangelogMonth } from '@lib/changelog.ts';
 import type { SiteChangelog } from '@services/payload/changelogs.ts';
-import { cleanTitle, dayOfMonth, versionKind } from '@lib/changelog.ts';
+import { dayOfMonth, versionKind } from '@lib/changelog.ts';
 
 // SPEC B „Monat“ and „Eintrag“: month h3 next to its versions (h4), the three version kinds via data-kind.
 interface Props {
@@ -22,7 +22,7 @@ const { months } = Astro.props;
             <li class='entry' data-kind={kind} id={`v${entry.version}`}>
               <span class='version'>{entry.version}</span>
               <h4>
-                <a href={`/changelog/${entry.version}`}>{cleanTitle(entry.title)}</a>
+                <a href={`/changelog/${entry.version}`}>{entry.title}</a>
               </h4>
               <time class='day' datetime={entry.releaseDate}>
                 {dayOfMonth(entry.releaseDate)}

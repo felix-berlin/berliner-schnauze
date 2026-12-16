@@ -1,6 +1,6 @@
 import type { Changelog, Media } from "payload-app";
 
-import { type HeroMedia, screenshotSrc, splitChangelogNodes } from "@lib/changelog.ts";
+import { type HeroMedia, screenshotSrc, splitChangelogNodes, cleanTitle } from "@lib/changelog.ts";
 import { ttl } from "@services/cache.ts";
 import { getPayloadClient, mediaUrl, siteDocs } from "@services/payload.ts";
 import { type DefaultTypedEditorState, escapeHtml, lexicalToHtml } from "payload-app/lexical-html";
@@ -77,7 +77,7 @@ const toSiteChangelog = ({
     ...toParts(content),
     releaseDate: releaseDate.slice(0, 10),
     slug: version,
-    title,
+    title: cleanTitle(title),
     version,
   };
 };
