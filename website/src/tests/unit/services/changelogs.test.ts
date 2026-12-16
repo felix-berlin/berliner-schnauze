@@ -141,6 +141,27 @@ describe("fetchAllChangelogs", () => {
     expect(entry!.html).toContain("<figcaption>Die Trefferliste</figcaption>");
   });
 
+  it("escapes alt and caption, and drops an upload without populated media", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const upload = (value: unknown) => ({ relationTo: "media", type: "upload", value, version: 1 });
+    const shot = {
+      root: node("root", [
+        upload({ alt: '"><script>', caption: "<b>x</b>", id: 1, url: "/api/media/file/s.png" }),
+        upload(5),
+      ]),
+    };
+    find.mockResolvedValue({ docs: [doc("6.9.0", { content: shot })] });
+    const { fetchAllChangelogs } = await import("@services/payload/changelogs.ts");
+    const [entry] = await fetchAllChangelogs();
+    expect(entry!.html).toContain('alt="&quot;&gt;&lt;script&gt;"');
+    expect(entry!.html).toContain("<figcaption>&lt;b&gt;x&lt;/b&gt;</figcaption>");
+    expect(entry!.html.match(/<figure/g)).toHaveLength(1);
+    expect(warn).toHaveBeenCalledOnce();
+    // Uploads are only populated at depth 1.
+    expect(find).toHaveBeenCalledWith(expect.objectContaining({ depth: 1 }));
+    warn.mockRestore();
+  });
+
   it("skips a draft without title", async () => {
     find.mockResolvedValue({ docs: [doc("6.9.0", { title: undefined })] });
     const { fetchAllChangelogs } = await import("@services/payload/changelogs.ts");

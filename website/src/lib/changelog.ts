@@ -33,7 +33,10 @@ export type ChangelogYear<T> = {
 
 const MONTH = new Intl.DateTimeFormat("de-DE", { month: "long", timeZone: "UTC" });
 
-/** Entries (newest first) by year, then month, both newest first; `oldest`/`newest` span the year's versions. */
+/**
+ * Entries by year, then month, in the input's order (the service sorts newest version first); `newest`/`oldest` are
+ * the first and last version of a year in that order.
+ */
 export const groupByYear = <T extends Dated>(entries: T[]): ChangelogYear<T>[] => {
   const years = new Map<string, Map<string, T[]>>();
   for (const entry of entries) {
@@ -71,7 +74,8 @@ export const TECH_HEADING = "Verbesserungen im Hintergrund";
 type LexicalNode = { children?: unknown[]; tag?: string; type: string };
 
 /**
- * Stored content as the version page shows it: `lede` before the first rule (SPEC C „Vorspann“), `tech` the nodes
+ * Stored content as the version page shows it: `lede` before the first rule (SPEC C „Vorspann“; empty without a
+ * rule, everything is `body` then), `tech` the nodes
  * below the TECH_HEADING up to the next h2 (heading dropped, the summary shows it), `body` the rest without rules.
  */
 export const splitChangelogNodes = <N extends LexicalNode>(nodes: N[]) => {
@@ -82,7 +86,11 @@ export const splitChangelogNodes = <N extends LexicalNode>(nodes: N[]) => {
   let inTech = false;
   for (const node of nodes.slice(rule + 1)) {
     if (node.type === "heading" && node.tag === "h2") {
-      inTech = nodeText(node).trim() === TECH_HEADING;
+      // A trailing colon or space in the stored heading still counts.
+      inTech =
+        nodeText(node)
+          .trim()
+          .replace(/[:\s]+$/, "") === TECH_HEADING;
       if (inTech) continue;
     }
     if (node.type !== "horizontalrule") (inTech ? tech : body).push(node);
@@ -106,7 +114,10 @@ export const imagorCrop = (
   const focal = typeof focalX === "number" && typeof focalY === "number";
   return signImagorPath(
     buildImagorPath(url, {
-      filters: focal ? [`focal(${focalX / 100},${focalY / 100})`] : [],
+      // Capped below 1: Imagor reads a whole number as pixels, so 100% would become pixel 1.
+      filters: focal
+        ? [`focal(${Math.min(focalX / 100, 0.999)},${Math.min(focalY / 100, 0.999)})`]
+        : [],
       format,
       height,
       mode: false,

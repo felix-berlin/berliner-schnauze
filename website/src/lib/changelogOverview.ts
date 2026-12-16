@@ -23,10 +23,15 @@ export const majorOnlyUrl = (href: string, on: boolean): string => {
 
 /**
  * Open the closed year that holds `#j<year>` or `#v<version>`. Returns the target, or undefined when the hash names
- * nothing on the page. A year itself gets the focus on its summary (SPEC D).
+ * nothing on the page (or is malformed, e.g. `#%E0` from a broken shared link).
  */
 export const revealTarget = (doc: Document, hash: string): HTMLElement | undefined => {
-  const id = decodeURIComponent(hash.replace(/^#/, ""));
+  let id: string;
+  try {
+    id = decodeURIComponent(hash.replace(/^#/, ""));
+  } catch {
+    return undefined;
+  }
   const target = id ? doc.getElementById(id) : null;
   if (!target) return undefined;
   const details = target.closest("details");
@@ -50,25 +55,35 @@ export const initChangelogOverview = (doc: Document = document): void => {
 
   const links = doc.querySelectorAll<HTMLAnchorElement>("[data-year-link]");
   for (const link of links) {
-    link.addEventListener("click", (event) => {
+    // Open the year before the hash navigation runs; the navigation itself stays with the browser and the
+    // ClientRouter (a manual pushState would copy the router's history index and break Forward).
+    link.addEventListener("click", () => {
       const target = revealTarget(doc, link.hash);
       if (!target) return;
-      event.preventDefault();
       for (const other of links) other.removeAttribute("aria-current");
       link.setAttribute("aria-current", "location");
-      history.pushState(history.state, "", link.hash);
-      jump(target);
+      // After the router's navigation, which resets the focus.
+      setTimeout(() => focusSummary(target));
     });
   }
+  // Back and Forward between year hashes: open and scroll again. One function, so page loads never add it twice.
+  window.addEventListener("hashchange", onHashChange);
 
   // A deep link (`#j2024`, or `#v3.2.0` from „Alle Versionen“) into a closed year: open it, then scroll there.
-  const target = revealTarget(doc, doc.location.hash);
-  if (target) jump(target);
+  jumpTo(doc, doc.location.hash);
 };
 
-const jump = (target: HTMLElement) => {
+const jumpTo = (doc: Document, hash: string) => {
+  const target = revealTarget(doc, hash);
+  if (!target) return;
   target.scrollIntoView({ block: "start" });
-  // A closed year's summary takes the focus (SPEC D); the open year's section has no control to focus.
-  const summary = target.matches("details") ? target.querySelector("summary") : null;
-  summary?.focus({ preventScroll: true });
+  focusSummary(target);
 };
+
+const onHashChange = () => jumpTo(document, location.hash);
+
+// An older year (`<details>`) focuses its summary (SPEC D); the open current year and `#v` entries have nothing to focus.
+const focusSummary = (target: HTMLElement) =>
+  (target.matches("details") ? target.querySelector("summary") : null)?.focus({
+    preventScroll: true,
+  });

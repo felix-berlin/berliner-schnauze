@@ -96,17 +96,34 @@ describe("year jumps", () => {
     expect((el("j2025") as HTMLDetailsElement).open).toBe(true);
   });
 
-  it("opens the year on a jump link click and marks the link current", () => {
+  it("opens the year on a jump link click, marks the link current and leaves the navigation to the browser", async () => {
     initChangelogOverview(document);
     const link = document.querySelector<HTMLAnchorElement>('a[href="#j2025"]')!;
-    link.click();
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link.dispatchEvent(click);
     expect((el("j2025") as HTMLDetailsElement).open).toBe(true);
     expect(link.getAttribute("aria-current")).toBe("location");
     expect(document.querySelector('a[href="#j2026"]')!.hasAttribute("aria-current")).toBe(false);
-    expect(location.hash).toBe("#j2025");
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(document.activeElement).toBe(el("j2025").querySelector("summary"));
+    // No preventDefault/pushState: the ClientRouter keeps its history index for Back and Forward.
+    expect(click.defaultPrevented).toBe(false);
   });
 
-  it("ignores a hash that names nothing", () => {
+  it("opens and scrolls to the year again on Back/Forward (hashchange)", () => {
+    initChangelogOverview(document);
+    history.replaceState(null, "", "/changelog#j2025");
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    expect((el("j2025") as HTMLDetailsElement).open).toBe(true);
+    expect(el("j2025").scrollIntoView).toHaveBeenCalled();
+  });
+
+  it("ignores a hash that names nothing or is malformed", () => {
+    expect(revealTarget(document, "#%E0")).toBeUndefined();
+    expect(() => {
+      history.replaceState(null, "", "/changelog#%E0");
+      initChangelogOverview(document);
+    }).not.toThrow();
     expect(revealTarget(document, "#nichts")).toBeUndefined();
     expect(revealTarget(document, "")).toBeUndefined();
   });

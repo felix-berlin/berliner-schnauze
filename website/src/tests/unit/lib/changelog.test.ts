@@ -124,6 +124,11 @@ describe("splitChangelogNodes", () => {
     expect(techCount).toBe(3);
   });
 
+  it("still finds the technical heading with a trailing colon", () => {
+    const nodes = [hr, h2("Verbesserungen im Hintergrund:"), list("x")];
+    expect(splitChangelogNodes(nodes).techCount).toBe(1);
+  });
+
   it("has no lede without a rule and no technical section without its heading", () => {
     const nodes = [p("Text"), h2("Suche")];
     expect(splitChangelogNodes(nodes)).toEqual({ body: nodes, lede: [], tech: [], techCount: 0 });
@@ -147,6 +152,10 @@ describe("Imagor urls", () => {
     const path = `390x293/filters:format(avif):quality(80):focal(0.25,0.6)/${encoded}`;
     expect(imagorCrop({ focalX: 25, focalY: 60, url }, 390, 293)).toBe(signed(path));
     expect(signed(path)).not.toContain("unsafe");
+  });
+
+  it("keeps a focal point of 100% below 1, which Imagor would read as a pixel", () => {
+    expect(imagorCrop({ focalX: 100, focalY: 0, url }, 390, 293)).toContain("focal(0.999,0)");
   });
 
   it("uses smart cropping without a focal point", () => {

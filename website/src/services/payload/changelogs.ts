@@ -10,7 +10,7 @@ export type SiteChangelog = {
   description: string | null;
   // TODO(changelog): SPEC G.5 open: title image and screenshots as upload fields or as blocks in the text. No field
   // yet, so `heroImage` stays unset and the version page shows no title image.
-  heroImage?: HeroMedia | null;
+  heroImage?: HeroMedia;
   /** The text below the lede, without the rules and without the technical section. */
   html: string;
   id: number;
@@ -28,11 +28,14 @@ export type SiteChangelog = {
 
 type Node = DefaultTypedEditorState["root"]["children"][number];
 
-/** SPEC C „Screenshots“: an uploaded image in the text as a figure, scaled down to the text width only. */
+/** SPEC C „Screenshots“: an uploaded image as a figure, Imagor fit-in at 1280px (2x the 640px text), never cropped. */
 const screenshot = ({ node }: { node: unknown }): string => {
   const media = (node as { value?: unknown }).value as Media | number | undefined;
   const url = mediaUrl(media);
-  if (!url || typeof media !== "object") return "";
+  if (!url || typeof media !== "object") {
+    console.warn("[changelogs] upload node without populated media", { value: media });
+    return "";
+  }
   // TODO(changelog): SPEC G.6 open: whether a click on a screenshot enlarges it. Not built.
   const caption = media.caption ? `<figcaption>${escapeHtml(media.caption)}</figcaption>` : "";
   return `<figure class="shot"><img src="${escapeHtml(screenshotSrc(url, 1280))}" alt="${escapeHtml(media.alt ?? "")}" width="640" loading="lazy" decoding="async">${caption}</figure>`;
