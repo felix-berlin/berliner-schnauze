@@ -1,18 +1,58 @@
-import type { Changelog } from "payload-app";
+import type { Changelog, Media } from "payload-app";
 
+import { type HeroMedia, screenshotSrc, splitChangelogNodes } from "@lib/changelog.ts";
 import { ttl } from "@services/cache.ts";
-import { getPayloadClient, siteDocs } from "@services/payload.ts";
-import { type DefaultTypedEditorState, lexicalToHtml } from "payload-app/lexical-html";
+import { getPayloadClient, mediaUrl, siteDocs } from "@services/payload.ts";
+import { type DefaultTypedEditorState, escapeHtml, lexicalToHtml } from "payload-app/lexical-html";
 
 /** A user changelog as the site renders it; `slug` is the version, so the preview helpers can match it. */
 export type SiteChangelog = {
   description: string | null;
+  // TODO(changelog): SPEC G.5 open: title image and screenshots as upload fields or as blocks in the text. No field
+  // yet, so `heroImage` stays unset and the version page shows no title image.
+  heroImage?: HeroMedia | null;
+  /** The text below the lede, without the rules and without the technical section. */
   html: string;
   id: number;
+  /** SPEC C „Vorspann“: the text before the first rule. */
+  lede: string;
+  // TODO(changelog): SPEC G.3 open: affected pages as a new field or pulled from the text. No source yet.
+  pages?: { href: string; text: string }[];
   releaseDate: string;
   slug: string;
+  /** SPEC C „Verbesserungen im Hintergrund“: its list as html and the number of points; null without one. */
+  tech: { count: number; html: string } | null;
   title: string;
   version: string;
+};
+
+type Node = DefaultTypedEditorState["root"]["children"][number];
+
+/** SPEC C „Screenshots“: an uploaded image in the text as a figure, scaled down to the text width only. */
+const screenshot = ({ node }: { node: unknown }): string => {
+  const media = (node as { value?: unknown }).value as Media | number | undefined;
+  const url = mediaUrl(media);
+  if (!url || typeof media !== "object") return "";
+  // TODO(changelog): SPEC G.6 open: whether a click on a screenshot enlarges it. Not built.
+  const caption = media.caption ? `<figcaption>${escapeHtml(media.caption)}</figcaption>` : "";
+  return `<figure class="shot"><img src="${escapeHtml(screenshotSrc(url, 1280))}" alt="${escapeHtml(media.alt ?? "")}" width="640" loading="lazy" decoding="async">${caption}</figure>`;
+};
+
+const toHtml = (state: DefaultTypedEditorState, children: Node[]) =>
+  children.length === 0
+    ? ""
+    : lexicalToHtml({ root: { ...state.root, children } }, { converters: { upload: screenshot } });
+
+/** Stored content split as the version page shows it (SPEC C). */
+const toParts = (content: Changelog["content"] | undefined) => {
+  const state = content as DefaultTypedEditorState | null | undefined;
+  if (!state?.root?.children) return { html: "", lede: "", tech: null };
+  const { body, lede, tech, techCount } = splitChangelogNodes(state.root.children);
+  return {
+    html: toHtml(state, body),
+    lede: toHtml(state, lede),
+    tech: tech.length > 0 ? { count: techCount, html: toHtml(state, tech) } : null,
+  };
 };
 
 /** A draft may lack its required fields (strictDraftTypes). */
@@ -30,8 +70,8 @@ const toSiteChangelog = ({
   if (!version || !title || !releaseDate) return undefined;
   return {
     description: description ?? null,
-    html: content ? lexicalToHtml(content as DefaultTypedEditorState) : "",
     id,
+    ...toParts(content),
     releaseDate: releaseDate.slice(0, 10),
     slug: version,
     title,
@@ -46,7 +86,7 @@ const byVersionDesc = (a: SiteChangelog, b: SiteChangelog) =>
 const loadChangelogs = async (): Promise<SiteChangelog[]> => {
   const { docs } = await (
     await getPayloadClient()
-  ).find({ collection: "changelogs", depth: 0, pagination: false, ...siteDocs() });
+  ).find({ collection: "changelogs", depth: 1, pagination: false, ...siteDocs() });
   return docs.flatMap((doc) => toSiteChangelog(doc) ?? []).sort(byVersionDesc);
 };
 
@@ -54,7 +94,7 @@ const loadChangelogs = async (): Promise<SiteChangelog[]> => {
 export const fetchDraftChangelog = async (id: number): Promise<SiteChangelog | undefined> => {
   const doc = await (
     await getPayloadClient()
-  ).findByID({ collection: "changelogs", depth: 0, disableErrors: true, draft: true, id });
+  ).findByID({ collection: "changelogs", depth: 1, disableErrors: true, draft: true, id });
   return doc ? toSiteChangelog(doc) : undefined;
 };
 

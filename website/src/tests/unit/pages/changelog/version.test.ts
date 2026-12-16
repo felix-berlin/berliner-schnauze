@@ -1,32 +1,51 @@
-import { describe, expect, it, beforeAll, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { createAstroRender } from "../../helpers";
 
-const { mockEntry, previewDraft } = vi.hoisted(() => ({
-  mockEntry: {
-    description: "Berliner oder Nicht-Spiel und Redesign.",
-    html: "<h2>Spiel</h2><p>mock-content</p><hr>",
-    id: 1,
-    releaseDate: "2026-06-27",
-    slug: "3.35.0",
-    title: "Was ist neu in Version 3.35.0?",
-    version: "3.35.0",
-  },
-  previewDraft: vi.fn(async () => undefined as unknown),
-}));
-
-vi.mock("@layouts/Layout.astro", async () => {
-  const { default: MockLayout } = await import("../../helpers/MockLayout.astro");
-  return { default: MockLayout };
+const { entries, previewDraft } = vi.hoisted(() => {
+  const entry = (version: string, title: string, extra = {}) => ({
+    description: `Einzeiler ${version}.`,
+    html: "<h2>Neue Suche</h2><p>mock-content</p>",
+    id: Number(version.replaceAll(".", "")),
+    lede: "<p>Die Suche ist neu gebaut.</p>",
+    releaseDate: "2026-11-30",
+    slug: version,
+    tech: { count: 5, html: "<ul><li>Index</li></ul>" },
+    title,
+    version,
+    ...extra,
+  });
+  return {
+    entries: [
+      entry("6.0.0", "Version 6.0.0: Die Suche ist neu", {
+        heroImage: { focalX: 50, focalY: 40, url: "https://cms.example/api/media/file/suche.png" },
+        pages: [{ href: "/wort", text: "Zur neuen Suche" }],
+      }),
+      entry("5.2.1", "Trends und Zeitstempel (Version 5.2.1)", {
+        heroImage: { focalX: null, focalY: null, url: "https://cms.example/api/media/file/x.png" },
+        tech: null,
+      }),
+      entry("5.2.0", "Vorschläge landen im Wort (Version 5.2.0)"),
+    ],
+    previewDraft: vi.fn(async () => undefined as unknown),
+  };
 });
 
+vi.mock("@layouts/Layout.astro", async () => {
+  const { default: MockLayout } = await import("../../helpers/MockSeoLayout.astro");
+  return { default: MockLayout };
+});
+vi.mock("astro:env/server", () => ({
+  IMAGOR_HOST: "https://img.example",
+  IMAGOR_SECRET: "geheim",
+}));
 vi.mock("@services/payload/changelogs.ts", () => ({
-  fetchAllChangelogs: vi.fn(async () => [mockEntry]),
+  fetchAllChangelogs: vi.fn(async () => entries),
   fetchDraftChangelog: vi.fn(),
 }));
 vi.mock("@services/preview.ts", () => ({ previewDraft }));
 
-describe("changelog/[version].astro — rendering", () => {
+describe("changelog/[version].astro", () => {
   let render: (props?: Record<string, unknown>, params?: Record<string, string>) => Promise<string>;
 
   beforeAll(async () => {
@@ -36,46 +55,86 @@ describe("changelog/[version].astro — rendering", () => {
 
   it("does not render an entry for an unknown version", async () => {
     const result = await render({}, { version: "9.9.9" }).catch(() => "");
-    expect(result).not.toContain("c-user-changelog__content");
+    expect(result).not.toContain("detail-title");
   });
 
-  it("renders the .c-user-changelog article", async () => {
-    const result = await render({}, { version: "3.35.0" });
-    expect(result).toContain("c-user-changelog");
+  it("renders the title without its number as h1 and the meta line below, no labels above", async () => {
+    const result = await render({}, { version: "6.0.0" });
+    expect(result).toMatch(/<h1[^>]*>Die Suche ist neu<\/h1>\s*<p class="meta"/);
+    expect(result).toMatch(
+      /Version 6\.0\.0, Hauptversion, <time datetime="2026-11-30">30\. November 2026<\/time>/,
+    );
+    // Only the breadcrumbs stand before the h1: no labels above the title.
+    expect(result).toMatch(/<\/astro-breadcrumbs>[\s\S]*?<article class="detail">\s*<h1/);
   });
 
-  it("renders the entry title in an h1", async () => {
-    const result = await render({}, { version: "3.35.0" });
-    expect(result).toContain("Was ist neu in Version 3.35.0?");
-    expect(result).toMatch(/<h1/);
+  it("leaves „Hauptversion“ off a patch", async () => {
+    const result = await render({}, { version: "5.2.1" });
+    expect(result).toMatch(/Version 5\.2\.1, <time/);
+    expect(result).not.toContain("Hauptversion");
   });
 
-  it("renders a time element with the releaseDate as datetime", async () => {
-    const result = await render({}, { version: "3.35.0" });
-    expect(result).toContain('datetime="2026-06-27"');
+  it("shows the title image only on a major version: 4:3 on mobile, 1731:908 on desktop", async () => {
+    const major = await render({}, { version: "6.0.0" });
+    expect(major).toMatch(
+      /<source media="\(max-width: 807px\)" srcset="[^"]*\/390x293\/[^"]*focal\(0\.5,0\.4\)/,
+    );
+    expect(major).toMatch(
+      /<img alt="" fetchpriority="high" height="908" src="[^"]*\/1800x944\/[^"]*" width="1731">/,
+    );
+    const patch = await render({}, { version: "5.2.1" });
+    expect(patch).not.toContain("<picture");
   });
 
-  it("renders the date formatted in German locale", async () => {
-    const result = await render({}, { version: "3.35.0" });
-    expect(result).toContain("27.");
-    expect(result).toContain("Juni");
-    expect(result).toContain("2026");
+  it("shares the title image of a major version and a generated card otherwise", async () => {
+    const major = await render({}, { version: "6.0.0" });
+    expect(major).toMatch(
+      /content="https:\/\/img\.example\/[^"]+\/1200x630\/[^"]*" property="og:image"/,
+    );
+    const patch = await render({}, { version: "5.2.1" });
+    expect(patch).toMatch(/content="[^"]*\/og\/changelog\/5\.2\.1\.png" property="og:image"/);
   });
 
-  it("renders the content wrapper .c-user-changelog__content", async () => {
-    const result = await render({}, { version: "3.35.0" });
-    expect(result).toContain("c-user-changelog__content");
-  });
-
-  it("renders the mocked entry content", async () => {
-    const result = await render({}, { version: "3.35.0" });
+  it("renders the lede, the links to affected pages and the body", async () => {
+    const result = await render({}, { version: "6.0.0" });
+    expect(result).toContain("Die Suche ist neu gebaut.");
+    expect(result).toMatch(/<a href="\/wort">\s*Zur neuen Suche\s*<svg aria-hidden="true"/);
     expect(result).toContain("mock-content");
   });
 
+  it("closes the technical section with its number of points", async () => {
+    const result = await render({}, { version: "6.0.0" });
+    expect(result).toMatch(/<details class="tech">\s*<summary>/);
+    expect(result).toContain("Verbesserungen im Hintergrund");
+    expect(result).toContain("5 Punkte");
+    expect(await render({}, { version: "5.2.1" })).not.toContain('class="tech"');
+  });
+
+  it("links older and newer versions, dropping the missing one at the edges", async () => {
+    const middle = await render({}, { version: "5.2.1" });
+    expect(middle).toMatch(
+      /href="\/changelog\/5\.2\.0" rel="prev">\s*<small>Ältere Version 5\.2\.0<\/small>\s*<b>Vorschläge landen im Wort<\/b>/,
+    );
+    expect(middle).toMatch(
+      /href="\/changelog\/6\.0\.0" rel="next">\s*<small>Neuere Version 6\.0\.0<\/small>/,
+    );
+    const newest = await render({}, { version: "6.0.0" });
+    expect(newest).toContain('rel="prev"');
+    expect(newest).not.toContain('rel="next"');
+    const oldest = await render({}, { version: "5.2.0" });
+    expect(oldest).not.toContain('rel="prev"');
+  });
+
+  it("links back to the version on the overview", async () => {
+    const result = await render({}, { version: "5.2.0" });
+    expect(result).toContain('href="/changelog#v5.2.0"');
+    expect(result).toContain("Alle Versionen");
+  });
+
   it("renders the latest draft for an editor with a preview cookie", async () => {
-    previewDraft.mockResolvedValueOnce({ ...mockEntry, title: "Entwurfstitel (Version 3.35.0)" });
-    const result = await render({}, { version: "3.35.0" });
-    expect(result).toContain("Entwurfstitel (Version 3.35.0)");
+    previewDraft.mockResolvedValueOnce({ ...entries[2], title: "Entwurfstitel (Version 5.2.0)" });
+    const result = await render({}, { version: "5.2.0" });
+    expect(result).toContain("Entwurfstitel");
   });
 
   it("renders an entry without description", async () => {

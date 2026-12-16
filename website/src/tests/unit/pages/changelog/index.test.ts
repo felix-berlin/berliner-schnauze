@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeAll, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { createAstroRender } from "../../helpers";
 
@@ -7,80 +7,86 @@ vi.mock("@layouts/Layout.astro", async () => {
   return { default: MockLayout };
 });
 
+const entry = (
+  version: string,
+  releaseDate: string,
+  title: string,
+  description: string | null,
+) => ({
+  description,
+  html: "",
+  id: Number(version.replaceAll(".", "")),
+  lede: "",
+  releaseDate,
+  slug: version,
+  tech: null,
+  title,
+  version,
+});
+
 vi.mock("@services/payload/changelogs.ts", () => ({
   // The service returns newest first.
   fetchAllChangelogs: vi.fn(async () => [
-    {
-      description: "Neueste Version.",
-      html: "",
-      id: 2,
-      releaseDate: "2026-07-01",
-      slug: "3.36.0",
-      title: "Was ist neu in Version 3.36.0?",
-      version: "3.36.0",
-    },
-    {
-      description: "Berliner oder Nicht-Spiel und Redesign.",
-      html: "",
-      id: 1,
-      releaseDate: "2026-06-27",
-      slug: "3.35.0",
-      title: "Was ist neu in Version 3.35.0?",
-      version: "3.35.0",
-    },
+    entry("6.0.0", "2026-11-30", "Version 6.0.0: Die Suche ist neu", "Komplett neue Suche."),
+    entry("5.2.1", "2026-11-28", "Trends auf der Startseite (Version 5.2.1)", "Patch-Einzeiler."),
+    entry("5.2.0", "2026-10-27", "Vorschläge landen im Wort (Version 5.2.0)", "Unterversion."),
+    entry("3.22.0", "2025-12-20", "Alt und gut (Version 3.22.0)", "Älter."),
+    entry("3.3.0", "2025-01-04", "Ganz alt (Version 3.3.0)", null),
   ]),
 }));
 
 describe("changelog/index.astro", () => {
-  let render: (props: Record<string, unknown>) => Promise<string>;
+  let html: string;
 
   beforeAll(async () => {
     const { default: Page } = await import("@/pages/changelog/index.astro");
-    render = await createAstroRender(Page);
+    html = await (await createAstroRender(Page))({});
   }, 30_000);
 
-  it("renders the .c-changelog-overview container", async () => {
-    const result = await render({});
-    expect(result).toContain("c-changelog-overview");
+  it("renders the head: title, intro, year navigation and the hidden switch", () => {
+    expect(html).toMatch(/<h1[^>]*>Was ist neu<\/h1>/);
+    expect(html).toContain("Ick schreib hier rein, was sich für dich ändert.");
+    expect(html).toMatch(/<nav[^>]*aria-label="Jahre"/);
+    expect(html).toMatch(
+      /aria-current="location"[^>]*href="#j2026"|href="#j2026"[^>]*aria-current="location"/,
+    );
+    expect(html).toMatch(/<button[^>]*role="switch"/);
+    expect(html).toMatch(/aria-checked="false"/);
   });
 
-  it("renders the page heading", async () => {
-    const result = await render({});
-    expect(result).toContain("Was ist neu?");
+  it("opens the newest year as a section with count and months", () => {
+    expect(html).toMatch(/<section[^>]*id="j2026"/);
+    expect(html).toContain("3 Versionen");
+    expect(html).toMatch(/<h3[^>]*>November<\/h3>/);
+    expect(html).toMatch(/<h3[^>]*>Oktober<\/h3>/);
   });
 
-  it("renders links to each changelog version", async () => {
-    const result = await render({});
-    expect(result).toContain('href="/changelog/3.35.0"');
-    expect(result).toContain('href="/changelog/3.36.0"');
+  it("renders entries with version, title without its number, day only and a jump id", () => {
+    expect(html).toContain('id="v6.0.0"');
+    expect(html).toContain('href="/changelog/6.0.0"');
+    expect(html).toContain(">Die Suche ist neu</a>");
+    expect(html).not.toContain("(Version 5.2.1)");
+    expect(html).toMatch(/datetime="2026-11-30"[^>]*>\s*30\.\s*</);
   });
 
-  it("renders each entry title as link text", async () => {
-    const result = await render({});
-    expect(result).toContain("Was ist neu in Version 3.35.0?");
-    expect(result).toContain("Was ist neu in Version 3.36.0?");
+  it("marks the three version kinds and leaves the one-liner off patches", () => {
+    expect(html).toMatch(/data-kind="major"[^>]*id="v6.0.0"/);
+    expect(html).toMatch(/data-kind="minor"[^>]*id="v5.2.0"/);
+    expect(html).toMatch(/data-kind="patch"[^>]*id="v5.2.1"/);
+    expect(html).toContain("Komplett neue Suche.");
+    expect(html).toContain("Unterversion.");
+    expect(html).not.toContain("Patch-Einzeiler.");
   });
 
-  it("renders time elements with correct datetime attributes", async () => {
-    const result = await render({});
-    expect(result).toContain('datetime="2026-06-27"');
-    expect(result).toContain('datetime="2026-07-01"');
+  it("renders older years as closed details with count and version span", () => {
+    expect(html).toContain("Ältere Jahre");
+    expect(html).toMatch(/<details[^>]*id="j2025"/);
+    expect(html).not.toMatch(/<details[^>]*id="j2025"[^>]*open/);
+    expect(html).toContain("2 Versionen, von 3.3.0 bis 3.22.0");
+    expect(html).toContain('href="/changelog/3.3.0"');
   });
 
-  it("sorts entries newest-first (3.36.0 before 3.35.0)", async () => {
-    const result = await render({});
-    const idx36 = result.indexOf("/changelog/3.36.0");
-    const idx35 = result.indexOf("/changelog/3.35.0");
-    expect(idx36).toBeLessThan(idx35);
-  });
-
-  it("renders entry descriptions", async () => {
-    const result = await render({});
-    expect(result).toContain("Berliner oder Nicht-Spiel und Redesign.");
-  });
-
-  it("renders list items with class .c-changelog-overview__item", async () => {
-    const result = await render({});
-    expect(result).toContain("c-changelog-overview__item");
+  it("keeps the newest version first", () => {
+    expect(html.indexOf("/changelog/6.0.0")).toBeLessThan(html.indexOf("/changelog/5.2.1"));
   });
 });
