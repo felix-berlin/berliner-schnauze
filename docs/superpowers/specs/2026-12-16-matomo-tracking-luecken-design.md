@@ -46,13 +46,14 @@ Kategorien und Aktionen auf Englisch, wie die bestehenden (`Word Feedback`, `Sea
 |---|---|---|---|
 | `Audio played` | Stimmen-Schlüssel bzw. Wort-ID | – | `composable/useVoicePlayer.ts` `toggleVoice`, nur beim Start, nicht beim Stoppen. Deckt Wortseite, Mobile Bar und Suchtreffer ab |
 | `Meanings expanded` | – (leer) | Anzahl verborgener Bedeutungen | `components/word/WordMeanings.vue` |
-| `Internal link` | `id` der umgebenden Sektion (`verwandt`, `herkunft` …) | – | ein delegierter Klick-Listener auf der Wortseite für `a[href^="/wort/"]` |
-| `Contribute opened` | Beitragstyp | – | `components/word/contributeTriggers.ts` |
+| `Internal link` | `data-section` der umgebenden Sektion (`verwandt`, `herkunft` …, Wortkopf `kopf`, sonst `andere`) | – | ein delegierter Klick-Listener auf der Wortseite für `a[href^="/wort/"]` |
+| `Contribute opened` | Beitragstyp (`error`, `example`, `fact`, `related`, `story`) | – | `stores/contribute.ts` `openContributeForm` (deckt Ergänzen-Knöpfe, „Stimmt wat nich?“ und „Jeschichte erzählen“ ab) |
 | `Contribute sent` | Beitragstyp | – | `components/word/ContributeForm.vue`, nach erfolgreicher Antwort |
 | `Contribute cancelled` | Beitragstyp | – | `ContributeForm.vue` `cancel` |
-| `Story sent` | `new` oder `reply` | – | `components/word/StoryForm.vue`, nach erfolgreicher Antwort |
+| `Story reply sent` | – | – | `components/word/StoryForm.vue` (Modus `reply`), nach erfolgreicher Antwort. Eine neue Geschichte ist `Contribute sent` / `story` |
 | `Replies expanded` | – | Anzahl nachgeladener Antworten | `components/word/StoryReplies.vue` |
-| `Story copied` / `Story reported` | – | – | `components/word/StoryMenu.vue` `pick` |
+| `Story copied` | – | – | `components/word/StoryMenu.vue` `pick('copy')` |
+| `Story reported` | – | – | `components/word/StoryForm.vue` (Modus `report`), nach erfolgreicher Antwort |
 
 ### Suche (Kategorie `Search`)
 
@@ -94,7 +95,7 @@ Event-basierte Ziele, Abgleich über Kategorie + Aktion:
 
 - Wort vorgeschlagen: `Form` / `Send`
 - Beitrag gesendet: `Word` / `Contribute sent`
-- Geschichte gesendet: `Word` / `Story sent`
+- Geschichte gesendet: `Word` / `Contribute sent`, Name `story`
 - Anki gekauft: `Anki` / `Purchase Full`
 - Push aktiviert: `App` / `Push subscription enabled`
 
