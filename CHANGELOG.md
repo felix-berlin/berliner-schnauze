@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.16.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.15.2...v6.16.0) (2026-12-16)
+
+### Bug Fixes
+
+* **analytics:** 404 referrer after client navigation, arm read-to-end on user input ([0107d35](https://github.com/felix-berlin/berliner-schnauze/commit/0107d353d4719d40fe69eea77d02e249e66e1a44))
+* **analytics:** count mobile filter resets, arm read-to-end on scroll, name search audio plays ([2870783](https://github.com/felix-berlin/berliner-schnauze/commit/2870783def34ed4fee2d6c793338b9ca4971ca06))
+
+### Features
+
+* **analytics:** track 404s and document all events ([92cc683](https://github.com/felix-berlin/berliner-schnauze/commit/92cc68358b2b13cc086c87bd8ef1ec254f1ae54c))
+* **analytics:** track home search and home modules ([70405c6](https://github.com/felix-berlin/berliner-schnauze/commit/70405c65ae2bcec0ac56f19dfe5b5ecb5660fae1))
+* **analytics:** track internal links on word pages ([8035b03](https://github.com/felix-berlin/berliner-schnauze/commit/8035b03405884d55105eb1251e7dccf42272f65c))
+* **analytics:** track magazin list expansion and read to end ([63b7f4e](https://github.com/felix-berlin/berliner-schnauze/commit/63b7f4eea16bd73985c4f053c3bb80198245927f))
+* **analytics:** track search result clicks, filters and sort ([9773666](https://github.com/felix-berlin/berliner-schnauze/commit/9773666dd8b15ff5e43d976b4d171681d87e3db3))
+* **analytics:** track word page interactions ([df7860b](https://github.com/felix-berlin/berliner-schnauze/commit/df7860b04455bf94c07e7af841f0b55db128f74d))
+
 ## [6.15.2](https://github.com/felix-berlin/berliner-schnauze/compare/v6.15.1...v6.15.2) (2026-12-16)
 
 ### Bug Fixes
