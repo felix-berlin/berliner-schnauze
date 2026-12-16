@@ -34,7 +34,7 @@ Scheitert alles: andere Quellen prüfen, am Ende einmal erneut versuchen, sonst 
 
 ## Korpora und Atlanten
 
-- **DWDS-Regionalkorpus** (Zeitungen nach Areal, Subareal „D-Nordost (Berlin)“): `https://www.dwds.de/d/korpora/regional`. Abfragen brauchen oft ein Konto (401): dann „nicht geprüft“.
+- **DWDS-Regionalkorpus** (ZDL-Regionalkorpus, Zeitungen ab 1993, nach Areal; Subareal „D-Nordost (Berlin)“): nur mit Key über `bash scripts/dwds-curl.sh 'https://www.dwds.de/r/?q=<Lemma>&corpus=regional&format=kwic&limit=100'`. Die HTML-Seite enthält die Tabellen „Verteilung über Areale“ (Treffer, PPM, Anteil PPM) und „Verteilung über Zeitungen“: daraus die Vergleichszahlen für Methode Schritt 3. `q=Molle` sucht das Lemma (findet auch „Moll“); `q=%40Molle` (`@Molle`) nur die Wortform. Lesbare Treffer: `&view=tsv&output=inline` (Spalten Areal, Datum, Zeitung, Kontext). Dieselbe Agenturmeldung erscheint in mehreren Regionalzeitungen: als ein Beleg zählen. Rohtreffer enthalten Namen und Homonyme (z. B. „Molle“ als Familienname): Stichprobe der Konkordanzen lesen, bevor Zahlen eine Lesart stützen. Bei 401 (Key fehlt oder abgelaufen): „nicht geprüft“.
 - **DeReKo** über KorAP: `https://korap.ids-mannheim.de` (Teilkorpora wählen; Konto für manche Bestände).
 - **Deutsches Textarchiv** (historische Texte, 16.–20. Jh.): `https://www.deutschestextarchiv.de`.
 - **Atlas zur deutschen Alltagssprache:** `https://www.atlas-alltagssprache.de/suchregister/` (Wort → Karte; Startseite allein reicht nicht, z. B. „Schrippe“ steht unter Brötchen/Semmel).
