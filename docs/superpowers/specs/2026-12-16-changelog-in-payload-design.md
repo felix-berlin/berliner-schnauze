@@ -91,7 +91,7 @@ Ohne Zwischenzustand mit leerer Seite, darum zwei Releases:
 
 Wer: Claude führt den Produktions-Import (Schritt 3) und das `publishDocs` (Schritt 4) aus, jeweils erst nach Felix' ausdrücklichem Go für genau diesen Schritt. Das Skript muss deshalb nicht für Handbetrieb poliert sein; Ziel-URL und Key kommen wie beim MCP aus `PAYLOAD_MCP_URL`/`PAYLOAD_MCP_KEY`.
 
-5. **Release 2 (Website):** Service, Seiten, Tests umgestellt, `docs/user-changelog/` gelöscht, beide Skills angepasst. Vor dem Löschen läuft der Import noch einmal (idempotent), damit ein Changelog, der zwischen den Releases noch als Datei entstand, nicht verloren geht (Entscheidung Claude).
+5. **Release 2 (Website):** Service, Seiten, Tests umgestellt, `docs/user-changelog/` gelöscht, beide Skills angepasst. Kein zweiter Import-Lauf: zwischen den Releases entstehen keine neuen Changelogs (Felix).
 
 ### 5. Skill `user-changelog-german`
 
