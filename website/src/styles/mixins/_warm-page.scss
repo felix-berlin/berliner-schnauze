@@ -1,0 +1,17 @@
+// The warm paper page of Magazin v1, shared by „Was ist neu“ v1: ground with the site's dot grid, card, --t3,
+// line, orange and strong text. Both objects read these through their --_ aliases.
+
+// On `html:has(.o-…) body`.
+@mixin warm-ground {
+  background-color: var(--color-warm-ground);
+  background-image: radial-gradient(var(--color-pattern-dot) 1.1px, transparent 1.2px);
+}
+
+// On the object root.
+@mixin warm-tokens {
+  --_card: var(--color-warm-sheet);
+  --_t3: var(--color-warm-muted);
+  --_line: var(--color-border-card);
+  --_orange: var(--color-accent-active); // orange 500 in both themes
+  --_strong: var(--color-text-strong);
+}

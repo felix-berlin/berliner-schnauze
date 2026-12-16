@@ -1,42 +1,100 @@
 ---
 import Layout from '@layouts/Layout.astro';
 import type { Seo } from '@/types/seo';
+import { Breadcrumbs } from 'astro-breadcrumbs';
+import ChevronDown from '~icons/lucide/chevron-down';
 import { fetchAllChangelogs } from '@services/payload/changelogs.ts';
-import { formattedDate } from '@utils/helpers';
+import ChangelogMonths from '@components/changelog/ChangelogMonths.astro';
+import { groupByYear } from '@lib/changelog.ts';
 
-// Newest version first.
-const sorted = await fetchAllChangelogs();
+import '@styles/plugins/astro-breadcrumbs.scss';
+import '@styles/objects/_changelog.scss';
+
+// TODO(changelog): SPEC G.7 open: whether the addresses stay /changelog and /changelog/<version> („Was ist neu“).
+// SPEC B: the newest year open, older years as closed <details>, versions newest first.
+const years = groupByYear(await fetchAllChangelogs());
+const [current, ...older] = years;
 
 const seo: Seo = {
   opengraphDescription: 'Alle Neuigkeiten und Verbesserungen der Berliner Schnauze App.',
   opengraphTitle: 'Was ist neu? — Berliner Schnauze',
 };
 Astro.cache?.set({ maxAge: 3600, swr: 86400 });
+
+const versions = (n: number) => `${n} ${n === 1 ? 'Version' : 'Versionen'}`;
 ---
 
 <Layout content={{ title: 'Was ist neu?', seo }}>
-  <section class='o-container c-changelog-overview'>
-    <h1 class='c-changelog-overview__title'>Was ist neu?</h1>
-    <ul class='c-changelog-overview__list'>
-      {
-        sorted.map((entry) => (
-          <li class='c-changelog-overview__item'>
-            <a class='c-changelog-overview__link' href={`/changelog/${entry.version}`}>
-              {entry.title}
-            </a>
-            <time class='c-changelog-overview__date' datetime={entry.releaseDate}>
-              {formattedDate(entry.releaseDate)}
-            </time>
-            {entry.description && (
-              <p class='c-changelog-overview__description'>{entry.description}</p>
-            )}
-          </li>
-        ))
-      }
-    </ul>
-  </section>
+  <div class='o-changelog'>
+    <Breadcrumbs ariaLabel='Brotkrumen' crumbs={[
+      { href: '/', text: 'Start' },
+      { href: '/changelog', text: 'Was ist neu' },
+    ]}>
+      <span aria-hidden='true' slot='separator'>›</span>
+    </Breadcrumbs>
+
+    <h1 class='fx title'>Was ist neu</h1>
+    <p class='intro'>
+      Jede Version der Berliner Schnauze, die neueste zuerst. Ick schreib hier rein, was sich für dich ändert.
+    </p>
+
+    <div class='bar'>
+      <nav aria-label='Jahre'>
+        <ul class='years'>
+          {
+            years.map(({ year }) => (
+              <li>
+                <a aria-current={year === current?.year ? 'location' : undefined} data-year-link href={`#j${year}`}>
+                  {year}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+      <button aria-checked='false' class='switch' data-changelog-switch hidden role='switch' type='button'>
+        <span aria-hidden='true' class='slider'></span>Nur größere Änderungen
+      </button>
+    </div>
+
+    {
+      current && (
+        <section aria-labelledby={`y${current.year}`} class='year' id={`j${current.year}`}>
+          <div class='year-head'>
+            <h2 class='fx' id={`y${current.year}`}>{current.year}</h2>
+            <span class='count'>{versions(current.count)}</span>
+          </div>
+          <ChangelogMonths months={current.months} />
+        </section>
+      )
+    }
+
+    {
+      older.length > 0 && (
+        <section aria-labelledby='aeltere-jahre'>
+          <h2 class='fx older-head' id='aeltere-jahre'>Ältere Jahre</h2>
+          {older.map((year) => (
+            <details class='older' id={`j${year.year}`}>
+              <summary>
+                <span class='year-number'>{year.year}</span>
+                <span class='count'>
+                  {versions(year.count)}, von {year.oldest} bis {year.newest}
+                </span>
+                <ChevronDown aria-hidden='true' class='arrow' height='20' width='20' />
+              </summary>
+              <ChangelogMonths months={year.months} />
+            </details>
+          ))}
+        </section>
+      )
+    }
+  </div>
 </Layout>
 
-<style lang='scss'>
-  @use '@styles/pages/changelog-overview';
-</style>
+<script>
+  import { initChangelogOverview } from '@lib/changelogOverview.ts';
+
+  document.addEventListener('astro:page-load', () => {
+    if (document.querySelector('[data-changelog-switch]')) initChangelogOverview();
+  });
+</script>

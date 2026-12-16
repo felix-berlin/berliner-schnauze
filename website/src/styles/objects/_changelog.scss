@@ -1,0 +1,643 @@
+@use "@styles/mixins" as mx;
+@use "@sass-butler/mixins" as butler-mx;
+
+// Fira 800 in the strong text colour: page title, years, months, section heads (SPEC A)
+@mixin condensed-heavy {
+  font-family: var(--font-condensed);
+  font-weight: 800; // Fira 800, no token between bold and black
+  color: var(--_strong);
+}
+
+// „Was ist neu“ v1 (docs/design/was-ist-neu-v1/SPEC.md): overview (pages/changelog/index.astro) and version page
+// (pages/changelog/[version].astro). Ground, card, --t3, line and links as in Magazin v1. Below 808px ("word") mobile.
+@layer objects {
+  html:has(.o-changelog) body {
+    @include mx.warm-ground; // SPEC A: the Magazin page ground with the dot grid
+  }
+
+  .o-changelog {
+    @include mx.warm-tokens;
+
+    // SPEC lengths without a token step within 0.1rem: --_s<px> spacing, --_fs<px> font sizes, --_e<em> em lengths
+    --_fs22: 1.375rem;
+    --_fs28: 1.75rem;
+    --_fs34: 2.125rem;
+    --_fs40: 2.5rem;
+    --_fs48: 3rem;
+    --_fs52: 3.25rem;
+    --_fs80: 5rem;
+    --_e0-3: 0.3em;
+    --_e0-5: 0.5em;
+    --_e1-1: 1.1em;
+    --_e1-6: 1.6em;
+    --_fs-e0-95: 0.95em;
+    --_p50: 50%;
+    --_s1: 1px;
+    --_s2: 2px;
+    --_s3: 3px;
+    --_s5: 5px;
+    --_s6: 0.375rem;
+    --_s10: 0.625rem;
+    --_s14: 0.875rem;
+    --_s18: 1.125rem;
+    --_s22: 1.375rem;
+    --_s28: 1.75rem;
+    --_s40: 2.5rem;
+    --_s56: 3.5rem;
+    --_s88: 5.5rem;
+    --focus-ring-color: var(--_orange); // SPEC E
+    --focus-ring-style: solid;
+
+    box-sizing: border-box;
+    max-inline-size: 1144px; // SPEC B: container
+    margin-inline: auto;
+    padding: var(--space-4) var(--space-4) var(--_s56); // SPEC B mobile: 16px 16px 56px
+    letter-spacing: 0.4px;
+    line-height: 1.6;
+    color: var(--color-text-body);
+
+    @include mx.breakpoint("word") {
+      padding: var(--_s28) var(--space-6) var(--_s88); // SPEC B: 28px 24px 88px
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--_orange); // SPEC E
+      outline-offset: 3px;
+    }
+
+    a {
+      color: var(--_strong);
+      text-decoration-line: underline;
+      text-decoration-color: var(--_line);
+      text-underline-offset: 4px;
+
+      &:hover {
+        text-decoration-color: currentcolor;
+      }
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+      font-family: var(--font-family-body);
+      color: var(--_strong);
+      letter-spacing: 0;
+    }
+
+    .fx {
+      @include condensed-heavy;
+
+      letter-spacing: 0.2px;
+    }
+
+    .c-breadcrumbs {
+      margin-block: 0 var(--_s28);
+      font-size: var(--font-size-md);
+      color: var(--_t3);
+
+      a {
+        color: var(--_t3);
+      }
+    }
+
+    .arrow {
+      flex: none;
+      color: var(--_strong);
+
+      @include butler-mx.feature("motion") {
+        transition: rotate var(--duration-fast); // SPEC D: no transition with reduced motion
+      }
+    }
+
+    details[open] > summary .arrow {
+      rotate: 180deg;
+    }
+
+    summary {
+      display: flex;
+      align-items: center;
+      list-style: none;
+      cursor: pointer;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+    }
+
+    // Overview head (SPEC B „Kopf“)
+    .title {
+      margin: 0;
+      font-size: var(--_fs48);
+      line-height: 0.95;
+      text-transform: uppercase;
+
+      @include mx.breakpoint("word") {
+        font-size: var(--_fs80);
+      }
+    }
+
+    .intro {
+      max-inline-size: 34em;
+      margin: var(--space-3) 0 0;
+      font-size: var(--font-size-lg);
+    }
+
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2) var(--space-6);
+      margin-block-start: var(--_s22);
+    }
+
+    .years {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--_s22);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: var(--size-tap-target);
+        font-weight: 600;
+
+        &[aria-current="location"] {
+          text-decoration-color: var(--_orange);
+          text-decoration-thickness: 2px;
+        }
+      }
+    }
+
+    // SPEC B: the one pill on the page
+    .switch {
+      display: inline-flex;
+      gap: var(--_s10);
+      align-items: center;
+      min-block-size: var(--size-tap-target);
+      padding: 0 var(--_s14) 0 var(--space-2);
+      border: 1.5px solid var(--_line);
+      border-radius: var(--radius-pill);
+      background: none;
+      font: inherit;
+      font-size: var(--font-size-md);
+      font-weight: 600;
+      color: var(--_strong);
+      cursor: pointer;
+    }
+
+    // SPEC B: the 34 x 20 slider; the mock's track (--t3 at 40%) has no token, the full --t3 keeps the knob visible
+    .slider {
+      position: relative;
+      flex: none;
+      inline-size: 34px;
+      block-size: 20px;
+      border-radius: var(--radius-pill);
+      background: var(--_t3);
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset-block-start: var(--_s3);
+        inset-inline-start: var(--_s3);
+        inline-size: 14px;
+        block-size: 14px;
+        border-radius: var(--_p50);
+        background: var(--color-warm-ground);
+
+        @include butler-mx.feature("motion") {
+          transition: translate var(--duration-fast);
+        }
+      }
+    }
+
+    .switch[aria-checked="true"] .slider {
+      background: var(--_orange);
+
+      &::after {
+        translate: 14px 0;
+      }
+    }
+
+    // Year, month, entry (SPEC B „Laufendes Jahr“)
+    .year {
+      margin-block-start: var(--_s56);
+    }
+
+    .year-head {
+      display: flex;
+      gap: var(--_s14);
+      align-items: baseline;
+      margin-block-end: var(--space-2);
+      padding-block-end: var(--_s10);
+      border-block-end: 2px solid var(--_strong);
+
+      h2 {
+        margin: 0;
+        font-size: var(--_fs40);
+        line-height: 1;
+      }
+    }
+
+    .count {
+      font-size: var(--font-size-md);
+      color: var(--_t3);
+    }
+
+    .month {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      padding: var(--_s18) 0 var(--space-2);
+      border-block-end: 1px solid var(--_line);
+
+      @include mx.breakpoint("word") {
+        grid-template-columns: 200px minmax(0, 1fr);
+        column-gap: var(--_s40);
+        padding-block-start: var(--space-6);
+      }
+
+      h3 {
+        margin: var(--space-1) 0 var(--space-2);
+        font-size: var(--_fs22);
+        line-height: 1.1;
+      }
+    }
+
+    .entries {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .entry {
+      display: grid;
+      grid-template-columns: 54px minmax(0, 1fr); // SPEC B mobile
+      column-gap: var(--space-3);
+      align-items: baseline;
+      padding: var(--_s10) 0 var(--space-3);
+
+      @include mx.breakpoint("word") {
+        grid-template-columns: 64px minmax(0, 1fr) auto;
+        column-gap: var(--_s18);
+      }
+
+      h4 {
+        margin: 0;
+        font-size: var(--font-size-lg);
+        font-weight: 700;
+        line-height: 1.35;
+
+        a {
+          text-decoration-line: none;
+
+          &:hover {
+            text-decoration-line: underline;
+          }
+        }
+      }
+
+      p {
+        grid-column: 2;
+        margin: var(--_s2) 0 0;
+        font-size: var(--font-size-md);
+        line-height: 1.5;
+      }
+
+      &[data-kind="major"] {
+        padding: var(--space-4) 0 var(--_s18);
+
+        .version {
+          font-weight: 800;
+          font-size: var(--_fs22);
+          color: var(--_strong);
+
+          &::after {
+            content: "";
+            display: block;
+            inline-size: 24px;
+            block-size: 3px;
+            margin-block-start: var(--_s6);
+            background: var(--_orange);
+          }
+        }
+
+        h4 {
+          font-size: var(--font-size-xl); // SPEC B mobile: 1.25rem
+          line-height: 1.2;
+
+          @include mx.breakpoint("word") {
+            font-size: var(--font-size-2xl);
+          }
+        }
+
+        p {
+          margin-block-start: var(--_s6);
+          font-size: var(--font-size-lg);
+        }
+      }
+
+      &[data-kind="patch"] {
+        padding: var(--_s6) 0 var(--space-2);
+
+        h4 {
+          font-weight: 600;
+        }
+      }
+    }
+
+    .version {
+      font-family: var(--font-condensed);
+      font-size: var(--font-size-md);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--_t3);
+    }
+
+    .day {
+      grid-column: 2;
+      grid-row: 3; // SPEC B mobile: below the text
+      margin-block-start: var(--_s2);
+      font-size: var(--font-size-label);
+      color: var(--_t3);
+      white-space: nowrap;
+
+      @include mx.breakpoint("word") {
+        grid-column: 3;
+        grid-row: 1;
+        margin: 0;
+      }
+    }
+
+    // Older years (SPEC B „Ältere Jahre“)
+    .older-head {
+      margin: var(--_s56) 0 var(--space-1);
+      font-size: var(--_fs22);
+    }
+
+    .older {
+      border-block-end: 1px solid var(--_line);
+
+      > summary {
+        gap: var(--_s14);
+        min-block-size: var(--space-16);
+      }
+
+      .year-number {
+        @include condensed-heavy;
+
+        font-size: var(--font-size-3xl);
+        line-height: 1;
+      }
+
+      .count {
+        flex: 1;
+      }
+    }
+
+    // Version page (SPEC C)
+    .detail {
+      max-inline-size: 900px;
+    }
+
+    .detail-title {
+      max-inline-size: 18em;
+      margin: 0;
+      font-size: var(--_fs34);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.2px;
+
+      @include mx.breakpoint("word") {
+        font-size: var(--_fs52);
+      }
+    }
+
+    .meta {
+      margin: var(--space-3) 0 0;
+      font-size: var(--font-size-md);
+      color: var(--_t3);
+    }
+
+    // SPEC C „Titelbild“: 1731:908 on the cream plate; mobile full bleed at 4:3
+    .hero {
+      display: block;
+      margin: var(--space-6) calc(var(--space-4) * -1) 0;
+
+      img {
+        display: block;
+        box-sizing: border-box;
+        inline-size: 100%;
+        block-size: auto;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        background: var(--color-plate-surface);
+      }
+
+      @include mx.breakpoint("word") {
+        margin-inline: 0;
+
+        img {
+          aspect-ratio: 1731 / 908;
+          border: 1px solid var(--color-plate-border);
+          border-radius: var(--radius-sm);
+        }
+      }
+    }
+
+    .lede {
+      max-inline-size: 34em;
+      margin-block-start: var(--space-5);
+      font-size: var(--font-size-lg);
+      line-height: 1.55;
+      color: var(--_strong);
+
+      @include mx.breakpoint("word") {
+        font-size: var(--font-size-xl);
+      }
+
+      p {
+        margin: 0;
+      }
+    }
+
+    .go {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--space-6);
+      margin-block-start: var(--space-3);
+
+      a {
+        display: inline-flex;
+        gap: var(--_s6);
+        align-items: center;
+        min-block-size: var(--size-tap-target);
+        font-weight: 600;
+      }
+    }
+
+    .body {
+      max-inline-size: 640px;
+      margin-block-start: var(--_s28);
+
+      h2 {
+        @include condensed-heavy;
+
+        margin: var(--_e1-6) 0 var(--_e0-5);
+        font-size: var(--font-size-2xl); // SPEC C mobile: 1.5rem
+        line-height: 1.1;
+
+        @include mx.breakpoint("word") {
+          font-size: var(--_fs28);
+        }
+      }
+
+      p,
+      li {
+        font-size: var(--font-size-lg);
+        line-height: 1.7;
+      }
+
+      ul,
+      ol {
+        margin: 0;
+        padding-inline-start: var(--_e1-1);
+      }
+
+      li {
+        margin: var(--_e0-3) 0;
+
+        &::marker {
+          color: var(--_orange);
+        }
+      }
+    }
+
+    code {
+      padding: var(--_s1) var(--_s5);
+      border-radius: var(--radius-xs);
+      background: var(--_card);
+      font-family: var(--font-family-body);
+      font-size: var(--_fs-e0-95);
+      color: var(--_strong);
+    }
+
+    // SPEC C „Screenshots“: scaled down only, never cropped
+    .shot {
+      margin: var(--_s28) 0;
+
+      img {
+        display: block;
+        box-sizing: border-box;
+        max-inline-size: 100%;
+        block-size: auto;
+        border: 1px solid var(--_line);
+        border-radius: var(--radius-sm);
+      }
+
+      figcaption {
+        margin-block-start: var(--space-2);
+        font-size: var(--font-size-md);
+        line-height: 1.5;
+        color: var(--_t3);
+      }
+    }
+
+    .tech {
+      max-inline-size: 640px;
+      margin-block-start: var(--_s40);
+      border-block: 1px solid var(--_line);
+
+      > summary {
+        gap: var(--space-3);
+        min-block-size: 60px; // SPEC C: at least 60px
+      }
+
+      .tech-title {
+        @include condensed-heavy;
+
+        flex: 1;
+        font-size: var(--_fs22);
+      }
+
+      .count {
+        font-size: var(--font-size-md);
+      }
+
+      ul {
+        margin: 0 0 var(--space-5);
+        padding-inline-start: var(--_e1-1);
+      }
+
+      li {
+        margin: var(--_e0-3) 0;
+        font-size: var(--font-size-base);
+        line-height: 1.6;
+
+        &::marker {
+          color: var(--_t3);
+        }
+      }
+    }
+
+    .neighbours {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--_s10);
+      margin-block-start: var(--space-12);
+
+      @include mx.breakpoint("word") {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-4);
+      }
+
+      a {
+        display: grid;
+        gap: var(--_s2);
+        padding: var(--space-4) var(--_s18);
+        border-radius: var(--radius-sm);
+        background: var(--_card);
+        text-decoration-line: none;
+
+        &:hover b {
+          text-decoration-line: underline;
+        }
+      }
+
+      small {
+        font-size: var(--font-size-label);
+        color: var(--_t3);
+      }
+
+      b {
+        font-size: var(--font-size-lg);
+        line-height: 1.35;
+        color: var(--_strong);
+      }
+
+      [rel="next"] {
+        @include mx.breakpoint("word") {
+          grid-column: 2;
+          text-align: end;
+        }
+      }
+    }
+
+    .back {
+      display: inline-flex;
+      gap: var(--space-2);
+      align-items: center;
+      min-block-size: var(--space-12); // SPEC C: at least 48px
+      margin-block-start: var(--space-5);
+      font-weight: 600;
+    }
+
+    // Last, so it beats the display of .switch, .month and .entry (same specificity).
+    [hidden] {
+      display: none;
+    }
+  }
+}

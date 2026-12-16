@@ -18,7 +18,8 @@ interface ImagorTransform {
   format?: string;
   quality?: number;
   filters?: string[];
-  mode?: ImagorMode;
+  /** false: no mode segment, Imagor crops to the exact size (around `smart` or a `focal()` filter). */
+  mode?: ImagorMode | false;
   smart?: boolean;
   align?: {
     horizontal?: "left" | "center" | "right";
@@ -68,8 +69,17 @@ export function buildImagorPath(
   const paddingPrefix = normalizePadding(padding) ? `/${normalizePadding(padding)}` : "";
   const smartPrefix = smart ? "/smart" : "";
 
-  return `${mode}/${width}x${height}${paddingPrefix}${alignmentPrefix}${smartPrefix}/filters:format(${targetFormat}):quality(${targetQuality})${filterSuffix}/${encodeURIComponent(upstreamUrl)}`;
+  const modePrefix = mode ? `${mode}/` : "";
+
+  return `${modePrefix}${width}x${height}${paddingPrefix}${alignmentPrefix}${smartPrefix}/filters:format(${targetFormat}):quality(${targetQuality})${filterSuffix}/${encodeURIComponent(upstreamUrl)}`;
 }
+
+/**
+ * Imagor `focal()` filter from a focal point in percent (Payload's focalX/focalY). Capped below 1: Imagor reads a
+ * whole number as pixels, so 100% would become pixel 1.
+ */
+export const focalFilter = (xPercent: number, yPercent: number): string =>
+  `focal(${Math.min(xPercent / 100, 0.999)},${Math.min(yPercent / 100, 0.999)})`;
 
 export function signImagorPath(path: string): string {
   const hash = createHmac("sha256", IMAGOR_SECRET)

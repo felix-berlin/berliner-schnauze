@@ -18,8 +18,6 @@ export default [
   "src/styles/components/_themen-overview.scss",
   "src/styles/objects/_error-page.scss",
   "src/styles/objects/_legal-pages.scss",
-  "src/styles/pages/_changelog-detail.scss",
-  "src/styles/pages/_changelog-overview.scss",
   "src/styles/pages/_technical-changelog.scss",
   "src/styles/plugins/astro-breadcrumbs.scss",
 ];

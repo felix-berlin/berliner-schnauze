@@ -1,0 +1,6 @@
+---
+// Like MockLayout, plus the og:image the page passes in `content.seo`.
+const { content } = Astro.props;
+---
+<meta content={content?.seo?.opengraphImage?.sourceUrl} property='og:image' />
+<slot />
