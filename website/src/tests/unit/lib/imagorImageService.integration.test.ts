@@ -48,4 +48,20 @@ describe("imagorImageService with the real Imagor paths", () => {
     const plain = service.getURL({ format: "webp", height: 115, src, width: 220 }, IMAGE_CONFIG);
     expect(plain).toContain("/fit-in/220x115/");
   });
+
+  it("keeps the focal crop in every srcset width (changelog hero)", () => {
+    const options = {
+      fit: "cover",
+      format: "avif",
+      height: 878,
+      position: "50% 40%",
+      src,
+      width: 1170,
+      widths: [390, 1170],
+    } as const;
+    const [small] = service.getSrcSet!(options, IMAGE_CONFIG);
+    const url = service.getURL(small.transform, IMAGE_CONFIG);
+    expect(url).toMatch(/\/390x293\/filters:format\(avif\):quality\(80\):focal\(0\.5,0\.4\)\//);
+    expect(url).not.toContain("fit-in");
+  });
 });

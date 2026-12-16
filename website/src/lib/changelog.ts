@@ -101,7 +101,7 @@ export const splitChangelogNodes = <N extends LexicalNode>(nodes: N[]) => {
   return { body, lede, tech: tech.length > 0 ? { count, nodes: tech } : null };
 };
 
-/** An uploaded title image: its url and the focal point Payload stores in percent. */
+/** An uploaded title image: its url, alt text and the focal point Payload stores in percent. */
 export type HeroMedia = Pick<Media, "focalX" | "focalY"> & { alt: string; url: string };
 
 /** SPEC F2 screenshot: `fit-in/<width>x0`, only ever scaled down, never cropped. */

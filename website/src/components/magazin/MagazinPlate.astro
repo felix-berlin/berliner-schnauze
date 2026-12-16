@@ -13,7 +13,7 @@ interface Props {
   media?: SiteMedia | null;
   /** `sizes` of the plate: how wide it renders per breakpoint, so a phone loads only what it needs. */
   sizes: string;
-  /** Largest rendered width in px: the srcset runs from about a third of it up to twice it (dense screens). */
+  /** Largest rendered width in px: the srcset runs from about a third of it (never below 100px) up to twice it (dense screens). */
   width: number;
 }
 
