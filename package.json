@@ -57,9 +57,9 @@
   },
   "devDependencies": {
     "@infisical/cli": "0.45.14",
-    "@semantic-release/changelog": "7.0.0",
-    "@semantic-release/exec": "7.1.0",
-    "@semantic-release/git": "11.0.1",
+    "@semantic-release/changelog": "8.0.0",
+    "@semantic-release/exec": "8.0.0",
+    "@semantic-release/git": "12.0.0",
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",
     "oxlint-tsgolint": "7.0.2009",
