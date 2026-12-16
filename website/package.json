@@ -69,7 +69,7 @@
     "@axe-core/playwright": "^4.14.0",
     "@codecov/astro-plugin": "2.0.1",
     "@iconify-json/mdi": "1.2.3",
-    "@iconify-json/simple-icons": "1.2.106",
+    "@iconify-json/simple-icons": "1.2.107",
     "@infisical/cli": "0.45.14",
     "@nanostores/logger": "1.1.0",
     "@playwright/test": "1.65.2",
@@ -98,7 +98,7 @@
     "stylelint-config-recommended-scss": "18.0.0",
     "stylelint-config-standard": "41.1.0",
     "typescript": "6.0.3",
-    "unplugin-icons": "24.0.0",
+    "unplugin-icons": "24.0.1",
     "vite": "8.4.0",
     "vitest": "5.1.2",
     "vue-tsc": "3.3.14"
