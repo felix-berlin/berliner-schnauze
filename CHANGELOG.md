@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.17.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.16.0...v6.17.0) (2026-12-16)
+
+### Features
+
+* **word:** track sent stories with their own action ([45bd60c](https://github.com/felix-berlin/berliner-schnauze/commit/45bd60c948f0df5f862ee95e9b1e8f47e5e79983))
+
 # [6.16.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.15.2...v6.16.0) (2026-12-16)
 
 ### Bug Fixes
