@@ -349,12 +349,12 @@ const text = (value: string) => ({
   type: "text",
   version: 1,
 });
-const heading = (value: string) => ({
+const heading = (value: string, tag: "h1" | "h2" = "h1") => ({
   children: [text(value)],
   direction: "ltr",
   format: "",
   indent: 0,
-  tag: "h1",
+  tag,
   type: "heading",
   version: 1,
 });
@@ -729,7 +729,7 @@ export async function seedE2e(payload: Payload): Promise<void> {
       "changelogs",
       { version: { equals: version } },
       {
-        content: lexical(heading("Neu"), paragraph(`Erfundener Changelog ${version}.`)),
+        content: lexical(heading("Neu", "h2"), paragraph(`Erfundener Changelog ${version}.`)),
         description: `Erfundene Zusammenfassung ${version}.`,
         releaseDate: `2026-0${6 - i}-01T00:00:00.000Z`,
         title: `Erfundene Neuigkeiten (Version ${version})`,
