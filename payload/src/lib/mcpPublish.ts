@@ -41,7 +41,7 @@ export const docTarget = {
 };
 
 /** `findByID` throws NotFound for a missing doc; any other failure (db down, forbidden, bug) must not read as "missing". */
-const orNull = (error: unknown) => {
+export const orNull = (error: unknown) => {
   if (error instanceof NotFound) return null;
   throw error;
 };
@@ -95,7 +95,7 @@ const describeError = (req: PayloadRequest, what: string, error: unknown) => {
   return { message: "interner Fehler (siehe CMS-Log)", system: true };
 };
 
-const NOT_FOUND = "nicht gefunden oder im Papierkorb";
+export const NOT_FOUND = "nicht gefunden oder im Papierkorb";
 const SCHEDULED = "geplante (Un-)Veröffentlichung vorhanden: erst im Admin entfernen";
 
 /** Publishes the stored latest draft of each doc as is (no data from the model). */

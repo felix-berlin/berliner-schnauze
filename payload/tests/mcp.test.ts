@@ -1623,6 +1623,44 @@ describe("mcp addPostImages", () => {
     ]);
   });
 
+  it("builds on a pending draft: anchors and content come from the draft, live stays", async () => {
+    const payload = await payloadP;
+    const [a, b] = [await upload("mcp-e.png"), await upload("mcp-f.png")];
+    const id = await livePost();
+    await payload.update({
+      collection: "posts",
+      id,
+      data: {
+        title: `${WORD}-entwurf`,
+        content: content("Erster Absatz.", "Neuer Absatz mit Spree.", "Dritter."),
+      } as never,
+      draft: true,
+    });
+    // Featured image alone: the draft content must survive the partial update.
+    expect((await call({ id, featuredImage: a })).ok).toBe(true);
+    // Text that exists only in the live version is no anchor.
+    expect((await call({ id, images: [{ mediaId: b, after: "mit Hecht" }] })).error).toMatch(
+      /genau einer/,
+    );
+    expect((await call({ id, images: [{ mediaId: b, after: "mit Spree" }] })).ok).toBe(true);
+    const draft = await payload.findByID({ collection: "posts", id, draft: true, depth: 0 });
+    expect([draft.title, draft.featuredImage]).toEqual([`${WORD}-entwurf`, a]);
+    expect(blocks(draft)).toEqual(["paragraph", "paragraph", `img:${b}`, "paragraph"]);
+    const live = await payload.findByID({ collection: "posts", id, draft: false, depth: 0 });
+    expect([live.featuredImage ?? null, blocks(live).length]).toEqual([null, 3]);
+  });
+
+  it("names a missing medium or post", async () => {
+    const id = await livePost();
+    expect((await call({ id, featuredImage: 2_147_000_000 })).error).toMatch(
+      /Medium 2147000000 nicht gefunden/,
+    );
+    const img = await upload("mcp-g.png");
+    expect((await call({ id: 2_147_000_000, featuredImage: img })).error).toMatch(
+      /Beitrag nicht gefunden/,
+    );
+  });
+
   it("refuses an ambiguous or missing anchor and writes nothing", async () => {
     const payload = await payloadP;
     const img = await upload("mcp-d.png");

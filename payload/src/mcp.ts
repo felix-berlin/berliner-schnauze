@@ -36,11 +36,11 @@ const draft = (what: string) =>
 const read = (what: string) => `${what}. Bei find immer \`select\` setzen.`;
 
 /**
- * MCP endpoint (`/api/mcp`) so Claude can read the site's content, inbox and BON games, and maintain words, suggestions
- * and report status. Auth is a per-user API key made in the admin; the tools run with that user's access. No delete, and
- * no users/BON players; media only read (uploads stay in the admin); personal fields are hidden by `notOverMcp` field access.
- * Word writes by the plugin stay drafts (hooks/mcpDraftOnly); only the custom tools in lib/mcpPublish.ts change what
- * is live (posts and the other collections have no plugin write access).
+ * MCP endpoint (`/api/mcp`) so Claude can read the site's content, inbox, BON games and media, and edit content as
+ * drafts. Auth is a per-user API key made in the admin; the tools run with that user's access. No delete, no users/BON
+ * players, media read only (uploads stay in the admin); personal fields are hidden by `notOverMcp` field access.
+ * Plugin writes stay drafts (hooks/mcpDraftOnly), and so does addPostImages; only the tools in lib/mcpPublish.ts change
+ * what is live.
  */
 export const mcp = mcpPlugin({
   // Kill switch without a schema change (the keys table stays): MCP_DISABLED=true on the cms container.
@@ -50,7 +50,7 @@ export const mcp = mcpPlugin({
     fields: toolsOffByDefault(collection.fields),
   }),
   mcp: {
-    // One checkbox per key for each tool (default off); the four write tools also have `ask` rules in .claude/settings.json.
+    // One checkbox per key for each tool (default off); the tools that change the live site also have `ask` rules in .claude/settings.json.
     tools: [...mcpDocTools, getStatsTool, addPostImagesTool],
     serverOptions: { serverInfo: { name: "Berliner Schnauze CMS", version } },
     // Audit trail of what runs over the keys, in the cms container's log (metadata only, see mcpAuditLine).

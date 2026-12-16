@@ -3,7 +3,7 @@ import type { PayloadRequest } from "payload";
 import { APIError } from "payload";
 import { z } from "zod";
 
-import { forEachDoc } from "./mcpPublish";
+import { forEachDoc, NOT_FOUND, orNull } from "./mcpPublish";
 import { textResult } from "./mcpResult";
 
 type LexicalNode = { type?: string; text?: string; children?: LexicalNode[] };
@@ -27,7 +27,7 @@ const schema = z
 const plainText = (node: LexicalNode): string =>
   node.text ?? (node.children ?? []).map(plainText).join("");
 
-/** The node the admin's upload button writes (`toPostBlocks` on the site renders it as an inline figure). */
+/** The admin's upload node minus its `id` (Lexical adds one when the editor loads it); `toPostBlocks` renders it as an inline figure. */
 const uploadNode = (mediaId: number) => ({
   type: "upload",
   version: 3,
@@ -39,7 +39,7 @@ const uploadNode = (mediaId: number) => ({
 
 /**
  * Inserts each image right after the one top-level block whose text contains `after`; several images after the same
- * block keep their order. A snippet matching no block or more than one is refused, nothing is half inserted.
+ * block keep their order. A snippet matching no block or more than one is refused before anything is written.
  */
 export const insertImages = (children: LexicalNode[], images: Image[]): unknown[] => {
   const at = images.map((image) => {
@@ -66,31 +66,31 @@ export const addPostImages = (req: PayloadRequest, args: z.infer<typeof schema>)
     ]);
     for (const mediaId of mediaIds) {
       // oxlint-disable-next-line no-await-in-loop -- at most 11 ids, readable errors in order
-      const media = await local.payload.findByID({
-        collection: "media",
-        id: mediaId,
-        depth: 0,
-        overrideAccess: false,
-        req: local,
-      });
+      const media = await local.payload
+        .findByID({ collection: "media", id: mediaId, depth: 0, overrideAccess: false, req: local })
+        .catch(orNull);
+      if (!media) return { id: postId, ok: false, error: `Medium ${mediaId} nicht gefunden` };
       if (!media.mimeType?.startsWith("image/"))
         return { id: postId, ok: false, error: `Medium ${mediaId} ist kein Bild` };
     }
-    const post = await local.payload.findByID({
-      collection: "posts",
-      id: postId,
-      draft: true,
-      depth: 0,
-      overrideAccess: false,
-      req: local,
-    });
+    const post = await local.payload
+      .findByID({
+        collection: "posts",
+        id: postId,
+        draft: true,
+        depth: 0,
+        overrideAccess: false,
+        req: local,
+      })
+      .catch(orNull);
+    if (!post) return { id: postId, ok: false, error: `Beitrag ${NOT_FOUND}` };
     const content = post.content;
     if (args.images.length > 0 && !content)
       return { id: postId, ok: false, error: "Beitrag hat keinen Inhalt" };
     await local.payload.update({
       collection: "posts",
       id: postId,
-      // Only the changed fields: Payload merges them onto the newest draft.
+      // Only the changed fields (content is rebuilt from the draft read above); Payload fills the rest from the newest draft.
       data: {
         ...(args.featuredImage !== undefined && { featuredImage: args.featuredImage }),
         ...(args.images.length > 0 &&
@@ -114,14 +114,17 @@ export const addPostImages = (req: PayloadRequest, args: z.infer<typeof schema>)
 export const addPostImagesTool = {
   name: "addPostImages",
   description:
-    "Bilder in einen Magazin-Artikel setzen, nur als Entwurf (live erst mit publishDocs nach Freigabe). featuredImage = Medien-id des Titelbilds; images = [{ mediaId, after }]: das Bild kommt als eigener Block direkt nach dem einen Absatz, der Liste oder Überschrift, deren Text `after` enthält (genau ein Treffer, sonst Fehler). Medien-ids mit findMedia. Der übrige Inhalt bleibt unverändert, nichts muss neu geschickt werden.",
+    "Bilder in einen Magazin-Artikel setzen, nur als Entwurf (live erst mit publishDocs nach Freigabe). featuredImage = Medien-id des Titelbilds; images = [{ mediaId, after }]: das Bild kommt als eigener Block direkt nach dem einen Block (Absatz, Liste, Überschrift, Zitat), dessen Text `after` wörtlich enthält (Groß-/Kleinschreibung zählt; genau ein Treffer, sonst Fehler, und es wird nichts geschrieben). Medien-ids mit findMedia. Der übrige Inhalt bleibt unverändert, nichts muss neu geschickt werden.",
   parameters: params,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) => {
     const parsed = schema.parse(args);
-    const [result] = await addPostImages(req, parsed);
+    // One id in, so forEachDoc returns exactly one result.
+    const result = (await addPostImages(req, parsed))[0]!;
+    const media = [parsed.featuredImage, ...parsed.images.map((i) => i.mediaId)].filter(Boolean);
+    const outcome = result.ok ? "ok=true" : `ok=false error=${result.error}`;
     req.payload.logger.info(
-      `[mcp] addPostImages posts user=${String(req.user?.id)} id=${parsed.id} ok=${result!.ok}`,
+      `[mcp] addPostImages posts user=${String(req.user?.id)} id=${parsed.id} media=[${media.join(",")}] ${outcome}`,
     );
-    return textResult(result, !result!.ok);
+    return textResult(result, !result.ok);
   },
 };
