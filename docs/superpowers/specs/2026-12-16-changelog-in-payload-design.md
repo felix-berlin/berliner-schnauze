@@ -53,11 +53,15 @@ Vorbild `payload/src/collections/Posts.ts`.
 - `access: draftsAccess`, `versions: { drafts: true }`, `trash: true`, Admin-Gruppe „Inhalt“, Default-Sortierung `-releaseDate`.
 - Hooks wie bei `posts`: `mcpUpdateDraftOnly`, `mcpDraftOnly`; in `STAMPED_COLLECTIONS` (`hooks/cacheStamp.ts`) aufnehmen, damit die Website-Caches beim Veröffentlichen verfallen.
 - `changelogs` in `MCP_DOC_COLLECTIONS` (`lib/mcpPublish.ts`), damit `publishDocs`/`unpublishDocs`/`trashDocs`/`restoreDocs` greifen.
-- MCP-Plugin: `find` und `update` für `changelogs` (Entwurf). Kein Standard-`create`; neue Einträge kommen über das eigene Tool.
+- MCP-Plugin: `find` und `update` für `changelogs` (Entwurf). Kein Standard-`create`: er würde handgebautes Lexical-JSON verlangen (Anti-Ziel) und wäre ein zweiter Weg neben `writeChangelog`. Anlegen im Admin bleibt davon unberührt.
 - Vorschau: `PreviewCollection` (`lib/preview.ts`) um `changelogs` erweitern, Vorschau-URL `/changelog/<version>`. Der Skill zeigt diesen Link vor der Freigabe.
 - Migration für Tabelle und die neuen MCP-Rechte-Häkchen (Default aus, siehe `toolsOffByDefault`).
 
-### 2. MCP-Tool `writeChangelog`
+### 2. MCP-Tools `writeChangelog` und `readChangelog`
+
+`readChangelog(version)`: gibt `version`, `releaseDate`, `title`, `description` und den Inhalt des neuesten Entwurfs (sonst der Live-Fassung) als Markdown zurück, umgewandelt mit `convertLexicalToMarkdown` und derselben Editor-Konfiguration. Nur lesen. Damit kann der Skill einen bestehenden Eintrag komplett über das MCP überarbeiten: lesen, als Markdown ändern, mit `writeChangelog` zurückschreiben. Hin- und Rückweg müssen verlustfrei sein für alles, was die Changelogs nutzen (Test mit allen 92 Dateien beim Import).
+
+`writeChangelog`:
 
 Neue Datei nach dem Muster von `lib/mcpPostImages.ts`, registriert in `src/mcp.ts`.
 
@@ -81,7 +85,7 @@ Neue Datei nach dem Muster von `lib/mcpPostImages.ts`, registriert in `src/mcp.t
 Ohne Zwischenzustand mit leerer Seite, darum zwei Releases:
 
 1. **Release 1 (nur CMS):** Collection, Migration, Tool, Vorschau. Die Website liest weiter die Dateien.
-2. Nach dem Deploy: Häkchen für `writeChangelog`, `findChangelogs`, `updateChangelogs` und die Doc-Tools am Produktions-Key setzen (Felix).
+2. Nach dem Deploy: Häkchen für `writeChangelog`, `readChangelog`, `findChangelogs`, `updateChangelogs` und die Doc-Tools am Produktions-Key setzen (Felix).
 3. **Import:** Ein Skript liest jede Datei, trennt Frontmatter und Body und ruft `writeChangelog` auf (idempotent über `version`, darf also wiederholt laufen). Erst gegen die Worktree-Datenbank, dann gegen Produktion. Ergebnis: 92 Entwürfe.
 4. Felix prüft Stichproben in der Vorschau, dann ein `publishDocs` mit allen 92 ids (Grenze 100).
 
@@ -95,14 +99,14 @@ Anpassung mit `superpowers:writing-skills` (inkl. dessen Testvorgehen). Was sich
 - **Speicherort:** statt `docs/user-changelog/v{VERSION}.md` ein Entwurf über `writeChangelog`. Der Text wird erst als Markdown-Datei im Scratchpad geschrieben, dort laufen Humanizer-Pass und die grep-Prüfungen (ohne die Frontmatter-Prüfungen; die Felder gehen als Tool-Parameter), dann der Aufruf.
 - **Titel-Variation:** die letzten Titel per `findChangelogs` (select `version`, `title`) statt aus dem Ordner.
 - **`aufholen`:** Versionen aus CHANGELOG.md gegen `findChangelogs` abgleichen.
-- **`update`:** prüft und repariert nur noch `title` und `description` (über `updateChangelogs`); Body-Änderungen im Admin. Frontmatter-Regeln entfallen, die übernimmt die Collection.
+- **`update`:** wie heute, nur über das MCP: jeden Eintrag mit `readChangelog` holen, gegen Format, Titel-Regeln und Qualitätsprüfung abgleichen, nur Abweichungen reparieren (Inhalt sonst unangetastet) und mit `writeChangelog` als Entwurf zurückschreiben. Freigabe wie bei neuen Einträgen. Die Frontmatter-Regeln entfallen, die übernimmt die Collection.
 - **Abschluss:** Vorschau-Link zeigen, Freigabe abwarten, erst dann `publishDocs` (Arbeitsregel aus `payload/CLAUDE.md`).
 - Hinweis, dass das MCP standardmäßig gegen Produktion schreibt (nur Entwürfe).
 - `references/humanizer-pass.md`: Verweise auf `docs/user-changelog/` anpassen.
 
 ### 6. Skill `social-media-post-from-changelog`
 
-Quelle: `findChangelogs` mit `where: { version: { equals: ... } }` und `select` auf `title`, `description`, `content` statt der Datei. `content` kommt als Lexical-JSON; der Skill liest den Text daraus, ein eigenes Markdown-Lese-Tool gibt es nicht (Entscheidung Claude: Lesen reicht, Zitieren geht auch aus dem JSON).
+Quelle: `readChangelog(version)` (Markdown) statt der Datei.
 
 ### 7. Doku
 
