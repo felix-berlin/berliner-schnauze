@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.10.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.9.0...v6.10.0) (2026-12-16)
+
+### Bug Fixes
+
+* **mcp:** escape the refusal reason in the addPostImages log line ([4113d7d](https://github.com/felix-berlin/berliner-schnauze/commit/4113d7d15f8c45441fea3960c25c28ac290de850))
+* **mcp:** name a missing post or medium in addPostImages ([875d870](https://github.com/felix-berlin/berliner-schnauze/commit/875d8704e9496237041006f4877fc46567d8e7a1))
+
+### Features
+
+* **mcp:** find media and add images to posts ([3ee3117](https://github.com/felix-berlin/berliner-schnauze/commit/3ee311762db10b033d1d69e46708ed97f16af5c1))
+
 # [6.9.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.8.0...v6.9.0) (2026-12-15)
 
 ### Bug Fixes
