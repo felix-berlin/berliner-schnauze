@@ -7,7 +7,6 @@ vi.mock("astro:assets", async (importOriginal) => ({
   ...(await importOriginal<typeof import("astro:assets")>()),
   getImage: vi.fn(
     async (o: {
-      densities?: number[];
       fit: string;
       format: string;
       height: number;
@@ -16,12 +15,8 @@ vi.mock("astro:assets", async (importOriginal) => ({
       widths?: number[];
     }) => {
       const src = `https://img.example/${o.width}x${o.height}/${o.fit}/${o.position ?? "smart"}/${o.format}`;
-      const widths = o.widths?.filter((w) => w !== o.width) ?? [];
-      return {
-        attributes: { width: o.width },
-        src,
-        srcSet: { attribute: widths.map((w) => `${src}@${w} ${w}w`).join(", ") },
-      };
+      const widths = o.widths ?? [];
+      return { src, srcSet: { attribute: widths.map((w) => `${src}@${w} ${w}w`).join(", ") } };
     },
   ),
 }));
@@ -111,10 +106,10 @@ describe("changelog/[version].astro", () => {
   it("shows the title image only on a major version: 4:3 on mobile, 1731:908 on desktop", async () => {
     const major = await render({}, { version: "6.0.0" });
     expect(major).toMatch(
-      /<source media="\(max-width: 807px\)" sizes="100vw" srcset="https:\/\/img\.example\/1170x878\/cover\/50% 40%\/avif 1170w, [^"]+@390 390w, [^"]+@585 585w, [^"]+@780 780w"/,
+      /<source media="\(max-width: 807px\)" sizes="100vw" srcset="https:\/\/img\.example\/1170x878\/cover\/50% 40%\/avif@390 390w, [^"]+@585 585w, [^"]+@780 780w, [^"]+@1170 1170w"/,
     );
     expect(major).toMatch(
-      /<img alt="Karteikasten mit Lupe" fetchpriority="high" height="908" sizes="min\(900px, 100vw\)" src="https:\/\/img\.example\/1800x944\/cover\/50% 40%\/avif" srcset="[^"]+ 1800w, [^"]+@900 900w, [^"]+@1350 1350w" width="1731">/,
+      /<img alt="Karteikasten mit Lupe" fetchpriority="high" height="908" sizes="min\(900px, 100vw\)" src="https:\/\/img\.example\/1800x944\/cover\/50% 40%\/avif" srcset="[^"]+@900 900w, [^"]+@1350 1350w, [^"]+@1800 1800w" width="1731">/,
     );
     const patch = await render({}, { version: "5.2.1" });
     expect(patch).not.toContain("<picture");

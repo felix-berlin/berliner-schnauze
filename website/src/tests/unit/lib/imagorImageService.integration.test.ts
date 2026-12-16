@@ -25,9 +25,10 @@ describe("imagorImageService with the real Imagor paths", () => {
       [220, 115],
       [440, 230],
     ]);
-    // webp at the base size is the <img> src, not part of the srcset
+    // w-descriptors ignore the <img> src, so the fallback keeps its base width too
     expect(set.filter((s) => s.transform.format === "webp").map((s) => s.descriptor)).toEqual([
       "110w",
+      "220w",
       "440w",
     ]);
   });

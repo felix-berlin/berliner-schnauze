@@ -25,22 +25,19 @@ type ImagorImageTransform = ImageTransform & {
 const isSignable = (src: string, imageConfig: ImageConfig): boolean =>
   isRemoteAllowed(src, imageConfig);
 
-/** `"30% 60%"` (Astro's `position`, CSS object-position in percent) as Imagor's focal filter. */
-const focalFromPosition = (position: unknown): string | undefined => {
-  const match = typeof position === "string" ? /^([\d.]+)% ([\d.]+)%$/.exec(position.trim()) : null;
-  return match ? focalFilter(Number(match[1]), Number(match[2])) : undefined;
-};
-
 /**
- * `fit: "cover"` crops to exactly width x height (no fit-in): around `position` given in percent, else Imagor's
- * smart crop. Every other fit keeps the default fit-in, so existing images are unchanged.
+ * `fit: "cover"` crops to exactly width x height (no fit-in): around `position` ("30% 60%", CSS object-position in
+ * percent) as Imagor's focal filter, else Imagor's smart crop. Every other fit keeps the default fit-in.
  */
-const coverOptions = (options: ImagorImageTransform) => {
-  if (options.fit !== "cover") return {};
-  const focal = focalFromPosition(options.position);
-  return focal
-    ? { filters: [...(options.filters ?? []), focal], mode: false as const }
-    : { mode: false as const, smart: true };
+const coverOptions = ({ filters = [], fit, position }: ImagorImageTransform) => {
+  if (fit !== "cover") return {};
+  const match = typeof position === "string" ? /^([\d.]+)% ([\d.]+)%$/.exec(position.trim()) : null;
+  return {
+    mode: false as const,
+    ...(match
+      ? { filters: [...filters, focalFilter(Number(match[1]), Number(match[2]))] }
+      : { smart: true }),
+  };
 };
 
 function getImagorURLForTransform(options: ImagorImageTransform, imageConfig: ImageConfig): string {
@@ -105,8 +102,13 @@ const imagorImageService: ExternalImageService = {
     return sizes.flatMap(({ descriptor, height, width }) =>
       targetFormats
         .map((format) => {
-          // Skip the fallback format at the base size (that goes in the <img> tag via getURL)
-          if (format === fallbackFormat && width === baseWidth && height === baseHeight) {
+          // With x-descriptors the fallback at 1x is the <img> src; w-descriptors ignore src, so it stays listed.
+          if (
+            !options.widths?.length &&
+            format === fallbackFormat &&
+            width === baseWidth &&
+            height === baseHeight
+          ) {
             return null;
           }
 

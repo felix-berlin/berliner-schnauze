@@ -7,7 +7,7 @@ import ChevronLeft from '~icons/lucide/chevron-left';
 import ChevronRight from '~icons/lucide/chevron-right';
 import { fetchAllChangelogs, fetchDraftChangelog } from '@services/payload/changelogs.ts';
 import { previewDraft } from '@services/preview.ts';
-import { neighbours, versionKind } from '@lib/changelog.ts';
+import { type HeroMedia, neighbours, versionKind } from '@lib/changelog.ts';
 import { getImage } from 'astro:assets';
 import { formattedDate } from '@utils/helpers';
 import { SITE_URL } from 'astro:env/client';
@@ -32,7 +32,7 @@ const { newer, older } = neighbours(all, entry.version);
  * Imagor image service (`fit: 'cover'`), around the focal point Payload stores in percent, else Imagor's smart crop.
  * Width descriptors, so a phone loads what its screen needs, not a fixed 2x.
  */
-async function heroSources({ focalX, focalY, url }: NonNullable<typeof heroImage>) {
+async function heroSources({ alt, focalX, focalY, url }: HeroMedia) {
   const crop = {
     fit: 'cover',
     position: typeof focalX === 'number' && typeof focalY === 'number' ? `${focalX}% ${focalY}%` : undefined,
@@ -43,16 +43,14 @@ async function heroSources({ focalX, focalY, url }: NonNullable<typeof heroImage
     getImage({ ...crop, format: 'avif', height: 944, width: 1800, widths: [900, 1350, 1800] }),
     getImage({ ...crop, format: 'jpeg', height: 630, width: 1200 }),
   ]);
-  // The service leaves the base size out of the srcset (it is the src), so it is added back here.
-  const srcset = (image: typeof mobile) => [`${image.src} ${image.attributes.width}w`, image.srcSet.attribute].filter(Boolean).join(', ');
-  return { desktop: desktop.src, desktopSet: srcset(desktop), mobile: srcset(mobile), og: og.src };
+  return { alt, desktop: desktop.src, desktopSet: desktop.srcSet.attribute, mobile: mobile.srcSet.attribute, og: og.src };
 }
 
 const seo: Seo = {
   opengraphDescription: description ?? undefined,
   // SPEC F2: a major version shares its title image, every other version (or one without image) a generated card.
   opengraphImage: {
-    alt: hero ? (heroImage?.alt ?? '') : '',
+    alt: hero?.alt ?? '',
     height: '630',
     sourceUrl: hero?.og ?? new URL(`/og/changelog/${entry.version}.png`, SITE_URL).href,
     type: hero ? 'image/jpeg' : 'image/png',
@@ -85,7 +83,7 @@ if (!draft) Astro.cache?.set({ maxAge: 3600, swr: 86400 });
         hero && (
           <picture class='hero'>
             <source media='(max-width: 807px)' sizes='100vw' srcset={hero.mobile} />
-            <img alt={heroImage?.alt ?? ''} fetchpriority='high' height='908' sizes='min(900px, 100vw)' src={hero.desktop} srcset={hero.desktopSet} width='1731' />
+            <img alt={hero.alt} fetchpriority='high' height='908' sizes='min(900px, 100vw)' src={hero.desktop} srcset={hero.desktopSet} width='1731' />
           </picture>
         )
       }
