@@ -59,6 +59,7 @@ export const SEEDED = {
   ],
   pages: ["datenschutz", "impressum"],
   posts: ["berlinerisch-fuer-anfaenger"],
+  changelogs: ["1.1.0", "1.0.0"],
 };
 
 const THEMEN = [
@@ -348,12 +349,12 @@ const text = (value: string) => ({
   type: "text",
   version: 1,
 });
-const heading = (value: string) => ({
+const heading = (value: string, tag: "h1" | "h2" = "h1") => ({
   children: [text(value)],
   direction: "ltr",
   format: "",
   indent: 0,
-  tag: "h1",
+  tag,
   type: "heading",
   version: 1,
 });
@@ -374,7 +375,7 @@ const lexical = (...children: unknown[]) =>
 /** `find` by `where`, then `update` or `create`: the seed can run any number of times. */
 async function upsert(
   payload: Payload,
-  collection: "themen" | "words" | "posts" | "pages",
+  collection: "themen" | "words" | "posts" | "pages" | "changelogs",
   where: Record<string, unknown>,
   data: Record<string, unknown>,
 ): Promise<{ id: number }> {
@@ -720,6 +721,21 @@ export async function seedE2e(payload: Payload): Promise<void> {
       title: "Berlinerisch für Anfänger",
     },
   );
+
+  // „Was ist neu?“ lists more than one version (changelog.spec.ts).
+  for (const [i, version] of SEEDED.changelogs.entries())
+    await upsert(
+      payload,
+      "changelogs",
+      { version: { equals: version } },
+      {
+        content: lexical(heading("Neu", "h2"), paragraph(`Erfundener Changelog ${version}.`)),
+        description: `Erfundene Zusammenfassung ${version}.`,
+        releaseDate: `2026-0${6 - i}-01T00:00:00.000Z`,
+        title: `Erfundene Neuigkeiten (Version ${version})`,
+        version,
+      },
+    );
 
   for (const [slug, title] of [
     ["datenschutz", "Datenschutz"],

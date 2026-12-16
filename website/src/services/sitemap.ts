@@ -1,7 +1,7 @@
+import { fetchAllChangelogs } from "@services/payload/changelogs.ts";
 import { fetchAllPosts } from "@services/payload/posts.ts";
 import { fetchAllThemen } from "@services/payload/themen.ts";
 import { fetchAllWords } from "@services/payload/words.ts";
-import { getCollection } from "astro:content";
 import { docPath } from "payload-app/routes";
 
 export type SitemapEntry = { lastmod?: string; loc: string };
@@ -33,12 +33,12 @@ export const buildSitemapEntries = async (site: URL): Promise<SitemapEntry[]> =>
     fetchAllWords(),
     fetchAllPosts(),
     fetchAllThemen(),
-    getCollection("changelogs"),
+    fetchAllChangelogs(),
   ]);
 
   const entries: { lastmod?: string; path: string }[] = [
     ...STATIC_PATHS.map((path) => ({ path })),
-    ...changelogs.map((c) => ({ path: `/changelog/${c.data.version}` })),
+    ...changelogs.map((c) => ({ path: `/changelog/${c.version}` })),
     ...themen.map((t) => ({ path: docPath("themen", t.slug) })),
     ...posts.map((p) => ({
       lastmod: isoDate(p.contentModifiedAt),

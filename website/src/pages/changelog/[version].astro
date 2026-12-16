@@ -1,20 +1,23 @@
 ---
 import Layout from '@layouts/Layout.astro';
 import type { Seo } from '@/types/seo';
-import { getCollection, render } from 'astro:content';
+import { fetchAllChangelogs, fetchDraftChangelog } from '@services/payload/changelogs.ts';
+import { previewDraft } from '@services/preview.ts';
 import { formattedDate } from '@utils/helpers';
 
 const { version } = Astro.params;
-const entry = (await getCollection('changelogs')).find((e) => e.data.version === version);
+// An editor with a preview cookie for this changelog sees its latest draft.
+const draft = await previewDraft(Astro, 'changelogs', version, fetchDraftChangelog);
+const entry = draft ?? (await fetchAllChangelogs()).find((e) => e.version === version);
 if (!entry) return Astro.rewrite('/404');
-const { Content } = await render(entry);
-const { title, description, releaseDate } = entry.data;
+const { title, description, releaseDate, html } = entry;
 
 const seo: Seo = {
-  opengraphDescription: description,
+  opengraphDescription: description ?? undefined,
   opengraphTitle: title,
 };
-Astro.cache?.set({ maxAge: 3600, swr: 86400 });
+// A draft never reaches the cache (previewAwareCache skips the preview cookie); this is the second guard.
+if (!draft) Astro.cache?.set({ maxAge: 3600, swr: 86400 });
 ---
 
 <Layout content={{ title, seo }}>
@@ -26,7 +29,7 @@ Astro.cache?.set({ maxAge: 3600, swr: 86400 });
       </time>
     </header>
     <div class='c-user-changelog__content'>
-      <Content />
+      <Fragment set:html={html} />
     </div>
   </article>
 </Layout>
