@@ -13,8 +13,8 @@
             <a :href="routeToWord(w.slug)">
               <b>{{ w.lemma }}</b>
               <span class="meaning"
-                >{{ w.meaning }}
-                <small v-if="w.moreMeanings" class="more">{{
+                ><span>{{ w.meaning }}</span
+                ><small v-if="w.moreMeanings" class="more">{{
                   moreMeaningsLabel(w.moreMeanings)
                 }}</small></span
               >

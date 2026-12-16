@@ -162,9 +162,19 @@
     grid-template-columns: minmax(0, 1fr) auto;
     row-gap: 0;
 
+    // One line: the meaning ellipsizes, "und n weitere" stays whole (the word page shows the full text).
     .meaning {
+      display: flex;
       grid-row: 2;
+      gap: var(--space-1);
+      align-items: baseline;
+      white-space: nowrap;
       color: var(--color-warm-quiet);
+
+      > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
     }
 
     time {
