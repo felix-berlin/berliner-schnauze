@@ -39,7 +39,7 @@ Zitiert eine Sekundärquelle ein Fachwerk, öffne das Fachwerk. Gelingt das nich
 ## Quellen-Rangfolge
 
 1. **Historisch-wissenschaftliche Wörterbücher:** DWDS mit Pfeifer-Etymologie (`https://www.dwds.de/wb/etymwb/<Lemma>`), Grimm (DWB), Adelung, Campe, Wander (Sprichwörter), Mecklenburgisches Wb. (Nachbarmundart), alle außer DWDS über das Wörterbuchnetz.
-2. **Fachliteratur und Sprachatlanten zum Berlinischen:** Lasch, Schlobinski, Brandenburg-Berlinisches Wörterbuch (BBW: **nicht online**, nur Google-Books-Vorschau/Bibliothek), Atlas zur deutschen Alltagssprache (`https://www.atlas-alltagssprache.de`, regionale Verbreitung). Aufsätze finden: OpenAlex-MCP (`mcp__claude_ai_OpenAlex__search_works`; `resolve_references` prüft, ob eine zitierte Literaturangabe existiert), wenn verbunden. Sonst `curl -s "https://api.openalex.org/works?search=<Begriffe>&per_page=10&select=display_name,publication_year,doi"` (ohne Key geteiltes Tagesbudget). OpenAlex findet Literatur, nicht den Beleg: den Text selbst öffnen.
+2. **Fachliteratur und Sprachatlanten zum Berlinischen:** Hans Meyer, *Der richtige Berliner in Wörtern und Redensarten* (gemeinfrei, Scan ohne Textebene → PDF lesen mit Texterkennung): archive.org `derrichtigeberl01meyegoog` (1880), `derrichtigeberl00meyegoog` (1882), `derrichtigeberli05meyeuoft` (1904), PDF unter `https://archive.org/download/<id>/<id>.pdf`; alphabetisch, M ab etwa PDF-Seite 66 (1880). Lasch, Schlobinski, Brandenburg-Berlinisches Wörterbuch (BBW: **nicht online**, nur Google-Books-Vorschau/Bibliothek), Atlas zur deutschen Alltagssprache (`https://www.atlas-alltagssprache.de`, regionale Verbreitung). Aufsätze finden: OpenAlex-MCP (`mcp__claude_ai_OpenAlex__search_works`; `resolve_references` prüft, ob eine zitierte Literaturangabe existiert), wenn verbunden. Sonst `curl -s "https://api.openalex.org/works?search=<Begriffe>&per_page=10&select=display_name,publication_year,doi"` (ohne Key geteiltes Tagesbudget). OpenAlex findet Literatur, nicht den Beleg: den Text selbst öffnen.
 3. **Gegenwartswörterbücher:** Duden online.
 4. **Kollaborativ/populär:** Wiktionary, Wikipedia, berlin.de, Stadtmagazine. Nur als Wegweiser zu Primärquellen; als Beleg nur, wenn nichts anderes existiert, und dann als schwach markiert.
 
@@ -55,7 +55,7 @@ Sandbox: jede `curl`-Domain braucht `allowed_domains` (z. B. `api.woerterbuchnet
 - `000`/Timeout: zuerst den Orca-Browser (Stufe 3) versuchen, er geht über das Netz des Nutzers. Scheitert auch er: Host gerade nicht erreichbar (oft vorübergehend oder Drosselung nach vielen Abrufen). Keine weiteren Stufen; erst die anderen Quellen prüfen, **am Ende einmal erneut versuchen**. Scheitert auch das: unter „Nicht erreichbar“ mit Uhrzeit melden. Viele Abrufe beim selben Host nicht hintereinander abfeuern.
 - `403`/Challenge-Seite/leeres Gerüst: Bot-Sperre → Leiter:
 
-1. `curl` mit Browser-User-Agent (`-A "Mozilla/5.0 (X11; Linux x86_64) Firefox/146.0"`); PDFs nach `$TMPDIR` laden, Text mit `UV_CACHE_DIR=$TMPDIR/uv uv run --no-project --with pypdf python -I …`.
+1. `curl` mit Browser-User-Agent (`-A "Mozilla/5.0 (X11; Linux x86_64) Firefox/146.0"`); PDFs nach `$TMPDIR` laden und nach **PDF lesen** (unten) verarbeiten.
 2. `WebFetch`.
 3. **Orca-Browser** (läuft in der Desktop-App des Nutzers, mit seinem Netz und einem echten Browser; hilft auch, wenn ein Host aus der Sandbox/WSL nur Timeouts liefert). Außerhalb der Sandbox ausführen, Tab danach schließen:
    ```bash
@@ -76,6 +76,22 @@ Sandbox: jede `curl`-Domain braucht `allowed_domains` (z. B. `api.woerterbuchnet
 **archive.org** (ergiebig für Texte vor ca. 1930): Volltextsuche `https://archive.org/services/search/beta/page_production?service_backend=fts&user_query=<Begriff>`; Treffer sind Snippets, also Hinweise. Gemeinfreie Texte per `curl` als `https://archive.org/download/<id>/<id>_djvu.txt` lesen (Dateiname vorher über `https://archive.org/metadata/<id>` prüfen); Fraktur-OCR ist fehlerhaft, Zitate gegen das Seitenbild prüfen. Ausleihexemplare (401) und die Search-inside-API sind gesperrt: nicht versuchen, als „Hinweis ohne Belegkraft“ mit Fundstelle melden.
 
 **Atlas zur deutschen Alltagssprache:** Die Seitensuche filtert nicht. Die Startseite listet alle Kartenlinks; deren Titel durchsuchen. Keine Karte zum Wort ist ein normaler Negativbefund.
+
+**PDF lesen** (nie das ganze PDF in den Kontext laden):
+
+1. Textebene mit Seitenmarken herausziehen, dann gezielt mit `grep -n`/`sed -n` lesen:
+   ```bash
+   pdftotext -layout in.pdf - | awk 'BEGIN{p=1;print "[S.1]"}{n=split($0,a,"\f");for(i=1;i<=n;i++){if(i>1){p++;print "[S." p "]"}print a[i]}}' > in.txt
+   ```
+2. Scan ohne Textebene (`pdftotext -f N -l N` liefert leere Seiten): Texterkennung lokal, nur für die nötigen Seiten (ca. 3 s pro Seite), dann Schritt 1 auf `ocr.pdf`:
+   ```bash
+   ocrmypdf -q -l deu+frk --skip-text --pages 60-75 in.pdf ocr.pdf
+   ```
+   `frk` = Fraktur (Texte vor ca. 1940). Typische Fehler: langes ſ → `j`/`f` („joffner“ = besoffner), `309` = zog, `fi` = sich. Bei alphabetischen Wörterbüchern erst ein paar Seiten erkennen, um die Buchstabenstrecke zu finden.
+3. **Fundstelle = gedruckte Seitenzahl**, nicht die PDF-Seite (Meyer 1880: PDF-Seite 70 = S. 52). Druckseite im Seitenkopf ablesen.
+4. Wörtliches Zitat aus erkanntem Text: vorher die Seite als Bild prüfen (`Read` mit `pages: "<N>"`). Erst dann zählt es als wörtlich.
+
+Ersatz, falls poppler fehlt: `UV_CACHE_DIR=$TMPDIR/uv uv run --no-project --with pypdf python -I …` (nur Textebene). Nicht MarkItDown (verliert Seitengrenzen, Texterkennung nur über ein Cloud-LLM).
 
 **Duden:** Betonung steht nur im HTML (`<u class="long-stress">` / `short-stress`); `WebFetch` verliert sie, also `curl` + Text suchen.
 
