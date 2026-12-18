@@ -70,7 +70,7 @@
     "@codecov/astro-plugin": "2.0.1",
     "@iconify-json/mdi": "1.2.3",
     "@iconify-json/simple-icons": "1.2.106",
-    "@infisical/cli": "0.45.14",
+    "@infisical/cli": "0.46.1",
     "@nanostores/logger": "1.1.0",
     "@playwright/test": "1.65.2",
     "@types/jsdom": "30.0.0",
