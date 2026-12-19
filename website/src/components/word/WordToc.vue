@@ -103,7 +103,7 @@ import type { GapItem, TocItem, WordIdentity } from "@lib/wordToc.ts";
 
 import WordSeal from "@components/WordSeal.vue";
 import { morse } from "@lib/morse.ts";
-import { WORD_ACTIONS_READY } from "@lib/wordToc.ts";
+import { WORD_ACTIONS_READY } from "@lib/wordActionsReady.ts";
 import { initScrollSpy } from "@utils/scrollSpy";
 import { useEventListener, useIntersectionObserver } from "@vueuse/core";
 import EllipsisVertical from "virtual:icons/lucide/ellipsis-vertical";

@@ -16,9 +16,6 @@ export type SectionId =
 /** Name, article and recording of a word: what the head and the sidebar badge show. */
 export type WordIdentity = { word: string; article?: string; audioUrl?: string };
 
-/** Event WordActions dispatches on `document` once it is mounted: the sidebar buttons work only after that. */
-export const WORD_ACTIONS_READY = "word-actions:ready";
-
 /** `missing`: the section is there but empty (sidebar marker "fehlt", wortseite-v22 SPEC §9.2). */
 export type TocItem = { id: SectionId; label: string; count?: number; missing?: true };
 
