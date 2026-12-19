@@ -3,7 +3,7 @@
 # (vite.ssr.noExternal) except what runs outside it: astro-og-canvas with canvaskit-wasm
 # (its .wasm), loaded by the OG worker thread (server/og-worker.mjs). Only those are installed below.
 # Pure JS and wasm, so they are fetched once on the build platform for every target.
-FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS og-deps
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS og-deps
 # server/og-deps pins them with a package-lock (transitive deps too). website/package.json is only read to check
 # that its versions match, never installed (it would run the pnpm-only preinstall).
 COPY package.json /meta/package.json
@@ -14,7 +14,7 @@ RUN node -e "const w=require('/meta/package.json').dependencies,o=require('./pac
  && npm ci --omit=dev --ignore-scripts --legacy-peer-deps --no-audit --no-fund \
  && mkdir og-cache
 
-FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS infisical-cli
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS infisical-cli
 ARG TARGETARCH
 ARG INFISICAL_CLI_VERSION=0.44.2
 RUN apt-get update \
@@ -32,7 +32,7 @@ RUN apt-get update \
  && install -D -m 0755 /tmp/infisical /out/infisical \
  && rm -f "/tmp/${archive}" /tmp/infisical
 
-FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:856db4bb580bcae43603aeba041fb63ed778add6d65a48a09dcdf6005a271b2c
+FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:1999add58ac3e8267655ac284abb7a518edd4bc39c2d41fa77beb50844421661
 
 WORKDIR /app
 COPY server/ server/
