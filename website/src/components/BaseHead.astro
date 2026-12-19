@@ -1,6 +1,6 @@
 ---
 import SetColorMode from '@components/SetColorMode.astro';
-import { Font } from 'astro:assets';
+import { Font, fontData } from 'astro:assets';
 import { ClientRouter } from 'astro:transitions';
 import { IMAGOR_HOST } from 'astro:env/server';
 import { pwaInfo } from 'virtual:pwa-info';
@@ -16,6 +16,10 @@ interface Props {
 const { seo, title } = Astro.props;
 // An editor-set canonical (CMS SEO field) wins; empty means the page's own URL on the main domain.
 const canonicalURL = seo?.canonical || canonicalUrl(Astro.url.pathname, Astro.site);
+// Fira 800 (latin, the first 800 file in astro.config.mjs) sets the section titles: without it the wider fallback
+// wraps the count under the title and the section below jumps when the font swaps in (CLS 0.05 on word pages).
+// Low priority: it must not compete with the first-screen fonts (preload guide).
+const sectionTitleFont = fontData['--font-condensed']?.find((font) => font.weight === '800')?.src[0]?.url;
 ---
 
 <!-- Global Metadata -->
@@ -37,8 +41,10 @@ const canonicalURL = seo?.canonical || canonicalUrl(Astro.url.pathname, Astro.si
 </title>
 
 <Font cssVariable="--font-berliner" preload />
-<Font cssVariable="--font-berlin" preload />
+<!-- Only the faces of the first screen: italic and 900 are rare and swap in late (5 preloads delayed LCP ~100 ms, 4x CPU Slow 4G). -->
+<Font cssVariable="--font-berlin" preload={[{ weight: 400, style: 'normal' }, { weight: 700 }]} />
 <Font cssVariable="--font-condensed" />
+{sectionTitleFont && <link rel='preload' href={sectionTitleFont} as='font' type='font/woff2' fetchpriority='low' crossorigin />}
 <Font cssVariable="--font-punkt" />
 
 <script src='../plugins/sentryBrowser.ts'></script>

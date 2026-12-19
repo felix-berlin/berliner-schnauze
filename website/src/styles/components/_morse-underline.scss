@@ -16,7 +16,7 @@
     --_gap-letter: 0.13em;
     --_gap-word: 0.35em;
     --_start: 1.2s; // the loop starts after the word's own entrance (SPEC), choreography, not a duration token
-    --_lift: -0.06em; // a lit symbol rises and stretches (SPEC keyframes)
+    --_lift: -0.06em; // a lit symbol rises and stretches (SPEC keyframes; morse-underline-blink repeats it literally)
     --_fade: 1.2%; // a lit symbol falls back within 1.2% of a loop (mock keyframes)
     // linear() holds the lit start state for the symbol's own length, then falls back to rest.
     --_ease-dot: linear(0, 0 var(--_on-dot), 1 calc(var(--_on-dot) + var(--_fade)), 1);
