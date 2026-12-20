@@ -99,8 +99,9 @@ describe("DonationWallets.vue", () => {
 
     const { createToastNotify } = await import("@stores/toastNotify.ts");
     expect(vi.mocked(createToastNotify)).toHaveBeenCalledWith({
-      message: "Adresse kopiert, danke dir!",
       status: "success",
+      text: "Danke dir!",
+      title: "Adresse kopiert",
     });
   });
 

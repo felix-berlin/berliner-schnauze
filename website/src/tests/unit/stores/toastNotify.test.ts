@@ -1,4 +1,13 @@
-import { $toastNotify, createToastNotify, removeToastById } from "@stores/toastNotify";
+import {
+  $toastNotify,
+  autoCloses,
+  createToastNotify,
+  dismissToast,
+  liveRegion,
+  removeToast,
+  splitStack,
+  STACK_LIMIT,
+} from "@stores/toastNotify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const enablePopoverSupport = () => {
@@ -13,86 +22,196 @@ const enablePopoverSupport = () => {
   });
 };
 
-describe("createToastNotify", () => {
-  beforeEach(() => {
-    enablePopoverSupport();
-    $toastNotify.set([]);
-  });
-  afterEach(() => {
-    vi.restoreAllMocks();
-    delete (HTMLElement.prototype as { popover?: unknown }).popover;
-  });
+beforeEach(() => {
+  enablePopoverSupport();
+  $toastNotify.set([]);
+  sessionStorage.clear();
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  delete (HTMLElement.prototype as { popover?: unknown }).popover;
+});
 
-  it("returns false and does not add toast when popover API is unavailable", () => {
+describe("createToastNotify", () => {
+  it("returns false and queues nothing without the Popover API", () => {
     delete (HTMLElement.prototype as { popover?: unknown }).popover;
-    const result = createToastNotify({ message: "test" });
-    expect(result).toBe(false);
+    expect(createToastNotify({ status: "info", title: "A" })).toBe(false);
     expect($toastNotify.get()).toHaveLength(0);
   });
 
-  it("assigns a UUID string id", () => {
-    createToastNotify({ message: "Hello" });
-    const [toast] = $toastNotify.get();
-    expect(typeof toast.id).toBe("string");
-    expect(toast.id).toMatch(/^[0-9a-f-]{36}$/);
+  it("appends: the newest toast is last (bottom of the stack)", () => {
+    createToastNotify({ status: "info", title: "First" });
+    createToastNotify({ status: "info", title: "Second" });
+    expect($toastNotify.get().map((t) => t.title)).toEqual(["First", "Second"]);
+    expect($toastNotify.get()[0].key).toMatch(/^[0-9a-f-]{36}$/);
   });
 
-  it("prepends new toast (newest at index 0)", () => {
-    createToastNotify({ message: "First" });
-    createToastNotify({ message: "Second" });
-    expect($toastNotify.get()[0].message).toBe("Second");
+  it("keeps every toast: older ones go behind '+ n', none is dropped", () => {
+    for (const title of ["A", "B", "C", "D", "E"]) createToastNotify({ status: "info", title });
+    expect($toastNotify.get()).toHaveLength(5);
   });
 
-  it("accepts top-center and bottom-center as valid positions", () => {
-    createToastNotify({ message: "A", position: "top-center" });
-    createToastNotify({ message: "B", position: "bottom-center" });
-    const positions = $toastNotify.get().map((t) => t.position);
-    expect(positions).toContain("top-center");
-    expect(positions).toContain("bottom-center");
+  describe("replace by id", () => {
+    it("replaces a toast with the same id in place, keeping its key and position", () => {
+      createToastNotify({ id: "connection", status: "warning", title: "Keene Verbindung" });
+      createToastNotify({ status: "info", title: "Other" });
+      const { key } = $toastNotify.get()[0];
+
+      expect(
+        createToastNotify({ id: "connection", status: "success", title: "Wieder online" }),
+      ).toBe(true);
+
+      const [first, second] = $toastNotify.get();
+      expect(first).toMatchObject({ key, rev: 1, status: "success", title: "Wieder online" });
+      expect(second.title).toBe("Other");
+      expect($toastNotify.get()).toHaveLength(2);
+    });
+
+    it("drops the replaced toast's options (no stale text or actions)", () => {
+      createToastNotify({
+        actions: [{ label: "Go", onClick: () => {} }],
+        id: "x",
+        status: "error",
+        text: "Old",
+        title: "Old",
+      });
+      createToastNotify({ id: "x", status: "success", title: "New" });
+      const [toast] = $toastNotify.get();
+      expect(toast.text).toBeUndefined();
+      expect(toast.actions).toBeUndefined();
+    });
   });
 
-  it("removes oldest toast of the position when MAX_PER_POSITION (3) is exceeded", () => {
-    createToastNotify({ message: "A", position: "top-right" });
-    createToastNotify({ message: "B", position: "top-right" });
-    createToastNotify({ message: "C", position: "top-right" });
-    createToastNotify({ message: "D", position: "top-right" });
+  describe("duplicate guard", () => {
+    it("does not show the same id with the same content twice", () => {
+      createToastNotify({ id: "update", status: "info", text: "T", title: "Neue Version is da" });
+      expect(
+        createToastNotify({ id: "update", status: "info", text: "T", title: "Neue Version is da" }),
+      ).toBe(false);
+      expect($toastNotify.get()).toHaveLength(1);
+      expect($toastNotify.get()[0].rev).toBe(0);
+    });
 
-    const forPos = $toastNotify.get().filter((t) => (t.position ?? "top-right") === "top-right");
-    expect(forPos).toHaveLength(3);
-    expect(forPos.map((t) => t.message)).not.toContain("A");
+    it("does not show the same title and text twice when there is no id", () => {
+      createToastNotify({ status: "error", text: "T", title: "Kopieren jeht nich" });
+      expect(createToastNotify({ status: "error", text: "T", title: "Kopieren jeht nich" })).toBe(
+        false,
+      );
+      expect($toastNotify.get()).toHaveLength(1);
+    });
+
+    it("does not show the same title and text twice across statuses or ids", () => {
+      createToastNotify({ id: "a", status: "error", text: "T", title: "Gleich" });
+      expect(createToastNotify({ status: "warning", text: "T", title: "Gleich" })).toBe(false);
+      expect($toastNotify.get()).toHaveLength(1);
+    });
+
+    it("shows the same title with a different text", () => {
+      createToastNotify({ status: "error", text: "One", title: "Cache klemmt" });
+      createToastNotify({ status: "error", text: "Two", title: "Cache klemmt" });
+      expect($toastNotify.get()).toHaveLength(2);
+    });
   });
 
-  it("persists timeout: null on the toast so the component never auto-dismisses", () => {
-    createToastNotify({ message: "Persistent", timeout: null });
-    expect($toastNotify.get()[0].timeout).toBeNull();
-  });
+  describe("once per session", () => {
+    it("shows a once-per-session toast only once, even after it was closed", () => {
+      const options = {
+        id: "browser-outdated",
+        oncePerSession: true,
+        status: "warning",
+        title: "Browser is veraltet",
+      } as const;
+      expect(createToastNotify(options)).toBe(true);
+      dismissToast("browser-outdated");
+      expect(createToastNotify(options)).toBe(false);
+      expect($toastNotify.get()).toHaveLength(0);
+      expect(sessionStorage.getItem("toast-once:browser-outdated")).toBe("1");
+    });
 
-  it("applies a default 5000ms timeout when none is specified", () => {
-    createToastNotify({ message: "Default" });
-    expect($toastNotify.get()[0].timeout).toBe(5000);
-  });
+    it("keys by title when there is no id", () => {
+      createToastNotify({ oncePerSession: true, status: "info", title: "Nich alles verfügbar" });
+      expect(sessionStorage.getItem("toast-once:Nich alles verfügbar")).toBe("1");
+    });
 
-  it("does not remove toasts from other positions when one position is full", () => {
-    createToastNotify({ message: "A", position: "top-right" });
-    createToastNotify({ message: "B", position: "top-right" });
-    createToastNotify({ message: "C", position: "top-right" });
-    createToastNotify({ message: "Left", position: "top-left" });
-    createToastNotify({ message: "D", position: "top-right" });
-
-    expect($toastNotify.get().some((t) => t.message === "Left")).toBe(true);
+    it("with blocked sessionStorage shows it once per page load (memory fallback)", () => {
+      vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+        throw new Error("blocked");
+      });
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new Error("blocked");
+      });
+      const options = { oncePerSession: true, status: "info", title: "Blocked storage" } as const;
+      expect(createToastNotify(options)).toBe(true);
+      $toastNotify.set([]);
+      expect(createToastNotify(options)).toBe(false);
+    });
   });
 });
 
-describe("removeToastById", () => {
-  beforeEach(() => {
-    enablePopoverSupport();
-    $toastNotify.set([]);
+describe("removeToast / dismissToast", () => {
+  it("removes by internal key", () => {
+    createToastNotify({ status: "info", title: "A" });
+    createToastNotify({ status: "info", title: "B" });
+    removeToast($toastNotify.get()[0].key);
+    expect($toastNotify.get().map((t) => t.title)).toEqual(["B"]);
   });
 
-  it("removes the toast with the given id synchronously", () => {
-    createToastNotify({ message: "Remove me", position: "top-right" });
-    const id = $toastNotify.get()[0].id!;
-    removeToastById(id);
-    expect($toastNotify.get().find((t) => t.id === id)).toBeUndefined();
+  it("removes by caller id and ignores an id that is not shown", () => {
+    createToastNotify({ id: "update", status: "info", title: "A" });
+    dismissToast("nope");
+    expect($toastNotify.get()).toHaveLength(1);
+    dismissToast("update");
+    expect($toastNotify.get()).toHaveLength(0);
+  });
+});
+
+describe("autoCloses (duration per status, SPEC E)", () => {
+  it.each([
+    ["success", true],
+    ["error", false],
+    ["info", false],
+    ["warning", false],
+  ] as const)("%s without actions closes by itself: %s", (status, expected) => {
+    expect(autoCloses({ status })).toBe(expected);
+  });
+
+  it("a success toast with an action stays", () => {
+    expect(autoCloses({ actions: [{ label: "Go", onClick: () => {} }], status: "success" })).toBe(
+      false,
+    );
+  });
+});
+
+describe("liveRegion (SPEC F)", () => {
+  it("sends errors to the assertive region, everything else to the polite one", () => {
+    expect(liveRegion("error")).toBe("assertive");
+    expect(liveRegion("info")).toBe("polite");
+    expect(liveRegion("warning")).toBe("polite");
+    expect(liveRegion("success")).toBe("polite");
+  });
+});
+
+describe("splitStack (SPEC D)", () => {
+  const toasts = ["A", "B", "C", "D", "E"].map((title, i) => ({
+    key: String(i),
+    rev: 0,
+    status: "info" as const,
+    title,
+  }));
+
+  it("desktop shows the newest three and counts the rest", () => {
+    const { hidden, shown } = splitStack(toasts, STACK_LIMIT.desktop);
+    expect(hidden).toBe(2);
+    expect(shown.map((t) => t.title)).toEqual(["C", "D", "E"]);
+  });
+
+  it("mobile shows only the newest", () => {
+    const { hidden, shown } = splitStack(toasts, STACK_LIMIT.mobile);
+    expect(hidden).toBe(4);
+    expect(shown.map((t) => t.title)).toEqual(["E"]);
+  });
+
+  it("hides nothing below the limit", () => {
+    expect(splitStack(toasts.slice(0, 2), STACK_LIMIT.desktop).hidden).toBe(0);
   });
 });

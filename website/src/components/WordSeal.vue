@@ -21,6 +21,7 @@
 </template>
 
 <script setup lang="ts">
+import { SOUND_FAILED } from "@composables/useVoicePlayer.ts";
 import { createToastNotify } from "@stores/toastNotify.ts";
 import { reportError } from "@utils/reportError.ts";
 import { useRafFn } from "@vueuse/core";
@@ -62,7 +63,7 @@ const onError = (): void => {
   if (!playing.value) return;
   finish();
   reportError(new Error(`[seal] audio error: ${props.audioUrl}`));
-  createToastNotify({ message: "Die Aufnahme lässt sich nich abspielen.", status: "error" });
+  createToastNotify(SOUND_FAILED);
 };
 
 async function toggle(): Promise<void> {
@@ -82,7 +83,7 @@ async function toggle(): Promise<void> {
     // AbortError: a pause cut the load off, not a broken file.
     if (error instanceof DOMException && error.name === "AbortError") return;
     reportError(new Error(`[seal] playback failed: ${props.audioUrl}`, { cause: error }));
-    createToastNotify({ message: "Die Aufnahme lässt sich nich abspielen.", status: "error" });
+    createToastNotify(SOUND_FAILED);
     return;
   }
   // Progress starts with the sound, not with the click: the file only loads now (preload="none").

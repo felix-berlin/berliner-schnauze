@@ -163,17 +163,21 @@ export type SendResult = boolean | "unsynced";
 export const sendFeedback = async (
   wordId: number,
   patch: Partial<MyFeedback>,
-  { fallbackMessage = "Hat nich jeklappt, versuch's nochma.", silent = false }: SendOptions = {},
+  {
+    fallbackMessage = "Deine Antwort konnte nicht gespeichert werden. Versuch es noch einmal.",
+    silent = false,
+  }: SendOptions = {},
 ): Promise<SendResult> => {
   const seq = ++sent;
   $sendError.set(null);
   const fail = (message: string | null, status?: number) => {
     if (silent) $sendError.set(message);
     else
-      createToastNotify({
-        message: message ?? fallbackMessage,
-        status: status === 429 ? "warning" : "error",
-      });
+      createToastNotify(
+        status === 429
+          ? { status: "warning", text: message ?? fallbackMessage, title: "Ma langsam" }
+          : { status: "error", text: message ?? fallbackMessage, title: "Nich jespeichert" },
+      );
     return false;
   };
   try {
@@ -216,7 +220,12 @@ export const sendFeedback = async (
     if (unsynced) {
       console.error(`[word-feedback] send ${wordId}: stored, totals not read back`);
       if (!silent)
-        createToastNotify({ message: state?.error ?? fallbackMessage, status: "warning" });
+        createToastNotify({
+          status: "warning",
+          text:
+            state?.error ?? "Deine Antwort ist gespeichert. Die Zahlen werden später aktualisiert.",
+          title: "Jespeichert, Zahlen fehlen",
+        });
       return "unsynced";
     }
     return true;

@@ -33,7 +33,7 @@ describe("ArticleShare.vue", () => {
     await Promise.resolve();
 
     expect(writeText).toHaveBeenCalledWith("https://berliner-schnauze.wtf/magazin/ein-beispiel");
-    expect(createToastNotify).toHaveBeenCalledWith({ message: "Link kopiert", status: "success" });
+    expect(createToastNotify).toHaveBeenCalledWith({ status: "success", title: "Link kopiert" });
     expect(trackEvent).toHaveBeenCalledWith("Magazin Share", "Link copied", "Ein Beispieltitel");
   });
 
@@ -46,8 +46,9 @@ describe("ArticleShare.vue", () => {
     await Promise.resolve();
 
     expect(createToastNotify).toHaveBeenCalledWith({
-      message: "Kopieren hat nich jeklappt.",
       status: "error",
+      text: "Der Link konnte nicht kopiert werden. Kopier ihn aus der Adresszeile.",
+      title: "Kopieren jeht nich",
     });
     expect(trackEvent).not.toHaveBeenCalled();
   });

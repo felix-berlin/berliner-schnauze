@@ -170,7 +170,7 @@ const body = (turnstileToken: string): Record<string, unknown> =>
 const onSubmit = async (): Promise<void> => {
   if (sending.value) return;
   if (!token.value) {
-    waiting.value = captchaWaitToast(captchaFailed.value).message;
+    waiting.value = captchaWaitToast(captchaFailed.value).text;
     sendWhenReady = !captchaFailed.value; // the click is not lost: it sends as soon as the token arrives
     return;
   }

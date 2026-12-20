@@ -296,6 +296,22 @@
         "components": [0.882353, 0.694118, 0.145098],
         "hex": "#e1b125"
       }
+    },
+    "blue": {
+      "300": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.560784, 0.705882, 0.839216],
+          "hex": "#8fb4d6"
+        }
+      },
+      "600": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.239216, 0.435294, 0.611765],
+          "hex": "#3d6f9c"
+        }
+      }
     }
   },
   "space": {

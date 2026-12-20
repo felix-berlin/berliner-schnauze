@@ -636,14 +636,7 @@ describe("WordStories actions (v23 SPEC §F)", () => {
       .trigger("click");
     await settle();
     expect(writeText).toHaveBeenCalledWith(`${location.origin}${location.pathname}#story-8`);
-    expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: "Link zur Jeschichte kopiert",
-        position: "bottom-right",
-        status: "success",
-        timeout: 4000,
-      }),
-    );
+    expect(toast).toHaveBeenCalledWith({ status: "success", title: "Link zur Jeschichte kopiert" });
   });
 
   it("tells when the link cannot be copied", async () => {
@@ -659,7 +652,11 @@ describe("WordStories actions (v23 SPEC §F)", () => {
       .find((i) => i.text() === "Link kopieren")!
       .trigger("click");
     await settle();
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ status: "error" }));
+    expect(toast).toHaveBeenCalledWith({
+      status: "error",
+      text: "Der Link konnte nicht kopiert werden. Kopier ihn aus der Adresszeile.",
+      title: "Kopieren jeht nich",
+    });
   });
 
   it("opens the report form under the story, sends it and then reads Jemeldet on this device", async () => {

@@ -286,15 +286,17 @@ onMounted(async () => {
   }
 });
 
-const TOAST = { position: "bottom-right", timeout: 4000 } as const;
-
 const copyLink = async (s: Story): Promise<void> => {
   try {
     await navigator.clipboard.writeText(`${location.origin}${location.pathname}#story-${s.id}`);
-    createToastNotify({ ...TOAST, message: "Link zur Jeschichte kopiert", status: "success" });
+    createToastNotify({ status: "success", title: "Link zur Jeschichte kopiert" });
   } catch (error) {
     reportError(error);
-    createToastNotify({ ...TOAST, message: "Link konnte nich kopiert werden.", status: "error" });
+    createToastNotify({
+      status: "error",
+      text: "Der Link konnte nicht kopiert werden. Kopier ihn aus der Adresszeile.",
+      title: "Kopieren jeht nich",
+    });
   }
 };
 

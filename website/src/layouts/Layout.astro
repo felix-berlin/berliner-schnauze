@@ -49,7 +49,7 @@ const footerMode = resolveFooterMode(Astro.slots.has('footer-callout'), footerCa
       <slot />
     </main>
     <ScrollToTop client:idle />
-    <ToastNotifyContainer client:only='vue' />
+    <ToastNotifyContainer client:load />
     <Modal client:idle />
     <SiteFooter excludeSlug={footerExcludeSlug} mode={footerMode}>
       <slot name='footer-callout' slot='callout' />

@@ -1,27 +1,185 @@
 @use "@styles/mixins" as mx;
 @use "@sass-butler/mixins" as butler-mx;
 
-// Toast: icon, .body (.message, optional .action button) and a .close button. Variants = status
-// (info, success, warning, error; unstyled for now). Enter/leave/move run through Vue's
-// TransitionGroup classes (name "toast": toast-enter-from …) on the root.
-// Public: --toast-notify-offscreen (where the toast slides from; set by the toast container).
+// Toast (Toasts v1, handoff/toast-v1/SPEC.md B, C, E): grid of icon, .content (.title, optional
+// .text and .actions) and the .close button; .timeline only on a toast that closes by itself.
+// Inverted surface: a dark toast on a light page, a light toast on a dark page (light-dark()).
+// Variants (data-variant, space-separated): the status (error, info, success, warning), plus
+// "title-only" (no text, no actions: the title is centred on the icon). State: data-state="paused"
+// (pointer or focus inside, the timeline stops). Enter/leave/move run through Vue's TransitionGroup
+// classes (name "toast") on the root.
 @include mx.component("toast-notify") {
   :scope {
-    // stylelint-disable-next-line function-disallowed-list -- colour inventory R66: one-off toast fill
-    --_bg: light-dark(rgb(240 172 133), rgb(39 46 53));
-    // stylelint-disable-next-line function-disallowed-list -- colour inventory R43: one-off (dark border only)
-    --_border: light-dark(transparent, rgb(85 92 98));
-    --_max: min(88vw, 400px); // one-off toast width
-    --_move: var(--duration-base); // the slide (0.3s)
+    --_bg: var(--color-inverse-surface);
+    --_fg: var(--color-inverse-text);
+    --_fg2: var(--color-inverse-text-muted);
+    --_line: var(--color-inverse-line);
+    --_pad-block: 14px; // SPEC B, 2px off both neighbouring space steps
+    --_actions-gap: 14px; // SPEC B, 2px off both neighbouring space steps
+    --_actions-top: 10px; // SPEC B, between space-2 and space-3
+    --_tap-pull: 6px; // SPEC B: 44px tap height pulled back into a text line
+    --_close-inset: 6px; // visible 32px hover fill inside the 44px tap target (SPEC B column)
+    --_nudge: 1px; // SPEC B: icon 1px down onto the title's cap height
+    --_in: 180ms; // SPEC E, no duration step within 30ms
+    --_ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+    --_life: 4s; // SPEC E: a success toast closes after 4 s
 
+    position: relative;
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) 32px;
+    column-gap: var(--space-3);
+    align-items: start;
+    inline-size: 100%;
+    padding: var(--_pad-block) var(--space-2) var(--_pad-block) var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--_bg);
+    color: var(--_fg);
+    box-shadow: var(--shadow-paper-lift);
+    overflow: hidden;
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-md);
+    line-height: 1.45;
+    letter-spacing: 0.3px;
+    pointer-events: auto; // the stack around it lets clicks through to the page
+    // Forced colours drop the background and shadow: keep an edge.
+    outline: 1px solid transparent;
+  }
+
+  // SPEC C: the status shows in the icon colour (--_tc) only. Error is red, never brand orange.
+  :scope[data-variant~="warning"] {
+    --_tc: var(--color-inverse-warning);
+  }
+
+  :scope[data-variant~="error"] {
+    --_tc: var(--color-inverse-danger);
+  }
+
+  :scope[data-variant~="info"] {
+    --_tc: var(--color-inverse-info);
+  }
+
+  :scope[data-variant~="success"] {
+    --_tc: var(--color-inverse-success);
+  }
+
+  .icon {
     display: flex;
+    margin-block-start: var(--_nudge);
+    color: var(--_tc);
+  }
+
+  :scope[data-variant~="title-only"] .content {
+    align-self: center;
+  }
+
+  .title {
+    margin: 0;
+    font-family: var(--font-condensed);
+    font-weight: 800;
+    font-size: var(--font-size-lg);
+    line-height: 1.25;
+    color: var(--_fg);
+  }
+
+  .text {
+    margin: var(--space-1) 0 0;
+    color: var(--_fg2);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-4);
-    color: var(--color-text-body);
-    background-color: var(--_bg);
-    border: 1px solid var(--_border);
-    padding: var(--space-3) var(--space-6);
-    max-inline-size: var(--_max);
+    gap: 0 var(--_actions-gap);
+    margin-block-start: var(--_actions-top);
+  }
+
+  .action {
+    min-block-size: var(--size-tap-target);
+    margin-block: calc(-1 * var(--_tap-pull));
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--_fg);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: var(--_tc);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+    cursor: pointer;
+  }
+
+  .action[data-variant="secondary"] {
+    font-weight: 400;
+    text-decoration: none;
+    opacity: 0.8;
+  }
+
+  // 44 x 44 tap target, pulled into the padding so the visible 16px X keeps the toast compact. It ends
+  // flush with the toast's edge (overflow: hidden would cut anything beyond); the hover fill sits
+  // --_close-inset inside it, so it never touches the edge.
+  .close {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: var(--size-tap-target);
+    block-size: var(--size-tap-target);
+    margin-block: calc(-1 * var(--space-3));
+    margin-inline-end: calc(-1 * var(--space-2));
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: none;
+    color: var(--_fg);
+    opacity: 0.7;
+    cursor: pointer;
+    transition: opacity var(--duration-fast) ease;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: var(--_close-inset);
+      border-radius: var(--radius-xs);
+      transition: background-color var(--duration-fast) ease;
+    }
+
+    svg {
+      position: relative; // above the hover fill
+    }
+
+    &:hover {
+      opacity: 1;
+    }
+
+    &:hover::before {
+      background: var(--_line);
+    }
+
+    &:focus-visible {
+      outline-offset: calc(-1 * var(--space-1)); // inside: a ring outside would be cut at the edge
+    }
+  }
+
+  :is(.action, .close):focus-visible {
+    outline: 2px solid var(--color-inverse-focus-ring);
+  }
+
+  .action:focus-visible {
+    outline-offset: 2px;
+  }
+
+  // SPEC B: 3px bar, 16px in from both sides, 5px above the bottom edge. Shrinks to the left.
+  // Hidden under reduced motion (the toast then closes after 6 s, ToastNotify.vue).
+  .timeline {
+    display: none;
+    position: absolute;
+    inset-inline: var(--space-4);
+    inset-block-end: var(--space-1);
+    block-size: 3px;
+    border-radius: var(--radius-xxs);
+    background: var(--_tc);
+    transform-origin: left;
   }
 
   // Leave-active needs position: absolute so the remaining toasts can FLIP into place.
@@ -33,55 +191,48 @@
     opacity: 0;
   }
 
+  // SPEC E: fade in 180 ms, fade out 150 ms. Without motion only the opacity changes.
+  :scope.toast-enter-active {
+    transition: opacity var(--_in) var(--_ease);
+  }
+
+  :scope.toast-leave-active {
+    transition: opacity var(--duration-fast) ease;
+  }
+
   // `transform` (not `translate`): Vue's FLIP move sets an inline transform on the same element.
   @include butler-mx.feature("motion") {
-    :scope:is(.toast-enter-active, .toast-leave-active) {
+    :scope.toast-enter-active {
       transition:
-        transform var(--_move) ease,
-        opacity var(--_move) ease;
-      will-change: transform, opacity;
+        opacity var(--_in) var(--_ease),
+        transform var(--_in) var(--_ease);
+    }
+
+    :scope.toast-enter-from {
+      transform: translateY(12px);
     }
 
     :scope.toast-move {
-      transition: transform var(--_move) ease;
-      will-change: transform;
+      transition: transform var(--duration-fast) ease;
     }
 
-    :scope:is(.toast-enter-from, .toast-leave-to) {
-      transform: var(--toast-notify-offscreen, none);
+    .timeline {
+      display: block;
+      animation: toast-notify-time var(--_life) linear both;
+    }
+
+    :scope[data-state="paused"] .timeline {
+      animation-play-state: paused;
     }
   }
-  @include butler-mx.feature("no-motion") {
-    :scope:is(.toast-enter-active, .toast-leave-active, .toast-move) {
-      transition: opacity var(--_move) ease;
+
+  @keyframes toast-notify-time {
+    from {
+      transform: scaleX(1);
     }
-  }
 
-  .icon {
-    flex: 0 0 auto;
-  }
-
-  .body {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-
-  // Wrappers hand the nested buttons their settings through the buttons' public properties.
-  .action {
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- 0.3rem: a compact action inside the toast, kept from before the token migration (space-1 is 0.25rem)
-    --button-padding: 0.3rem var(--space-3);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- em on purpose: the action follows the toast text size, no rem token can
-    --button-font-size: 0.85em;
-
-    display: flex;
-    white-space: nowrap;
-  }
-
-  .close {
-    --button-border-width: 0;
-
-    display: flex;
+    to {
+      transform: scaleX(0);
+    }
   }
 }
