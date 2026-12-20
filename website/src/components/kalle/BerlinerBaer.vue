@@ -90,11 +90,8 @@ const state = computed(() => [
   reaction.value,
 ].filter(Boolean).join(' '))
 
-const rootStyle = computed(() => ({
-  width: `${props.size}px`,
-  // The stylesheet reveals the bear once its poses and colours are available.
-  visibility: 'var(--_kalle-visibility, hidden)' as const,
-}))
+// The stylesheet reveals the bear once its poses and colours are available.
+const rootStyle = computed(() => `width:${props.size}px;visibility:var(--_kalle-visibility, hidden)`)
 
 const a11y = computed((): Record<string, string> => props.label
   ? { role: 'img', 'aria-label': props.label }
