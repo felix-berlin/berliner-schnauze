@@ -24,7 +24,3 @@ import { useId } from "vue";
 const show = useStore($showAppCallout);
 const titleId = `footer-callout-${useId()}`;
 </script>
-
-<style lang="scss">
-@use "@styles/components/footer-callout";
-</style>

@@ -167,10 +167,12 @@
   }
 
   // Morse underline: a symbol is lit at the loop's start and falls back (morse-underline; the easing holds it).
+  // Literal lift (= --_lift of the component), not var(): Chrome restyles a keyframe with var() on the main thread
+  // every frame (measured 76 vs 29 ms/s idle main thread on a word page, 4x CPU).
   @keyframes morse-underline-blink {
     from {
       opacity: 1;
-      translate: 0 var(--_lift);
+      translate: 0 -0.06em;
       scale: 1 1.35;
     }
 
