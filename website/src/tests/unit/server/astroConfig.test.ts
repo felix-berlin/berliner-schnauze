@@ -13,4 +13,13 @@ describe("astro.config.mjs", () => {
   it("caps request bodies: the suggest-word POST is anonymous and parsed before validation", () => {
     expect(config).toMatch(/bodySizeLimit\s*:\s*\d/);
   });
+
+  it("runtime-caches Kalle's mood stylesheets by their hashed build name", () => {
+    // They are left out of the precache, so this route is their only offline copy.
+    const source = config.match(/(\/\\\/kalle-mood-[^\n]*?\$\/)\.test/)?.[1];
+    expect(source).toBeDefined();
+    const pattern = new RegExp(source!.slice(1, -1));
+    expect(pattern.test("/_astro/kalle-mood-thumbs-up.Ab_c-1D.css")).toBe(true);
+    expect(pattern.test("/_astro/kalle-mood-wave.BUjEWzv_.css.map")).toBe(false);
+  });
 });

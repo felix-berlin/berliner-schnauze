@@ -119,6 +119,8 @@ function finishLoading(mood: BearMood, loaded: boolean) {
   if (mood !== pending.value) return
   pending.value = undefined
   if (loaded) setMood(mood)
+  // Without its sheet the pose is skipped, but a caller waiting for the end still gets it.
+  else if (mood === 'enter' || mood === 'exit') emit('done', mood)
 }
 onBeforeUnmount(() => clearTimeout(timer))
 

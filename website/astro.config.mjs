@@ -668,7 +668,7 @@ export default defineConfig({
             urlPattern: ({ request, sameOrigin, url }) =>
               sameOrigin &&
               request.destination === "style" &&
-              /\/kalle-mood-[\w-]+\.css$/.test(url.pathname),
+              /\/kalle-mood-[\w.-]+\.css$/.test(url.pathname),
             handler: "CacheFirst",
             options: {
               cacheName: "kalle-moods",
