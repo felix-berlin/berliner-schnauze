@@ -7,18 +7,45 @@
 <script lang="ts">
 export type BearMood =
   | 'idle'
+  | 'relaxed'
+  | 'enter'
+  | 'exit'
+  | 'follow'
   | 'wave'
-  | 'point'
+  | 'nod'
+  | 'shake'
   | 'thumbs-up'
+  | 'point'
+  | 'dismiss'
+  | 'shush'
+  | 'look'
+  | 'listen'
+  | 'think'
   | 'blank'
+  | 'cheer'
+  | 'facepalm'
+  | 'scare'
   | 'scratch'
+  | 'yawn'
+  | 'doze'
+  | 'nap'
+  | 'roar'
+  | 'dance'
+  | 'eat'
+  | 'beer'
+  | 'gangster'
 
 let bvCounter = 0
 </script>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import stylesheet from '@styles/berliner-baer.scss?url'
+const stylesheets = import.meta.glob<string>('/src/styles/kalle/kalle-mood-*.scss', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+})
+const stylesheet = (mood: BearMood) => stylesheets[`/src/styles/kalle/kalle-mood-${mood}.scss`]
 
 const props = withDefaults(defineProps<{
   /** Mood, see SPEC §5 */
@@ -33,6 +60,9 @@ const props = withDefaults(defineProps<{
   calm?: boolean
   /** Allow tapping: he flinches, the third tap makes him roar briefly */
   tappable?: boolean
+  /** Gaze direction for mood="follow", each -1 to 1 */
+  gazeX?: number
+  gazeY?: number
   /** Set: role="img" with this text. Empty: purely decorative (aria-hidden). */
   label?: string
   /** Forces a colour scheme, otherwise the bear follows the page's [data-theme] */
@@ -44,26 +74,52 @@ const props = withDefaults(defineProps<{
   disc: false,
   calm: undefined,
   tappable: false,
+  gazeX: 0,
+  gazeY: 0,
   label: '',
   theme: 'auto',
 })
+
+const emit = defineEmits<{
+  /** The enter or exit animation has finished */
+  (e: 'done', mood: BearMood): void
+}>()
 
 /* Mask id only after mounting: unique page-wide, also across several Astro islands.
    Before hydration only the thin seams between arm and body are missing. */
 const maskId = ref<string | undefined>()
 onMounted(() => { maskId.value = `bv-${++bvCounter}-m` })
 
-const active = ref<BearMood | 'roar'>(props.mood)
+const active = ref<BearMood>(props.mood)
+const sheet = ref(props.mood)
+const pending = ref<BearMood>()
+const sheets = computed(() => pending.value ? [sheet.value, pending.value] : [sheet.value])
 const switches = ref(0)
 const reaction = ref('')
 let taps = 0
 let reactionCount = 0
 let timer: ReturnType<typeof setTimeout> | undefined
 
-watch(() => props.mood, (next) => {
-  active.value = next
+function setMood(mood: BearMood) {
+  clearTimeout(timer)
+  sheet.value = mood
+  active.value = mood
   switches.value++
+  if (mood === 'enter' || mood === 'exit') {
+    timer = setTimeout(() => emit('done', mood), mood === 'enter' ? 900 : 2000)
+  }
+}
+
+watch(() => props.mood, (next) => {
+  pending.value = next === sheet.value ? undefined : next
+  if (!pending.value) setMood(next)
 })
+
+function finishLoading(mood: BearMood, loaded: boolean) {
+  if (mood !== pending.value) return
+  pending.value = undefined
+  if (loaded) setMood(mood)
+}
 onBeforeUnmount(() => clearTimeout(timer))
 
 const form = computed(() => {
@@ -91,7 +147,12 @@ const state = computed(() => [
 ].filter(Boolean).join(' '))
 
 // The stylesheet reveals the bear once its poses and colours are available.
-const rootStyle = computed(() => `width:${props.size}px;visibility:var(--_kalle-visibility, hidden)`)
+const rootStyle = computed(() => [
+  `width:${props.size}px`,
+  'visibility:var(--_kalle-visibility, hidden)',
+  `--_lx:${Math.max(-1, Math.min(1, props.gazeX))}`,
+  `--_ly:${Math.max(-1, Math.min(1, props.gazeY))}`,
+].join(';'))
 
 const a11y = computed((): Record<string, string> => props.label
   ? { role: 'img', 'aria-label': props.label }
@@ -122,8 +183,15 @@ defineExpose({ tap, keystroke })
 </script>
 
 <template>
-  <div class="c-berliner-baer" :data-variant="variants" :data-state="state" :style="rootStyle" @click="onClick">
-    <link rel="stylesheet" :href="stylesheet" />
+  <div class="c-berliner-baer" :data-kalle-sheet="sheet" :data-variant="variants" :data-state="state" :style="rootStyle" @click="onClick">
+    <link
+      v-for="mood in sheets"
+      :key="mood"
+      rel="stylesheet"
+      :href="stylesheet(mood)"
+      @load="finishLoading(mood, true)"
+      @error="finishLoading(mood, false)"
+    />
     <template v-if="form === 'full'"><svg style="display:block;inline-size:100%;block-size:auto" class="svg" viewBox="-140 -70 800 950" v-bind="a11y">
 <defs><mask :id="maskId" maskUnits="userSpaceOnUse" x="-200" y="-200" width="920" height="1200"><rect x="-200" y="-200" width="920" height="1200" fill="#fff"></rect><g class="upper"><g class="arm arm-l"><path d="M88.0 319.0L44 300" fill="none" stroke="#000" stroke-width="96" stroke-linecap="round"></path><g class="fore fore-l"><path d="M44 300L18.2 160.7" fill="none" stroke="#000" stroke-width="96" stroke-linecap="round"></path><ellipse cx="14" cy="138" rx="58" ry="54" fill="#000"></ellipse></g></g><g class="arm arm-r"><path d="M432.0 319.0L476 300" fill="none" stroke="#000" stroke-width="96" stroke-linecap="round"></path><g class="fore fore-r"><path d="M476 300L501.8 160.7" fill="none" stroke="#000" stroke-width="96" stroke-linecap="round"></path><ellipse cx="506" cy="138" rx="58" ry="54" fill="#000"></ellipse></g></g></g></mask></defs>
 <circle class="disc" cx="260" cy="440" r="360"></circle>
