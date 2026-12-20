@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.17.1](https://github.com/felix-berlin/berliner-schnauze/compare/v6.17.0...v6.17.1) (2026-12-20)
+
+### Performance Improvements
+
+* cut idle restyles, font preloads and a render-blocking stylesheet ([b9ff8b2](https://github.com/felix-berlin/berliner-schnauze/commit/b9ff8b25db036d82fb1c3f588cf733d8ed032aea))
+* **word:** keep hyphenation dictionary out of the WordActions bundle ([797ec81](https://github.com/felix-berlin/berliner-schnauze/commit/797ec817693879279ee43555ea89fef5a5c61f2f))
+
 # [6.17.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.16.0...v6.17.0) (2026-12-16)
 
 ### Features
