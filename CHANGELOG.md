@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.19.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.18.0...v6.19.0) (2026-12-20)
+
+### Features
+
+* **toast:** rebuild toasts as one popover stack with live regions ([bae95cf](https://github.com/felix-berlin/berliner-schnauze/commit/bae95cf81b5a152cc27b089f06b6e8b78b6421c6))
+
 # [6.18.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.17.2...v6.18.0) (2026-12-20)
 
 ### Bug Fixes
