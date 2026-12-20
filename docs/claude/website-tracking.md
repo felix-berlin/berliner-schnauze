@@ -58,10 +58,11 @@ Dazu Content-Impressions (`data-track-content`) für Zufallswort-Links, Banner, 
 
 In der Matomo-Oberfläche als Ziel „Ein Ereignis auslösen“ anlegen, Abgleich auf die Ereignisaktion („ist genau“): Matomo prüft pro Ziel nur ein Feld, jede Aktion hier ist eindeutig. „Beitrag gesendet“ zählt Geschichten mit.
 
-| Ziel                | Kategorie | Aktion                    | Name |
-| ------------------- | --------- | ------------------------- | ---- |
-| Wort vorgeschlagen  | Form      | Send                      | –    |
-| Beitrag gesendet    | Word      | Contribute sent           | –    |
-| Geschichte gesendet | Word      | Story sent                | –    |
-| Anki gekauft        | Anki      | Purchase Full             | –    |
-| Push aktiviert      | App       | Push subscription enabled | –    |
+| Ziel                       | Kategorie | Aktion                    | Name |
+| -------------------------- | --------- | ------------------------- | ---- |
+| Wort vorgeschlagen         | Form      | Send                      | –    |
+| Beitrag gesendet           | Word      | Contribute sent           | –    |
+| Geschichte gesendet        | Word      | Story sent                | –    |
+| Anki gekauft               | Anki      | Purchase Full             | –    |
+| Push aktiviert             | App       | Push subscription enabled | –    |
+| Thema-Suche ins Wörterbuch | Thema     | Global search from empty  | –    |
