@@ -81,6 +81,9 @@ const mount = async (url = "/themen/schimpf") => {
   vi.stubGlobal("location", win.location);
   vi.stubGlobal("getComputedStyle", win.getComputedStyle.bind(win));
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  vi.stubGlobal("addEventListener", win.addEventListener.bind(win));
+  vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => setTimeout(cb, 16));
+  vi.stubGlobal("cancelAnimationFrame", (id: number) => clearTimeout(id));
   vi.stubGlobal(
     "IntersectionObserver",
     class {
@@ -230,6 +233,25 @@ describe("themaList.ts", () => {
     );
     expect(q('.letters a[data-letter="D"]').getAttribute("aria-current")).toBe("location");
     expect(q('.letters a[data-letter="A"]').hasAttribute("aria-current")).toBe(false);
+  });
+
+  it("settles the current letter on scroll when no section crosses the band any more", async () => {
+    await mount();
+    const band = (el: string, top: number) =>
+      Object.assign(q(el), { getBoundingClientRect: () => ({ top }) as DOMRect });
+    // A and D both in the band: mid-jump A still reaches up to it, so A stays current.
+    band("#b-A", -400);
+    band("#b-D", 300);
+    ioCallback(
+      [q("#b-A"), q("#b-D")].map((target) => ({ isIntersecting: true, target })) as never,
+      {} as IntersectionObserver,
+    );
+    expect(q('.letters a[data-letter="A"]').getAttribute("aria-current")).toBe("location");
+    // The jump ends with D right under the bar, without an observer callback.
+    band("#b-D", 0);
+    dom.window.dispatchEvent(new dom.window.Event("scroll"));
+    vi.advanceTimersByTime(16);
+    expect(q('.letters a[data-letter="D"]').getAttribute("aria-current")).toBe("location");
   });
 
   it("opens and closes the A–Z grid: button, Escape, tap outside, letter choice", async () => {

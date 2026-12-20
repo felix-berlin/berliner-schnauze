@@ -112,16 +112,18 @@ export const initThemaList = (): void => {
   };
   const headerHeight = () =>
     Number.parseFloat(getComputedStyle(html).getPropertyValue("--site-header-height")) || 0;
-  const updateCurrent = () => {
+  const pickCurrent = (): string => {
     const visible = sections.filter((s) => !s.hidden);
     // The section that starts at or above the band's top edge (a jump lands it exactly there; the one before may
     // still touch the band with its last pixel), else the first one in the band.
-    const bandTop = headerHeight() + nav.offsetHeight + 8;
+    // Slack above the scroll padding's gap (--space-3) below the bar.
+    const bandTop = headerHeight() + nav.offsetHeight + 24;
     const band = visible.filter((s) => inBand.has(s));
     const top = band.findLast((s) => s.getBoundingClientRect().top <= bandTop) ?? band[0];
     const keep = visible.find((s) => s.dataset.section === current);
-    setCurrent((top ?? keep ?? visible[0])?.dataset.section ?? "");
+    return (top ?? keep ?? visible[0])?.dataset.section ?? "";
   };
+  const updateCurrent = () => setCurrent(pickCurrent());
   const io = new IntersectionObserver(
     (entries) => {
       for (const e of entries)
@@ -132,6 +134,21 @@ export const initThemaList = (): void => {
     { rootMargin: `-${Math.round(headerHeight() + nav.offsetHeight)}px 0px -55% 0px` },
   );
   for (const s of sections) io.observe(s);
+  // The observer fires only when a section crosses the band; after a smooth jump nothing crosses any more, so the
+  // scroll position settles the current letter too (once per frame, only when it changes).
+  let frame = 0;
+  addEventListener(
+    "scroll",
+    () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const letter = pickCurrent();
+        if (letter !== current) setCurrent(letter);
+      });
+    },
+    { passive: true, signal },
+  );
 
   // Filtering (SPEC B7, D): search and pills combine with AND, several pills with OR.
   let painted = "";
@@ -344,6 +361,7 @@ export const initThemaList = (): void => {
       ac.abort();
       clearTimeout(timer);
       clearTimeout(trackTimer);
+      cancelAnimationFrame(frame);
       io.disconnect();
       barObserver.disconnect();
       html.style.removeProperty("--thema-bar-height");

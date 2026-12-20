@@ -10,7 +10,14 @@
     --_bar: var(--thema-bar-height, 3.5rem); // the sticky letter bar, measured by themaList.ts
 
     // SPEC E: a jump target or focused element never sits under the header and the sticky letter bar.
-    scroll-padding-block-start: calc(var(--site-header-height) + var(--_bar));
+    // Plus a gap, so a jump target does not butt against the bar's bottom line.
+    scroll-padding-block-start: calc(var(--site-header-height) + var(--_bar) + var(--space-3));
+  }
+
+  // The scroll padding above already clears header and bar; base/_body.scss's :target margin would add the header
+  // a second time to a section named in the address (#b-K).
+  .o-themen :target {
+    scroll-margin-block-start: 0;
   }
 
   html:has(.o-themen) body {
@@ -451,7 +458,7 @@
       gap: var(--space-2) var(--space-3);
       align-items: center;
       margin: var(--space-4) calc(-1 * var(--space-4)) 0;
-      padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+      padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
       border-block: var(--_b1) solid var(--_line);
       border-block-end: var(--_b2) solid var(--_strong);
       background: var(--_page);
@@ -460,7 +467,7 @@
         flex-wrap: nowrap;
         gap: var(--space-2);
         margin: var(--space-5) 0 0;
-        padding: var(--space-1) 0;
+        padding: var(--space-2) 0;
       }
     }
 
@@ -590,7 +597,7 @@
 
         @include mx.breakpoint("word") {
           position: sticky;
-          inset-block-start: calc(var(--site-header-height) + var(--_bar) + var(--space-1));
+          inset-block-start: calc(var(--site-header-height) + var(--_bar) + var(--space-4));
           align-self: start;
           margin: 0;
           font-size: var(--_fs56);
