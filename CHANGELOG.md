@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.18.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.17.2...v6.18.0) (2026-12-20)
+
+### Bug Fixes
+
+* **themen:** give the sticky letter bar room and land jumps right below it ([6b898d1](https://github.com/felix-berlin/berliner-schnauze/commit/6b898d13b3b80cdaffedc7f7c6f7d6145e4cc24c))
+
+### Features
+
+* **themen:** rebuild Thema page and overview after Themen v1 ([f11fadb](https://github.com/felix-berlin/berliner-schnauze/commit/f11fadb9095268fb1aa11f8c39cd61abd52086ad))
+* **themen:** track Thema search, filters, jumps and internal links in Matomo ([06fb63e](https://github.com/felix-berlin/berliner-schnauze/commit/06fb63ec2a116fb67b2b783bc562ff0ae4c377cf))
+
 ## [6.17.2](https://github.com/felix-berlin/berliner-schnauze/compare/v6.17.1...v6.17.2) (2026-12-20)
 
 ### Bug Fixes
