@@ -12,10 +12,10 @@ const style = (page: Page) =>
     return { display: s.display, opacity: s.opacity, pointerEvents: s.pointerEvents };
   });
 
-// WebKit under Playwright fails to register the service worker, and the "Nich alles verfügbar" toast (it stays until
-// closed) sits over the button on mobile: mark it as already shown this session.
+// Playwright's WebKit counts as outdated for the browserslist check, and the "Browser is veraltet" toast (it stays
+// until closed) sits over the button on mobile: mark it as already shown this session.
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem("toast-once:sw-unavailable", "1"));
+  await page.addInitScript(() => sessionStorage.setItem("toast-once:browser-outdated", "1"));
 });
 
 // "/" is short, so it already reaches the footer at 1200px; /wort/anmachen is a required slug.
