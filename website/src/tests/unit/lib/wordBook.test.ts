@@ -5,6 +5,7 @@ import {
   isAmazonLink,
   isWebUrl,
   pickBook,
+  pickBooks,
   pickMoreBooks,
 } from "@lib/wordBook.ts";
 import { describe, expect, it } from "vitest";
@@ -169,5 +170,26 @@ describe("book link guard", () => {
       "Als Amazon-Partner verdiene ich an qualifizierten Verkäufen.",
     );
     expect(disclosureFor("https://other.example/x", cms)).toBeUndefined();
+  });
+});
+
+describe("pickBooks (Thema page, Zum Weiterlesen)", () => {
+  const all = [
+    { alleThemen: true, href: "https://shop.example/e", title: "E" },
+    { alleThemen: true, href: "javascript:x", title: "Bad" },
+    { href: "https://shop.example/x", themen: [3] }, // no title
+    ...books,
+    { alleThemen: true, href: "https://shop.example/f", themen: [3], title: "F" },
+  ] as typeof books;
+
+  it("takes the Thema's books first, then alleThemen, each once, at most 3", () => {
+    expect(pickBooks(all, 3).map((b) => b.title)).toEqual(["B", "C", "F"]);
+    expect(pickBooks(all, 1).map((b) => b.title)).toEqual(["A", "E", "F"]);
+    expect(pickBooks(all, 3, 5).map((b) => b.title)).toEqual(["B", "C", "F", "E"]);
+  });
+
+  it("falls back to alleThemen only and skips books without a title or a web link", () => {
+    expect(pickBooks(all, 99).map((b) => b.title)).toEqual(["E", "F"]);
+    expect(pickBooks([], 1)).toEqual([]);
   });
 });

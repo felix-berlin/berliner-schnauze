@@ -33,7 +33,8 @@ test.describe("On-demand routes", () => {
     expect(await index.text()).toContain("/sitemap-0.xml");
     const xml = await (await request.get("/sitemap-0.xml")).text();
     expect(xml).toMatch(/<loc>[^<]*\/wort\/aasen<\/loc><lastmod>\d{4}-\d\d-\d\dT[^<]*Z<\/lastmod>/);
-    expect(xml).toContain("/themen/essen-trinken");
+    // Themen below 20 words are noindex and stay out of the sitemap; every seeded Thema is that small.
+    expect(xml).not.toContain("/themen/essen-trinken");
     expect(xml).toContain("/magazin/berlinerisch-fuer-anfaenger");
     expect(xml).not.toMatch(/\/settings|\/anki\/danke/);
   });

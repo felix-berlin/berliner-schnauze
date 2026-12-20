@@ -76,6 +76,30 @@ export const pickMoreBooks = (
     )
     .slice(0, limit);
 
+const hasThema = (book: AffiliateBook, themaId: number): boolean =>
+  book.themen?.some((t) => (typeof t === "object" ? t.id : t) === themaId) ?? false;
+
+/**
+ * „Zum Weiterlesen“ on a Thema page (docs/design/themen-v1/SPEC.md F): first the books listed for this Thema, then
+ * those marked `alleThemen`, each once, only with a web link; at most `limit`.
+ */
+export type LinkedBook = AffiliateBook & { href: string; title: string };
+
+const isLinked = (b: AffiliateBook): b is LinkedBook => !!b.title && isWebUrl(b.href);
+
+export const pickBooks = (
+  books: readonly AffiliateBook[],
+  themaId: number,
+  limit = 3,
+): LinkedBook[] => {
+  const linked = books.filter(isLinked);
+  const forThema = linked.filter((b) => hasThema(b, themaId));
+  return [...forThema, ...linked.filter((b) => b.alleThemen && !forThema.includes(b))].slice(
+    0,
+    limit,
+  );
+};
+
 /**
  * The first book listed for the word's first Thema (`themen` hold ids or populated Themen); else the first book
  * marked `alleThemen`, which fits every word, also one without a Thema.
@@ -86,10 +110,7 @@ export const pickBook = (
 ): AffiliateBook | undefined => {
   const linked = books.filter((b) => isWebUrl(b.href));
   return (
-    (firstThemaId === undefined
-      ? undefined
-      : linked.find((b) =>
-          b.themen?.some((t) => (typeof t === "object" ? t.id : t) === firstThemaId),
-        )) ?? linked.find((b) => b.alleThemen)
+    (firstThemaId === undefined ? undefined : linked.find((b) => hasThema(b, firstThemaId))) ??
+    linked.find((b) => b.alleThemen)
   );
 };

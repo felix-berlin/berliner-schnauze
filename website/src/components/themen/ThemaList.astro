@@ -1,0 +1,138 @@
+---
+import type { ThemaEntry } from '@services/payload/themen.ts';
+
+import { formatCount, type LetterGroup, LETTERS, OTHER_LETTER } from '@lib/themen.ts';
+import { routeToWord } from '@utils/helpers.ts';
+
+import ThemaLetters from '@components/themen/ThemaLetters.astro';
+import ChevronRight from '~icons/lucide/chevron-right';
+import LayoutGrid from '~icons/lucide/layout-grid';
+import Search from '~icons/lucide/search';
+import X from '~icons/lucide/x';
+
+// SPEC B4/B7: „Alle … Wörter von A bis Z“. The server renders every word (SPEC G); the script (themaList.ts) only
+// hides entries. Without JavaScript the search, pills, A–Z grid and the magnifier stay hidden (`.js` parts, SPEC D).
+interface Props {
+  groups: LetterGroup<ThemaEntry>[];
+  pills: { count: number; name: string; slug: string }[];
+  slug: string;
+  total: number;
+}
+
+const { groups, pills, slug, total } = Astro.props;
+const withWords = new Set(groups.map((g) => g.letter));
+// The register: A–Z, plus „#“ only when a word starts with something else.
+const letters = withWords.has(OTHER_LETTER) ? [...LETTERS, OTHER_LETTER] : LETTERS;
+const first = groups[0];
+const n = formatCount(total);
+---
+
+<div class='list' data-thema-list data-total={total}>
+  <h2 class='struct h2' id='alle'>Alle {n} Wörter von A bis Z</h2>
+
+  <div class='tools js'>
+    <label class='q'>
+      <Search aria-hidden='true' height='18' width='18' />
+      <span class='u-sr-only'>In diesem Thema suchen</span>
+      <input
+        autocomplete='off'
+        data-q
+        enterkeyhint='search'
+        placeholder='Wort oder Bedeutung suchen'
+        spellcheck='false'
+        type='search'
+      />
+      <button aria-label='Suche leeren' class='x' data-clear hidden type='button'>
+        <X aria-hidden='true' height='20' width='20' />
+      </button>
+    </label>
+
+    {
+      pills.length > 0 && (
+        <div aria-labelledby='auch-legende' class='pills' role='group'>
+          <p class='legend' id='auch-legende'>Überschneidung mit anderen Themen:</p>
+          <ul>
+            {pills.map((p) => (
+              <li>
+                <button aria-pressed='false' class='pill' data-pill={p.slug} data-name={p.name} type='button'>
+                  {p.name} <span class='nm'>{formatCount(p.count)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+
+    <div class='status' role='status'>
+      <p class='hits' data-hits></p>
+      <div class='leer' data-empty hidden>
+        <h3 class='struct'>Keine Treffer für „<span data-empty-q></span>“ in diesem Thema</h3>
+        <p>
+          Gesucht habe ich in allen {n} Wörtern und ihren Bedeutungen. Vielleicht steht das Wort in einem anderen
+          Thema.
+        </p>
+        <ul>
+          <li><a data-global href='/wort'>Im ganzen Wörterbuch suchen<ChevronRight aria-hidden='true' /></a></li>
+          <li>
+            <a data-reset href={`/themen/${slug}#alle`}>
+              Suche leeren und alle Wörter zeigen<ChevronRight aria-hidden='true' />
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <nav aria-label='Buchstaben' class='abc' data-abc>
+    <button aria-controls='abc-raster' aria-expanded='false' class='az js' data-az type='button'>
+      <LayoutGrid aria-hidden='true' height='18' width='18' />A–Z
+    </button>
+    <p class='cur js'>
+      <b class='struct' data-cur-letter>{first?.letter}</b>
+      <span><span class='nm' data-cur-count>{formatCount(first?.entries.length ?? 0)}</span>
+        <span data-cur-unit>{first?.entries.length === 1 ? 'Wort' : 'Wörter'}</span></span
+      >
+    </p>
+    <ul class='letters'>
+      <ThemaLetters letters={letters} withWords={withWords} />
+    </ul>
+    <button aria-label='Im Thema suchen' class='lu js' data-find type='button'>
+      <Search aria-hidden='true' height='20' width='20' />
+    </button>
+    <div class='raster js' data-raster hidden id='abc-raster'>
+      <ul>
+        <ThemaLetters letters={letters} withWords={withWords} />
+      </ul>
+    </div>
+  </nav>
+
+  {
+    groups.map((g) => (
+      <section aria-labelledby={`h-${g.letter}`} class='letter' data-section={g.letter} id={`b-${g.letter}`}>
+        <h3 class='struct' id={`h-${g.letter}`} tabindex='-1'>{g.letter}</h3>
+        {/* SPEC G: a glossary; one <div> per entry so the whole row is the link (stretched in CSS). */}
+        <dl class='words'>
+          {g.entries.map((e) => (
+            <div class='entry' data-auch={e.auch.join(' ')} data-entry>
+              <dt>
+                <a href={routeToWord(e.slug)}>{e.word}</a>
+              </dt>
+              {e.meanings.length > 0 && <dd>{e.meanings.join('; ')}</dd>}
+            </div>
+          ))}
+        </dl>
+      </section>
+    ))
+  }
+</div>
+
+{/* TODO(themen): SPEC H4: no „abwertend“ label in the list; words have no field for it yet. */}
+{/* TODO(themen): SPEC H5: duplicate entries (Achtgroschenjunge / Achtjroschenjunge) are data care (merge as alternative words in the CMS), not part of this page. */}
+{/* TODO(themen): SPEC H6: no word-type filter while hardly any word has a type (14 of 548). */}
+
+<script>
+  import { initThemaList } from '@components/themen/themaList.ts';
+
+  document.addEventListener('astro:page-load', initThemaList);
+</script>

@@ -1,3 +1,4 @@
+import { isIndexable } from "@lib/themen.ts";
 import { fetchAllChangelogs } from "@services/payload/changelogs.ts";
 import { fetchAllPosts } from "@services/payload/posts.ts";
 import { fetchAllThemen } from "@services/payload/themen.ts";
@@ -39,7 +40,11 @@ export const buildSitemapEntries = async (site: URL): Promise<SitemapEntry[]> =>
   const entries: { lastmod?: string; path: string }[] = [
     ...STATIC_PATHS.map((path) => ({ path })),
     ...changelogs.map((c) => ({ path: `/changelog/${c.version}` })),
-    ...themen.map((t) => ({ path: docPath("themen", t.slug) })),
+    // Themen v1 SPEC G: a Thema without words is a 404, one below 20 words or with a CMS noindex is noindex:
+    // none of them belongs here.
+    ...themen
+      .filter((t) => isIndexable(t.count, t.meta?.noindex))
+      .map((t) => ({ path: docPath("themen", t.slug) })),
     ...posts.map((p) => ({
       lastmod: isoDate(p.contentModifiedAt),
       path: docPath("posts", p.slug),
