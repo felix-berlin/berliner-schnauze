@@ -112,7 +112,7 @@ const n = formatCount(total);
       <section aria-labelledby={`h-${g.letter}`} class='letter' data-section={g.letter} id={`b-${g.letter}`}>
         <h3 class='struct' id={`h-${g.letter}`} tabindex='-1'>{g.letter}</h3>
         {/* SPEC G: a glossary; one <div> per entry so the whole row is the link (stretched in CSS). */}
-        <dl class='words'>
+        <dl class='words' data-track-section='liste'>
           {g.entries.map((e) => (
             <div class='entry' data-auch={e.auch.join(' ')} data-entry>
               <dt>

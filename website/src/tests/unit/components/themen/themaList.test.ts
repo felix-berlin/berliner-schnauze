@@ -5,6 +5,12 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 import { createAstroRender } from "../../helpers";
 
+const { setMatomoSearch, trackEvent } = vi.hoisted(() => ({
+  setMatomoSearch: vi.fn(),
+  trackEvent: vi.fn(),
+}));
+vi.mock("@utils/analytics", () => ({ setMatomoSearch, trackEvent }));
+
 // The Thema A–Z list (docs/design/themen-v1/SPEC.md B4, B7, D): server HTML from ThemaList.astro, then the script.
 const entry = (word: string, meanings: string[], auch: string[] = []) => ({
   auch,
@@ -51,6 +57,7 @@ let location: Location;
 const scrollIntoView = vi.fn();
 
 beforeEach(() => {
+  vi.clearAllMocks();
   vi.useFakeTimers();
   observed.length = 0;
   scrollIntoView.mockClear();
@@ -273,6 +280,45 @@ describe("themaList.ts", () => {
     expect(dussel.firstChild).toBe(before); // no match then or now: untouched
     search("du");
     expect(dussel.innerHTML).toBe("<mark>Du</mark>ssel");
+  });
+
+  describe("Matomo (docs/claude/website-tracking.md)", () => {
+    it("counts a search once per typing pause with its hits, not a restored address", async () => {
+      await mount("/themen/schimpf?q=dumm");
+      vi.advanceTimersByTime(2000);
+      expect(setMatomoSearch).not.toHaveBeenCalled();
+      search("aas");
+      search("aasx"); // changed within the pause: only the last one counts
+      vi.advanceTimersByTime(1000);
+      expect(setMatomoSearch).toHaveBeenCalledExactlyOnceWith("aasx", "Thema Search", 0);
+      search("du");
+      search(""); // cleared within the pause: nothing
+      vi.advanceTimersByTime(1000);
+      expect(setMatomoSearch).toHaveBeenCalledTimes(1);
+    });
+
+    it("tracks pills, the reset, letter jumps and the way out of an empty search", async () => {
+      await mount();
+      pill("koerper").click();
+      pill("koerper").click();
+      q('nav a[data-letter="D"]').click();
+      search("zzz");
+      q("[data-global]").click();
+      q("[data-reset]").click();
+      expect(trackEvent.mock.calls).toEqual([
+        ["Thema", "Filter changed", "auch:koerper"],
+        ["Thema", "Filter changed", "auch:koerper:off"],
+        ["Thema", "Alphabet jump", "D"],
+        ["Thema", "Global search from empty", ""],
+        ["Thema", "Filter changed", "reset"],
+      ]);
+    });
+
+    it("names the block of an internal link", async () => {
+      await mount();
+      q('[data-entry] a[href="/wort/aas"]').click();
+      expect(trackEvent).toHaveBeenCalledExactlyOnceWith("Thema", "Internal link", "liste");
+    });
   });
 
   it("moves to the search field with the magnifier", async () => {

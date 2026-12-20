@@ -1,9 +1,12 @@
 import { fold, formatCount, highlightParts, matchesPills, normalizeQuery } from "@lib/themen.ts";
+import { setMatomoSearch, trackEvent } from "@utils/analytics";
 
 // Behaviour of the Thema A–Z list (docs/design/themen-v1/SPEC.md D): live search and pills hide server-rendered
 // entries, the letter bar follows the scroll position, the A–Z grid opens on mobile, state lives in the URL.
 
 const DEBOUNCE_MS = 150;
+/** Site search counts one query per typing pause (like useSearchTracking on /wort). */
+const SEARCH_TRACK_MS = 1000;
 
 type Row = {
   el: HTMLElement;
@@ -132,9 +135,12 @@ export const initThemaList = (): void => {
 
   // Filtering (SPEC B7, D): search and pills combine with AND, several pills with OR.
   let painted = "";
-  const apply = ({ syncUrl = true } = {}) => {
+  let tracked = "";
+  let trackTimer: ReturnType<typeof setTimeout> | undefined;
+  const apply = ({ syncUrl = true, track = true } = {}) => {
     const raw = input.value.trim();
     const q = normalizeQuery(raw);
+    const queryChanged = q !== painted;
     const picked = pills.filter((p) => p.getAttribute("aria-pressed") === "true");
     const slugs = picked.map((p) => p.dataset.pill!);
     let shown = 0;
@@ -143,7 +149,7 @@ export const initThemaList = (): void => {
       const ok = (!q || hit) && matchesPills(row.auch, slugs);
       row.el.hidden = !ok;
       if (ok) shown++;
-      if (q !== painted && (hit || row.marked)) {
+      if (queryChanged && (hit || row.marked)) {
         paint(row.link, row.word, q, row.foldedWord);
         if (row.dd) paint(row.dd, row.meanings, q, row.foldedMeanings);
         row.marked = hit;
@@ -157,6 +163,18 @@ export const initThemaList = (): void => {
         a.hidden = !has;
       for (const off of nav.querySelectorAll<HTMLElement>(`[data-off="${s.dataset.section}"]`))
         off.hidden = has;
+    }
+
+    // Matomo site search (docs/claude/website-tracking.md): the term with its hit count, once per typing pause; 0 hits
+    // is a gap in the Thema. A query changed or cleared within the pause drops the pending one.
+    if (track && queryChanged) {
+      clearTimeout(trackTimer);
+      const count = shown;
+      if (q && q !== tracked)
+        trackTimer = setTimeout(() => {
+          tracked = q;
+          setMatomoSearch(raw, "Thema Search", count);
+        }, SEARCH_TRACK_MS);
     }
 
     const filtered = !!q || slugs.length > 0;
@@ -205,6 +223,7 @@ export const initThemaList = (): void => {
     clearTimeout(timer);
     input.value = "";
     for (const p of pills) p.setAttribute("aria-pressed", "false");
+    trackEvent("Thema", "Filter changed", "reset");
     apply();
   };
   clear.addEventListener(
@@ -230,7 +249,9 @@ export const initThemaList = (): void => {
     pill.addEventListener(
       "click",
       () => {
-        pill.setAttribute("aria-pressed", String(pill.getAttribute("aria-pressed") !== "true"));
+        const on = pill.getAttribute("aria-pressed") !== "true";
+        pill.setAttribute("aria-pressed", String(on));
+        trackEvent("Thema", "Filter changed", `auch:${pill.dataset.pill}${on ? "" : ":off"}`);
         apply();
       },
       { signal },
@@ -273,12 +294,28 @@ export const initThemaList = (): void => {
       const section = sections.find((s) => s.dataset.section === letter);
       if (!section) return;
       setOpen(false);
+      trackEvent("Thema", "Alphabet jump", letter);
       section.scrollIntoView({ behavior: behavior(), block: "start" });
       section.querySelector<HTMLElement>("h3")?.focus({ preventScroll: true });
       setCurrent(letter);
       const url = new URL(location.href);
       url.hash = `b-${letter}`;
       history.replaceState(history.state, "", url);
+    },
+    { signal },
+  );
+
+  // Matomo: which block sends visitors on (to a word or another Thema), and the way out of an empty search. The
+  // page's other links (books, breadcrumbs) are tracked elsewhere or by Matomo's own link tracking.
+  const page = root.closest<HTMLElement>("[data-thema-page]") ?? root;
+  page.addEventListener(
+    "click",
+    (event) => {
+      const link = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
+      if (!link) return;
+      if (link.matches("[data-global]")) trackEvent("Thema", "Global search from empty", "");
+      const section = link.closest<HTMLElement>("[data-track-section]")?.dataset.trackSection;
+      if (section) trackEvent("Thema", "Internal link", section);
     },
     { signal },
   );
@@ -298,13 +335,15 @@ export const initThemaList = (): void => {
   input.value = params.get("q") ?? "";
   const auch = new Set((params.get("auch") ?? "").split(",").filter(Boolean));
   for (const p of pills) p.setAttribute("aria-pressed", String(auch.has(p.dataset.pill!)));
-  apply({ syncUrl: false });
+  // Restoring a shared address is no visitor action: no site search event (docs/claude/website-tracking.md).
+  apply({ syncUrl: false, track: false });
 
   document.addEventListener(
     "astro:before-swap",
     () => {
       ac.abort();
       clearTimeout(timer);
+      clearTimeout(trackTimer);
       io.disconnect();
       barObserver.disconnect();
       html.style.removeProperty("--thema-bar-height");
