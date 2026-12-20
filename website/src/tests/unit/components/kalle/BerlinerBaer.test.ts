@@ -1,10 +1,13 @@
-import { mount } from "@vue/test-utils";
+import { type DOMWrapper, mount } from "@vue/test-utils";
 import { describe, it, expect, vi } from "vitest";
 
 import BerlinerBaer from "@/components/kalle/BerlinerBaer.vue";
 
 const tok = (w: { attributes: (n: string) => string | undefined }, a: string) =>
   (w.attributes(a) ?? "").split(" ");
+// The sheet requested by the last mood change renders after the active one; test URLs are empty.
+const pendingSheet = (w: { findAll: (s: "link") => DOMWrapper<HTMLLinkElement>[] }) =>
+  w.findAll("link").at(-1)!;
 
 describe("BerlinerBaer", () => {
   it("renders the mood as a state token", () => {
@@ -75,10 +78,58 @@ describe("BerlinerBaer", () => {
   it("springs on every mood change", async () => {
     const w = mount(BerlinerBaer, { props: { mood: "idle" } });
     expect(tok(w, "data-state")).not.toContain("sw-a");
-    await w.setProps({ mood: "nod" });
+    await w.setProps({ mood: "wave" });
+    await pendingSheet(w).trigger("load");
     expect(tok(w, "data-state")).toContain("sw-a");
-    await w.setProps({ mood: "shake" });
+    await w.setProps({ mood: "point" });
+    await pendingSheet(w).trigger("load");
     expect(tok(w, "data-state")).toContain("sw-b");
+  });
+
+  it("keeps the active pose until the requested stylesheet loads", async () => {
+    const w = mount(BerlinerBaer, { props: { mood: "wave" } });
+    expect(w.findAll("link")).toHaveLength(1);
+    await w.setProps({ mood: "dance" });
+    expect(w.findAll("link")).toHaveLength(2);
+    expect(tok(w, "data-state")).toContain("wave");
+
+    await pendingSheet(w).trigger("error");
+    expect(w.findAll("link")).toHaveLength(1);
+    expect(tok(w, "data-state")).toContain("wave");
+
+    await w.setProps({ mood: "beer" });
+    const outdated = pendingSheet(w);
+    await w.setProps({ mood: "point" });
+    await outdated.trigger("load");
+    expect(tok(w, "data-state")).toContain("wave");
+
+    const next = pendingSheet(w);
+    await next.trigger("load");
+    expect(tok(w, "data-state")).toContain("point");
+    expect(w.findAll("link")).toHaveLength(1);
+    expect(w.get("link").element).toBe(next.element);
+  });
+
+  it("drops the pending sheet when the mood returns to the active one", async () => {
+    const w = mount(BerlinerBaer, { props: { mood: "wave" } });
+    await w.setProps({ mood: "dance" });
+    const dance = pendingSheet(w);
+    await w.setProps({ mood: "wave" });
+    expect(w.findAll("link")).toHaveLength(1);
+    await dance.trigger("load");
+    expect(tok(w, "data-state")).toContain("wave");
+    expect(tok(w, "data-state")).not.toContain("dance");
+  });
+
+  it("still reports enter and exit when their sheet fails to load", async () => {
+    const w = mount(BerlinerBaer, { props: { mood: "wave" } });
+    await w.setProps({ mood: "enter" });
+    await pendingSheet(w).trigger("error");
+    expect(w.emitted("done")?.[0]).toEqual(["enter"]);
+    expect(tok(w, "data-state")).toContain("wave");
+    await w.setProps({ mood: "exit" });
+    await pendingSheet(w).trigger("error");
+    expect(w.emitted("done")?.[1]).toEqual(["exit"]);
   });
 
   it("flinches on tap, roars on the third tap and returns", async () => {
@@ -109,14 +160,17 @@ describe("BerlinerBaer", () => {
     await w.vm.$nextTick();
     expect(tok(w, "data-state")).toContain("type-a");
   });
-
-  it("reports the end of enter and exit", async () => {
+  it("reports the end of enter and exit after their stylesheet loads", async () => {
     vi.useFakeTimers();
-    const w = mount(BerlinerBaer, { props: { mood: "idle" } });
+    const w = mount(BerlinerBaer);
     await w.setProps({ mood: "enter" });
+    vi.advanceTimersByTime(900);
+    expect(w.emitted("done")).toBeUndefined();
+    await pendingSheet(w).trigger("load");
     vi.advanceTimersByTime(900);
     expect(w.emitted("done")?.[0]).toEqual(["enter"]);
     await w.setProps({ mood: "exit" });
+    await pendingSheet(w).trigger("load");
     vi.advanceTimersByTime(2000);
     expect(w.emitted("done")?.[1]).toEqual(["exit"]);
     vi.useRealTimers();
@@ -124,8 +178,7 @@ describe("BerlinerBaer", () => {
 
   it("clamps the gaze to -1..1", () => {
     const w = mount(BerlinerBaer, { props: { gazeX: 3, gazeY: -2, mood: "follow" } });
-    const style = w.attributes("style") ?? "";
-    expect(style).toContain("--_lx: 1");
-    expect(style).toContain("--_ly: -1");
+    expect(w.get("div").element.style.getPropertyValue("--_lx")).toBe("1");
+    expect(w.get("div").element.style.getPropertyValue("--_ly")).toBe("-1");
   });
 });

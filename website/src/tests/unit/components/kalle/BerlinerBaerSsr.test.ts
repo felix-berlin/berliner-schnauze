@@ -11,6 +11,8 @@ describe("BerlinerBaer SSR", () => {
     );
     expect(html).toContain('data-state="wave"');
     expect(html).toContain("brows");
+    expect(html).toContain('data-kalle-sheet="wave"');
+    expect(html).toMatch(/<link rel="stylesheet"[^>]*><!--\]--><svg/);
     expect(html).not.toContain("url(#");
   });
 });

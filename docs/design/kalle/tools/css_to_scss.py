@@ -2,7 +2,7 @@
 
 Output (see website/CLAUDE.md and .claude/rules/website-styles.md):
   - components/_berliner-baer.scss: exactly one `@include mx.component("berliner-baer")` block
-  - utilities/_berliner-baer-keyframes.scss: `@layer utilities { @keyframes ... }`, loaded by the Vue component only
+  - utilities/_berliner-baer-keyframes.scss: `@layer utilities { @keyframes ... }`, loaded through the component’s stylesheet link
 
 What changes on the way (the figure itself does not):
   - root classes (.bv, .bv--mood) -> :scope + [data-variant~=...] / [data-state~=...]
@@ -171,11 +171,37 @@ def _rule(sels, decls, ctx, indent):
 
 
 # ---------------------------------------------------------------- sections
+def _for_moods(body, applicable, moods, indent):
+    if applicable == moods:
+        return body
+    condition = ' or '.join(f'$mood == "{mood}"' for mood in sorted(applicable))
+    nested = ''.join('  ' + line if line.strip() else line for line in body.splitlines(keepends=True))
+    return f'{indent}@if {condition} {{\n{nested}{indent}}}\n'
+
+
+def _mood_rules(sels, decls, ctx, state, indent, calm=False):
+    by_mood = {}
+    for sel in sels:
+        applicable = frozenset(state['moods'].intersection(re.findall(r'\.bv--([a-z0-9-]+)', sel)))
+        translated = translate(sel)
+        by_mood.setdefault(applicable or state['moods'], []).extend(
+            [translated, *calm_forms(translated)] if calm else [translated]
+        )
+    for applicable, translated in by_mood.items():
+        rule = _rule(translated, decls, ctx, indent)
+        for name in re.findall(r'\bberliner-baer-[a-z0-9-]+', rule):
+            state['referenced'].setdefault(name, set()).update(applicable)
+        yield _for_moods(rule, applicable, state['moods'], indent)
+
+
 def _emit_items(items, ctx, out, state):
     """Walks parsed items; static rules go to `out`, animation rules are collected per section."""
     static, motion = [], []
+    section = ''
 
     def flush():
+        if section and (static or motion):
+            out.append('  // %s\n' % section)
         out.extend(static)
         if motion:
             out.append('  @include butler-mx.feature("motion") {\n' + ''.join(motion).rstrip('\n') + '\n  }\n\n')
@@ -186,15 +212,12 @@ def _emit_items(items, ctx, out, state):
         kind = it[0]
         if kind == 'comment':
             flush()
-            if not it[1].startswith('---'):
-                static.append('  // %s\n' % it[1])
-            else:
-                static.append('  // %s\n' % it[1].strip('- ').strip())
+            section = it[1].strip('- ').strip()
         elif kind == 'keyframes':
             name = kebab(re.sub(r'^bv-', BLOCK + '-', it[1]))
             steps = re.findall(r'([^{}]+)\{([^{}]*)\}', it[2])
             body = '\n'.join('    %s {\n%s    }\n' % (sel.strip().replace(',', ', '), ''.join('      %s: %s;\n' % tuple(x.strip() for x in d.partition(':')[::2]) for d in decl.split(';') if d.strip())) for sel, decl in steps)
-            state['keyframes'].append('  @keyframes %s {\n%s  }\n' % (name, body))
+            state['keyframes'][name] = '  @keyframes %s {\n%s  }\n' % (name, body)
         elif kind == 'media':
             if 'prefers-reduced-motion' not in it[1]:
                 raise ValueError('unexpected media query ' + it[1])
@@ -205,7 +228,7 @@ def _emit_items(items, ctx, out, state):
                 _, sels, decls = sub
                 if sels == ['.bv *']:
                     continue  # replaced by wrapping every animation in feature("motion")
-                body.append(_rule([translate(s) for s in sels], decls, ctx, '    '))
+                body.extend(_mood_rules(sels, decls, ctx, state, '    '))
             static.append('  @include butler-mx.feature("no-motion") {\n' + ''.join(body).rstrip('\n') + '\n  }\n\n')
         else:
             _, sels, decls = it
@@ -215,17 +238,14 @@ def _emit_items(items, ctx, out, state):
             decls = [d for d in decls if not d[0].startswith('--bv-')]
             if any(p == 'filter' for p, _, _ in decls):
                 continue  # the dark outline is written by hand (EDGE below)
-            tsel = [translate(s) for s in sels]
             important = any(i for _, _, i in decls)
             mot = [d for d in decls if MOTION_PROP.match(d[0])]
             sta = [d for d in decls if not MOTION_PROP.match(d[0])]
             if sta:
-                static.append(_rule(tsel, sta, ctx, '  '))
+                static.extend(_mood_rules(sels, sta, ctx, state, '  '))
             if mot:
-                sel_out = list(tsel)
-                if important:  # the caps must also win against the calm rules (same specificity, later)
-                    sel_out += [f for s in tsel for f in calm_forms(s)]
-                motion.append(_rule(sel_out, mot, ctx, '    '))
+                # The caps also win against the calm rules (same specificity, later).
+                motion.extend(_mood_rules(sels, mot, ctx, state, '    ', calm=important))
     flush()
 
 
@@ -246,14 +266,15 @@ EDGE = '''  // With a disc the outline is not needed.
 '''
 
 
-def convert(css, header):
+def convert(css, header, moods):
     ctx = Ctx()
-    out, state = [], {'keyframes': [], 'vars': set()}
+    # Every sheet includes roar for the tap reaction.
+    out, state = [], {'keyframes': {}, 'vars': set(), 'moods': frozenset(moods) - {'roar'}, 'referenced': {}}
     _emit_items(parse(css), ctx, out, state)
     used = {v[len('--bv-'):] for v in state['vars']}
     if not used <= set(PALETTE):
         raise ValueError('colours without a mascot token: %s' % sorted(used - set(PALETTE)))
-    root = '  :scope {\n    display: block;\n\n'
+    root = '  :scope {\n    display: block;\n    --_kalle-visibility: visible;\n\n'
     root += ''.join('    --_%s: var(--color-mascot-%s);\n' % (c, c) for c in PALETTE)
     root += '\n    // Choreography lengths of the moods (SPEC §5, §8): no duration token fits these.\n'
     root += ''.join('    --_t-%s: %s;\n' % (k, v) for k, v in sorted(ctx.times.items()))
@@ -262,6 +283,16 @@ def convert(css, header):
     root += '  :scope[data-variant~="dark"] {\n    color-scheme: dark;\n  }\n\n'
     root += '  :scope[data-variant~="light"] {\n    color-scheme: light;\n  }\n\n'
     comp = header + '@use "@sass-butler/mixins" as butler-mx;\n@use "@styles/mixins" as mx;\n\n'
-    comp += '@include mx.component("%s") {\n%s%s%s}\n' % (BLOCK, root, EDGE, re.sub(r'(feature\("no-motion"\) \{\n(?:.*\n)*?  \})\n\n(  @include)', r'\1\n\2', ''.join(out)).rstrip() + '\n')
-    kf = header + '@layer utilities {\n' + ''.join(state['keyframes']) + '}\n'
+    comp += '$mood: "idle" !default;\n'
+    comp += '// stylelint-disable-next-line declaration-property-value-disallowed-list -- Sass builds a scope selector, not a CSS value.\n'
+    comp += '''$sheet: '[data-kalle-sheet="#{$mood}"]';\n\n'''
+    comp += f'@include mx.component("{BLOCK}", $sheet) {{\n'
+    comp += (root + EDGE + ''.join(out)).rstrip() + '\n}\n'
+    referenced = state['referenced']
+    assert referenced.keys() <= state['keyframes'].keys(), referenced.keys() - state['keyframes'].keys()
+    kf = header + '$mood: "idle" !default;\n\n@layer utilities {\n'
+    kf += ''.join(
+        _for_moods(body, referenced[name], state['moods'], '  ')
+        for name, body in state['keyframes'].items() if name in referenced
+    ) + '}\n'
     return comp, kf

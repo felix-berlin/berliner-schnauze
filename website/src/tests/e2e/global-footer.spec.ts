@@ -165,7 +165,16 @@ test.describe("Footer v21", () => {
       await expect(sign(page).getByText("Wort für unterwegs")).toBeVisible();
       await expect(swapButton(page)).toBeHidden();
       await expect(footer(page).getByText("Tschüssi, wa!")).toHaveCSS("opacity", "1");
+      // Kalle stays hidden until the stylesheet of his mood, linked beside him, has loaded.
+      await expect(footer(page).locator(".c-berliner-baer")).toHaveCSS("visibility", "visible");
     });
+  });
+
+  test("loads Kalle's mood stylesheet and shows him", async ({ page }) => {
+    const sheet = page.waitForResponse((r) => /\/kalle-mood-wave\.[\w-]+\.css$/.test(r.url()));
+    await reachFooter(page);
+    expect((await sheet).status()).toBe(200);
+    await expect(footer(page).locator(".c-berliner-baer")).toHaveCSS("visibility", "visible");
   });
 
   test.describe("reduced motion", () => {

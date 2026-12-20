@@ -96,7 +96,7 @@ const rulesInStyleBlocks = (source: string) =>
 
 /** The first `@include mx.component("name") { … }` of a body: its name, inner source and end offset. */
 const componentBlock = (rest: string) => {
-  const m = rest.match(/^@include\s+mx\.component\(\s*"([^"]+)"\s*\)\s*\{/);
+  const m = rest.match(/^@include\s+mx\.component\(\s*"([^"]+)"\s*(?:,\s*\$[\w-]+\s*)?\)\s*\{/);
   if (!m) return null;
   const end = closeOf(rest, m[0].length - 1);
   return { end, inner: rest.slice(m[0].length, end - 1), name: m[1] };

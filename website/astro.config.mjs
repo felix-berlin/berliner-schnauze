@@ -603,6 +603,8 @@ export default defineConfig({
           "og/**",
           // Screenshots are only used in the PWA install manifest, not at runtime
           "screenshots/**",
+          // Kalle fetches the stylesheet for a pose when a bear needs it.
+          "**/kalle-mood-*.css",
         ],
         maximumFileSizeToCacheInBytes: 2 * 1024 * 1024, // 2 MB (Workbox default)
         runtimeCaching: [
@@ -660,6 +662,18 @@ export default defineConfig({
               cacheableResponse: {
                 statuses: [0, 200],
               },
+            },
+          },
+          {
+            urlPattern: ({ request, sameOrigin, url }) =>
+              sameOrigin &&
+              request.destination === "style" &&
+              /\/kalle-mood-[\w.-]+\.css$/.test(url.pathname),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "kalle-moods",
+              expiration: { maxEntries: 32, maxAgeSeconds: 2_592_000 },
+              cacheableResponse: { statuses: [200] },
             },
           },
           {
