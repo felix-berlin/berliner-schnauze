@@ -19,10 +19,14 @@ const copyLink = async (): Promise<void> => {
   try {
     await navigator.clipboard.writeText(SITE_URL + url);
   } catch {
-    createToastNotify({ message: "Kopieren hat nich jeklappt.", status: "error" });
+    createToastNotify({
+      status: "error",
+      text: "Der Link konnte nicht kopiert werden. Kopier ihn aus der Adresszeile.",
+      title: "Kopieren jeht nich",
+    });
     return;
   }
-  createToastNotify({ message: "Link kopiert", status: "success" });
+  createToastNotify({ status: "success", title: "Link kopiert" });
   trackEvent("Magazin Share", "Link copied", title);
 };
 </script>

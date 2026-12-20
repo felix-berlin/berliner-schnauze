@@ -21,9 +21,9 @@ export const requestNotificationPermission = async (): Promise<void> => {
   if (current === "granted") return;
   if (current === "denied") {
     createToastNotify({
-      message: "Benachrichtigungen wurden blockiert. Bitte in den Browser-Einstellungen erlauben.",
       status: "error",
-      timeout: null,
+      text: "Du hast sie im Browser blockiert. Erlaube sie in den Browser-Einstellungen.",
+      title: "Benachrichtijungen sind aus",
     });
     return;
   }
@@ -35,8 +35,9 @@ export const requestNotificationPermission = async (): Promise<void> => {
   } catch (err) {
     console.error("[notificationPermission] requestPermission failed:", err);
     createToastNotify({
-      message: "Benachrichtigungen konnten nicht angefragt werden.",
       status: "error",
+      text: "Benachrichtigungen konnten nicht angefragt werden. Versuch es noch einmal.",
+      title: "Hat nich jeklappt",
     });
   }
 };

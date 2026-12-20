@@ -222,20 +222,33 @@ describe("sendFeedback", () => {
     expect($feedback.get()).toEqual({ ...state, mine });
     expect($sendError.get()).toBeNull();
   });
+  it("stored but no totals toasts a warning for non-silent callers", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok({ mine: {}, stored: true })));
+    expect(await sendFeedback(1, { usage: "say" })).toBe("unsynced");
+    expect(toast).toHaveBeenCalledWith({
+      status: "warning",
+      text: "Deine Antwort ist gespeichert. Die Zahlen werden später aktualisiert.",
+      title: "Jespeichert, Zahlen fehlen",
+    });
+  });
   it("failure keeps $feedback and toasts", async () => {
     $feedback.set(state);
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
     expect(await sendFeedback(1, { reaction: "like" })).toBe(false);
     expect($feedback.get()).toBe(state);
     expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ message: "Hat nich jeklappt, versuch's nochma." }),
+      expect.objectContaining({
+        status: "error",
+        text: "Deine Antwort konnte nicht gespeichert werden. Versuch es noch einmal.",
+        title: "Nich jespeichert",
+      }),
     );
   });
   it("a caller's fallback message replaces the generic one, the server's reason still wins", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
     await sendFeedback(1, { reaction: "like" }, { fallbackMessage: "Ditt hat nich jeklappt." });
     expect(toast).toHaveBeenLastCalledWith(
-      expect.objectContaining({ message: "Ditt hat nich jeklappt." }),
+      expect.objectContaining({ text: "Ditt hat nich jeklappt." }),
     );
     vi.stubGlobal(
       "fetch",
@@ -244,7 +257,7 @@ describe("sendFeedback", () => {
         .mockResolvedValue({ json: async () => ({ error: "Zu oft." }), ok: false, status: 429 }),
     );
     await sendFeedback(1, { reaction: "like" }, { fallbackMessage: "Ditt hat nich jeklappt." });
-    expect(toast).toHaveBeenLastCalledWith(expect.objectContaining({ message: "Zu oft." }));
+    expect(toast).toHaveBeenLastCalledWith(expect.objectContaining({ text: "Zu oft." }));
   });
   it("silent callers get the failure back without a toast, on both failure paths", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
@@ -313,8 +326,9 @@ describe("sendFeedback", () => {
     );
     expect(await sendFeedback(1, { usage: "say" })).toBe(false);
     expect(toast).toHaveBeenCalledWith({
-      message: "Is jespeichert, aber die Zahlen wollten nich laden.",
       status: "error",
+      text: "Is jespeichert, aber die Zahlen wollten nich laden.",
+      title: "Nich jespeichert",
     });
   });
   it("applies only the newest of two overlapping answers", async () => {
@@ -355,9 +369,11 @@ describe("sendFeedback", () => {
       }),
     );
     expect(await sendFeedback(1, { usage: "say" })).toBe(false);
-    expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ message: "Jenug jestimmt für heute." }),
-    );
+    expect(toast).toHaveBeenCalledWith({
+      status: "warning",
+      text: "Jenug jestimmt für heute.",
+      title: "Ma langsam",
+    });
   });
   it("ignores a response after the next word's GET failed", async () => {
     let release!: (v: unknown) => void;

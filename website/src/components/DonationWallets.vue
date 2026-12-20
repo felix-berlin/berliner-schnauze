@@ -63,7 +63,7 @@ const copyAddress = async (wallet: FundingWallet): Promise<void> => {
   await copy(wallet.address);
   copiedAddress.value = wallet.address;
 
-  createToastNotify({ message: "Adresse kopiert, danke dir!", status: "success" });
+  createToastNotify({ status: "success", text: "Danke dir!", title: "Adresse kopiert" });
 
   trackEvent("Donation", "copy-address", wallet.chains[0] ?? "unknown");
 };

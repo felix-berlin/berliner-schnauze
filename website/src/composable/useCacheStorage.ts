@@ -280,8 +280,9 @@ export function useCacheStorage() {
       await caches.delete(name);
     } catch {
       createToastNotify({
-        message: `Cache „${getBucketDisplayName(name)}" konnte nicht geleert werden.`,
         status: "error",
+        text: `Cache „${getBucketDisplayName(name)}" konnte nicht geleert werden. Versuch es noch einmal.`,
+        title: "Cache klemmt",
       });
       return;
     }
@@ -296,14 +297,16 @@ export function useCacheStorage() {
       const failCount = results.filter((r) => r.status === "rejected").length;
       if (failCount > 0) {
         createToastNotify({
-          message: `${failCount} Cache(s) konnten nicht geleert werden.`,
           status: "error",
+          text: `${failCount === 1 ? "Ein Cache konnte" : `${failCount} Caches konnten`} nicht geleert werden. Versuch es noch einmal.`,
+          title: "Cache klemmt",
         });
       }
     } catch {
       createToastNotify({
-        message: "Caches konnten nicht geleert werden.",
         status: "error",
+        text: "Die Caches konnten nicht geleert werden. Versuch es noch einmal.",
+        title: "Cache klemmt",
       });
     }
     await loadCaches();
@@ -311,10 +314,9 @@ export function useCacheStorage() {
 
   function reSync(): void {
     createToastNotify({
-      message: "Cache wird aktualisiert…",
-      showClose: false,
       status: "info",
-      timeout: 2000,
+      text: "Die Seite lädt gleich neu.",
+      title: "Cache wird neu jeladen",
     });
     scheduleReload();
   }

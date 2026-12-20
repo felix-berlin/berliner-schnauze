@@ -583,7 +583,10 @@ test.describe("Jeschichten link", () => {
       });
     }).toPass();
     await page.getByRole("menuitem", { name: "Link kopieren" }).click();
-    await expect(page.getByText("Link zur Jeschichte kopiert")).toBeVisible();
+    // The visible toast, not its copy in the screen reader announcement.
+    await expect(
+      page.locator(".c-toast-notify").filter({ hasText: "Link zur Jeschichte kopiert" }),
+    ).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
       new RegExp(`${WORD}#${id}$`),
     );

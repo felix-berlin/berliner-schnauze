@@ -20,6 +20,7 @@ const postedBody = () =>
 
 vi.mock("@stores/toastNotify.ts", () => ({
   createToastNotify: vi.fn(),
+  dismissToast: vi.fn(),
 }));
 
 vi.mock("@utils/analytics", () => ({
@@ -179,9 +180,12 @@ describe("SuggestWordForm.vue", () => {
     await wrapper.find<HTMLInputElement>("#translation").setValue("Viertel");
     await wrapper.find("form").trigger("submit");
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(vi.mocked(createToastNotify)).toHaveBeenCalledWith(
-      expect.objectContaining({ status: "warning" }),
-    );
+    expect(vi.mocked(createToastNotify)).toHaveBeenCalledWith({
+      id: "suggest-send",
+      status: "info",
+      text: "Die Prüfung, ob du ein Mensch bist, läuft noch. Schick den Vorschlag gleich noch einmal ab.",
+      title: "Moment noch",
+    });
   });
 
   it("says the check is stuck when the widget reported an error", async () => {
@@ -262,7 +266,12 @@ describe("SuggestWordForm.vue", () => {
     await wrapper.find("form").trigger("submit");
     await flushPromises();
     expect(vi.mocked(createToastNotify)).toHaveBeenCalledWith(
-      expect.objectContaining({ message: "x", status: "error" }),
+      expect.objectContaining({
+        id: "suggest-send",
+        status: "error",
+        text: "x",
+        title: "Nich jesendet",
+      }),
     );
   });
 
@@ -278,10 +287,42 @@ describe("SuggestWordForm.vue", () => {
     await flushPromises();
     expect(vi.mocked(createToastNotify)).toHaveBeenCalledWith(
       expect.objectContaining({
-        message: expect.stringContaining("Unbekannter Fehler"),
+        id: "suggest-send",
         status: "error",
+        text: "Dein Vorschlag konnte nicht verschickt werden. Deine Eingaben sind noch da.",
+        title: "Nich jesendet",
       }),
     );
+  });
+
+  it("resends the suggestion from the error toast's „Nochmal versuchen“", async () => {
+    const { createToastNotify } = await import("@stores/toastNotify.ts");
+    vi.mocked(createToastNotify).mockClear();
+    fetchMock.mockImplementationOnce(() => Promise.reject(new Error("offline")));
+    const wrapper = mount(SuggestWordForm);
+    await wrapper.find("form").trigger("focusin");
+    await wrapper.find<HTMLInputElement>("#berlinerWort").setValue("Kiez");
+    await wrapper.find<HTMLInputElement>("#translation").setValue("Viertel");
+    await wrapper.findComponent(TurnStile).vm.$emit("token", "tok");
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    const calls = fetchMock.mock.calls.length;
+    const [retry] = vi.mocked(createToastNotify).mock.calls[0][0].actions ?? [];
+    expect(retry.label).toBe("Nochmal versuchen");
+    // The failed send spent the token: the widget hands out a fresh one before the retry.
+    await wrapper.findComponent(TurnStile).vm.$emit("token", "tok2");
+
+    retry.onClick();
+    await flushPromises();
+
+    expect(fetchMock.mock.calls.length).toBe(calls + 1);
+  });
+
+  it("drops its send toast on unmount, so a retry cannot send a form that is gone", async () => {
+    const { dismissToast } = await import("@stores/toastNotify.ts");
+    vi.mocked(dismissToast).mockClear();
+    mount(SuggestWordForm).unmount();
+    expect(vi.mocked(dismissToast)).toHaveBeenCalledWith("suggest-send");
   });
 
   it("AlertBanner slot renders formErrors.example text when example is too short (covers line 75)", async () => {

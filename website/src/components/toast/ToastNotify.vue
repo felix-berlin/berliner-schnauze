@@ -1,123 +1,135 @@
 <template>
   <div
-    :id="`toast-${id}`"
-    ref="toast"
     class="c-toast-notify"
-    :data-variant="status"
-    :role="ariaRole"
-    :aria-live="ariaLive"
-    aria-atomic="true"
-    @mouseenter="pauseTimer"
-    @mouseleave="resumeTimer"
-    @focusin="pauseTimer"
-    @focusout="resumeTimer"
+    :data-variant="variant"
+    :data-state="paused ? 'paused' : undefined"
+    @mouseenter="hovered = true"
+    @mouseleave="hovered = false"
+    @focusin="focused = true"
+    @focusout="onFocusOut"
   >
-    <Component :is="toastIconMap[status]" v-if="showStatusIcon" class="icon" aria-hidden="true" />
+    <span class="icon">
+      <Component :is="icon" :width="20" :height="20" aria-hidden="true" />
+    </span>
 
-    <div class="body">
-      <div class="message">
-        {{ message }}
-      </div>
+    <div class="content">
+      <p class="title">{{ toast.title }}</p>
+      <p v-if="toast.text" class="text">{{ toast.text }}</p>
 
-      <span v-if="actionLabel" class="action">
-        <button type="button" class="c-button" @click="handleAction()">
-          {{ actionLabel }}
+      <div v-if="toast.actions?.length" class="actions">
+        <button
+          v-for="action in toast.actions"
+          :key="action.label"
+          type="button"
+          class="action"
+          :data-variant="action.secondary ? 'secondary' : undefined"
+          @click="run(action)"
+        >
+          {{ action.label }}
         </button>
-      </span>
+      </div>
     </div>
 
-    <span v-if="showClose" class="close">
-      <button
-        type="button"
-        class="c-button"
-        data-variant="center-icon"
-        aria-label="Benachrichtigung schließen"
-        @click="dismiss()"
-      >
-        <Close :width="12" :height="12" />
-      </button>
-    </span>
+    <button
+      v-if="!hasSecondary"
+      type="button"
+      class="close"
+      aria-label="Schließen"
+      @click="emit('close')"
+    >
+      <Close :width="16" :height="16" aria-hidden="true" />
+    </button>
+
+    <span v-if="closesItself" :key="toast.rev" class="timeline" aria-hidden="true" />
   </div>
 </template>
 
 <script setup lang="ts">
-import type { ToastNotify } from "@stores/toastNotify.ts";
+import type { Toast, ToastAction } from "@stores/toastNotify.ts";
 
-import { removeToastById } from "@stores/toastNotify";
-import { useSwipe, useTimeoutFn } from "@vueuse/core";
+import { autoCloses } from "@stores/toastNotify.ts";
+import { usePreferredReducedMotion, useTimeoutFn } from "@vueuse/core";
 import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
+
+const { toast } = defineProps<{ toast: Toast }>();
+const emit = defineEmits<{ close: [] }>();
 
 const Close = defineAsyncComponent(() => import("virtual:icons/lucide/x"));
 
-const {
-  actionLabel,
-  closeOnSwipe = true,
-  id,
-  message,
-  onAction,
-  showClose = true,
-  showStatusIcon = true,
-  status = "info",
-  timeout,
-} = defineProps<ToastNotify>();
-
-const toast = ref<HTMLElement | null>(null);
-const { isSwiping } = useSwipe(toast);
-
-const ariaRole = computed(() => (status === "error" ? "alert" : "status"));
-const ariaLive = computed(() => (status === "error" ? "assertive" : "polite"));
-
-const toastIconMap = {
-  error: defineAsyncComponent(() => import("virtual:icons/lucide/x-circle")),
+const ICONS = {
+  error: defineAsyncComponent(() => import("virtual:icons/lucide/circle-x")),
   info: defineAsyncComponent(() => import("virtual:icons/lucide/info")),
-  success: defineAsyncComponent(() => import("virtual:icons/lucide/check-circle-2")),
-  warning: defineAsyncComponent(() => import("virtual:icons/lucide/alert-circle")),
+  offline: defineAsyncComponent(() => import("virtual:icons/lucide/wifi-off")),
+  online: defineAsyncComponent(() => import("virtual:icons/lucide/wifi")),
+  success: defineAsyncComponent(() => import("virtual:icons/lucide/circle-check")),
+  update: defineAsyncComponent(() => import("virtual:icons/lucide/rotate-cw")),
+  warning: defineAsyncComponent(() => import("virtual:icons/lucide/triangle-alert")),
 };
 
-const dismiss = (): void => {
-  if (!id) {
-    console.error(
-      "[ToastNotify] dismiss() called on a toast with no id — store invariant violated",
-    );
-    return;
-  }
-  removeToastById(id);
+const icon = computed(() => ICONS[toast.icon ?? toast.status]);
+const hasSecondary = computed(() => toast.actions?.some((a) => a.secondary) ?? false);
+const closesItself = computed(() => autoCloses(toast));
+// "title-only": a toast without text and actions centres its title on the icon.
+const variant = computed(() =>
+  toast.text || toast.actions?.length ? toast.status : `${toast.status} title-only`,
+);
+
+// SPEC E: 4 s with the timeline, 6 s without it under reduced motion (the timeline is hidden there).
+const reducedMotion = usePreferredReducedMotion();
+const lifetime = () => (reducedMotion.value === "reduce" ? 6000 : 4000);
+
+// Paused while the pointer is on it OR the focus is in it: leaving one must not restart the clock.
+const hovered = ref(false);
+const focused = ref(false);
+const paused = computed(() => hovered.value || focused.value);
+let remaining = 0;
+let startedAt = 0;
+
+const { start, stop } = useTimeoutFn(
+  () => emit("close"),
+  () => remaining,
+  { immediate: false },
+);
+
+const begin = (): void => {
+  if (!closesItself.value || paused.value) return;
+  startedAt = Date.now();
+  start();
 };
 
-let remaining = typeof timeout === "number" ? timeout : 5000;
-let timerStart = 0;
-
-const { start: startTimeout, stop: stopTimeout } = useTimeoutFn(dismiss, () => remaining, {
-  immediate: false,
-});
-
-const pauseTimer = (): void => {
-  if (timerStart === 0) return;
-  stopTimeout();
-  remaining = Math.max(0, remaining - (Date.now() - timerStart));
-  timerStart = 0;
+const halt = (): void => {
+  if (startedAt === 0) return;
+  stop();
+  remaining = Math.max(0, remaining - (Date.now() - startedAt));
+  startedAt = 0;
 };
 
-const resumeTimer = (): void => {
-  if (timeout === null || remaining <= 0) return;
-  timerStart = Date.now();
-  startTimeout();
+watch(paused, (isPaused) => (isPaused ? halt() : begin()));
+
+// Focus moving between the toast's own buttons is no leave.
+const onFocusOut = (event: FocusEvent): void => {
+  const next = event.relatedTarget as Node | null;
+  if (next && (event.currentTarget as HTMLElement).contains(next)) return;
+  focused.value = false;
 };
 
-onMounted(() => {
-  if (timeout !== null) resumeTimer();
-});
-
-const handleAction = (): void => {
-  onAction?.();
-  dismiss();
+const restart = (): void => {
+  stop();
+  startedAt = 0;
+  remaining = lifetime();
+  begin();
 };
 
-watch(isSwiping, () => {
-  if (isSwiping.value && closeOnSwipe) {
-    dismiss();
-  }
-});
+onMounted(restart);
+// Replaced in place (same id): the replacement gets its full time.
+watch(() => toast.rev, restart);
+
+// Close first: an action may show a new toast with the same id (retry -> "Moment noch"), which must
+// not be the one this close removes.
+const run = (action: ToastAction): void => {
+  emit("close");
+  action.onClick();
+};
 </script>
 
 <style lang="scss">

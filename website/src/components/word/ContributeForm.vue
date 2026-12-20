@@ -696,7 +696,7 @@ const onSubmit = async (): Promise<void> => {
   if (!canRun("send")) return;
   if (!ready.value) return refuse();
   if (!token.value) {
-    waiting.value = captchaWaitToast(captchaFailed.value).message;
+    waiting.value = captchaWaitToast(captchaFailed.value).text;
     sendWhenReady = !captchaFailed.value; // the click is not lost: it sends as soon as the token arrives
     return;
   }

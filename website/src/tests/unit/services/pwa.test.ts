@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
+import type { ToastOptions } from "@stores/toastNotify";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { version } from "../../../../package.json";
 
 vi.mock("virtual:pwa-register", () => ({ registerSW: vi.fn() }));
-vi.mock("@stores/toastNotify", async () => {
-  const { atom } = await import("nanostores");
-  return { $toastNotify: atom([]), createToastNotify: vi.fn().mockReturnValue(true) };
-});
+vi.mock("@stores/toastNotify", () => ({
+  createToastNotify: vi.fn().mockReturnValue(true),
+  dismissToast: vi.fn(),
+}));
 vi.mock("@utils/analytics", () => ({ trackEvent: vi.fn() }));
 
 const PWA_UPDATED_KEY = "pwa-just-updated";
@@ -35,10 +37,9 @@ describe("pwa service — post-update success toast", () => {
     expect(createToastNotify).toHaveBeenCalledOnce();
     expect(createToastNotify).toHaveBeenCalledWith(
       expect.objectContaining({
-        message: `App erfolgreich auf Version ${version} aktualisiert.`,
-        showClose: true,
         status: "success",
-        timeout: null,
+        text: `Du nutzt jetzt Version ${version}.`,
+        title: "Update is drin",
       }),
     );
     expect(sessionStorage.getItem(PWA_UPDATED_KEY)).toBeNull();
@@ -141,11 +142,7 @@ async function setup() {
   const { createToastNotify } = await import("@stores/toastNotify");
   const { trackEvent } = await import("@utils/analytics");
   const toast = (n = 0) =>
-    (createToastNotify as ReturnType<typeof vi.fn>).mock.calls[n][0] as {
-      message: string;
-      onAction: () => void;
-      status: string;
-    };
+    (createToastNotify as ReturnType<typeof vi.fn>).mock.calls[n][0] as ToastOptions;
   return { ...callbacks, toast, trackEvent, updateSW };
 }
 
@@ -173,7 +170,17 @@ describe("pwa service — update flow", () => {
 
     onNeedRefresh();
 
-    expect(toast().message).toBe("Eine neue Version ist verfügbar.");
+    expect(toast()).toMatchObject({
+      icon: "update",
+      id: "update",
+      status: "info",
+      text: "Einmal neu laden, dann hast du den neuesten Stand.",
+      title: "Neue Version is da",
+    });
+    expect(toast().actions?.map(({ label, secondary }) => ({ label, secondary }))).toEqual([
+      { label: "Neu laden", secondary: undefined },
+      { label: "Später", secondary: true },
+    ]);
     expect(trackEvent).toHaveBeenCalledWith("App", "Update toast shown", "PWA");
     expect(mockReload).not.toHaveBeenCalled();
   });
@@ -182,7 +189,7 @@ describe("pwa service — update flow", () => {
     const { onNeedRefresh, onNeedReload, toast, updateSW } = await setup();
 
     onNeedRefresh();
-    toast().onAction();
+    toast().actions?.[0].onClick();
     expect(updateSW).toHaveBeenCalledOnce();
     expect(sessionStorage.getItem(PWA_UPDATED_KEY)).toBe(version);
     expect(mockReload).not.toHaveBeenCalled();
@@ -196,7 +203,7 @@ describe("pwa service — update flow", () => {
     const { onNeedRefresh, toast } = await setup();
 
     onNeedRefresh();
-    toast().onAction();
+    toast().actions?.[0].onClick();
     vi.advanceTimersByTime(3000);
 
     expect(mockReload).toHaveBeenCalledOnce();
@@ -239,8 +246,13 @@ describe("pwa service — update flow", () => {
 
     onNeedReload();
 
-    expect(toast().message).toContain("in einem anderen Tab aktualisiert");
-    expect(toast().status).toBe("warning");
+    expect(toast()).toMatchObject({
+      id: "stale",
+      status: "warning",
+      text: "Berliner Schnauze wurde in einem anderen Tab aktualisiert. Lade diese Seite neu, damit alles läuft.",
+      title: "Seite is nich mehr aktuell",
+    });
+    expect(toast().actions?.map((a) => a.label)).toEqual(["Neu laden"]);
     expect(trackEvent).toHaveBeenCalledWith("App", "Stale tab notified", "PWA");
     expect(mockReload).not.toHaveBeenCalled();
   });
@@ -260,7 +272,7 @@ describe("pwa service — update flow", () => {
     onNeedRefresh();
     onNeedReload();
 
-    toast(0).onAction();
+    toast(0).actions?.[0].onClick();
 
     expect(mockReload).toHaveBeenCalledOnce();
     expect(updateSW).not.toHaveBeenCalled();
@@ -268,15 +280,30 @@ describe("pwa service — update flow", () => {
 
   it("drops the update toast once another tab switched", async () => {
     const { onNeedReload } = await setup();
-    const { $toastNotify } = await import("@stores/toastNotify");
-    $toastNotify.set([
-      { id: "a", message: "Eine neue Version ist verfügbar." },
-      { id: "b", message: "Anderes" },
-    ]);
+    const { dismissToast } = await import("@stores/toastNotify");
 
     onNeedReload();
 
-    expect($toastNotify.get().map((t) => t.id)).toEqual(["b"]);
+    expect(dismissToast).toHaveBeenCalledWith("update");
+  });
+
+  it("closes the update toast only when „Später“ is clicked", async () => {
+    const { onNeedRefresh, toast, updateSW } = await setup();
+    onNeedRefresh();
+
+    toast().actions?.[1].onClick();
+
+    expect(updateSW).not.toHaveBeenCalled();
+    expect(mockReload).not.toHaveBeenCalled();
+  });
+
+  it("reloads when the stale toast's „Neu laden“ is clicked", async () => {
+    const { onNeedReload, toast } = await setup();
+    onNeedReload();
+
+    toast().actions?.[0].onClick();
+
+    expect(mockReload).toHaveBeenCalledOnce();
   });
 
   it("still switches workers when a load error made the tab stale first", async () => {
@@ -284,7 +311,7 @@ describe("pwa service — update flow", () => {
     onNeedRefresh();
     window.dispatchEvent(new Event("vite:preloadError"));
 
-    toast(0).onAction();
+    toast(0).actions?.[0].onClick();
 
     expect(updateSW).toHaveBeenCalledOnce();
     expect(mockReload).not.toHaveBeenCalled();
@@ -300,7 +327,12 @@ describe("pwa service — update flow", () => {
       window.dispatchEvent(new Event("vite:preloadError"));
 
       expect(createToastNotify).toHaveBeenCalledOnce();
-      expect(toast().message).toContain("konnte nicht geladen werden");
+      expect(toast()).toMatchObject({
+        id: "stale",
+        status: "warning",
+        text: "Ein Teil der Seite konnte nicht geladen werden. Lade die Seite neu, dann klappt es wieder.",
+        title: "Da fehlt wat",
+      });
     },
   );
 
@@ -315,7 +347,10 @@ describe("pwa service — update flow", () => {
 
     sw.controller = { id: "new" };
     window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
-    expect(toast().message).toContain("zwischenzeitlich aktualisiert");
+    expect(toast()).toMatchObject({
+      text: "Berliner Schnauze wurde zwischendurch aktualisiert. Lade diese Seite neu, damit alles läuft.",
+      title: "Seite is nich mehr aktuell",
+    });
     Reflect.deleteProperty(navigator, "serviceWorker");
   });
 
@@ -348,8 +383,9 @@ describe("pwa service — onOfflineReady", () => {
 
     expect(createToastNotify).toHaveBeenCalledWith(
       expect.objectContaining({
-        message: "Berliner Schnauze kann jetzt offline genutzt werden.",
         status: "success",
+        text: "Wörter, die du schon einmal geöffnet hast, kannst du jetzt auch ohne Netz nachschlagen.",
+        title: "Jetzt ooch offline",
       }),
     );
     expect(trackEvent).toHaveBeenCalledWith("App", "Is Offline ready", "PWA");
@@ -375,7 +411,8 @@ describe("pwa service — onOfflineReady", () => {
 // ── onRegisterError ───────────────────────────────────────────────────────────
 
 describe("pwa service — onRegisterError", () => {
-  it("logs error and shows error toast", async () => {
+  it("logs the error and shows the hint once per session", async () => {
+    vi.stubEnv("DEV", false as unknown as string);
     const { onRegisterError } = await getRegisterSWCallbacks();
     const { createToastNotify } = await import("@stores/toastNotify");
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -384,12 +421,65 @@ describe("pwa service — onRegisterError", () => {
     onRegisterError(err);
 
     expect(consoleSpy).toHaveBeenCalledWith("[pwa] Service Worker registration failed:", err);
-    expect(createToastNotify).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: expect.stringContaining("Offline"),
-        status: "error",
-      }),
-    );
+    expect(createToastNotify).toHaveBeenCalledWith({
+      id: "sw-unavailable",
+      oncePerSession: true,
+      status: "info",
+      text: "Offline-Modus und Benachrichtigungen gehen in diesem Browser nicht. Nachschlagen klappt trotzdem.",
+      title: "Nich alles verfügbar",
+    });
+  });
+
+  it("only logs on the dev server, without a toast", async () => {
+    vi.stubEnv("DEV", true as unknown as string);
+    const { onRegisterError } = await getRegisterSWCallbacks();
+    const { createToastNotify } = await import("@stores/toastNotify");
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    onRegisterError(new Error("SW failed"));
+
+    expect(consoleSpy).toHaveBeenCalledOnce();
+    expect(createToastNotify).not.toHaveBeenCalled();
+  });
+});
+
+// ── connection ───────────────────────────────────────────────────────────────
+
+describe("pwa service — connection toasts", () => {
+  const OFFLINE = {
+    icon: "offline",
+    id: "connection",
+    status: "warning",
+    text: "Du bist offline. Wörter, die du schon einmal geöffnet hast, kannst du weiter nachschlagen.",
+    title: "Keene Verbindung",
+  };
+
+  afterEach(() => Reflect.deleteProperty(navigator, "onLine"));
+
+  it("shows „Keene Verbindung“ on offline and replaces it with „Wieder online“", async () => {
+    await import("@services/pwa");
+    const { createToastNotify } = await import("@stores/toastNotify");
+    expect(createToastNotify).not.toHaveBeenCalled();
+
+    window.dispatchEvent(new Event("offline"));
+    expect(createToastNotify).toHaveBeenLastCalledWith(OFFLINE);
+
+    window.dispatchEvent(new Event("online"));
+    expect(createToastNotify).toHaveBeenLastCalledWith({
+      icon: "online",
+      id: "connection",
+      status: "success",
+      title: "Wieder online",
+    });
+  });
+
+  it("shows the offline toast at load when the browser is already offline", async () => {
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
+
+    await import("@services/pwa");
+
+    const { createToastNotify } = await import("@stores/toastNotify");
+    expect(createToastNotify).toHaveBeenCalledWith(OFFLINE);
   });
 });
 

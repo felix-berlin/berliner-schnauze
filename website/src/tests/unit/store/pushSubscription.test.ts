@@ -256,8 +256,11 @@ describe("subscribePush", () => {
     $pushState.set("unsubscribed");
     await subscribePush();
     expect($pushState.get()).toBe("error");
-    const call = (createToastNotify as ReturnType<typeof vi.fn>).mock.calls[0][0];
-    expect(call.message).toContain("Browser-Einstellungen");
+    expect(createToastNotify).toHaveBeenCalledWith({
+      status: "error",
+      text: "Du hast Benachrichtigungen im Browser abgelehnt. Erlaube sie in den Browser-Einstellungen.",
+      title: "Push is blockiert",
+    });
   });
 });
 

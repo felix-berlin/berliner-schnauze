@@ -144,12 +144,15 @@
   html:has(.o-word-v18) {
     --_bar: calc(4.5rem + env(safe-area-inset-bottom, 0px)); // bar height 72px plus the safe area, no token
     --scroll-to-top-lift: var(--_bar); // the scroll-to-top button stays above the sticky bar
+    --toast-container-lift: var(--_bar); // so does the toast stack (Toasts v1 SPEC D: 84px)
 
     scroll-padding-block-end: var(--_bar);
 
     @include mx.breakpoint("word-page") {
       // stylelint-disable-next-line declaration-property-value-disallowed-list -- zero length, no token step
       --scroll-to-top-lift: 0rem;
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- zero length, no token step
+      --toast-container-lift: 0rem;
       --word-mobile-bar-display: none;
       --word-analyse-wide-display: block;
       --word-analyse-fold-display: none;
