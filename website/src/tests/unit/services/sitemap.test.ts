@@ -39,7 +39,12 @@ beforeEach(() => {
       slug: "berlinerische-woerter-herkunft",
     },
   ]);
-  fetchAllThemen.mockResolvedValue([{ slug: "alkohol-kneipe" }]);
+  fetchAllThemen.mockResolvedValue([
+    { count: 273, slug: "alkohol-kneipe" },
+    { count: 4, slug: "machen-tun" },
+    { count: 0, slug: "leer" },
+    { count: 40, meta: { noindex: true }, slug: "versteckt" },
+  ]);
   fetchAllChangelogs.mockResolvedValue(baselineVersions.map((version) => ({ version })));
 });
 
@@ -69,7 +74,7 @@ describe("buildSitemapEntries", () => {
     });
   });
 
-  it("adds posts and themen, skipping themen without a slug", async () => {
+  it("adds posts and the indexable themen, skipping themen below 20 words or with a CMS noindex", async () => {
     const locs = (await buildSitemapEntries(SITE)).map((e) => e.loc);
     expect(locs).toContain("https://berliner-schnauze.wtf/magazin/berlinerische-woerter-herkunft");
     expect(locs).toContain("https://berliner-schnauze.wtf/themen/alkohol-kneipe");

@@ -19,6 +19,15 @@ export const Themen: CollectionConfig = {
   hooks: { beforeOperation: [mcpUpdateDraftOnly], beforeChange: [mcpDraftOnly] },
   fields: [
     { name: "name", type: "text", required: true },
+    {
+      name: "h1",
+      label: "Überschrift (H1)",
+      type: "text",
+      admin: {
+        description:
+          "Überschrift der Themenseite, z. B. „Berliner Schimpfwörter & Beleidigungen“. Leer: der Name.",
+      },
+    },
     { name: "description", type: "textarea" },
     {
       name: "typischerSatz",

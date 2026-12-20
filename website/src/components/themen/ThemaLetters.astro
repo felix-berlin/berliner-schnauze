@@ -1,0 +1,25 @@
+---
+// The letter register of ThemaList, rendered twice: the desktop bar and the mobile A–Z grid. A letter with words is a
+// jump link plus a grey stand-in the script shows when a filter empties it; one without words is grey only.
+interface Props {
+  letters: string[];
+  withWords: Set<string>;
+}
+
+const { letters, withWords } = Astro.props;
+---
+
+{
+  letters.map((l) => (
+    <li>
+      {withWords.has(l) ? (
+        <>
+          <a data-letter={l} href={`#b-${l}`}>{l}</a>
+          <span aria-hidden='true' data-off={l} hidden>{l}</span>
+        </>
+      ) : (
+        <span aria-hidden='true'>{l}</span>
+      )}
+    </li>
+  ))
+}

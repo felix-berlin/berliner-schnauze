@@ -1,70 +1,89 @@
 ---
-import Layout from '@layouts/Layout.astro';
-import { fetchAllThemen } from '@services/payload/themen.ts';
-import { canonicalUrl, seoData, jsonLd } from '@utils/helpers.ts';
-import { Breadcrumbs } from 'astro-breadcrumbs';
-import ChevronRight from '~icons/lucide/chevron-right';
-import { defaultOgImage } from '@utils/defaultOgImage';
-
 import '@styles/plugins/astro-breadcrumbs.scss';
-import '@styles/components/_themen-overview.scss';
+import '@styles/objects/_themen.scss';
 
-const themen = await fetchAllThemen();
+import Layout from '@layouts/Layout.astro';
+import { formatCount } from '@lib/themen.ts';
+import { fetchThemenOverview } from '@services/payload/themen.ts';
+import { defaultOgImage } from '@utils/defaultOgImage';
+import { canonicalUrl, jsonLd, seoData } from '@utils/helpers.ts';
+import { Breadcrumbs } from 'astro-breadcrumbs';
+
+// Themen v1 (docs/design/themen-v1/SPEC.md C): every Thema with words, by name, with its size as a bar.
+const themen = await fetchThemenOverview();
+const largest = Math.max(1, ...themen.map((t) => t.count));
+const intro =
+  'Berlinerisch nach Lebenslagen sortiert. Viele Wörter stehen in mehreren Themen, „Tachchen“ zum Beispiel im Stadtleben, beim Essen und bei den Schimpfwörtern.';
 
 const content = {
   seo: {
     canonical: canonicalUrl('/themen', Astro.site),
-    opengraphDescription:
-      'Von Alltag und Beziehungen bis Schimpfwörter und Stadtleben – alle Berliner Dialektwörter der Berliner Schnauze sortiert nach 12 Themen zum Entdecken.',
-    opengraphImage: await defaultOgImage('Berliner Schnauze – Themen & Kategorien'),
+    opengraphDescription: intro,
+    opengraphImage: await defaultOgImage('Berlinerisch nach Themen'),
     opengraphType: 'website',
   },
-  title: 'Themen & Kategorien – Berlinerisch nach Thema entdecken',
+  title: 'Berlinerisch nach Themen',
 };
 
-const itemListJson = () =>
-  jsonLd({
-    '@context': 'https://schema.org',
-    '@type': 'ItemList',
-    itemListElement: themen.map((thema, index) => ({
-      '@type': 'ListItem',
-      name: thema.name,
-      position: index + 1,
-      url: canonicalUrl(`/themen/${thema.slug}`, Astro.site),
-    })),
-    name: 'Themen',
-    numberOfItems: themen.length,
-  });
+const crumbs = [
+  { href: '/', text: 'Start' },
+  { href: '/themen', text: 'Themen' },
+];
+
+const itemListJson = jsonLd({
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  itemListElement: themen.map((thema, index) => ({
+    '@type': 'ListItem',
+    name: thema.name,
+    position: index + 1,
+    url: canonicalUrl(`/themen/${thema.slug}`, Astro.site),
+  })),
+  name: 'Berlinerisch nach Themen',
+  numberOfItems: themen.length,
+});
+const breadcrumbJson = jsonLd({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map(({ href, text }, i) => ({
+    '@type': 'ListItem',
+    item: { '@id': canonicalUrl(href, Astro.site), name: text },
+    position: i + 1,
+  })),
+});
 Astro.cache?.set({ maxAge: 60, swr: 300 });
 ---
 
 <Layout content={seoData(content)}>
-  <section class='o-container c-themen-overview'>
-    <Breadcrumbs indexText='Start' linkTextFormat='capitalized'>
-      <ChevronRight height='20' slot='separator' width='20' />
+  <div class='o-themen'>
+    <Breadcrumbs ariaLabel='Brotkrumen' crumbs={crumbs} schemaJsonScript={false}>
+      <span aria-hidden='true' slot='separator'>›</span>
     </Breadcrumbs>
 
-    <h1 class='c-themen-overview__title'>Themen &amp; Kategorien</h1>
-    <p class='c-themen-overview__intro'>
-      Von Alltag und Beziehungen bis Schimpfwörter und Stadtleben – hier findste alle Berliner
-      Dialektwörter sortiert nach Thema. Wähl ne Kategorie und tauch tief in die Berliner Schnauze
-      ein.
-    </p>
+    <h1 class='struct title'>Berlinerisch nach Themen</h1>
+    {/* The example is checked against the data: „Tachchen“ is in Stadtleben, Essen & Trinken and Schimpfwörter. */}
+    <p class='lede'>{intro}</p>
 
-    <h2 class='c-themen-overview__heading'>{themen.length} Themen entdecken</h2>
-    <ul class='c-themen-overview__list'>
+    <ul class='overview'>
       {
-        themen.map((thema) => (
-          <li class='c-themen-overview__item'>
-            <a class='c-themen-overview__link' href={`/themen/${thema.slug}`}>
-              {thema.name}
+        themen.map((t) => (
+          <li>
+            <a href={`/themen/${t.slug}`}>
+              <b class='struct'>{t.name}</b>
+              {t.examples.length > 0 && <span class='examples'>{t.examples.join(', ')}</span>}
+              <span class='count'>
+                <span class='nm'>{formatCount(t.count)}</span> {t.count === 1 ? 'Wort' : 'Wörter'}
+              </span>
+              <span aria-hidden='true' class='bar'>
+                <span style={`inline-size: ${((t.count / largest) * 100).toFixed(1)}%`} />
+              </span>
             </a>
-            <span class='c-themen-overview__count'>{thema.count} Wörter</span>
           </li>
         ))
       }
     </ul>
-  </section>
+  </div>
 
-  <script set:html={itemListJson()} type='application/ld+json' />
+  <script set:html={itemListJson} type='application/ld+json' />
+  <script set:html={breadcrumbJson} type='application/ld+json' />
 </Layout>

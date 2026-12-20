@@ -1,80 +1,143 @@
 ---
-// Styles
 import '@styles/plugins/astro-breadcrumbs.scss';
-import '@styles/components/_thema-detail.scss';
+import '@styles/objects/_themen.scss';
 
 import Layout from '@layouts/Layout.astro';
-import { fetchAllThemen } from '@services/payload/themen.ts';
-import { fetchAllWords } from '@services/payload/words.ts';
+import ThemaBooks from '@components/themen/ThemaBooks.astro';
+import ThemaList from '@components/themen/ThemaList.astro';
+import { formatCount } from '@lib/themen.ts';
+import { fetchThemaPage } from '@services/payload/themen.ts';
 import { metaToSeo } from '@services/payload/seo.ts';
-import { canonicalUrl, routeToWord, seoData, jsonLd } from '@utils/helpers.ts';
+import { canonicalUrl, jsonLd, routeToWord, seoData } from '@utils/helpers.ts';
 import { Breadcrumbs } from 'astro-breadcrumbs';
-import ChevronRight from '~icons/lucide/chevron-right';
+import ArrowRight from '~icons/lucide/arrow-right';
+import ChevronDown from '~icons/lucide/chevron-down';
 
-const { themaSlug } = Astro.params;
-const [allThemen, allWords] = await Promise.all([fetchAllThemen(), fetchAllWords()]);
-const thema = allThemen.find((t) => t.slug === themaSlug);
-if (!thema) return Astro.rewrite('/404');
+// Themen v1 (docs/design/themen-v1/SPEC.md B): a register to look words up, all words in the server HTML.
+const { themaSlug = '' } = Astro.params;
+const model = await fetchThemaPage(themaSlug);
+// SPEC B7: an unknown Thema or one without words is not reachable.
+if (!model) return Astro.rewrite('/404');
+
+const { books, disclosures, einstieg, groups, pills, related, robots, thema, title, total } = model;
 const seo = metaToSeo(thema.meta);
-
-const words = allWords.filter((word) =>
-  word.themen.some((t) => t.slug === themaSlug),
-);
+const url = canonicalUrl(`/themen/${thema.slug}`, Astro.site);
+const description =
+  thema.description || `${total} Berliner Wörter zum Thema ${thema.name}, von A bis Z mit Bedeutung.`;
 
 const seoProps = seoData({
   seo: {
-    canonical: seo.canonical ?? canonicalUrl(`/themen/${thema.slug}/`, Astro.site),
-    opengraphDescription:
-      seo.opengraphDescription ??
-      seo.metaDesc ??
-      (thema.description || `${words.length} Berliner Wörter zum Thema ${thema.name} im Wörterbuch der Berliner Schnauze.`),
-    ...(seo.opengraphImage && {
-      opengraphImage: { sourceUrl: seo.opengraphImage.sourceUrl },
-    }),
+    // BaseHead builds the canonical from the path, so `?q=` and `?auch=` are dropped (SPEC G); a noindex page gets
+    // one only from the CMS (hasCanonicalLink).
+    ...(seo.canonical && { canonical: seo.canonical }),
+    opengraphDescription: seo.opengraphDescription ?? seo.metaDesc ?? description,
+    ...(seo.opengraphImage && { opengraphImage: { sourceUrl: seo.opengraphImage.sourceUrl } }),
     opengraphType: 'website',
-    title: seo.title ?? thema.name,
+    // SPEC G, decided for H7: below 20 words noindex until enough words are in it; CMS flags still apply.
+    ...(robots && { robots }),
+    // TODO(themen): SPEC G proposes the CMS meta title „548 Berliner Schimpfwörter von A bis Z, mit Bedeutung“
+    // (the old „Top-Liste“ title no longer fits). That is CMS content: an editor changes it, not this code.
+    title: seo.title ?? `${title}: ${formatCount(total)} Wörter von A bis Z, mit Bedeutung`,
   },
-  title: thema.name,
+  title,
 });
 
-const itemListJson = () =>
-  jsonLd({
-    '@context': 'https://schema.org',
-    '@type': 'ItemList',
-    itemListElement: words.map((word, index) => ({
-      '@type': 'ListItem',
-      position: index + 1,
-      url: canonicalUrl(routeToWord(word.slug), Astro.site),
+const crumbs = [
+  { href: '/', text: 'Start' },
+  { href: '/themen', text: 'Themen' },
+  { href: `/themen/${thema.slug}`, text: thema.name },
+];
+
+// SPEC G: DefinedTermSet with every word as a DefinedTerm, plus the BreadcrumbList. No FAQ schema.
+const termSetJson = jsonLd({
+  '@context': 'https://schema.org',
+  '@type': 'DefinedTermSet',
+  description,
+  hasDefinedTerm: groups.flatMap((g) =>
+    g.entries.map((e) => ({
+      '@type': 'DefinedTerm',
+      name: e.word,
+      ...(e.meanings.length && { description: e.meanings.join('; ') }),
+      url: canonicalUrl(routeToWord(e.slug), Astro.site),
     })),
-    name: thema.name,
-    numberOfItems: words.length,
-  });
+  ),
+  name: title,
+  url,
+});
+const breadcrumbJson = jsonLd({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map(({ href, text }, i) => ({
+    '@type': 'ListItem',
+    item: { '@id': canonicalUrl(href, Astro.site), name: text },
+    position: i + 1,
+  })),
+});
 Astro.cache?.set({ maxAge: 60, swr: 300 });
 ---
 
-<Layout content={seoProps} contentClasses='o-thema'>
-  <Breadcrumbs indexText='Start' linkTextFormat='capitalized'>
-    <ChevronRight height='20' slot='separator' width='20' />
-  </Breadcrumbs>
+<Layout content={seoProps}>
+  <div class='o-themen' data-thema-page>
+    <Breadcrumbs ariaLabel='Brotkrumen' crumbs={crumbs} schemaJsonScript={false}>
+      <span aria-hidden='true' slot='separator'>›</span>
+    </Breadcrumbs>
 
-  <header class='c-thema-header'>
-    <h1 class='c-thema-header__title'>{thema.name}</h1>
-    {thema.description && <div class='c-thema-header__description' set:html={thema.description} />}
-    <p class='c-thema-header__count'>{words.length} Wörter</p>
-  </header>
+    <h1 class='struct title'>{title}</h1>
+    {thema.description && <p class='lede'>{thema.description}</p>}
+    <a class='more' href='#alle'>Zu allen {formatCount(total)} Wörtern<ChevronDown aria-hidden='true' /></a>
 
-  <h2 class='c-thema-word-list__heading'>{words.length} Wörter zu diesem Thema</h2>
-  <ul class='c-thema-word-list'>
     {
-      words.map((word) => (
-        <li class='c-thema-word-list__item'>
-          <a class='c-thema-word-list__link' href={routeToWord(word.slug)}>
-            {word.berlinerisch}
-          </a>
-        </li>
-      ))
+      thema.typischerSatz && (
+        <p class='satz'>
+          „{thema.typischerSatz}“<small>Ein typischer Satz aus diesem Thema</small>
+        </p>
+      )
     }
-  </ul>
 
-  <script set:html={itemListJson()} type='application/ld+json' />
+    {
+      einstieg.length > 0 && (
+        <section aria-labelledby='einstieg'>
+          <h2 class='struct h2' id='einstieg'>Zum Einstieg</h2>
+          <ul class='picks' data-track-section='einstieg'>
+            {einstieg.map((e) => (
+              <li>
+                <a class='struct' href={routeToWord(e.slug)}>{e.word}</a>
+                {e.meanings[0] && <span>{e.meanings[0]}</span>}
+                <q>{e.example}</q>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <ThemaList groups={groups} pills={pills} slug={thema.slug} total={total} />
+
+    {books.length > 0 && <ThemaBooks books={books} disclosures={disclosures} />}
+
+    {
+      related.length > 0 && (
+        <section aria-labelledby='verwandt'>
+          <h2 class='struct h2' id='verwandt'>Verwandte Themen</h2>
+          <ul class='related' data-track-section='verwandt'>
+            {related.map((r) => (
+              <li>
+                <a href={`/themen/${r.slug}`}>
+                  <b class='struct'>{r.name}</b>
+                  <span>
+                    <span class='nm'>{formatCount(r.count)}</span>{' '}
+                    {r.count === 1 ? 'gemeinsames Wort' : 'gemeinsame Wörter'}, zum Beispiel {r.examples.join(', ')}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+    <a class='all' href='/themen'>Alle Themen<ArrowRight aria-hidden='true' /></a>
+  </div>
+
+  <script set:html={termSetJson} type='application/ld+json' />
+  <script set:html={breadcrumbJson} type='application/ld+json' />
 </Layout>

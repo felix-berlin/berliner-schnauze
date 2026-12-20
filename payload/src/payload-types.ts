@@ -309,6 +309,10 @@ export interface WordType {
 export interface Theman {
   id: number;
   name: string;
+  /**
+   * Überschrift der Themenseite, z. B. „Berliner Schimpfwörter & Beleidigungen“. Leer: der Name.
+   */
+  h1?: string | null;
   description?: string | null;
   /**
    * Ein Satz für die Sprechblase auf der Startseite. Leer: keine Sprechblase.
@@ -1550,6 +1554,7 @@ export interface WordTypesSelect<T extends boolean = true> {
  */
 export interface ThemenSelect<T extends boolean = true> {
   name?: T;
+  h1?: T;
   description?: T;
   typischerSatz?: T;
   slug?: T;

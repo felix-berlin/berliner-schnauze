@@ -29,7 +29,11 @@ Pfade relativ zu `website/src/`.
 | Search                                  | AI search started / AI search dismissed                                    | –                                                                                                         | –                              | `composable/useSemanticSearch.ts`                                                                                 |
 | Search                                  | AI feedback                                                                | `ja` / `nee`                                                                                              | –                              | `composable/useSemanticSearch.ts`                                                                                 |
 | Search                                  | Open Search Modal via Keyboard                                             | Search Modal Opened via Keyboard                                                                          | –                              | `components/search/QuickSearch.vue`                                                                               |
-| Site Search                             | Word Search / Home Search                                                  | Suchbegriff                                                                                               | Trefferzahl                    | `SearchApp.vue`, `QuickSearchPanel.vue` / `HomeSearch.vue`                                                        |
+| Site Search                             | Word Search / Home Search / Thema Search                                   | Suchbegriff                                                                                               | Trefferzahl                    | `SearchApp.vue`, `QuickSearchPanel.vue` / `HomeSearch.vue` / `components/themen/themaList.ts`                     |
+| Thema                                   | Internal link                                                              | Block: `einstieg`, `liste`, `verwandt`                                                                    | –                              | `components/themen/themaList.ts`                                                                                  |
+| Thema                                   | Filter changed                                                             | `auch:<slug>`, `auch:<slug>:off`, `reset`                                                                 | –                              | `components/themen/themaList.ts`                                                                                  |
+| Thema                                   | Alphabet jump                                                              | Buchstabe                                                                                                 | –                              | `components/themen/themaList.ts`                                                                                  |
+| Thema                                   | Global search from empty                                                   | –                                                                                                         | –                              | `components/themen/themaList.ts` (Leer-Zustand, ohne Suchbegriff)                                                 |
 | Home                                    | Fresh list tab                                                             | Tab-Schlüssel                                                                                             | –                              | `components/home/FreshLists.vue`                                                                                  |
 | Home                                    | Bon teaser answered / Bon teaser reset                                     | `yes` / `no` / –                                                                                          | –                              | `components/home/BonTeaser.vue`                                                                                   |
 | Magazin                                 | Section expanded                                                           | Überschrift der Sektion                                                                                   | –                              | `utils/magazinArticle.ts`                                                                                         |
@@ -52,12 +56,24 @@ Dazu Content-Impressions (`data-track-content`) für Zufallswort-Links, Banner, 
 
 ## Matomo-Ziele
 
-In der Matomo-Oberfläche als Ziel „Ein Ereignis auslösen“ anlegen, Abgleich auf die Ereignisaktion („ist genau“): Matomo prüft pro Ziel nur ein Feld, jede Aktion hier ist eindeutig. „Beitrag gesendet“ zählt Geschichten mit.
+In der Matomo-Oberfläche als Ziel „Ein Ereignis auslösen“ anlegen, Abgleich auf die Ereignisaktion („ist genau“): Matomo prüft pro Ziel nur ein Feld, jede Aktion hier ist eindeutig. „Beitrag gesendet“ zählt Geschichten mit. „Anki: Full gekauft“ hat in Matomo einen festen Umsatz von 5,99 €. Die Namen stehen hier wie in Matomo; wer eine Aktion umbenennt, passt das Ziel dort mit an.
 
-| Ziel                | Kategorie | Aktion                    | Name |
-| ------------------- | --------- | ------------------------- | ---- |
-| Wort vorgeschlagen  | Form      | Send                      | –    |
-| Beitrag gesendet    | Word      | Contribute sent           | –    |
-| Geschichte gesendet | Word      | Story sent                | –    |
-| Anki gekauft        | Anki      | Purchase Full             | –    |
-| Push aktiviert      | App       | Push subscription enabled | –    |
+| Ziel                         | Kategorie      | Aktion                    | Name |
+| ---------------------------- | -------------- | ------------------------- | ---- |
+| Spiel abgeschlossen          | Game           | Game Over                 | –    |
+| Wort geteilt                 | Word Share     | Word shared               | –    |
+| Wort kopiert                 | Word Copy      | Word copied               | –    |
+| Link kopiert                 | Word Copy Link | Word link copied          | –    |
+| Wort vorgeschlagen           | Form           | Send                      | –    |
+| App installiert              | App            | Installation completed    | –    |
+| Neuer Highscore              | Game           | New Highscore             | –    |
+| Book Affiliate-Link geklickt | Affiliate      | Book clicked              | –    |
+| Spiel geteilt                | Game           | Result Shared             | –    |
+| Anki: Full gekauft           | Anki           | Purchase Full             | –    |
+| Anki: Full-Kauf gestartet    | Anki           | Click Buy Full            | –    |
+| Anki: Lite geladen           | Anki           | Download Lite             | –    |
+| Anki: Demo ausprobiert       | Anki           | Demo Flip                 | –    |
+| Beitrag gesendet             | Word           | Contribute sent           | –    |
+| Push aktiviert               | App            | Push subscription enabled | –    |
+| Geschichte gesendet          | Word           | Story sent                | –    |
+| Thema-Suche ins Wörterbuch   | Thema          | Global search from empty  | –    |

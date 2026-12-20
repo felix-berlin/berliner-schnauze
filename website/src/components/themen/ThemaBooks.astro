@@ -1,0 +1,65 @@
+---
+import type { ThemaBook } from '@services/payload/themen.ts';
+
+import { Image } from 'astro:assets';
+import BookOpen from '~icons/lucide/book-open';
+import ExternalLink from '~icons/lucide/external-link';
+
+// SPEC B5 „Zum Weiterlesen“: the only ads of the page (books from the `affiliate` global, pickBooks). Each card is
+// one affiliate link labelled „Anzeige“; below, the note plus one platform line per platform (CMS `disclaimers`).
+interface Props {
+  books: ThemaBook[];
+  disclosures: string[];
+}
+
+const { books, disclosures } = Astro.props;
+---
+
+<section aria-labelledby='weiterlesen' class='books'>
+  <h2 class='struct h2' id='weiterlesen'>Zum Weiterlesen</h2>
+  <ul>
+    {
+      books.map((b) => (
+        <li>
+          <a
+            class='book'
+            data-book-link
+            data-book-title={b.title}
+            href={b.url}
+            rel='sponsored nofollow noopener'
+            target='_blank'
+          >
+            {b.cover ? (
+              <Image alt='' class='cover' densities={[1, 2]} height={96} loading='lazy' src={b.cover} width={64} />
+            ) : (
+              <span aria-hidden='true' class='cover placeholder'>
+                <BookOpen height='28' width='28' />
+              </span>
+            )}
+            <span class='text'>
+              <small>
+                {b.badge && <span>{b.badge}</span>}
+                <span class='ad-tag'>Anzeige</span>
+              </small>
+              <b>
+                {b.title}
+                <ExternalLink aria-hidden='true' height='14' width='14' />
+              </b>
+              {b.description && <span>{b.description}</span>}
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <p class='ad-note'>
+    Links mit dem Hinweis „Anzeige“ sind Affiliate-Links. Kaufst du darüber, bekomme ich eine kleine Provision. Für
+    dich bleibt der Preis gleich.{disclosures.map((d) => ` ${d}`)}
+  </p>
+</section>
+
+<script>
+  import { trackBookClicks } from '@lib/bookClickTracking.ts';
+
+  trackBookClicks();
+</script>
