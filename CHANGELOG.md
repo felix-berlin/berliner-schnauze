@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.17.2](https://github.com/felix-berlin/berliner-schnauze/compare/v6.17.1...v6.17.2) (2026-12-20)
+
+### Bug Fixes
+
+* **kalle:** bind the visibility fallback as a style string ([ec84a16](https://github.com/felix-berlin/berliner-schnauze/commit/ec84a165b198686ecff091347035177fc300ac39))
+* **kalle:** cache hashed mood stylesheets and report done on load errors ([e6137bd](https://github.com/felix-berlin/berliner-schnauze/commit/e6137bdde0c4b1532a54b3e56be2d91c8a51b861))
+
+### Performance Improvements
+
+* **kalle:** load every mood stylesheet on demand ([a3ee883](https://github.com/felix-berlin/berliner-schnauze/commit/a3ee8836da3e7c9bb82a2418da484a5be87ed031))
+* **kalle:** ship only used moods and load styles beside the bear ([2495b52](https://github.com/felix-berlin/berliner-schnauze/commit/2495b52bf4db184c9737fa73a5fbc1c92de93d99))
+
 ## [6.17.1](https://github.com/felix-berlin/berliner-schnauze/compare/v6.17.0...v6.17.1) (2026-12-20)
 
 ### Performance Improvements
