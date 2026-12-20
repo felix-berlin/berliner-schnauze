@@ -35,6 +35,8 @@ Kalle ist das Maskottchen von berliner-schnauze.wtf. Er ist an den Berliner Wapp
 
 ## 3. Komponente: API
 
+Für die Website legt `MOODS` in `tools/make_vue.py` fest, welche Stimmungen der generierte `BearMood` und das Stylesheet enthalten. Für einen neuen Einsatz die Stimmung dort ergänzen und `build.sh` ausführen. Der Bär bindet das Stylesheet direkt vor seinem SVG ein.
+
 ```vue
 <BerlinerBaer stimmung="nuescht" :groesse="160" label="Kalle zuckt mit den Schultern" />
 ```

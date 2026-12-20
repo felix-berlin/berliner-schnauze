@@ -2,7 +2,7 @@
 
 Output (see website/CLAUDE.md and .claude/rules/website-styles.md):
   - components/_berliner-baer.scss: exactly one `@include mx.component("berliner-baer")` block
-  - utilities/_berliner-baer-keyframes.scss: `@layer utilities { @keyframes ... }`, loaded by the Vue component only
+  - utilities/_berliner-baer-keyframes.scss: `@layer utilities { @keyframes ... }`, loaded through the component’s stylesheet link
 
 What changes on the way (the figure itself does not):
   - root classes (.bv, .bv--mood) -> :scope + [data-variant~=...] / [data-state~=...]
@@ -171,11 +171,18 @@ def _rule(sels, decls, ctx, indent):
 
 
 # ---------------------------------------------------------------- sections
-def _emit_items(items, ctx, out, state):
+def _keep_selectors(selectors, excluded_moods):
+    return [s for s in selectors if not excluded_moods.intersection(re.findall(r'\.bv--([a-z0-9-]+)', s))]
+
+
+def _emit_items(items, ctx, out, state, excluded_moods):
     """Walks parsed items; static rules go to `out`, animation rules are collected per section."""
     static, motion = [], []
+    section = ''
 
     def flush():
+        if section and (static or motion):
+            out.append('  // %s\n' % section)
         out.extend(static)
         if motion:
             out.append('  @include butler-mx.feature("motion") {\n' + ''.join(motion).rstrip('\n') + '\n  }\n\n')
@@ -186,15 +193,12 @@ def _emit_items(items, ctx, out, state):
         kind = it[0]
         if kind == 'comment':
             flush()
-            if not it[1].startswith('---'):
-                static.append('  // %s\n' % it[1])
-            else:
-                static.append('  // %s\n' % it[1].strip('- ').strip())
+            section = it[1].strip('- ').strip()
         elif kind == 'keyframes':
             name = kebab(re.sub(r'^bv-', BLOCK + '-', it[1]))
             steps = re.findall(r'([^{}]+)\{([^{}]*)\}', it[2])
             body = '\n'.join('    %s {\n%s    }\n' % (sel.strip().replace(',', ', '), ''.join('      %s: %s;\n' % tuple(x.strip() for x in d.partition(':')[::2]) for d in decl.split(';') if d.strip())) for sel, decl in steps)
-            state['keyframes'].append('  @keyframes %s {\n%s  }\n' % (name, body))
+            state['keyframes'][name] = '  @keyframes %s {\n%s  }\n' % (name, body)
         elif kind == 'media':
             if 'prefers-reduced-motion' not in it[1]:
                 raise ValueError('unexpected media query ' + it[1])
@@ -205,10 +209,15 @@ def _emit_items(items, ctx, out, state):
                 _, sels, decls = sub
                 if sels == ['.bv *']:
                     continue  # replaced by wrapping every animation in feature("motion")
-                body.append(_rule([translate(s) for s in sels], decls, ctx, '    '))
+                sels = _keep_selectors(sels, excluded_moods)
+                if sels:
+                    body.append(_rule([translate(s) for s in sels], decls, ctx, '    '))
             static.append('  @include butler-mx.feature("no-motion") {\n' + ''.join(body).rstrip('\n') + '\n  }\n\n')
         else:
             _, sels, decls = it
+            sels = _keep_selectors(sels, excluded_moods)
+            if not sels:
+                continue
             if all(p.startswith('--bv-') for p, _, _ in decls):
                 state['vars'].update(p for p, _, _ in decls)
                 continue  # colours now come from the mascot tokens
@@ -246,14 +255,14 @@ EDGE = '''  // With a disc the outline is not needed.
 '''
 
 
-def convert(css, header):
+def convert(css, header, excluded_moods):
     ctx = Ctx()
-    out, state = [], {'keyframes': [], 'vars': set()}
-    _emit_items(parse(css), ctx, out, state)
+    out, state = [], {'keyframes': {}, 'vars': set()}
+    _emit_items(parse(css), ctx, out, state, excluded_moods)
     used = {v[len('--bv-'):] for v in state['vars']}
     if not used <= set(PALETTE):
         raise ValueError('colours without a mascot token: %s' % sorted(used - set(PALETTE)))
-    root = '  :scope {\n    display: block;\n\n'
+    root = '  :scope {\n    display: block;\n    --_kalle-visibility: visible;\n\n'
     root += ''.join('    --_%s: var(--color-mascot-%s);\n' % (c, c) for c in PALETTE)
     root += '\n    // Choreography lengths of the moods (SPEC §5, §8): no duration token fits these.\n'
     root += ''.join('    --_t-%s: %s;\n' % (k, v) for k, v in sorted(ctx.times.items()))
@@ -263,5 +272,7 @@ def convert(css, header):
     root += '  :scope[data-variant~="light"] {\n    color-scheme: light;\n  }\n\n'
     comp = header + '@use "@sass-butler/mixins" as butler-mx;\n@use "@styles/mixins" as mx;\n\n'
     comp += '@include mx.component("%s") {\n%s%s%s}\n' % (BLOCK, root, EDGE, re.sub(r'(feature\("no-motion"\) \{\n(?:.*\n)*?  \})\n\n(  @include)', r'\1\n\2', ''.join(out)).rstrip() + '\n')
-    kf = header + '@layer utilities {\n' + ''.join(state['keyframes']) + '}\n'
+    referenced = set(re.findall(r'\bberliner-baer-[a-z0-9-]+', comp))
+    assert referenced <= state['keyframes'].keys(), referenced - state['keyframes'].keys()
+    kf = header + '@layer utilities {\n' + ''.join(body for name, body in state['keyframes'].items() if name in referenced) + '}\n'
     return comp, kf

@@ -7,39 +7,18 @@
 <script lang="ts">
 export type BearMood =
   | 'idle'
-  | 'relaxed'
-  | 'enter'
-  | 'exit'
-  | 'follow'
   | 'wave'
-  | 'nod'
-  | 'shake'
-  | 'thumbs-up'
   | 'point'
-  | 'dismiss'
-  | 'shush'
-  | 'look'
-  | 'listen'
-  | 'think'
+  | 'thumbs-up'
   | 'blank'
-  | 'cheer'
-  | 'facepalm'
-  | 'scare'
   | 'scratch'
-  | 'yawn'
-  | 'doze'
-  | 'nap'
-  | 'roar'
-  | 'dance'
-  | 'eat'
-  | 'beer'
-  | 'gangster'
 
 let bvCounter = 0
 </script>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import stylesheet from '@styles/berliner-baer.scss?url'
 
 const props = withDefaults(defineProps<{
   /** Mood, see SPEC §5 */
@@ -54,9 +33,6 @@ const props = withDefaults(defineProps<{
   calm?: boolean
   /** Allow tapping: he flinches, the third tap makes him roar briefly */
   tappable?: boolean
-  /** Gaze direction for mood="follow", each -1 to 1 */
-  gazeX?: number
-  gazeY?: number
   /** Set: role="img" with this text. Empty: purely decorative (aria-hidden). */
   label?: string
   /** Forces a colour scheme, otherwise the bear follows the page's [data-theme] */
@@ -68,23 +44,16 @@ const props = withDefaults(defineProps<{
   disc: false,
   calm: undefined,
   tappable: false,
-  gazeX: 0,
-  gazeY: 0,
   label: '',
   theme: 'auto',
 })
-
-const emit = defineEmits<{
-  /** The enter or exit animation has finished */
-  (e: 'done', mood: BearMood): void
-}>()
 
 /* Mask id only after mounting: unique page-wide, also across several Astro islands.
    Before hydration only the thin seams between arm and body are missing. */
 const maskId = ref<string | undefined>()
 onMounted(() => { maskId.value = `bv-${++bvCounter}-m` })
 
-const active = ref<BearMood>(props.mood)
+const active = ref<BearMood | 'roar'>(props.mood)
 const switches = ref(0)
 const reaction = ref('')
 let taps = 0
@@ -94,10 +63,6 @@ let timer: ReturnType<typeof setTimeout> | undefined
 watch(() => props.mood, (next) => {
   active.value = next
   switches.value++
-  if (next === 'enter' || next === 'exit') {
-    clearTimeout(timer)
-    timer = setTimeout(() => emit('done', next), next === 'enter' ? 900 : 2000)
-  }
 })
 onBeforeUnmount(() => clearTimeout(timer))
 
@@ -127,8 +92,8 @@ const state = computed(() => [
 
 const rootStyle = computed(() => ({
   width: `${props.size}px`,
-  '--_lx': String(Math.max(-1, Math.min(1, props.gazeX))),
-  '--_ly': String(Math.max(-1, Math.min(1, props.gazeY))),
+  // The stylesheet reveals the bear once its poses and colours are available.
+  visibility: 'var(--_kalle-visibility, hidden)' as const,
 }))
 
 const a11y = computed((): Record<string, string> => props.label
@@ -161,7 +126,8 @@ defineExpose({ tap, keystroke })
 
 <template>
   <div class="c-berliner-baer" :data-variant="variants" :data-state="state" :style="rootStyle" @click="onClick">
-    <template v-if="form === 'full'"><svg class="svg" viewBox="-140 -70 800 950" v-bind="a11y">
+    <link rel="stylesheet" :href="stylesheet" />
+    <template v-if="form === 'full'"><svg style="display:block;inline-size:100%;block-size:auto" class="svg" viewBox="-140 -70 800 950" v-bind="a11y">
 <defs><mask :id="maskId" maskUnits="userSpaceOnUse" x="-200" y="-200" width="920" height="1200"><rect x="-200" y="-200" width="920" height="1200" fill="#fff"></rect><g class="upper"><g class="arm arm-l"><path d="M88.0 319.0L44 300" fill="none" stroke="#000" stroke-width="96" stroke-linecap="round"></path><g class="fore fore-l"><path d="M44 300L18.2 160.7" fill="none" stroke="#000" stroke-width="96" stroke-linecap="round"></path><ellipse cx="14" cy="138" rx="58" ry="54" fill="#000"></ellipse></g></g><g class="arm arm-r"><path d="M432.0 319.0L476 300" fill="none" stroke="#000" stroke-width="96" stroke-linecap="round"></path><g class="fore fore-r"><path d="M476 300L501.8 160.7" fill="none" stroke="#000" stroke-width="96" stroke-linecap="round"></path><ellipse cx="506" cy="138" rx="58" ry="54" fill="#000"></ellipse></g></g></g></mask></defs>
 <circle class="disc" cx="260" cy="440" r="360"></circle>
 <ellipse class="shadow" cx="260" cy="829" rx="200" ry="11"></ellipse>
@@ -192,7 +158,7 @@ defineExpose({ tap, keystroke })
 <text class="q" x="380" y="84" fill="var(--_red)" font-family="Berlin, sans-serif" font-weight="700" font-size="104">?</text>
 <g class="zzz" fill="var(--_red)" font-family="Berlin, sans-serif" font-weight="700"><text x="396" y="130" font-size="60">Z</text><text x="446" y="76" font-size="46">z</text><text x="484" y="32" font-size="34">z</text></g>
 </svg></template>
-    <template v-else-if="form === 'head'"><svg class="svg" viewBox="96 50 328 284" v-bind="a11y"><g class="head"><g class="nod"><g transform="translate(260 300) scale(.93) translate(-260 -300)">
+    <template v-else-if="form === 'head'"><svg style="display:block;inline-size:100%;block-size:auto" class="svg" viewBox="96 50 328 284" v-bind="a11y"><g class="head"><g class="nod"><g transform="translate(260 300) scale(.93) translate(-260 -300)">
 <g class="ear ear-l"><g class="earin"><circle cx="150" cy="96" r="36" fill="var(--_ink)"></circle><path d="M136 92c3-10 10-17 20-19" fill="none" stroke="var(--_white)" stroke-width="7" stroke-linecap="round"></path></g></g>
 <g class="ear ear-r"><g class="earin"><circle cx="370" cy="96" r="36" fill="var(--_ink)"></circle><path d="M384 92c-3-10-10-17-20-19" fill="none" stroke="var(--_white)" stroke-width="7" stroke-linecap="round"></path></g></g>
 <path d="M200 68H320Q374 82 394 150L406 214Q402 264 352 292L300 316Q260 326 220 316L168 292Q118 264 114 214L126 150Q146 82 200 68Z" fill="var(--_ink)"></path>
@@ -209,7 +175,7 @@ defineExpose({ tap, keystroke })
 <path d="M212 240l13 30 12-33zm96 0l-13 30-12-33zm-66-4l8 17 8-18zm36 0l-8 17-8-18z" fill="var(--_white)"></path><path d="M226 294l8-22 10 26zm68 0l-8-22-10 26z" fill="var(--_white)"></path>
 <g class="tongue"><path d="M238 268C236 314 246 340 260 340S284 314 282 268Z" fill="var(--_red)"></path><path d="M260 278v40" fill="none" stroke="var(--_mouth)" stroke-width="4" stroke-linecap="round"></path></g></g>
 <g class="gangster"><g transform="rotate(-7 260 90)"><path d="M134 118Q124 62 196 40Q262 20 332 38Q400 58 386 118Q260 98 134 118Z" fill="var(--_cap)"></path><path d="M262 30Q214 50 204 106M262 30Q262 70 262 102M262 30Q312 50 318 106" fill="none" stroke="var(--_cap2)" stroke-width="3.5" stroke-linecap="round"></path><circle cx="262" cy="31" r="7" fill="var(--_cap2)"></circle><path d="M134 118Q260 98 386 118L382 130Q260 112 138 130Z" fill="var(--_cap2)"></path><path d="M172 126Q260 110 348 126Q342 152 260 156Q178 152 172 126Z" fill="var(--_cap2)"></path><path d="M190 134Q260 122 330 134" fill="none" stroke="var(--_cap)" stroke-width="3" stroke-linecap="round" opacity=".7"></path></g><g transform="rotate(16 290 262)"><rect x="286" y="254" width="64" height="16" rx="6" fill="#7a4a1e"></rect><rect x="340" y="254" width="12" height="16" rx="5" fill="var(--_red)"></rect><rect x="300" y="254" width="6" height="16" fill="#e1b125"></rect></g><path class="smoke" d="M358 276q-16-22 2-40t-4-44" fill="none" stroke="#c9d1d8" stroke-width="6" stroke-linecap="round"></path></g></g></g></g></svg></template>
-    <template v-else><svg class="svg" viewBox="60 60 400 172" v-bind="a11y">
+    <template v-else><svg style="display:block;inline-size:100%;block-size:auto" class="svg" viewBox="60 60 400 172" v-bind="a11y">
 <svg x="0" y="-200" width="520" height="406" viewBox="0 -200 520 406" overflow="hidden"><g><g class="head"><g class="nod"><g transform="translate(260 300) scale(.93) translate(-260 -300)">
 <g class="ear ear-l"><g class="earin"><circle cx="150" cy="96" r="36" fill="var(--_ink)"></circle><path d="M136 92c3-10 10-17 20-19" fill="none" stroke="var(--_white)" stroke-width="7" stroke-linecap="round"></path></g></g>
 <g class="ear ear-r"><g class="earin"><circle cx="370" cy="96" r="36" fill="var(--_ink)"></circle><path d="M384 92c-3-10-10-17-20-19" fill="none" stroke="var(--_white)" stroke-width="7" stroke-linecap="round"></path></g></g>
@@ -229,8 +195,3 @@ defineExpose({ tap, keystroke })
 <g class="gangster"><g transform="rotate(-7 260 90)"><path d="M134 118Q124 62 196 40Q262 20 332 38Q400 58 386 118Q260 98 134 118Z" fill="var(--_cap)"></path><path d="M262 30Q214 50 204 106M262 30Q262 70 262 102M262 30Q312 50 318 106" fill="none" stroke="var(--_cap2)" stroke-width="3.5" stroke-linecap="round"></path><circle cx="262" cy="31" r="7" fill="var(--_cap2)"></circle><path d="M134 118Q260 98 386 118L382 130Q260 112 138 130Z" fill="var(--_cap2)"></path><path d="M172 126Q260 110 348 126Q342 152 260 156Q178 152 172 126Z" fill="var(--_cap2)"></path><path d="M190 134Q260 122 330 134" fill="none" stroke="var(--_cap)" stroke-width="3" stroke-linecap="round" opacity=".7"></path></g><g transform="rotate(16 290 262)"><rect x="286" y="254" width="64" height="16" rx="6" fill="#7a4a1e"></rect><rect x="340" y="254" width="12" height="16" rx="5" fill="var(--_red)"></rect><rect x="300" y="254" width="6" height="16" fill="#e1b125"></rect></g><path class="smoke" d="M358 276q-16-22 2-40t-4-44" fill="none" stroke="#c9d1d8" stroke-width="6" stroke-linecap="round"></path></g></g></g></g></g></svg><g class="peekpaws"><g fill="var(--_red)"><path transform="translate(104 214) rotate(196) scale(0.6)" d="M-10 2C-11-14-5-26 5-38 7-24 12-12 10 2Z"></path><path transform="translate(124 218) rotate(185) scale(0.6)" d="M-10 2C-11-14-5-26 5-38 7-24 12-12 10 2Z"></path><path transform="translate(144 218) rotate(175) scale(0.6)" d="M-10 2C-11-14-5-26 5-38 7-24 12-12 10 2Z"></path><path transform="translate(164 214) rotate(164) scale(0.6)" d="M-10 2C-11-14-5-26 5-38 7-24 12-12 10 2Z"></path><path transform="translate(356 214) rotate(196) scale(0.6)" d="M-10 2C-11-14-5-26 5-38 7-24 12-12 10 2Z"></path><path transform="translate(376 218) rotate(185) scale(0.6)" d="M-10 2C-11-14-5-26 5-38 7-24 12-12 10 2Z"></path><path transform="translate(396 218) rotate(175) scale(0.6)" d="M-10 2C-11-14-5-26 5-38 7-24 12-12 10 2Z"></path><path transform="translate(416 214) rotate(164) scale(0.6)" d="M-10 2C-11-14-5-26 5-38 7-24 12-12 10 2Z"></path></g><svg x="0" y="-200" width="520" height="406" viewBox="0 -200 520 406" overflow="hidden"><g><ellipse cx="134" cy="206" rx="46" ry="32" fill="var(--_ink)"></ellipse><ellipse cx="386" cy="206" rx="46" ry="32" fill="var(--_ink)"></ellipse></g></svg></g></svg></template>
   </div>
 </template>
-
-<style lang="scss">
-@use "@styles/components/berliner-baer";
-@use "@styles/utilities/berliner-baer-keyframes";
-</style>

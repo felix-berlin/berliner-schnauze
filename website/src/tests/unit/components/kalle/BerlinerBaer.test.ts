@@ -75,25 +75,25 @@ describe("BerlinerBaer", () => {
   it("springs on every mood change", async () => {
     const w = mount(BerlinerBaer, { props: { mood: "idle" } });
     expect(tok(w, "data-state")).not.toContain("sw-a");
-    await w.setProps({ mood: "nod" });
+    await w.setProps({ mood: "wave" });
     expect(tok(w, "data-state")).toContain("sw-a");
-    await w.setProps({ mood: "shake" });
+    await w.setProps({ mood: "point" });
     expect(tok(w, "data-state")).toContain("sw-b");
   });
 
   it("flinches on tap, roars on the third tap and returns", async () => {
     vi.useFakeTimers();
-    const w = mount(BerlinerBaer, { props: { mood: "dance", tappable: true } });
+    const w = mount(BerlinerBaer, { props: { mood: "wave", tappable: true } });
     await w.trigger("click");
     expect(tok(w, "data-state")).toContain("flinch-a");
-    expect(tok(w, "data-state")).toContain("dance");
+    expect(tok(w, "data-state")).toContain("wave");
     await w.trigger("click");
     expect(tok(w, "data-state")).toContain("flinch-b");
     await w.trigger("click");
     expect(tok(w, "data-state")).toContain("roar");
     vi.advanceTimersByTime(2000);
     await w.vm.$nextTick();
-    expect(tok(w, "data-state")).toContain("dance");
+    expect(tok(w, "data-state")).toContain("wave");
     vi.useRealTimers();
   });
 
@@ -108,24 +108,5 @@ describe("BerlinerBaer", () => {
     (w.vm as unknown as { keystroke: () => void }).keystroke();
     await w.vm.$nextTick();
     expect(tok(w, "data-state")).toContain("type-a");
-  });
-
-  it("reports the end of enter and exit", async () => {
-    vi.useFakeTimers();
-    const w = mount(BerlinerBaer, { props: { mood: "idle" } });
-    await w.setProps({ mood: "enter" });
-    vi.advanceTimersByTime(900);
-    expect(w.emitted("done")?.[0]).toEqual(["enter"]);
-    await w.setProps({ mood: "exit" });
-    vi.advanceTimersByTime(2000);
-    expect(w.emitted("done")?.[1]).toEqual(["exit"]);
-    vi.useRealTimers();
-  });
-
-  it("clamps the gaze to -1..1", () => {
-    const w = mount(BerlinerBaer, { props: { gazeX: 3, gazeY: -2, mood: "follow" } });
-    const style = w.attributes("style") ?? "";
-    expect(style).toContain("--_lx: 1");
-    expect(style).toContain("--_ly: -1");
   });
 });
