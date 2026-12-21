@@ -76,7 +76,7 @@ const versions = (n: number) => `${n} ${n === 1 ? 'Version' : 'Versionen'}`;
           <h2 class='fx older-head' id='aeltere-jahre'>Ältere Jahre</h2>
           <BaseAccordion class='older-years'>
             {older.map((year) => (
-              <AccordionItem class='older' id={`j${year.year}`}>
+              <AccordionItem id={`j${year.year}`}>
                 <AccordionTrigger>
                   <span class='year-number'>{year.year}</span>
                   <span class='count' slot='extra'>

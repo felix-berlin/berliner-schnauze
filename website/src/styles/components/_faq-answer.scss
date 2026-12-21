@@ -19,7 +19,7 @@
   }
 
   @include butler-mx.feature("motion") {
-    details[open] > [data-slot] > :scope {
+    details[open] :scope {
       animation: home-up var(--_in) ease both;
     }
   }

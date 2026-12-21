@@ -19,7 +19,6 @@
     @include mx.warm-tokens;
 
     // SPEC lengths without a token step within 0.1rem: --_s<px> spacing, --_fs<px> font sizes, --_e<em> em lengths
-    --_divider: 1px solid var(--_line); // the accordion rows
     --_s60: 60px; // SPEC C: the technical summary is at least 60px
     --_fs22: 1.375rem;
     --_fs28: 1.75rem;
@@ -357,22 +356,24 @@
     }
 
     // The accordions are restyled through their public --accordion-* properties; the slot content is styled here.
+    .older-years,
+    .tech {
+      --accordion-trigger-focus-offset: var(--_s3);
+      --accordion-trigger-padding-block: 0;
+      --accordion-trigger-hover-decoration: none;
+      --accordion-label-display: flex;
+      --accordion-icon-color: var(--_strong);
+      --accordion-content-padding-block-end: 0;
+    }
+
     .older-years {
       // Instant: a #v… jump scrolls right after opening the year, so its height must be there at once.
       --_instant: 0s;
       --accordion-content-duration: var(--_instant);
-      --accordion-trigger-focus-offset: var(--_s3);
-      --accordion-rule: var(--_divider);
       --accordion-rule-start: none;
       --accordion-trigger-gap: var(--_s14);
       --accordion-trigger-min-block-size: var(--space-16);
-      --accordion-trigger-padding-block: 0;
-      --accordion-trigger-hover-decoration: none;
-      --accordion-label-display: flex;
-      --accordion-label-align-items: center;
       --accordion-extra-margin-inline-start: var(--_s14);
-      --accordion-icon-color: var(--_strong);
-      --accordion-content-padding-block-end: 0;
 
       // block: the slot wrapper's line box must not shift the centred text
       .year-number,
@@ -537,18 +538,9 @@
     }
 
     .tech {
-      --accordion-trigger-focus-offset: var(--_s3);
-      --accordion-rule: var(--_divider);
       --accordion-trigger-gap: var(--space-3);
       --accordion-trigger-min-block-size: var(--_s60);
-      --accordion-trigger-padding-block: 0;
-      --accordion-trigger-hover-decoration: none;
-      --accordion-label-display: flex;
-      --accordion-label-align-items: center;
-      --accordion-label-gap: var(--space-3);
       --accordion-extra-margin-inline-start: auto;
-      --accordion-icon-color: var(--_strong);
-      --accordion-content-padding-block-end: 0;
 
       max-inline-size: 640px;
       margin-block-start: var(--_s40);
@@ -561,11 +553,8 @@
       .tech-title {
         @include condensed-heavy;
 
+        padding-inline-end: var(--space-3);
         font-size: var(--_fs22);
-      }
-
-      .count {
-        font-size: var(--font-size-md);
       }
 
       ul {

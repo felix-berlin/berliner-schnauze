@@ -32,14 +32,11 @@
 
   // The accordion is restyled through its public --accordion-* properties (plus: c-faq-plus, answer: c-faq-answer).
   .questions {
-    --_divider: 1px solid var(--line);
-    --accordion-rule: var(--_divider);
     --accordion-trigger-gap: var(--space-4);
     --accordion-trigger-padding-block: var(--space-4);
     --accordion-trigger-color: var(--color-text-strong);
     --accordion-trigger-hover-color: var(--color-text-accent);
     --accordion-trigger-hover-decoration: none;
-    --accordion-trigger-font-family: var(--font-family-body); // mock: h1-h3 use the body font
     --accordion-trigger-font-size: var(--_q);
     --accordion-trigger-font-weight: var(--font-weight-bold);
     --accordion-icon-open-rotate: 0deg; // plus to minus is drawn by c-faq-plus

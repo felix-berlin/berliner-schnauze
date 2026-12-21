@@ -24,8 +24,9 @@ import {
 
 ## When to use it
 
-A list of collapsible rows with rules between them uses `BaseAccordion`. A single disclosure with its own look
-may stay a plain `<details>`.
+A list of collapsible rows with rules between them uses `BaseAccordion`, and so does a single fold that the
+properties below can dress. A disclosure that would need more than that stays a plain `<details>`
+(`BerlinerischArticle.astro`: forced open on wide screens).
 
 ## Usage
 
@@ -97,8 +98,6 @@ through the public properties, set on its own element (they inherit):
 | `--accordion-trigger-hover-background`     | `transparent`                                                                 |
 | `--accordion-trigger-hover-decoration`     | `underline` (dashed)                                                          |
 | `--accordion-label-display`                | `block` (`flex` to lay out label and `extra` side by side)                    |
-| `--accordion-label-align-items`            | `normal`                                                                      |
-| `--accordion-label-gap`                    | `0`                                                                           |
 | `--accordion-extra-margin-inline-start`    | `var(--space-2)` (`auto` moves it to the end of a flex label)                 |
 | `--accordion-icon-display`                 | `flex` (`none` for no icon)                                                   |
 | `--accordion-icon-align-self`              | `auto`                                                                        |

@@ -89,8 +89,7 @@
   .label {
     display: var(--accordion-label-display, block);
     flex: 1;
-    gap: var(--accordion-label-gap, 0);
-    align-items: var(--accordion-label-align-items, normal);
+    align-items: center; // only acts on a flex label
     margin: 0;
     font: inherit;
   }
