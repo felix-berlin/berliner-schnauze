@@ -144,6 +144,8 @@ test.describe("quick search, desktop", () => {
     await expect(page).toHaveURL(/\/wort\?q=anmach$/);
     await expect(dialog(page)).toBeHidden();
 
+    // The header island hydrates again after the client navigation: a click before that opens nothing.
+    await expect(page.locator("astro-island[ssr]:has(.c-searchbar)")).toHaveCount(0);
     await openDialog(page);
     await expect(field(page)).toHaveValue(""); // empty on reopen
     await search(page, "anmach");

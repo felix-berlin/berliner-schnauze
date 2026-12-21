@@ -360,14 +360,15 @@ test.describe("/wort search page", () => {
     test("axe has no violations: start, hits, empty", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await openSearch(page);
-      expect(await axe(page)).toEqual([]);
+      // Poll like the tablet variant below: WebKit may not have painted the link texts yet under load.
+      await expect.poll(() => axe(page), { timeout: 20_000 }).toEqual([]);
       await search(page, "anmachen"); // word hits, divider and meaning hits
-      expect(await axe(page)).toEqual([]);
+      await expect.poll(() => axe(page), { timeout: 20_000 }).toEqual([]);
       await search(page, "qqqxx");
       await expect(
         page.getByRole("heading", { name: "Nüscht jefunden für „qqqxx“" }),
       ).toBeVisible();
-      expect(await axe(page)).toEqual([]);
+      await expect.poll(() => axe(page), { timeout: 20_000 }).toEqual([]);
     });
 
     test("no text under 13px", async ({ page }) => {
@@ -513,9 +514,11 @@ test.describe("/wort search page", () => {
     test("axe has no violations: start, hits", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await openSearch(page);
-      expect(await axe(page)).toEqual([]);
+      // Poll: right after the list renders WebKit may not have painted the link texts yet (axe: link-name).
+      // A violation that stays still fails once the poll times out.
+      await expect.poll(() => axe(page), { timeout: 20_000 }).toEqual([]);
       await search(page, "anmachen");
-      expect(await axe(page)).toEqual([]);
+      await expect.poll(() => axe(page), { timeout: 20_000 }).toEqual([]);
     });
   });
 
