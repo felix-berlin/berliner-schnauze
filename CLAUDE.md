@@ -6,7 +6,7 @@ Berliner Schnauze is a Berlin dialect translator web app. Data lives in the Payl
 
 **Layout** (pnpm workspace, like Payload's `examples/astro`): `website/` is the Astro app (package `website`), `payload/` the CMS (package `payload-app`). The root holds only workspace, release (`.releaserc` bumps the root, `website/` and `payload/` `package.json` versions to one product version (also the MCP `serverInfo.version`)), `compose.yaml`, `docs/`, `data/` and the CMS/Anki scripts in `scripts/`. The root scripts below delegate to `website` or `payload-app` via `pnpm --filter`.
 
-**Where the rules live:** this file holds what applies everywhere. Package rules load on demand when you work in that directory: `website/CLAUDE.md` (Astro, Vue, architecture, E2E, design) and `payload/CLAUDE.md` (access, MCP, CMS commands). File-type rules in `.claude/rules/` load when you touch matching files (SCSS/Vue, tests, PWA/build config, Payload migrations, Renovate). Read the matching file before changing code there. A change that crosses both packages (a collection field used by a page) needs both.
+**Where the rules live:** this file holds what applies everywhere. Package rules load on demand when you work in that directory: `website/CLAUDE.md` (Astro, Vue, architecture, E2E, design) and `payload/CLAUDE.md` (access, MCP, CMS commands). File-type rules in `.claude/rules/` load when you touch matching files (SCSS/Vue, tests, PWA/build config, Payload migrations, Renovate) and for single features (word page, BON, suggest-word form, search, suggestions, jobs and stats, globals). Read the matching file before changing code there. A change that crosses both packages (a collection field used by a page) needs both.
 
 ## Commands
 

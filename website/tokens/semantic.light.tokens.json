@@ -174,6 +174,28 @@
           "hex": "#1b2127",
           "alpha": 0.28
         }
+      },
+      "ground": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.937255, 0.901961, 0.858824],
+          "hex": "#efe6db"
+        }
+      },
+      "dialog": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [1.0, 1.0, 1.0],
+          "hex": "#ffffff"
+        }
+      },
+      "dot": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.168627, 0.2, 0.231373],
+          "hex": "#2b333b",
+          "alpha": 0.1
+        }
       }
     },
     "skeleton": {

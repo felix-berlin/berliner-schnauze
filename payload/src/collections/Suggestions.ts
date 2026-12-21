@@ -1,4 +1,10 @@
-import type { CollectionAfterChangeHook, CollectionConfig, FieldHook, Validate } from "payload";
+import type {
+  CollectionAfterChangeHook,
+  CollectionConfig,
+  Field,
+  FieldHook,
+  Validate,
+} from "payload";
 
 import { relationship, select, text, textarea } from "payload/shared";
 
@@ -8,11 +14,20 @@ import { adoptSuggestion, refuseBulkAccept } from "../hooks/adoptSuggestion";
 import { lockedByWordValue, refuseWhenLocked, updateUnlocked } from "../hooks/suggestionLock";
 import { notifyEditors } from "../lib/notifyEditors";
 import {
+  ADDITIONAL_EXAMPLE_MAX,
+  ADDITIONAL_EXAMPLES_MAX,
+  ADDITIONAL_MEANING_MAX,
+  ADDITIONAL_MEANINGS_MAX,
+  ALTERNATIVE_SPELLING_MAX,
+  ALTERNATIVE_SPELLINGS_MAX,
   BERLINER_WORD_MAX,
   EXAMPLE_MAX,
   FACT_MAX,
   HIGHDEUTSCH_MAX,
+  ORIGIN_MAX,
+  PLURAL_MAX,
   RELATED_MAX,
+  SUGGESTED_ARTICLES,
   SUGGESTED_EXAMPLE_MAX,
   SUGGESTER_NAME_MAX,
   TRANSLATION_MAX,
@@ -163,6 +178,26 @@ const limitFor =
 const labelled = <K extends string>(keys: readonly K[], labels: Record<K, string>) =>
   keys.map((value) => ({ value, label: labels[value] }));
 
+/** Only the "Neues Wort" type carries the "Mehr zum Wort" fields (old rows have no type: they are words). */
+const wordOnly = (data: { type?: string } | undefined) => ["word", undefined].includes(data?.type);
+
+/** A list of single text rows (nullable in the database, so additive for the rolling release). */
+const textRows = (
+  name: string,
+  label: string,
+  maxRows: number,
+  maxLength: number,
+  description: string,
+) =>
+  ({
+    name,
+    label,
+    type: "array",
+    maxRows,
+    admin: { condition: wordOnly, description },
+    fields: [{ name: "text", type: "text", maxLength }],
+  }) satisfies Field;
+
 /** Words suggested through the site's form. The site creates them through the Local API (after Turnstile). */
 export const Suggestions: CollectionConfig = {
   slug: "suggestions",
@@ -271,6 +306,67 @@ export const Suggestions: CollectionConfig = {
         description:
           "Nur bei „Neues Wort“: optionaler Beispielsatz. Für „Beispielsatz“ siehe Feld Text.",
       },
+    },
+    textRows(
+      "alternativeSpellings",
+      "Andere Schreibweisen",
+      ALTERNATIVE_SPELLINGS_MAX,
+      ALTERNATIVE_SPELLING_MAX,
+      "Nur bei „Neues Wort“. Beim Übernehmen kommen sie als „Schreibweise“ ins Wort.",
+    ),
+    {
+      name: "origin",
+      label: "Herkunft oder Wissenswertes",
+      type: "textarea",
+      maxLength: ORIGIN_MAX,
+      admin: {
+        condition: wordOnly,
+        description:
+          "Nur bei „Neues Wort“. Beim Übernehmen wird daraus ein Fakt der Art „Herkunft“.",
+      },
+    },
+    textRows(
+      "additionalMeanings",
+      "Weitere Bedeutungen",
+      ADDITIONAL_MEANINGS_MAX,
+      ADDITIONAL_MEANING_MAX,
+      "Nur bei „Neues Wort“. Beim Übernehmen kommen sie nach der Bedeutung als weitere Übersetzungen ins Wort.",
+    ),
+    textRows(
+      "additionalExamples",
+      "Weitere Beispielsätze",
+      ADDITIONAL_EXAMPLES_MAX,
+      ADDITIONAL_EXAMPLE_MAX,
+      "Nur bei „Neues Wort“. Beim Übernehmen kommen sie nach dem Beispielsatz ins Wort.",
+    ),
+    {
+      name: "wordType",
+      label: "Wortart",
+      type: "relationship",
+      relationTo: "word-types",
+      admin: { condition: wordOnly, description: "Nur bei „Neues Wort“." },
+    },
+    {
+      name: "article",
+      label: "Artikel",
+      type: "select",
+      options: SUGGESTED_ARTICLES.map((value) => ({ value, label: value })),
+      admin: { condition: wordOnly, description: "Nur bei „Neues Wort“, nur bei Substantiven." },
+    },
+    {
+      name: "plural",
+      label: "Plural",
+      type: "text",
+      maxLength: PLURAL_MAX,
+      admin: { condition: wordOnly, description: "Nur bei „Neues Wort“, nur bei Substantiven." },
+    },
+    {
+      name: "themen",
+      label: "Themen",
+      type: "relationship",
+      relationTo: "themen",
+      hasMany: true,
+      admin: { condition: wordOnly, description: "Nur bei „Neues Wort“." },
     },
     sourcesField({
       condition: (data) => ["word", "fact", undefined].includes(data?.type),

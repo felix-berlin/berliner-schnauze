@@ -75,6 +75,11 @@ const n = formatCount(total);
         <ul>
           <li><a data-global href='/wort'>Im ganzen Wörterbuch suchen<ChevronRight aria-hidden='true' /></a></li>
           <li>
+            <a data-thema={slug} data-vorschlag-search href='/wort-vorschlagen'>
+              Wort vorschlagen<ChevronRight aria-hidden='true' />
+            </a>
+          </li>
+          <li>
             <a data-reset href={`/themen/${slug}#alle`}>
               Suche leeren und alle Wörter zeigen<ChevronRight aria-hidden='true' />
             </a>
@@ -125,6 +130,10 @@ const n = formatCount(total);
       </section>
     ))
   }
+
+  <p class='vorschlag'>
+    Fehlt in diesem Thema ein Wort? <a data-thema={slug} href='/wort-vorschlagen'>Wort vorschlagen</a>
+  </p>
 </div>
 
 {/* TODO(themen): SPEC H4: no „abwertend“ label in the list; words have no field for it yet. */}

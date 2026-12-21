@@ -2,6 +2,7 @@
   <div
     class="c-toast-notify"
     :data-variant="variant"
+    :style="toast.transitionName ? { viewTransitionName: toast.transitionName } : undefined"
     :data-state="paused ? 'paused' : undefined"
     @mouseenter="hovered = true"
     @mouseleave="hovered = false"

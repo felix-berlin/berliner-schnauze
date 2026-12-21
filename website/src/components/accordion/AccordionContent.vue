@@ -1,5 +1,5 @@
 <template>
-  <div class="c-accordion__content">
+  <div class="content" data-slot>
     <slot />
   </div>
 </template>

@@ -1,5 +1,5 @@
-import { groupHits, highlight, searchUrl, suggestUrl } from "@utils/homeSearch.ts";
-import { describe, expect, it } from "vitest";
+import { groupHits, highlight, navigate, searchUrl, suggestUrl } from "@utils/homeSearch.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { OramaSearchIndex } from "@/pages/api/search/index.json";
 
@@ -114,5 +114,16 @@ describe("urls", () => {
 
   it("builds the suggestion url with the term", () => {
     expect(suggestUrl(" schnudel ")).toBe("/wort-vorschlagen?wort=schnudel");
+  });
+});
+
+describe("navigate", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("loads the url as a full page load", () => {
+    const location = { href: "" };
+    vi.stubGlobal("window", { location });
+    navigate("/wort?q=a");
+    expect(location.href).toBe("/wort?q=a");
   });
 });

@@ -28,6 +28,17 @@ export const SUGGESTED_EXAMPLE_MAX = 1000;
 export const SUGGESTER_NAME_MAX = 100;
 export const SUGGESTER_MAIL_MAX = 254;
 
+/** "Mehr zum Wort" of a word suggestion: per-row character limits and the row limits of the lists. */
+export const ALTERNATIVE_SPELLING_MAX = 100;
+export const ALTERNATIVE_SPELLINGS_MAX = 10;
+export const ORIGIN_MAX = 1000;
+export const ADDITIONAL_MEANING_MAX = 300;
+export const ADDITIONAL_MEANINGS_MAX = 5;
+export const ADDITIONAL_EXAMPLE_MAX = 1000;
+export const ADDITIONAL_EXAMPLES_MAX = 5;
+export const PLURAL_MAX = 100;
+export const SUGGESTED_ARTICLES = ["der", "die", "das"] as const;
+
 /** Sources of a word or fact suggestion (`suggestions.sources`) and of the published word and fact rows. */
 export const SOURCE_TEXT_MAX = 200;
 export const SOURCE_URL_MAX = 500;

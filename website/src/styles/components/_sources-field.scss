@@ -1,12 +1,13 @@
 @use "@styles/mixins" as mx;
 
 // Optional sources of a contribution or word suggestion: a fieldset of rows (text input, link input, remove button) and an
-// add button. Parts: .legend, .optional, .hint, .source, .field, .label, .remove, .add, .error.
+// add button. Public: --field-label-weight. Parts: .legend, .optional, .hint, .source, .row-legend, .field, .label, .remove, .remove-cell, .add, .error.
 @include mx.component("sources-field") {
   :scope {
     display: grid;
     gap: var(--space-3);
     min-inline-size: 0; // a fieldset would otherwise grow with its content
+    container: sources-field / inline-size;
     margin: 0;
     padding: 0;
     border: 0;
@@ -55,5 +56,58 @@
     font-size: var(--font-size-label);
     font-weight: var(--font-weight-bold);
     color: var(--color-status-danger);
+  }
+
+  // Plain variant (suggestion form, handoff .vs__q): each source a framed fieldset with a small legend, title and link
+  // side by side from 30rem, the remove button top right. Fields and links take the form's --input-*/--textlink-*.
+  :scope[data-variant="plain"] {
+    --textlink-place-self: start;
+
+    .source {
+      position: relative;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-3);
+      min-inline-size: 0;
+      margin: 0;
+      padding: var(--space-3) var(--space-12) var(--space-3) var(--space-3);
+      border: 1px solid var(--color-border-card);
+      border-radius: var(--radius-sm);
+    }
+
+    .row-legend {
+      padding-inline: var(--space-1);
+      margin-inline-start: calc(-1 * var(--space-1));
+      font-size: var(--font-size-sm);
+      color: var(--color-warm-muted);
+    }
+
+    .hint {
+      font-size: var(--font-size-md);
+      color: var(--color-warm-muted);
+    }
+
+    .label {
+      font-size: var(--font-size-md);
+      font-weight: var(--field-label-weight, var(--font-weight-bold));
+      color: var(--color-text-strong);
+    }
+
+    // The icon button is a c- root: this component positions its cell.
+    // Anchored to the bottom, level with the fields: a fieldset's containing block starts below its legend.
+    .remove-cell {
+      position: absolute;
+      inset-block-end: calc(var(--space-3) + var(--space-1) / 2); // 44px button centred on the 48px field
+      inset-inline-end: var(--space-1);
+    }
+
+    .error {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @container sources-field (inline-size >= 30rem) {
+    :scope[data-variant="plain"] .source {
+      grid-template-columns: 1fr 1fr;
+    }
   }
 }

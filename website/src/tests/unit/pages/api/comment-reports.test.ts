@@ -115,4 +115,11 @@ describe("POST /api/comment-reports", () => {
     expect(retry.status).toBe(200);
     expect(create).toHaveBeenCalledTimes(2);
   });
+
+  it("429 once one client reported ten different comments in a day", async () => {
+    const ip = "8.8.4.4";
+    for (let i = 0; i < 10; i++)
+      expect((await post({ commentId: id + 1000 + i }, ip)).status).toBe(200);
+    expect((await post({ commentId: id + 2000 }, ip)).status).toBe(429);
+  });
 });

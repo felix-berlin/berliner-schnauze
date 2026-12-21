@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { navigationSettled, vt } from "@utils/viewTransition";
+import { navigationSettled, vt, vtDone } from "@utils/viewTransition";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const setMotion = (reduce: boolean) =>
@@ -22,6 +22,14 @@ describe("vt", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     delete (document as { startViewTransition?: unknown }).startViewTransition;
+  });
+
+  it("rethrows a non-abort error from updateCallbackDone", () => {
+    setMotion(false);
+    const boom = new Error("update failed");
+    const rejecting = { catch: (handler: (e: unknown) => void) => handler(boom) };
+    setStart(() => ({ ...transition(), updateCallbackDone: rejecting }));
+    expect(() => vt(vi.fn())).toThrow(boom);
   });
 
   it("calls update synchronously without startViewTransition", () => {
@@ -138,5 +146,45 @@ describe("navigationSettled", () => {
     done();
     await p;
     expect(resolved).toBe(true);
+  });
+});
+
+describe("vtDone", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete (document as { startViewTransition?: unknown }).startViewTransition;
+  });
+
+  it("awaits the update without startViewTransition and under reduced motion", async () => {
+    setMotion(false);
+    const plain = vi.fn().mockResolvedValue(undefined);
+    await vtDone(plain);
+    expect(plain).toHaveBeenCalledOnce();
+
+    setMotion(true);
+    const start = vi.fn();
+    (document as unknown as { startViewTransition: unknown }).startViewTransition = start;
+    const reduced = vi.fn();
+    await vtDone(reduced);
+    expect(reduced).toHaveBeenCalledOnce();
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it("resolves when the transition finished, even if it was aborted", async () => {
+    setMotion(false);
+    const aborted = new DOMException("skipped", "AbortError");
+    (document as unknown as { startViewTransition: unknown }).startViewTransition = vi.fn(
+      (update: () => void) => {
+        update();
+        return {
+          finished: Promise.reject(aborted),
+          ready: Promise.reject(aborted),
+          updateCallbackDone: Promise.resolve(),
+        };
+      },
+    );
+    const update = vi.fn();
+    await expect(vtDone(update)).resolves.toBeUndefined();
+    expect(update).toHaveBeenCalledOnce();
   });
 });

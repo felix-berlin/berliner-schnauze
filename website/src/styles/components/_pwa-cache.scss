@@ -140,7 +140,14 @@ $panel-border: 1px solid var(--new-blue-200);
       @include panel;
     }
 
+    // The accordions are restyled through their public --accordion-* properties.
     &__list {
+      --accordion-rule: none;
+      --accordion-trigger-padding-block: 0;
+      --accordion-icon-align-self: flex-start;
+      --accordion-icon-padding: 0.25rem;
+      --accordion-icon-color: var(--color-text-muted);
+
       display: flex;
       flex-direction: column;
       gap: 0.5rem;
@@ -157,31 +164,13 @@ $panel-border: 1px solid var(--new-blue-200);
       @include panel;
     }
 
-    &__bucket-item {
-      &.c-accordion__item {
-        border: none;
-      }
-
-      &.is-empty {
-        opacity: 0.5;
-      }
+    &__bucket-item.is-empty {
+      opacity: 0.5;
     }
 
     &__bucket-summary {
-      &.c-accordion__trigger {
-        padding: 0;
-      }
-
-      .c-accordion__trigger-label {
-        display: flex;
-        flex-direction: column;
-      }
-
-      .c-accordion__trigger-icon {
-        align-self: flex-start;
-        padding: 0.25rem;
-        opacity: 0.5;
-      }
+      display: flex;
+      flex-direction: column;
     }
 
     &__bucket-header {

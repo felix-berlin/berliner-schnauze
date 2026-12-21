@@ -121,6 +121,7 @@
           :ssr-count="ssrCount"
           @top="topIndex = $event"
         />
+        <p class="vorschlag">Fehlt ein Wort? <a href="/wort-vorschlagen">Wort vorschlagen</a></p>
       </template>
     </div>
   </section>

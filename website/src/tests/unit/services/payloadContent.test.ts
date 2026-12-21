@@ -187,6 +187,26 @@ describe("fetchAllPosts", () => {
   });
 });
 
+describe("fetchDraftPost", () => {
+  it("is undefined for a missing doc and maps a found draft", async () => {
+    const findByID = vi
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        content: state(para(text("Hallo"))),
+        id: 5,
+        publishedAt: "2025-05-01T08:00:00.000Z",
+        slug: "entwurf",
+        title: "Entwurf",
+      });
+    getPayload.mockResolvedValue({ find, findByID });
+    const { fetchDraftPost } = await import("@services/payload/posts.ts");
+    expect(await fetchDraftPost(5)).toBeUndefined();
+    expect((await fetchDraftPost(5))?.slug).toBe("entwurf");
+    expect(findByID).toHaveBeenCalledWith(expect.objectContaining({ draft: true, id: 5 }));
+  });
+});
+
 describe("fetchAllThemen", () => {
   const thema = (id: number, name: string, slug: string | null) => ({
     description: null,

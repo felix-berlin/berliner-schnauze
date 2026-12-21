@@ -63,7 +63,6 @@ export function groupHits(docs: HitDoc[], query: string) {
 
 export const searchUrl = (query: string) => `/wort?q=${encodeURIComponent(query.trim())}`;
 
-// shortcut: /wort-vorschlagen does not read ?wort= yet, so the word is not prefilled; add the prefill there or drop the param.
 export const suggestUrl = (query: string) =>
   `/wort-vorschlagen?wort=${encodeURIComponent(query.trim())}`;
 

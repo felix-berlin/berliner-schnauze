@@ -6,12 +6,12 @@ island it behaves the same.
 
 ## Components
 
-| Component          | Renders                                                                        |
-| ------------------ | ------------------------------------------------------------------------------ |
-| `BaseAccordion`    | `<div class="c-accordion">` wrapper + the accordion styles.                    |
-| `AccordionItem`    | `<details>`. Props: `name` (exclusive group), `open` (initially open).         |
-| `AccordionTrigger` | `<summary>`. Prop `level` wraps the label in `h1`–`h6`. Slot `icon` (chevron). |
-| `AccordionContent` | Content panel (everything in `<details>` after the `<summary>`).               |
+| Component          | Renders                                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `BaseAccordion`    | `<div class="c-accordion">` wrapper + the accordion styles.                                                              |
+| `AccordionItem`    | `<details>`. Props: `name` (exclusive group), `open` (initially open).                                                   |
+| `AccordionTrigger` | `<summary>`. Prop `level` wraps the label in `h1`–`h6`. Slots `extra` (grey addition after the label), `icon` (chevron). |
+| `AccordionContent` | Content panel (everything in `<details>` after the `<summary>`).                                                         |
 
 ```ts
 import {
@@ -21,6 +21,11 @@ import {
   AccordionContent,
 } from "@components/accordion";
 ```
+
+## When to use it
+
+A list of collapsible rows with rules between them uses `BaseAccordion`. A single disclosure with its own look
+may stay a plain `<details>`.
 
 ## Usage
 
@@ -67,3 +72,33 @@ rotates and the native `::details-content` slot fades in and out. Browsers with 
 (Chromium) also slide the height; the others just fade — progressive enhancement, no fallback code.
 `@starting-style` on the content does **not** work here: closed `<details>` content is hidden via
 `content-visibility`, so it never gets a "first style" to transition from.
+
+`c-accordion` is a migrated component (`mx.component`): its parts are `.item`, `.trigger`, `.label`, `.extra`,
+`.icon` and `.content`; the label text, `.extra`, `.icon` and `.content` wrap their slots with `data-slot`. A parent restyles it only
+through the public properties, set on its own element (they inherit):
+
+| Property                                                    | Default                              |
+| ----------------------------------------------------------- | ------------------------------------ |
+| `--accordion-rule` (above the first item, below every item) | `1px solid var(--color-border-card)` |
+| `--accordion-trigger-padding-block`                         | `var(--space-3)`                     |
+| `--accordion-trigger-min-block-size`                        | `auto`                               |
+| `--accordion-trigger-color`                                 | `inherit`                            |
+| `--accordion-trigger-font-family`                           | `inherit`                            |
+| `--accordion-trigger-font-weight`                           | `inherit`                            |
+| `--accordion-trigger-font-size`                             | `inherit`                            |
+| `--accordion-icon-align-self`                               | `auto`                               |
+| `--accordion-icon-padding`                                  | `0`                                  |
+| `--accordion-icon-color`                                    | `inherit`                            |
+| `--accordion-content-padding-block-start`                   | `0`                                  |
+| `--accordion-content-padding-block-end`                     | `var(--space-3)`                     |
+| `--accordion-content-padding-inline-end`                    | `0`                                  |
+| `--accordion-content-font-size`                             | `inherit`                            |
+| `--accordion-content-line-height`                           | `inherit`                            |
+| `--accordion-content-text-wrap`                             | `wrap`                               |
+
+**Scope boundary:** an element with a `c-` class between `BaseAccordion` and its parts ends the
+accordion's style scope there. Never put a `c-` class on `AccordionItem` or `AccordionTrigger`, and never
+wrap items in a `c-` element inside `BaseAccordion` (`PwaCacheBucketList.vue` uses one accordion per list
+item for this). Likewise a parent cannot style what it puts into an accordion: its own scope ends at
+`c-accordion`. Content with its own layout goes into its own component (the suggestion form: `VorschlagMore.vue`,
+`VorschlagAbout.vue`).

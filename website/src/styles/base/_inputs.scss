@@ -12,9 +12,11 @@
   .c-textarea,
   .c-select {
     --_transition-duration: 200ms; // no token between --duration-fast and --duration-base
-    --spacing-inner: calc(var(--space-4) * 0.6) calc(var(--space-4) * 0.75);
+    // Public, inherited from a parent form (the field is a c- root): --input-padding, --input-border-color,
+    // --input-border-width, --input-radius, --input-hover-border-style. The fallbacks are today's defaults.
+    --spacing-inner: var(--input-padding, calc(var(--space-4) * 0.6) calc(var(--space-4) * 0.75));
     // Muted text colour: ≥3:1 against the fill in both modes (WCAG 1.4.11).
-    --color-border: var(--color-text-muted);
+    --color-border: var(--input-border-color, var(--color-text-muted));
     --color-border-hover: var(--color-border-control-hover);
     --color-border-active: var(--color-text-accent);
     --size-font: var(--font-size-base);
@@ -23,14 +25,16 @@
     --color-background: var(--color-surface-field);
     --color-background-disabled: var(--color-surface-field-disabled);
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- border width, no token scale for widths
-    --width-border: 1px;
+    --width-border: var(--input-border-width, 1px);
 
+    // Not inherited: a field inside <details> must not fall back to content-box (its width: 100% plus padding overflowed).
+    box-sizing: border-box;
     font-family: var(--font-family-body);
     font-size: var(--size-font);
     letter-spacing: 1px;
     background-color: var(--color-background);
     appearance: none;
-    border-radius: 0;
+    border-radius: var(--input-radius, 0);
     color: var(--color, var(--color-text-body));
     transition-property: border-color, color, background-color, box-shadow, outline-color;
     transition-duration: var(--_transition-duration);
@@ -77,7 +81,7 @@
     /* stylelint-enable selector-class-pattern */
     @include butler-mx.hover {
       &:where(:not(:focus, :disabled)) {
-        --style-border: dashed;
+        --style-border: var(--input-hover-border-style, dashed);
         --color-border: var(--color-border-active);
       }
     }
@@ -103,10 +107,10 @@
     /* stylelint-enable selector-class-pattern */
     // Public, inherited from a parent (the field is a c- root, so a component cannot style it):
     // --input-inline-size, --input-max-inline-size, --input-text-align, --input-text-transform,
-    // --input-letter-spacing. The fallbacks are today's defaults.
+    // --input-letter-spacing, --input-min-block-size. The fallbacks are today's defaults.
     inline-size: var(--input-inline-size, auto);
     max-inline-size: var(--input-max-inline-size, none);
-    min-block-size: 44px;
+    min-block-size: var(--input-min-block-size, 44px);
     text-align: var(--input-text-align, start);
     text-transform: var(--input-text-transform, none);
     letter-spacing: var(--input-letter-spacing, 1px);

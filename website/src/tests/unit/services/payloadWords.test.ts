@@ -367,6 +367,13 @@ describe("fetchAllWords", () => {
     expect(loadPages.mock.calls[1]?.[0]).toMatchObject({ where: { id: { greater_than: 1000 } } });
   });
 
+  it("fetchWordBySlug finds a public word through the slug index, undefined for an unknown slug", async () => {
+    loadPages.mockResolvedValueOnce(page([{ ...doc, id: 1, slug: "bulette" }]));
+    const { fetchWordBySlug } = await load();
+    expect((await fetchWordBySlug("bulette"))?.id).toBe(1);
+    expect(await fetchWordBySlug("nope")).toBeUndefined();
+  });
+
   it("sorts by German collation (umlauts with their base letter), independent of the database locale", async () => {
     const w = (id: number, berlinerisch: string) => ({
       ...doc,

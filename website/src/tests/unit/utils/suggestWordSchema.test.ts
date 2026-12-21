@@ -24,17 +24,38 @@ describe("suggestWordSchema", () => {
 
   it("keeps the form's messages for missing and too short input", () => {
     expect(errorsOf({ ...valid, berlinerWord: "  " }).berlinerWord).toBe(
-      "Hey du hast ditt Wort vergessen.",
+      "Gib das Berliner Wort ein.",
     );
-    expect(errorsOf({ ...valid, berlinerWord: "K" }).berlinerWord).toBe(
-      "Oh, ditt is aber een sehr kurzes Wort",
-    );
+    expect(errorsOf({ ...valid, berlinerWord: "K" }).berlinerWord).toBe("Das Wort ist zu kurz.");
     expect(errorsOf({ ...valid, translation: "" }).translation).toBe(
-      "Ohne die Übersetzung wird dett etwas schwierig.",
+      "Schreib kurz, was das Wort auf Hochdeutsch bedeutet.",
     );
-    expect(errorsOf({ ...valid, userMail: "nope" }).userMail).toBe("Irgendwas läuft hier nicht");
-    expect(errorsOf({ ...valid, userName: "A" }).userName).toBe("Du hast nen sehr kleinen Namen");
-    expect(errorsOf({ ...valid, example: "x" }).example).toBe("Mehr is dir nicht eingefallen?");
+    expect(errorsOf({ ...valid, userMail: "nope" }).userMail).toBe(
+      "Die E-Mail-Adresse sieht nicht vollständig aus.",
+    );
+    expect(errorsOf({ ...valid, userName: "A" }).userName).toBe("Der Name ist zu kurz.");
+    expect(errorsOf({ ...valid, example: "x" }).example).toBe("Der Beispielsatz ist zu kurz.");
+  });
+
+  it('limits the lists of "Mehr zum Wort" to their row counts and drops blank rows', () => {
+    const six = Array.from({ length: 6 }, (_, i) => `Bedeutung ${i}`);
+    expect(errorsOf({ ...valid, additionalMeanings: six }).additionalMeanings).toBeDefined();
+    expect(errorsOf({ ...valid, additionalExamples: six }).additionalExamples).toBeDefined();
+    expect(
+      suggestWordSchema.parse({ ...valid, additionalMeanings: ["Eins", "  ", ""] })
+        .additionalMeanings,
+    ).toEqual(["Eins"]);
+  });
+
+  it("takes the word type, article and topics, and refuses an unknown article", () => {
+    const parsed = suggestWordSchema.parse({
+      ...valid,
+      article: "die",
+      themen: ["essen"],
+      wordType: "noun",
+    });
+    expect(parsed).toMatchObject({ article: "die", themen: ["essen"], wordType: "noun" });
+    expect(errorsOf({ ...valid, article: "dit" }).article).toBeDefined();
   });
 
   it("rejects an email that smuggles a header (CR/LF)", () => {

@@ -6,7 +6,7 @@ import { AstroPWAIntegration as AstroPWA } from "@vite-pwa/astro";
 import * as vueCompiler from "@vue/compiler-sfc";
 import matomo from "astro-matomo";
 import { defineConfig, envField, fontProviders } from "astro/config";
-import { readdir } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SondaVitePlugin } from "sonda";
@@ -712,6 +712,20 @@ export default defineConfig({
         // navigateFallbackAllowlist: [/^\//],
       },
     }),
+    // workbox-build 8 dropped `importScripts` from generateSW: put the Background Sync script of the suggestion queue
+    // (public/vorschlag-sync.js) in front of the generated worker once the PWA integration has written it.
+    {
+      name: "vorschlag-sync-import",
+      hooks: {
+        "astro:build:done": async () => {
+          const sw = fileURLToPath(new URL("./dist/client/sw.js", import.meta.url));
+          // No worker, no offline sending: fail the build instead of shipping without it.
+          const code = await readFile(sw, "utf8");
+          if (!code.startsWith('importScripts("vorschlag-sync.js")'))
+            await writeFile(sw, `importScripts("vorschlag-sync.js");\n${code}`);
+        },
+      },
+    },
     // Skipped for local builds, dev, and the e2e build: it adds ~13s.
     ...(import.meta.env.DEV || !uploadsArtifacts
       ? []

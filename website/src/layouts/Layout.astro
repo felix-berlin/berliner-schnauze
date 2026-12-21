@@ -7,6 +7,7 @@ import SiteFooter from '@components/footer/SiteFooter.astro';
 import { resolveFooterMode, type FooterCalloutOption } from '@utils/footerMode.ts';
 import MainHeader from '@components/header/MainHeader.astro';
 import Modal from '@components/Modal.vue';
+import VorschlagSync from '@components/VorschlagSync.vue';
 import ScrollToTop from '@components/ScrollToTop.vue';
 import ToastNotifyContainer from '@components/toast/ToastNotifyContainer.vue';
 
@@ -38,6 +39,14 @@ const footerMode = resolveFooterMode(Astro.slots.has('footer-callout'), footerCa
 <!doctype html>
 <html lang='de'>
   <head>
+    {/* Registered before the ClientRouter's own popstate listener (BaseHead): listeners at the window run in
+        registration order, so only this one can keep the router from re-fetching the page when the suggestion
+        dialog closes via its history entry. `lib/vorschlag/open.ts` sets `__vorschlagPop`; true = handled. */}
+    <script is:inline>
+      addEventListener('popstate', (event) => {
+        if (window.__vorschlagPop?.(event)) event.stopImmediatePropagation();
+      });
+    </script>
     <BaseHead seo={seo} title={title} />
 
     <slot name='head' />
@@ -51,6 +60,7 @@ const footerMode = resolveFooterMode(Astro.slots.has('footer-callout'), footerCa
     <ScrollToTop client:idle />
     <ToastNotifyContainer client:load />
     <Modal client:idle />
+    <VorschlagSync client:only='vue' />
     <SiteFooter excludeSlug={footerExcludeSlug} mode={footerMode}>
       <slot name='footer-callout' slot='callout' />
     </SiteFooter>
@@ -60,6 +70,7 @@ const footerMode = resolveFooterMode(Astro.slots.has('footer-callout'), footerCa
 <script>
   import { initHistoryNavigationFallback } from '@utils/historyNavigationFallback';
   import { watchNotFound } from '@utils/notFoundEvent.ts';
+  import { initVorschlagTriggers } from '@lib/vorschlag/triggers.ts';
   import { initWordLoading } from '@utils/wordLoading';
 
   // Intentionally NOT wrapped in astro:page-load: the popstate listener must
@@ -69,6 +80,8 @@ const footerMode = resolveFooterMode(Astro.slots.has('footer-callout'), footerCa
   initWordLoading();
   // From the first page on, so a 404 reached by client-side navigation knows the page before it.
   watchNotFound();
+  // Links to /wort-vorschlagen open the suggestion form as a modal (the href still works without JavaScript).
+  initVorschlagTriggers();
   // A client navigation replaces the <html> attributes and does not re-run the word page's inline script that sets
   // `data-js` (the contribute buttons are hidden without it): set it again before the new page is painted.
   document.addEventListener('astro:after-swap', () => {

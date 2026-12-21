@@ -54,9 +54,10 @@ test.describe("Startseite (/)", () => {
 
     await page.getByRole("banner").getByRole("link", { name: "Berliner Schnauze" }).click();
 
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Berliner Wörterbuch" }),
-    ).toBeVisible();
+    // WebKit on the shared runner needed 4s+ for the soft navigation (the click itself waited 8s for a stable logo).
+    await expect(page.getByRole("heading", { level: 1, name: "Berliner Wörterbuch" })).toBeVisible({
+      timeout: 15_000,
+    });
     expect(new URL(page.url()).pathname).toBe("/");
   });
 

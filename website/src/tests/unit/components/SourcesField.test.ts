@@ -71,4 +71,21 @@ describe("SourcesField", () => {
     await w.findAll("button.remove")[0]!.trigger("click");
     expect(model.value.map((r) => r.text)).toEqual(["zwei"]);
   });
+
+  it("writes text and link into the row and removes it with the icon button in the plain layout", async () => {
+    const model = ref<SourceDraft[]>([newSourceRow()]);
+    const w = mount(SourcesField, {
+      props: {
+        modelValue: model.value,
+        "onUpdate:modelValue": (v: SourceDraft[]) => void (model.value = v),
+        plain: true,
+      },
+    });
+    const [text, link] = w.findAll("input");
+    await text!.setValue("Buch");
+    await link!.setValue("https://example.org");
+    expect(model.value[0]).toMatchObject({ text: "Buch", url: "https://example.org" });
+    await w.find("button[aria-label='Quelle 1 entfernen']").trigger("click");
+    expect(model.value).toEqual([]);
+  });
 });

@@ -10,6 +10,12 @@
     box-sizing: inherit;
   }
 
+  // The <details> content slot is a pseudo-element `*` misses: without this, everything inside <details> falls back
+  // to content-box. Its own rule, so browsers without ::details-content keep the one above.
+  details::details-content {
+    box-sizing: inherit;
+  }
+
   img {
     max-inline-size: 100%;
     block-size: auto;

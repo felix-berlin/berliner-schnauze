@@ -1,0 +1,43 @@
+@use "@styles/mixins" as mx;
+
+// "Über dich" in the suggestion form (SPEC D2, G3): hint, name and e-mail side by side from 30rem, then the
+// "merken" tick or the stored line with "Vergessen". Parts: .hint, .pair, .check, .stored.
+@include mx.component("vorschlag-about") {
+  :scope {
+    container: vorschlag-about / inline-size;
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .hint,
+  .stored {
+    margin: 0;
+    font-size: var(--font-size-md);
+    color: var(--color-warm-muted);
+  }
+
+  .pair {
+    display: grid;
+    gap: var(--space-3);
+
+    @container vorschlag-about (inline-size >= 30rem) {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .check {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+    justify-self: start;
+    min-block-size: var(--size-tap-target);
+    color: var(--color-text-strong);
+    cursor: pointer;
+
+    input {
+      inline-size: 20px; // handoff: 20px box
+      block-size: 20px;
+      margin: 0;
+    }
+  }
+}
