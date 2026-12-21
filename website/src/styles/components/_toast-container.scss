@@ -1,16 +1,16 @@
 @use "@styles/mixins" as mx;
 
-// Toast container: a manual popover per corner (ToastPositionGroup.vue), stacking its ToastNotify
-// children. Variants = position: top-right, top-left, top-center, bottom-right, bottom-left,
-// bottom-center. Sets --toast-notify-offscreen on itself so each toast slides in from its edge.
-// Public: --toast-container-top (the sticky chrome the top toasts stay below; default: the site
-// header; no page sets it at the moment).
+// Toast stack (Toasts v1, handoff/toast-v1/SPEC.md D, F): one manual popover, always open, with
+// the "+ n" .more button and the .stack of toasts, oldest first. The two live regions are u-sr-only.
+// Clicks pass through everywhere but on the toasts and the button.
+// Variants: data-variant="desktop" (bottom right, 400px) and "mobile" (full width, only the newest).
+// Public: --toast-container-lift (a fixed bar the stack stays above on mobile; the word page sets
+// it, _word-v18.scss; default: the safe area).
 @include mx.component("toast-container") {
   :scope {
-    --_edge: var(--space-5);
-    --_center: 50%;
-    --_off: 110%; // slide distance: a bit more than the toast's own size, so it starts fully outside
-    --_top: var(--toast-container-top, var(--site-header-height));
+    --_gap: 10px; // SPEC D, between space-2 and space-3
+    --_more-pad: 14px; // SPEC D, 2px off both neighbouring space steps
+    --_lift: var(--toast-container-lift, env(safe-area-inset-bottom, 0px)); // 0px: env() fallback
 
     // UA popover reset
     inset: unset;
@@ -24,47 +24,68 @@
     position: fixed;
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    inline-size: max-content;
+    pointer-events: none;
   }
 
-  // Bottom: the newest toast sits nearest the edge.
-  :scope:is(
-    [data-variant="bottom-right"],
-    [data-variant="bottom-left"],
-    [data-variant="bottom-center"]
-  ) {
-    flex-direction: column-reverse;
-    inset-block-end: var(--_edge);
+  :scope[data-variant="desktop"] {
+    inset-inline-end: var(--space-6);
+    inset-block-end: var(--space-6);
+    inline-size: 400px; // SPEC D: fixed stack width on desktop
+    align-items: flex-end;
   }
 
-  // Below the sticky chrome, never over it (--site-header-height is kept current by MainHeader.astro).
-  :scope:is([data-variant="top-right"], [data-variant="top-left"], [data-variant="top-center"]) {
-    inset-block-start: calc(var(--_top) + var(--_edge));
+  :scope[data-variant="mobile"] {
+    inline-size: auto; // the UA popover sizes to its content; stretch between the insets instead
+    inset-inline: var(--space-3);
+    inset-block-end: calc(var(--space-3) + var(--_lift));
+    align-items: stretch;
   }
 
-  :scope:is([data-variant="top-right"], [data-variant="bottom-right"]) {
-    --toast-notify-offscreen: translateX(var(--_off));
-
-    inset-inline-end: var(--_edge);
+  // Opened "+ n" list: stays inside the viewport and scrolls, so the button stays reachable.
+  :scope[data-state="expanded"] {
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
-  :scope:is([data-variant="top-left"], [data-variant="bottom-left"]) {
-    --toast-notify-offscreen: translateX(calc(-1 * var(--_off)));
-
-    inset-inline-start: var(--_edge);
+  :scope[data-state="expanded"][data-variant="desktop"] {
+    max-block-size: calc(100dvh - 2 * var(--space-6));
   }
 
-  :scope:is([data-variant="top-center"], [data-variant="bottom-center"]) {
-    inset-inline-start: var(--_center);
-    translate: -50% 0;
+  :scope[data-state="expanded"][data-variant="mobile"] {
+    max-block-size: calc(100dvh - 2 * var(--space-3) - var(--_lift));
   }
 
-  :scope[data-variant="top-center"] {
-    --toast-notify-offscreen: translateY(calc(-1 * var(--_off)));
+  .stack {
+    position: relative; // anchor for the leaving toast (position: absolute)
+    display: flex;
+    flex-direction: column;
+    gap: var(--_gap);
+    inline-size: 100%;
   }
 
-  :scope[data-variant="bottom-center"] {
-    --toast-notify-offscreen: translateY(var(--_off));
+  .more {
+    align-self: flex-end;
+    margin-block-end: var(--_gap);
+    min-block-size: var(--size-tap-target);
+    padding: 0 var(--_more-pad);
+    border: 1px solid var(--color-border-card);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-sheet);
+    color: var(--color-text-strong);
+    font: inherit;
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-md);
+    cursor: pointer;
+    pointer-events: auto;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .count {
+    font-family: var(--font-condensed);
+    font-weight: 600;
   }
 }

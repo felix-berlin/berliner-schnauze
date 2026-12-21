@@ -1,10 +1,17 @@
 import type { AudioRow } from "@services/payload/words.ts";
 
-import { createToastNotify } from "@stores/toastNotify.ts";
+import { createToastNotify, type ToastOptions } from "@stores/toastNotify.ts";
 import { trackEvent } from "@utils/analytics";
 import { reportError } from "@utils/reportError.ts";
 import { reportWord } from "@utils/wordPulse.ts";
 import { ref } from "vue";
+
+/** Shared by every audio player (WordSeal too): one text for a recording that will not play. */
+export const SOUND_FAILED: ToastOptions = {
+  status: "error",
+  text: "Die Aussprache konnte nicht geladen werden.",
+  title: "Ton jeht grad nich",
+};
 
 // One <audio> for the whole page: a voice of the word and one of an example can never play together.
 let audio: HTMLAudioElement | undefined;
@@ -14,7 +21,7 @@ const broken = (src: string | undefined, error: unknown, code?: number): void =>
   reportError(
     new Error(`[voice] playback failed: ${src} (code ${code ?? "none"})`, { cause: error }),
   );
-  createToastNotify({ message: "Die Aufnahme lässt sich nich abspielen.", status: "error" });
+  createToastNotify(SOUND_FAILED);
 };
 
 const player = (): HTMLAudioElement => {

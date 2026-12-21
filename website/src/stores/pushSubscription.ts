@@ -1,4 +1,4 @@
-import { createToastNotify } from "@stores/toastNotify";
+import { createToastNotify, type ToastOptions } from "@stores/toastNotify";
 import { trackEvent } from "@utils/analytics";
 import { atom } from "nanostores";
 
@@ -14,6 +14,12 @@ export const $pushSubscription = atom<PushSubscription | null>(null);
 
 let loadInFlight = false;
 
+const ENABLE_FAILED: ToastOptions = {
+  status: "error",
+  text: "Push-Benachrichtigungen konnten nicht aktiviert werden. Versuch es noch einmal.",
+  title: "Push is nich an",
+};
+
 export async function loadPushState(): Promise<void> {
   if (!isPushSupported() || loadInFlight) return;
   loadInFlight = true;
@@ -26,9 +32,9 @@ export async function loadPushState(): Promise<void> {
   } catch (err) {
     console.error("[pushSubscription] loadPushState failed:", err);
     createToastNotify({
-      message: "Push-Status konnte nicht geladen werden. Bitte Seite neu laden.",
       status: "error",
-      timeout: null,
+      text: "Der Status der Push-Benachrichtigungen konnte nicht geladen werden. Lade die Seite neu.",
+      title: "Push klemmt",
     });
     $pushState.set("error");
   } finally {
@@ -45,8 +51,9 @@ export async function subscribePush(): Promise<void> {
     console.error("[pushSubscription] No VAPID public key configured (PUBLIC_VAPID_PUBLIC_KEY)");
     $pushState.set("error");
     createToastNotify({
-      message: "Push-Benachrichtigungen sind derzeit nicht verfügbar.",
       status: "error",
+      text: "Push-Benachrichtigungen sind gerade nicht verfügbar. Versuch es später noch einmal.",
+      title: "Push jeht grad nich",
     });
     return;
   }
@@ -59,10 +66,7 @@ export async function subscribePush(): Promise<void> {
     } catch (err) {
       console.error("[pushSubscription] Invalid VAPID key format:", err);
       $pushState.set("error");
-      createToastNotify({
-        message: "Push-Benachrichtigungen konnten nicht aktiviert werden. Bitte erneut versuchen.",
-        status: "error",
-      });
+      createToastNotify(ENABLE_FAILED);
       return;
     }
 
@@ -77,12 +81,15 @@ export async function subscribePush(): Promise<void> {
   } catch (err) {
     console.error("[pushSubscription] subscribe failed:", err);
     const isDenied = err instanceof DOMException && err.name === "NotAllowedError";
-    createToastNotify({
-      message: isDenied
-        ? "Berechtigung verweigert. Bitte in den Browser-Einstellungen erlauben."
-        : "Push-Benachrichtigungen konnten nicht aktiviert werden. Bitte erneut versuchen.",
-      status: "error",
-    });
+    createToastNotify(
+      isDenied
+        ? {
+            status: "error",
+            text: "Du hast Benachrichtigungen im Browser abgelehnt. Erlaube sie in den Browser-Einstellungen.",
+            title: "Push is blockiert",
+          }
+        : ENABLE_FAILED,
+    );
     $pushState.set("error");
   }
 }
@@ -100,8 +107,9 @@ export async function unsubscribePush(): Promise<void> {
   } catch (err) {
     console.error("[pushSubscription] unsubscribePush failed:", err);
     createToastNotify({
-      message: "Push-Benachrichtigungen konnten nicht deaktiviert werden. Bitte erneut versuchen.",
       status: "error",
+      text: "Push-Benachrichtigungen konnten nicht deaktiviert werden. Versuch es noch einmal.",
+      title: "Push is noch an",
     });
     $pushState.set("error");
   }

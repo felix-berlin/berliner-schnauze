@@ -907,7 +907,11 @@ describe("useCacheStorage — clearBucket error toast", () => {
     const { result, unmount } = withSetup(() => useCacheStorage());
     await result.clearBucket("api-search-index");
     expect(createToastNotify).toHaveBeenCalledWith(
-      expect.objectContaining({ message: expect.stringContaining("Suchindex"), status: "error" }),
+      expect.objectContaining({
+        status: "error",
+        text: 'Cache „Suchindex" konnte nicht geleert werden. Versuch es noch einmal.',
+        title: "Cache klemmt",
+      }),
     );
     unmount();
   });
@@ -934,8 +938,9 @@ describe("useCacheStorage — clearAll error toasts", () => {
     await result.clearAll();
     expect(createToastNotify).toHaveBeenCalledWith(
       expect.objectContaining({
-        message: "1 Cache(s) konnten nicht geleert werden.",
         status: "error",
+        text: "Ein Cache konnte nicht geleert werden. Versuch es noch einmal.",
+        title: "Cache klemmt",
       }),
     );
     unmount();
@@ -953,8 +958,9 @@ describe("useCacheStorage — clearAll error toasts", () => {
     await result.clearAll();
     expect(createToastNotify).toHaveBeenCalledWith(
       expect.objectContaining({
-        message: "Caches konnten nicht geleert werden.",
         status: "error",
+        text: "Die Caches konnten nicht geleert werden. Versuch es noch einmal.",
+        title: "Cache klemmt",
       }),
     );
     unmount();

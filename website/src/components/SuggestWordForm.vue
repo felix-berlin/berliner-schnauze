@@ -83,13 +83,13 @@ import TurnStile from "@components/TurnStile.vue";
 import { useContentTracking } from "@composables/useContentTracking";
 import { useTurnstile } from "@composables/useTurnstile.ts";
 import { type SourceDraft, sourcesPayload } from "@lib/sources.ts";
-import { createToastNotify } from "@stores/toastNotify.ts";
+import { createToastNotify, dismissToast } from "@stores/toastNotify.ts";
 import { trackEvent } from "@utils/analytics";
 import { captchaWaitToast } from "@utils/captchaToast.ts";
 import { type SuggestWord, suggestWordSchema } from "@utils/suggestWordSchema.ts";
 import { useTimeoutFn } from "@vueuse/core";
 import { TURNSTILE_SITE_KEY } from "astro:env/client";
-import { defineAsyncComponent, reactive, ref } from "vue";
+import { defineAsyncComponent, onUnmounted, reactive, ref } from "vue";
 import { z } from "zod";
 
 const AlertBanner = defineAsyncComponent(() => import("@components/AlertBanner.vue"));
@@ -158,6 +158,9 @@ const { start: scheduleReset } = useTimeoutFn(
   },
 );
 
+// The toast's "Nochmal versuchen" holds this form's state: after a navigation away it must not send it.
+onUnmounted(() => dismissToast("suggest-send"));
+
 const onSubmit = async (): Promise<void> => {
   const result = suggestWordSchema.safeParse({ ...form, sources: sourcesPayload(sources.value) });
   if (!result.success) {
@@ -190,14 +193,23 @@ const onSubmit = async (): Promise<void> => {
 
   if (failure !== undefined) {
     createToastNotify({
-      message: failure || "Unbekannter Fehler, Dein Wort konnte leider nicht gesendet werden.",
+      actions: [{ label: "Nochmal versuchen", onClick: () => void onSubmit() }],
+      id: "suggest-send",
       status: "error",
-      timeout: null,
+      // The server says why (daily cap, rejected input): a generic text could be wrong.
+      text:
+        failure || "Dein Vorschlag konnte nicht verschickt werden. Deine Eingaben sind noch da.",
+      title: "Nich jesendet",
     });
     return;
   }
 
-  createToastNotify({ message: "Dein Wortvorschlag wurde versandt", status: "success" });
+  createToastNotify({
+    id: "suggest-send",
+    status: "success",
+    text: "Danke! Ick kiek ma det an.",
+    title: "Vorschlag is raus",
+  });
   trackEvent("Form", "Send", "Word Suggestion");
   scheduleReset();
 };

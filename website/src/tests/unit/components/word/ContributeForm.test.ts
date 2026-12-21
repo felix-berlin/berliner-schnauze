@@ -236,7 +236,9 @@ describe("ContributeForm sending", () => {
     await submit(w).trigger("click");
     await flushPromises();
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(w.find("[role=status]").text()).toContain("Moment noch");
+    expect(w.find("[role=status]").text()).toContain(
+      "Die Prüfung, ob du ein Mensch bist, läuft noch.",
+    );
   });
 
   it("clicking a not yet ready button sends nothing and names the missing text", async () => {
@@ -617,7 +619,9 @@ describe("ContributeForm close and reopen", () => {
     await open("example");
     await submit(w).trigger("click");
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(w.find("[role=status]").text()).toContain("Moment noch");
+    expect(w.find("[role=status]").text()).toContain(
+      "Die Prüfung, ob du ein Mensch bist, läuft noch.",
+    );
   });
 
   it("cancel returns the focus to the first visible trigger", async () => {

@@ -1,6 +1,6 @@
 // Registers the beforeinstallprompt listener before any island hydrates.
 import "@stores/installApp";
-import { $toastNotify, createToastNotify } from "@stores/toastNotify";
+import { createToastNotify, dismissToast } from "@stores/toastNotify";
 import { trackEvent } from "@utils/analytics";
 import { registerSW } from "virtual:pwa-register";
 
@@ -25,10 +25,9 @@ const takeUpdatedVersion = (): string | null => {
 const updatedVersion = takeUpdatedVersion();
 if (updatedVersion) {
   const shown = createToastNotify({
-    message: `App erfolgreich auf Version ${updatedVersion} aktualisiert.`,
-    showClose: true,
     status: "success",
-    timeout: null,
+    text: `Du nutzt jetzt Version ${updatedVersion}.`,
+    title: "Update is drin",
   });
   if (shown) trackEvent("App", "Update success shown", "PWA");
 }
@@ -42,24 +41,21 @@ let switched = false;
 // Set when this tab asked the waiting worker to take over: what to do once it controls the page.
 let afterSwitch: (() => void) | undefined;
 
-const UPDATE_MESSAGE = "Eine neue Version ist verfügbar.";
-
 const markSwitched = () => {
   switched = true;
-  // Its "Jetzt aktualisieren" would only duplicate the stale toast's "Neu laden".
-  $toastNotify.set($toastNotify.get().filter((toast) => toast.message !== UPDATE_MESSAGE));
+  // Its "Neu laden" would only duplicate the stale toast's "Neu laden".
+  dismissToast("update");
 };
 
-const showStale = (message: string, label: string) => {
+const showStale = (title: string, text: string, label: string) => {
   if (stale) return;
   stale = true;
   const shown = createToastNotify({
-    actionLabel: "Neu laden",
-    message,
-    onAction: () => window.location.reload(),
-    showClose: true,
+    actions: [{ label: "Neu laden", onClick: () => window.location.reload() }],
+    id: "stale",
     status: "warning",
-    timeout: null,
+    text,
+    title,
   });
   if (shown) trackEvent("App", label, "PWA");
 };
@@ -69,15 +65,22 @@ const updateSW = registerSW({
   onNeedRefresh() {
     updateReady = true;
     const shown = createToastNotify({
-      actionLabel: "Jetzt aktualisieren",
-      message: UPDATE_MESSAGE,
-      onAction: () => {
-        trackEvent("App", "Update accepted by user", "PWA");
-        switchNow(() => window.location.reload());
-      },
-      showClose: true,
+      actions: [
+        {
+          label: "Neu laden",
+          onClick: () => {
+            trackEvent("App", "Update accepted by user", "PWA");
+            switchNow(() => window.location.reload());
+          },
+        },
+        // Closes the toast only: the update still applies on the next navigation.
+        { label: "Später", onClick: () => {}, secondary: true },
+      ],
+      icon: "update",
+      id: "update",
       status: "info",
-      timeout: null,
+      text: "Einmal neu laden, dann hast du den neuesten Stand.",
+      title: "Neue Version is da",
     });
     if (shown) trackEvent("App", "Update toast shown", "PWA");
   },
@@ -91,6 +94,7 @@ const updateSW = registerSW({
     }
     markSwitched();
     showStale(
+      "Seite is nich mehr aktuell",
       "Berliner Schnauze wurde in einem anderen Tab aktualisiert. Lade diese Seite neu, damit alles läuft.",
       "Stale tab notified",
     );
@@ -101,20 +105,23 @@ const updateSW = registerSW({
     }
 
     createToastNotify({
-      message: "Berliner Schnauze kann jetzt offline genutzt werden.",
-      showClose: true,
       status: "success",
-      timeout: null,
+      text: "Wörter, die du schon einmal geöffnet hast, kannst du jetzt auch ohne Netz nachschlagen.",
+      title: "Jetzt ooch offline",
     });
 
     trackEvent("App", "Is Offline ready", "PWA");
   },
   onRegisterError(err) {
     console.error("[pwa] Service Worker registration failed:", err);
+    // The dev server has no service worker (unless PWA_DEBUG): the hint would only be noise there.
+    if (import.meta.env.DEV) return;
     createToastNotify({
-      message: "Einige App-Funktionen (Offline, Benachrichtigungen) sind nicht verfügbar.",
-      status: "error",
-      timeout: null,
+      id: "sw-unavailable",
+      oncePerSession: true,
+      status: "info",
+      text: "Offline-Modus und Benachrichtigungen gehen in diesem Browser nicht. Nachschlagen klappt trotzdem.",
+      title: "Nich alles verfügbar",
     });
   },
   onRegisteredSW(swScriptUrl, registration) {
@@ -168,7 +175,8 @@ document.addEventListener("astro:before-preparation", (event) => {
 // A lazy chunk or island of this build failed to load: most likely a deploy removed it.
 const onLoadError = () =>
   showStale(
-    "Ein Teil der Seite konnte nicht geladen werden. Lade die Seite neu, dann klappt's wieder.",
+    "Da fehlt wat",
+    "Ein Teil der Seite konnte nicht geladen werden. Lade die Seite neu, dann klappt es wieder.",
     "Asset load error",
   );
 window.addEventListener("vite:preloadError", onLoadError);
@@ -180,8 +188,29 @@ window.addEventListener("pageshow", (event) => {
   if (event.persisted && navigator.serviceWorker?.controller !== initialController) {
     markSwitched();
     showStale(
-      "Berliner Schnauze wurde zwischenzeitlich aktualisiert. Lade diese Seite neu, damit alles läuft.",
+      "Seite is nich mehr aktuell",
+      "Berliner Schnauze wurde zwischendurch aktualisiert. Lade diese Seite neu, damit alles läuft.",
       "Stale bfcache page notified",
     );
   }
 });
+
+// Connection: "Wieder online" replaces "Keene Verbindung" in place (same id, SPEC E).
+const showOffline = () =>
+  createToastNotify({
+    icon: "offline",
+    id: "connection",
+    status: "warning",
+    text: "Du bist offline. Wörter, die du schon einmal geöffnet hast, kannst du weiter nachschlagen.",
+    title: "Keene Verbindung",
+  });
+window.addEventListener("offline", showOffline);
+window.addEventListener("online", () =>
+  createToastNotify({
+    icon: "online",
+    id: "connection",
+    status: "success",
+    title: "Wieder online",
+  }),
+);
+if (!navigator.onLine) showOffline();
