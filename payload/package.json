@@ -1,6 +1,6 @@
 {
   "name": "payload-app",
-  "version": "6.20.1",
+  "version": "7.0.0",
   "private": true,
   "type": "module",
   "exports": {

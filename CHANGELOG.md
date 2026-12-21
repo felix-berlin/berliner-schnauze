@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.0.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.20.1...v7.0.0) (2026-12-21)
+
+* refactor(dev)!: drop the technical changelog from sitemap, e2e and legacy list ([ff24a58](https://github.com/felix-berlin/berliner-schnauze/commit/ff24a584a7f621e2abd4b6f32bd7aeae3b8bb962))
+
+### Bug Fixes
+
+* **word:** centre the label of the "Zur Wortseite" button ([3abfc32](https://github.com/felix-berlin/berliner-schnauze/commit/3abfc32c8a8c5269c7330b22d47f8d023fb6ab15))
+
+### Features
+
+* **dev:** show the commits of a version on its changelog page ([04af884](https://github.com/felix-berlin/berliner-schnauze/commit/04af884b1d30560f7003ef673ca32c29e9ecfa4f))
+
+### BREAKING CHANGES
+
+* /technischer-changelog is removed; retarget the footer link
+  in the CMS navigation (or add a CMS redirect to /changelog).
+
 ## [6.20.1](https://github.com/felix-berlin/berliner-schnauze/compare/v6.20.0...v6.20.1) (2026-12-21)
 
 ### Bug Fixes
