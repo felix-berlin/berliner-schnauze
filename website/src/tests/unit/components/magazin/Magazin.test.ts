@@ -3,6 +3,7 @@ import type { SitePost } from "@services/payload/posts.ts";
 import type { SiteMedia } from "@services/payload/words.ts";
 
 import { processArticleBlocks } from "@utils/article.ts";
+import { JSDOM } from "jsdom";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { createAstroRender } from "../../helpers";
@@ -164,6 +165,9 @@ describe("MagazinArticle.astro (SPEC E/F)", () => {
     expect(html).toContain("Alle 4 Quellen zeigen");
     expect(html).toContain("1 Abschnitt");
     expect(html).toContain("7 Minuten, 4 Quellen");
+    // The mobile scroll spy (utils/magazinArticle.ts) finds its links through this hook.
+    const mobile = new JSDOM(html).window.document.querySelector(".js-magazin-toc-mobile")!;
+    expect(mobile.querySelector("details [data-toc]")).not.toBeNull();
   });
 
   it("renders images in the text, margin notes with and without a link, and the affiliate label", async () => {

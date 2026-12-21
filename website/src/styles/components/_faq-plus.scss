@@ -1,0 +1,52 @@
+@use "@styles/mixins" as mx;
+@use "@sass-butler/mixins" as butler-mx;
+
+// Plus circle of the start page FAQ (SPEC §12.2), the accordion's icon slot; minus while the item is open.
+@include mx.component("faq-plus") {
+  :scope {
+    --_size: 28px; // SPEC §12.2 plus circle
+    --_bar: 12px; // plus bar length
+    --_centre: 50%; // bars start at the circle centre, translate pulls them back
+    --_open: 250ms; // SPEC §12.2 plus to minus
+
+    position: relative;
+    flex: none;
+    inline-size: var(--_size);
+    block-size: var(--_size);
+    border-radius: var(--radius-pill);
+    background: var(--color-warm-card2);
+    transition: background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  :scope::before,
+  :scope::after {
+    content: "";
+    position: absolute;
+    inset: var(--_centre) auto auto var(--_centre);
+    inline-size: var(--_bar);
+    block-size: 2px;
+    background: var(--color-accent-active);
+    translate: -50% -50%;
+  }
+
+  :scope::after {
+    rotate: 90deg;
+  }
+
+  details[open] > summary :scope::after {
+    rotate: 0deg;
+  }
+
+  // stylelint-disable-next-line at-rule-disallowed-list -- butler's hover mixin only matches &:hover; here the summary around this element is hovered
+  @media (hover: hover) {
+    summary:hover :scope {
+      background: var(--color-warm-card3);
+    }
+  }
+
+  @include butler-mx.feature("motion") {
+    :scope::after {
+      transition: rotate var(--_open) var(--ease-standard);
+    }
+  }
+}

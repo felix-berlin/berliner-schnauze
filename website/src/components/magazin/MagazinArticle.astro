@@ -13,6 +13,7 @@ import { AD_TAG, stripTags } from '@utils/article.ts';
 import { formattedDate, routeToWord } from '@utils/helpers.ts';
 import ChevronLeft from '~icons/lucide/chevron-left';
 
+import { AccordionContent, AccordionItem, AccordionTrigger, BaseAccordion } from '@components/accordion';
 import '@styles/plugins/astro-breadcrumbs.scss';
 import '@styles/objects/_magazin.scss';
 
@@ -84,12 +85,19 @@ const shortTitle = post.title.split(/[:?]/)[0]?.trim() || post.title;
 
     {
       toc.length > 0 && (
-        <details class='toc-mobile js-magazin-toc-mobile'>
-          <summary class='struct'>
-            Inhalt <span>{toc.length} {toc.length === 1 ? 'Abschnitt' : 'Abschnitte'}</span>
-          </summary>
-          <MagazinTocList toc={toc} />
-        </details>
+        <div class='toc-mobile js-magazin-toc-mobile'>
+          <BaseAccordion>
+            <AccordionItem>
+              <AccordionTrigger>
+                <span class='struct'>Inhalt</span>
+                <span class='struct' slot='extra'>{toc.length} {toc.length === 1 ? 'Abschnitt' : 'Abschnitte'}</span>
+              </AccordionTrigger>
+              <AccordionContent>
+                <MagazinTocList toc={toc} />
+              </AccordionContent>
+            </AccordionItem>
+          </BaseAccordion>
+        </div>
       )
     }
 

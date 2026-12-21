@@ -19,6 +19,7 @@
     @include mx.warm-tokens;
 
     // SPEC lengths without a token step within 0.1rem: --_s<px> spacing, --_fs<px> font sizes, --_e<em> em lengths
+    --_s60: 60px; // SPEC C: the technical summary is at least 60px
     --_fs22: 1.375rem;
     --_fs28: 1.75rem;
     --_fs34: 2.125rem;
@@ -98,30 +99,6 @@
 
       a {
         color: var(--_t3);
-      }
-    }
-
-    .arrow {
-      flex: none;
-      color: var(--_strong);
-
-      @include butler-mx.feature("motion") {
-        transition: rotate var(--duration-fast); // SPEC D: no transition with reduced motion
-      }
-    }
-
-    details[open] > summary .arrow {
-      rotate: 180deg;
-    }
-
-    summary {
-      display: flex;
-      align-items: center;
-      list-style: none;
-      cursor: pointer;
-
-      &::-webkit-details-marker {
-        display: none;
       }
     }
 
@@ -378,12 +355,30 @@
       font-size: var(--_fs22);
     }
 
-    .older {
-      border-block-end: 1px solid var(--_line);
+    // The accordions are restyled through their public --accordion-* properties; the slot content is styled here.
+    .older-years,
+    .tech {
+      --accordion-trigger-focus-offset: var(--_s3);
+      --accordion-trigger-padding-block: 0;
+      --accordion-trigger-hover-decoration: none;
+      --accordion-label-display: flex;
+      --accordion-icon-color: var(--_strong);
+      --accordion-content-padding-block-end: 0;
+    }
 
-      > summary {
-        gap: var(--_s14);
-        min-block-size: var(--space-16);
+    .older-years {
+      // Instant: a #v… jump scrolls right after opening the year, so its height must be there at once.
+      --_instant: 0s;
+      --accordion-content-duration: var(--_instant);
+      --accordion-rule-start: none;
+      --accordion-trigger-gap: var(--_s14);
+      --accordion-trigger-min-block-size: var(--space-16);
+      --accordion-extra-margin-inline-start: var(--_s14);
+
+      // block: the slot wrapper's line box must not shift the centred text
+      .year-number,
+      .count {
+        display: block;
       }
 
       .year-number {
@@ -391,10 +386,6 @@
 
         font-size: var(--font-size-3xl);
         line-height: 1;
-      }
-
-      .count {
-        flex: 1;
       }
     }
 
@@ -547,24 +538,23 @@
     }
 
     .tech {
+      --accordion-trigger-gap: var(--space-3);
+      --accordion-trigger-min-block-size: var(--_s60);
+      --accordion-extra-margin-inline-start: auto;
+
       max-inline-size: 640px;
       margin-block-start: var(--_s40);
-      border-block: 1px solid var(--_line);
 
-      > summary {
-        gap: var(--space-3);
-        min-block-size: 60px; // SPEC C: at least 60px
+      .count {
+        display: block;
+        white-space: nowrap;
       }
 
       .tech-title {
         @include condensed-heavy;
 
-        flex: 1;
+        padding-inline-end: var(--space-3);
         font-size: var(--_fs22);
-      }
-
-      .count {
-        font-size: var(--font-size-md);
       }
 
       ul {

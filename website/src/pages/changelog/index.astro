@@ -4,6 +4,7 @@ import type { Seo } from '@/types/seo';
 import { Breadcrumbs } from 'astro-breadcrumbs';
 import ChevronDown from '~icons/lucide/chevron-down';
 import { fetchAllChangelogs } from '@services/payload/changelogs.ts';
+import { AccordionContent, AccordionItem, AccordionTrigger, BaseAccordion } from '@components/accordion';
 import ChangelogMonths from '@components/changelog/ChangelogMonths.astro';
 import { groupByYear } from '@lib/changelog.ts';
 
@@ -73,18 +74,22 @@ const versions = (n: number) => `${n} ${n === 1 ? 'Version' : 'Versionen'}`;
       older.length > 0 && (
         <section aria-labelledby='aeltere-jahre'>
           <h2 class='fx older-head' id='aeltere-jahre'>Ältere Jahre</h2>
-          {older.map((year) => (
-            <details class='older' id={`j${year.year}`}>
-              <summary>
-                <span class='year-number'>{year.year}</span>
-                <span class='count'>
-                  {versions(year.count)}, von {year.oldest} bis {year.newest}
-                </span>
-                <ChevronDown aria-hidden='true' class='arrow' height='20' width='20' />
-              </summary>
-              <ChangelogMonths months={year.months} />
-            </details>
-          ))}
+          <BaseAccordion class='older-years'>
+            {older.map((year) => (
+              <AccordionItem id={`j${year.year}`}>
+                <AccordionTrigger>
+                  <span class='year-number'>{year.year}</span>
+                  <span class='count' slot='extra'>
+                    {versions(year.count)}, von {year.oldest} bis {year.newest}
+                  </span>
+                  <ChevronDown height='20' slot='icon' width='20' />
+                </AccordionTrigger>
+                <AccordionContent>
+                  <ChangelogMonths months={year.months} />
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </BaseAccordion>
         </section>
       )
     }

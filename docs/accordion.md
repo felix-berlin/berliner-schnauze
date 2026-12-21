@@ -24,8 +24,9 @@ import {
 
 ## When to use it
 
-A list of collapsible rows with rules between them uses `BaseAccordion`. A single disclosure with its own look
-may stay a plain `<details>`.
+A list of collapsible rows with rules between them uses `BaseAccordion`, and so does a single fold that the
+properties below can dress. A disclosure that would need more than that stays a plain `<details>`
+(`BerlinerischArticle.astro`: forced open on wide screens).
 
 ## Usage
 
@@ -77,28 +78,45 @@ rotates and the native `::details-content` slot fades in and out. Browsers with 
 `.icon` and `.content`; the label text, `.extra`, `.icon` and `.content` wrap their slots with `data-slot`. A parent restyles it only
 through the public properties, set on its own element (they inherit):
 
-| Property                                                    | Default                              |
-| ----------------------------------------------------------- | ------------------------------------ |
-| `--accordion-rule` (above the first item, below every item) | `1px solid var(--color-border-card)` |
-| `--accordion-trigger-padding-block`                         | `var(--space-3)`                     |
-| `--accordion-trigger-min-block-size`                        | `auto`                               |
-| `--accordion-trigger-color`                                 | `inherit`                            |
-| `--accordion-trigger-font-family`                           | `inherit`                            |
-| `--accordion-trigger-font-weight`                           | `inherit`                            |
-| `--accordion-trigger-font-size`                             | `inherit`                            |
-| `--accordion-icon-align-self`                               | `auto`                               |
-| `--accordion-icon-padding`                                  | `0`                                  |
-| `--accordion-icon-color`                                    | `inherit`                            |
-| `--accordion-content-padding-block-start`                   | `0`                                  |
-| `--accordion-content-padding-block-end`                     | `var(--space-3)`                     |
-| `--accordion-content-padding-inline-end`                    | `0`                                  |
-| `--accordion-content-font-size`                             | `inherit`                            |
-| `--accordion-content-line-height`                           | `inherit`                            |
-| `--accordion-content-text-wrap`                             | `wrap`                               |
+| Property                                   | Default                                                                       |
+| ------------------------------------------ | ----------------------------------------------------------------------------- |
+| `--accordion-rule`                         | `1px solid var(--color-border-card)` (above the first item, below every item) |
+| `--accordion-rule-start`                   | `--accordion-rule` (line above the first item)                                |
+| `--accordion-trigger-gap`                  | `var(--space-2)` (label to icon)                                              |
+| `--accordion-trigger-padding-block`        | `var(--space-3)`                                                              |
+| `--accordion-trigger-padding-inline`       | `0`                                                                           |
+| `--accordion-trigger-min-block-size`       | `auto`                                                                        |
+| `--accordion-trigger-radius`               | `0`                                                                           |
+| `--accordion-trigger-focus-offset`         | `2px`                                                                         |
+| `--accordion-trigger-color`                | `inherit`                                                                     |
+| `--accordion-trigger-font-family`          | `inherit`                                                                     |
+| `--accordion-trigger-font-weight`          | `inherit`                                                                     |
+| `--accordion-trigger-font-size`            | `inherit`                                                                     |
+| `--accordion-trigger-line-height`          | `inherit`                                                                     |
+| `--accordion-trigger-letter-spacing`       | `inherit`                                                                     |
+| `--accordion-trigger-hover-color`          | `--accordion-trigger-color`                                                   |
+| `--accordion-trigger-hover-background`     | `transparent`                                                                 |
+| `--accordion-trigger-hover-decoration`     | `underline` (dashed)                                                          |
+| `--accordion-label-display`                | `block` (`flex` to lay out label and `extra` side by side)                    |
+| `--accordion-extra-margin-inline-start`    | `var(--space-2)` (`auto` moves it to the end of a flex label)                 |
+| `--accordion-icon-display`                 | `flex` (`none` for no icon)                                                   |
+| `--accordion-icon-align-self`              | `auto`                                                                        |
+| `--accordion-icon-padding`                 | `0`                                                                           |
+| `--accordion-icon-color`                   | `inherit`                                                                     |
+| `--accordion-icon-open-rotate`             | `180deg`                                                                      |
+| `--accordion-content-duration`             | `var(--duration-base)` (open and close animation)                             |
+| `--accordion-content-padding-block-start`  | `0`                                                                           |
+| `--accordion-content-padding-block-end`    | `var(--space-3)`                                                              |
+| `--accordion-content-padding-inline-start` | `0`                                                                           |
+| `--accordion-content-padding-inline-end`   | `0`                                                                           |
+| `--accordion-content-font-size`            | `inherit`                                                                     |
+| `--accordion-content-line-height`          | `inherit`                                                                     |
+| `--accordion-content-text-wrap`            | `wrap`                                                                        |
 
 **Scope boundary:** an element with a `c-` class between `BaseAccordion` and its parts ends the
 accordion's style scope there. Never put a `c-` class on `AccordionItem` or `AccordionTrigger`, and never
 wrap items in a `c-` element inside `BaseAccordion` (`PwaCacheBucketList.vue` uses one accordion per list
 item for this). Likewise a parent cannot style what it puts into an accordion: its own scope ends at
 `c-accordion`. Content with its own layout goes into its own component (the suggestion form: `VorschlagMore.vue`,
-`VorschlagAbout.vue`).
+`VorschlagAbout.vue`; the start page FAQ: `c-faq-plus`, `c-faq-answer`). Global object styles (`.o-changelog`,
+`.o-magazin`) are not `@scope`d and keep applying to slot content.

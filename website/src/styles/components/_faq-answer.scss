@@ -1,0 +1,26 @@
+@use "@styles/mixins" as mx;
+@use "@sass-butler/mixins" as butler-mx;
+
+// Answer of the start page FAQ: CMS html inside an accordion (SPEC §12.2, §16).
+@include mx.component("faq-answer") {
+  :scope {
+    --_in: 300ms; // SPEC §16 answer h19-up
+
+    max-inline-size: 64ch;
+    line-height: 1.7;
+  }
+
+  :scope > :first-child {
+    margin-block-start: 0;
+  }
+
+  :scope > :last-child {
+    margin-block-end: var(--space-5);
+  }
+
+  @include butler-mx.feature("motion") {
+    details[open] :scope {
+      animation: home-up var(--_in) ease both;
+    }
+  }
+}

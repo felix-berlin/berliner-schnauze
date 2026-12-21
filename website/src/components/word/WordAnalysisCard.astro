@@ -1,5 +1,6 @@
 ---
 import '@styles/components/_word-analyse.scss';
+import { AccordionContent, AccordionItem, AccordionTrigger, BaseAccordion } from '@components/accordion';
 import AnalysisRows from '@components/word/AnalysisRows.astro';
 import SectionCard from '@components/word/SectionCard.astro';
 import type { AnalysisRow } from '@lib/wordAnalysis.ts';
@@ -17,7 +18,7 @@ const { id, rows, title } = Astro.props;
 
 {/*
   Grammatik / Klang card (SPEC §11). One markup, two looks: a card with a heading and the rows from the
-  the "word-page" breakpoint up (viewport 768px), a closed <details> below. The unused one is display: none, so
+  "word-page" breakpoint up (viewport 768px), a closed accordion below. The unused one is display: none, so
   nothing is read twice. No heading inside the summary (JAWS/TalkBack drop it).
 */}
 {rows.length > 0 && (
@@ -27,12 +28,18 @@ const { id, rows, title } = Astro.props;
         <AnalysisRows rows={rows} />
       </SectionCard>
     </div>
-    <details class='fold'>
-      <summary>
-        <span class='title'>{title}</span>
-        <ChevronDown aria-hidden='true' class='chevron' height='20' width='20' />
-      </summary>
-      <div class='fold-body'><AnalysisRows rows={rows} /></div>
-    </details>
+    <div class='fold'>
+      <BaseAccordion>
+        <AccordionItem>
+          <AccordionTrigger>
+            {title}
+            <ChevronDown height='20' slot='icon' width='20' />
+          </AccordionTrigger>
+          <AccordionContent>
+            <AnalysisRows rows={rows} />
+          </AccordionContent>
+        </AccordionItem>
+      </BaseAccordion>
+    </div>
   </div>
 )}

@@ -142,10 +142,11 @@ describe("FaqAbout.astro", () => {
   it("renders six questions as details with an h3 in the summary, the first one open", async () => {
     const html = await render({ about, faq, wordCount: 1234 });
     expect(html).toContain("<h2>Häufig jefragt</h2>");
-    expect(html.match(/<summary>\s*<h3>Frage \d\?<\/h3>/g)).toHaveLength(6);
-    expect(html.match(/<details class="faq"/g)).toHaveLength(6);
-    expect(html.match(/<details class="faq" open/g)).toHaveLength(1);
-    expect(html).toMatch(/<details class="faq" open>\s*<summary>\s*<h3>Frage 1\?/);
+    const items = [...new JSDOM(html).window.document.querySelectorAll("details")];
+    expect(items.map((d) => d.querySelector(":scope > summary h3")?.textContent?.trim())).toEqual(
+      faq.map((f) => f.question),
+    );
+    expect(items.map((d) => d.open)).toEqual([true, false, false, false, false, false]);
     expect(html).toContain("<p>Antwort 6</p>");
   });
 

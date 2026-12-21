@@ -441,21 +441,20 @@
     }
 
     .toc-mobile {
+      --accordion-trigger-focus-offset: var(--_s3);
+      --accordion-trigger-min-block-size: var(--space-12); // SPEC E: at least 48px
+      --accordion-trigger-padding-block: 0;
+      --accordion-trigger-hover-decoration: none;
+      --accordion-label-display: flex;
+      --accordion-extra-margin-inline-start: auto;
+      --accordion-icon-display: none;
+      --accordion-content-padding-block-end: 0;
+
       margin: 0 0 var(--space-6);
-      border-block: 1px solid var(--_line);
 
-      summary {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        min-block-size: 3rem; // SPEC E: at least 48px
+      .struct {
+        display: block; // the slot wrapper's line box must not shift the centred text
         font-size: var(--font-size-base);
-        list-style: none;
-        cursor: pointer;
-
-        &::-webkit-details-marker {
-          display: none;
-        }
       }
 
       ol {

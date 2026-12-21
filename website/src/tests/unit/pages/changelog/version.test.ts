@@ -1,3 +1,4 @@
+import { JSDOM } from "jsdom";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { createAstroRender } from "../../helpers";
@@ -135,10 +136,13 @@ describe("changelog/[version].astro", () => {
 
   it("closes the technical section with its number of points", async () => {
     const result = await render({}, { version: "6.0.0" });
-    expect(result).toMatch(/<details class="tech">\s*<summary>/);
-    expect(result).toContain("Verbesserungen im Hintergrund");
-    expect(result).toContain("5 Punkte");
-    expect(await render({}, { version: "5.2.1" })).not.toContain('class="tech"');
+    const details = new JSDOM(result).window.document.querySelector("details")!;
+    expect(details.open).toBe(false);
+    const summary = details.querySelector(":scope > summary")!;
+    expect(summary.textContent).toContain("Verbesserungen im Hintergrund");
+    expect(summary.textContent).toContain("5 Punkte");
+    expect(details.querySelector("li")?.textContent).toBe("Index");
+    expect(await render({}, { version: "5.2.1" })).not.toContain("<details");
   });
 
   it("links older and newer versions, dropping the missing one at the edges", async () => {
