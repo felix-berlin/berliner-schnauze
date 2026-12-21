@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.19.2](https://github.com/felix-berlin/berliner-schnauze/compare/v6.19.1...v6.19.2) (2026-12-21)
+
+### Bug Fixes
+
+* **website:** enable noUncheckedIndexedAccess ([732914c](https://github.com/felix-berlin/berliner-schnauze/commit/732914c8017c72abc9e4561255778c7b8cd787be))
+* **website:** guard indexed access in BON and PWA cache ([c2f7a1a](https://github.com/felix-berlin/berliner-schnauze/commit/c2f7a1a637468253386976ddde22e29638313f80))
+
 ## [6.19.1](https://github.com/felix-berlin/berliner-schnauze/compare/v6.19.0...v6.19.1) (2026-12-21)
 
 ### Bug Fixes
