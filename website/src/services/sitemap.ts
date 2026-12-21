@@ -18,7 +18,6 @@ const STATIC_PATHS = [
   "/impressum",
   "/magazin",
   "/spenden",
-  "/technischer-changelog",
   "/themen",
   "/wort",
   "/wort-vorschlagen",
