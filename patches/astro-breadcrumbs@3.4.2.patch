@@ -1,0 +1,93 @@
+diff --git a/src/lib/debug.ts b/src/lib/debug.ts
+index 04446d3f99b5e9e9dcdd51d20726a9f3351cdd2b..eb0f36af81fe396ebc1e35ff965550c95e0eedd1 100644
+--- a/src/lib/debug.ts
++++ b/src/lib/debug.ts
+@@ -1,6 +1,6 @@
+-import type { BreadcrumbItem, MergedParts } from "../types/breadcrumbs.types.ts";
++import type { BreadcrumbItem, MergedParts } from "../breadcrumbs.types.ts";
+-
++
+-export const debugInformation = (debug: boolean, parts: BreadcrumbItem[], customizedParts: MergedParts) => {
++export const debugInformation = (debug: boolean, parts: BreadcrumbItem[], customizedParts: MergedParts[]) => {
+   if (!debug) {
+     return;
+   }
+diff --git a/src/lib/generateCrumbs.ts b/src/lib/generateCrumbs.ts
+index 9bdba55d256b31677c286651001497128a08b3c2..2281186a68523787a582ee72a71751837a162aa8 100644
+--- a/src/lib/generateCrumbs.ts
++++ b/src/lib/generateCrumbs.ts
+@@ -56,7 +56,7 @@ export const generateCrumbs = ({
+    */
+   const strippedPaths = paths.map((text) => {
+     const matches = text.match(/^(.+?)(\.[a-z0-9]+)?\/?$/i);
+-    return matches?.[2] ? matches[1] : text;
++    return matches?.[2] ? (matches[1] ?? text) : text;
+   });
+-
++
+   /**
+@@ -109,7 +109,7 @@ export const generateCrumbs = ({
+    */
+   parts[0] = {
+     text: indexText!,
+-    href: parts[0]?.href,
++    href: parts[0]?.href ?? baseUrl,
+   };
+-
++
+   return parts;
+@@ -135,13 +135,11 @@ export const mergeCustomizedLinks = (
+       targetIndex = partsLength - 1;
+     }
+-
++
+-    if (!(targetIndex >= 0 && targetIndex < partsLength)) {
+-      return;
+-    }
+-
+-    Object.assign(clonedParts[targetIndex], customLink);
++    const target = clonedParts[targetIndex];
++    if (!target) return;
+-
++
+-    delete clonedParts[targetIndex].index;
++    Object.assign(target, customLink);
++    delete target.index;
+   });
+-
++
+   return clonedParts;
+@@ -216,9 +214,10 @@ export const processParts = (
+     });
+-
++
+   // Remove the separator for the last part if excludeCurrentPage is true
+-  if (excludeCurrentPage && processedParts.length > 0) {
++  const last = processedParts[processedParts.length - 1];
++  if (excludeCurrentPage && last) {
+     // Set the last element as the previous last element
+-    processedParts[processedParts.length - 1].isLast = true;
++    last.isLast = true;
+   }
+-
++
+   return processedParts;
+diff --git a/src/lib/helper.ts b/src/lib/helper.ts
+index c8c464642ab83db8e548058d21302db864d9eb66..52022c04eda1218c24d9b389dfd5bca113faf98b 100644
+--- a/src/lib/helper.ts
++++ b/src/lib/helper.ts
+@@ -1,5 +1,3 @@
+-import type { BreadcrumbsProps } from "..types/breadcrumbs.types";
+-
+ /**
+  * Log a warning message to the console.
+  *
+@@ -38,7 +36,7 @@ export const isLastElement = (index: number, array: any[]): boolean =>
+  * @param truncated
+  */
+ export const truncatedButtonVisible = (
+-  truncated: BreadcrumbsProps["truncated"],
++  truncated: boolean,
+   index: number,
+   pathLength: number,
+ ): boolean => {

@@ -99,8 +99,11 @@ export const CONTENT_TYPE_TO_EXT: Readonly<Record<string, FileExtType>> = {
 
 export function getEntryType(url: string, contentType: string | null): FileExtType {
   if (contentType) {
-    const type = contentType.split(";")[0].trim();
-    if (CONTENT_TYPE_TO_EXT[type]) return CONTENT_TYPE_TO_EXT[type];
+    const type = contentType.split(";")[0]?.trim() ?? "";
+    const extension = Object.hasOwn(CONTENT_TYPE_TO_EXT, type)
+      ? CONTENT_TYPE_TO_EXT[type]
+      : undefined;
+    if (extension) return extension;
   }
   try {
     const pathname = new URL(url).pathname;

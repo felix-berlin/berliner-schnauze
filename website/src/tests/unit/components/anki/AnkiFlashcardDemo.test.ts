@@ -21,6 +21,11 @@ const hasButton = (wrapper: VueWrapper, name: string) =>
 const wordLink = (wrapper: VueWrapper) => wrapper.find("a").text();
 
 describe("AnkiFlashcardDemo", () => {
+  it("does not render a flashcard when the deck is empty", () => {
+    const wrapper = mount(AnkiFlashcardDemo, { props: { cards: [] } });
+    expect(wrapper.find(".c-anki-flashcard").exists()).toBe(false);
+  });
+
   it("shows only the word until the answer is revealed", async () => {
     const wrapper = mount(AnkiFlashcardDemo, { props: { cards } });
 

@@ -107,8 +107,10 @@ export function useBon() {
   }
 
   function showCard(index: number) {
+    const nextCard = cards[index - 1];
+    if (!nextCard) return fail(start, new Error("missing card"));
     cardInStack.value = index;
-    card.value = cards[index - 1];
+    card.value = nextCard;
     phase.value = "play";
     // Silent: a failed prefetch is requested again when the stack runs out.
     if (index === PREFETCH_AT) loadNext().catch(() => {});
@@ -250,7 +252,8 @@ export function useBon() {
       }
     }
     if (g !== gen) return;
-    cards = upcoming!;
+    if (!upcoming) return fail(start, new Error("empty stack"));
+    cards = upcoming;
     upcoming = prefetch = undefined;
     stack.value++;
     showCard(1);

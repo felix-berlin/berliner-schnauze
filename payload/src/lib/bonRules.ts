@@ -15,7 +15,8 @@ export const MULTIPLIER_STEPS = [
 export const multiplierStep = (streak: number) =>
   MULTIPLIER_STEPS.filter((s) => streak >= s.from).length - 1;
 
-export const computeMultiplier = (streak: number) => MULTIPLIER_STEPS[multiplierStep(streak)].mult;
+export const computeMultiplier = (streak: number) =>
+  (MULTIPLIER_STEPS[multiplierStep(streak)] ?? MULTIPLIER_STEPS[0]).mult;
 
 /** "×1", "ab 3 · ×2", … as the HUD and the intro show the ladder. */
 export const MULTIPLIER_LABELS = MULTIPLIER_STEPS.map((s) =>

@@ -218,14 +218,15 @@ export const wordCuriosities = (
 
   const doubleLettersSet = new Set<string>();
   for (let i = 0; i < lower.length - 1; i++) {
-    if (lower[i] === lower[i + 1] && LETTER_RE.test(lower[i])) {
-      doubleLettersSet.add(lower[i]);
+    const letter = lower.charAt(i);
+    if (letter === lower.charAt(i + 1) && LETTER_RE.test(letter)) {
+      doubleLettersSet.add(letter);
     }
   }
 
   let isAlternating = letters.length >= 4;
   for (let i = 0; i < letters.length - 1; i++) {
-    if (isVowelChar(letters[i]) === isVowelChar(letters[i + 1])) {
+    if (isVowelChar(letters[i] ?? "") === isVowelChar(letters[i + 1] ?? "")) {
       isAlternating = false;
       break;
     }

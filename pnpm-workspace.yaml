@@ -16,6 +16,12 @@ overrides:
   "mongoose": "^9.13.6"
   "undici@6": "^6.29.2"
 
+packageExtensions:
+  # The Payload 3 MCP plugin imports TypeScript at runtime for transpileModule.
+  "@payloadcms/plugin-mcp@3.97.0":
+    dependencies:
+      typescript: "6.0.3"
+
 allowBuilds:
   "@infisical/cli": true
   "@parcel/watcher": true
@@ -29,3 +35,6 @@ minimumReleaseAgeExclude:
   - astro-breadcrumbs
   - astro-matomo
   - js-yaml
+
+patchedDependencies:
+  astro-breadcrumbs@3.4.2: patches/astro-breadcrumbs@3.4.2.patch

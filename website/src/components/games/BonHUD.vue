@@ -42,7 +42,7 @@
       </span>
     </div>
 
-    <span class="track" role="img" :aria-label="`Multiplikator ×${MULTIPLIER_STEPS[current].mult}`">
+    <span class="track" role="img" :aria-label="`Multiplikator ×${computeMultiplier(streak)}`">
       <span
         v-for="(field, i) in MULTIPLIER_LABELS"
         :key="field"
@@ -56,7 +56,12 @@
 </template>
 
 <script setup lang="ts">
-import { MULTIPLIER_LABELS, MULTIPLIER_STEPS, multiplierStep } from "payload-app/bon-rules";
+import {
+  computeMultiplier,
+  MULTIPLIER_LABELS,
+  MULTIPLIER_STEPS,
+  multiplierStep,
+} from "payload-app/bon-rules";
 import { computed, defineAsyncComponent, ref, watch } from "vue";
 
 const FlameIcon = defineAsyncComponent(() => import("virtual:icons/lucide/flame"));

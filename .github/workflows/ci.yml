@@ -39,7 +39,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # oxlint runs type-aware and vue-tsc/astro check need Astro's generated
+      # oxlint runs type-aware and tsc needs Astro's generated
       # types (astro:env/*, content collections) and the supportedBrowsers.mjs
       # stub the app imports — neither needs real secrets, just the schema.
       - name: Generate Astro types
@@ -83,4 +83,4 @@ jobs:
         run: pnpm run format:check
 
       - name: Type check
-        run: pnpm run typechecking
+        run: pnpm run typechecking:prepared

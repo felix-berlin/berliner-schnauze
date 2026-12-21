@@ -1,9 +1,9 @@
-import { translateNlpTags } from "@utils/wordHelper";
+import { translateNlpTags, type WordTags } from "@utils/wordHelper";
 import { describe, it, expect } from "vitest";
 
 describe("translateNlpTags", () => {
   it("should translate English tags to German", () => {
-    const englishTags = [
+    const englishTags: WordTags[] = [
       { word1: ["Noun", "Singular"] },
       { word2: ["Verb", "Plural"] },
       { word3: ["Adjective", "ProperNoun"] },
@@ -19,7 +19,10 @@ describe("translateNlpTags", () => {
   });
 
   it("should leave tags as is if no translation is found", () => {
-    const englishTags = [{ word1: ["NonExistentTag1"] }, { word2: ["NonExistentTag2"] }];
+    const englishTags: WordTags[] = [
+      { word1: ["NonExistentTag1"] },
+      { word2: ["NonExistentTag2"] },
+    ];
 
     const expectedTags = [{ word1: ["NonExistentTag1"] }, { word2: ["NonExistentTag2"] }];
 

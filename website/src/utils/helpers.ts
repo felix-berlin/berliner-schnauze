@@ -37,7 +37,8 @@ export function shuffle<T>(arr: readonly T[], random: () => number = Math.random
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
+    // Both indices are within the copied array for random() in [0, 1).
+    [a[i], a[j]] = [a[j]!, a[i]!];
   }
   return a;
 }
@@ -48,7 +49,8 @@ export function sample<T>(arr: readonly T[], k: number, random: () => number = M
   const picked: T[] = [];
   for (let i = 0; i < Math.min(k, arr.length); i++) {
     const j = i + Math.floor(random() * (arr.length - i));
-    picked.push(arr[moved.get(j) ?? j]);
+    // The map tracks only indices within arr.
+    picked.push(arr[moved.get(j) ?? j]!);
     moved.set(j, moved.get(i) ?? i);
   }
   return picked;

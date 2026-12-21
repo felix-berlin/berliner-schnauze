@@ -160,7 +160,7 @@ describe("token use in the stylesheets", () => {
     const known = new Set([...fonts, ...files.flatMap((p) => declared(readFileSync(p, "utf8")))]);
     const unknown = files.flatMap((path) =>
       [...readFileSync(path, "utf8").matchAll(/var\(\s*(--[\w-]+)/g)]
-        .map((m) => m[1])
+        .flatMap(([, name]) => (name ? [name] : []))
         .filter((name) => prefixes.has(name.split("-")[2]) && !known.has(name))
         .map((name) => `${path.slice(styles.length)}: ${name}`),
     );

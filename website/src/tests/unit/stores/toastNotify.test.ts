@@ -43,7 +43,7 @@ describe("createToastNotify", () => {
     createToastNotify({ status: "info", title: "First" });
     createToastNotify({ status: "info", title: "Second" });
     expect($toastNotify.get().map((t) => t.title)).toEqual(["First", "Second"]);
-    expect($toastNotify.get()[0].key).toMatch(/^[0-9a-f-]{36}$/);
+    expect($toastNotify.get()[0]?.key).toMatch(/^[0-9a-f-]{36}$/);
   });
 
   it("keeps every toast: older ones go behind '+ n', none is dropped", () => {
@@ -55,7 +55,8 @@ describe("createToastNotify", () => {
     it("replaces a toast with the same id in place, keeping its key and position", () => {
       createToastNotify({ id: "connection", status: "warning", title: "Keene Verbindung" });
       createToastNotify({ status: "info", title: "Other" });
-      const { key } = $toastNotify.get()[0];
+      const key = $toastNotify.get()[0]?.key;
+      expect(key).toBeDefined();
 
       expect(
         createToastNotify({ id: "connection", status: "success", title: "Wieder online" }),
@@ -63,7 +64,7 @@ describe("createToastNotify", () => {
 
       const [first, second] = $toastNotify.get();
       expect(first).toMatchObject({ key, rev: 1, status: "success", title: "Wieder online" });
-      expect(second.title).toBe("Other");
+      expect(second?.title).toBe("Other");
       expect($toastNotify.get()).toHaveLength(2);
     });
 
@@ -77,8 +78,9 @@ describe("createToastNotify", () => {
       });
       createToastNotify({ id: "x", status: "success", title: "New" });
       const [toast] = $toastNotify.get();
-      expect(toast.text).toBeUndefined();
-      expect(toast.actions).toBeUndefined();
+      expect(toast).toMatchObject({ title: "New" });
+      expect(toast?.text).toBeUndefined();
+      expect(toast?.actions).toBeUndefined();
     });
   });
 
@@ -89,7 +91,7 @@ describe("createToastNotify", () => {
         createToastNotify({ id: "update", status: "info", text: "T", title: "Neue Version is da" }),
       ).toBe(false);
       expect($toastNotify.get()).toHaveLength(1);
-      expect($toastNotify.get()[0].rev).toBe(0);
+      expect($toastNotify.get()[0]?.rev).toBe(0);
     });
 
     it("does not show the same title and text twice when there is no id", () => {
@@ -152,7 +154,9 @@ describe("removeToast / dismissToast", () => {
   it("removes by internal key", () => {
     createToastNotify({ status: "info", title: "A" });
     createToastNotify({ status: "info", title: "B" });
-    removeToast($toastNotify.get()[0].key);
+    const [first] = $toastNotify.get();
+    if (!first) throw new Error("expected first toast");
+    removeToast(first.key);
     expect($toastNotify.get().map((t) => t.title)).toEqual(["B"]);
   });
 

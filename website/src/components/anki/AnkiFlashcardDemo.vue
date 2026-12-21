@@ -1,5 +1,5 @@
 <template>
-  <div class="c-anki-flashcard">
+  <div v-if="card" class="c-anki-flashcard">
     <div class="stack">
       <div class="paper back"></div>
       <div class="paper front"></div>

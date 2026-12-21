@@ -15,11 +15,14 @@ const MIN_REAL = 10;
 const MAX_REAL = 15;
 
 /** Fisher–Yates on a copy. */
-const shuffle = <T>(items: T[], random: () => number): T[] => {
+const shuffle = (items: DealtCard[], random: () => number): DealtCard[] => {
   const a = [...items];
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
+    const left = a[i];
+    const right = a[j];
+    if (!left || !right) throw new RangeError("shuffle index out of bounds");
+    [a[i], a[j]] = [right, left];
   }
   return a;
 };

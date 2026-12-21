@@ -3,16 +3,21 @@ import vue from "@astrojs/vue";
 import codecovplugin from "@codecov/astro-plugin";
 import sentry from "@sentry/astro/integration";
 import { AstroPWAIntegration as AstroPWA } from "@vite-pwa/astro";
+import * as vueCompiler from "@vue/compiler-sfc";
 import matomo from "astro-matomo";
 import { defineConfig, envField, fontProviders } from "astro/config";
 import { readdir } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SondaVitePlugin } from "sonda";
+import typescript6 from "typescript6";
 import Icons from "unplugin-icons/vite";
 import { loadEnv, perEnvironmentPlugin } from "vite";
 
 import { sassAliasImporter } from "./sass-aliases.mjs";
+
+// Vue 3.5 still uses the TypeScript 6 JS API to resolve imported SFC props.
+vueCompiler.registerTS(() => typescript6);
 
 const env = loadEnv(process.env.NODE_ENV, process.cwd(), "");
 const {
@@ -471,6 +476,7 @@ export default defineConfig({
     }),
     vue({
       appEntrypoint: "/src/pages/_app",
+      compiler: vueCompiler,
       // devtools: {
       //   launchEditor: "code",
       // },
