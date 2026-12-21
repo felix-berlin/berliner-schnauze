@@ -461,11 +461,12 @@ export default defineConfig({
       project: SENTRY_PROJECT,
       authToken: SENTRY_AUTH_TOKEN,
       release: { create: uploadsArtifacts, finalize: uploadsArtifacts, inject: uploadsArtifacts },
-      sourcemaps: {
-        upload: uploadsArtifacts,
-        injectDebugIds: uploadsArtifacts,
-        delete: ["dist/**/*.map"],
-      },
+      // Only the CI deploy build loads the upload plugin. disable (without upload/injectDebugIds) keeps it out of local and
+      // e2e builds, so Sonda keeps its maps (build.sourcemap below). delete is a boolean: true drops every map from dist/
+      // before it is written, also when the upload fails (it then fails the build, see errorHandler in the Sentry types).
+      sourcemaps: uploadsArtifacts
+        ? { upload: true, injectDebugIds: true, delete: true }
+        : { disable: true },
       bundleSizeOptimizations: { excludeDebugStatements: true },
     }),
     vue({

@@ -68,6 +68,7 @@ Walkthrough (also without Orca): `docs/worktree-setup.md`; `orca.yaml` runs `scr
 **CI Playwright reports** are encrypted (public repo) and uploaded as `playwright-report-<shard>`. The passphrase `PLAYWRIGHT_REPORT_PASSPHRASE` sits in Infisical dev, folder `/agent`, and is injected at run time; never print it. Download and decrypt (outside the sandbox, `infisical` is not on the PATH, use `pnpm exec infisical`):
 
 ```bash
+mkdir -p <dir>/dl <dir>/out
 gh run download <run-id> -n playwright-report-<shard> -D <dir>/dl
 pnpm exec infisical run --silent --log-level=error --env=dev --path=/agent -- bash -c \
   'printf "%s" "$PLAYWRIGHT_REPORT_PASSPHRASE" | gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 0 --decrypt "$0/dl/playwright-report.tar.gz.gpg" | tar xz -C "$0/out"' <dir>

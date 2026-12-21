@@ -293,18 +293,17 @@ jobs:
         env:
           PAYLOAD_SECRET: e2e-secret
           # Playwright cuts the test list into contiguous blocks by test count, but a Mobile Safari test takes
-          # about 4.5 s and a Chromium one 1.3 s, so equal blocks left shards 3 and 6 twice as slow as the rest.
-          # Tests per shard, measured on the run of 2026-12-21: about 7 min of test time each. PWTEST_ is
-          # Playwright's internal prefix: if a Playwright upgrade rejects it, drop the line. Needs six numbers.
+          # about 4.5 s and a Chromium one 1.3 s, so equal blocks left shards 3 and 6 about twice as slow.
+          # These are relative block sizes, one per shard (the count must match the shard total), tuned on
+          # run 50712825220 to about 7 min of test time per shard. Re-tune when tests or projects are added.
+          # PWTEST_ is Playwright's internal prefix: if an upgrade rejects it, drop the line.
           PWTEST_SHARD_WEIGHTS: "289:194:131:264:94:93"
         run: pnpm exec playwright test --shard=${{ matrix.shard }}/6
 
       # Traces/screenshots/console logs can contain secrets — this repo is public,
       # so GitHub Actions artifacts are downloadable by anyone. Encrypt before
       # upload per https://playwright.dev/docs/ci-intro#properly-handling-secrets.
-      # Decrypt locally with:
-      #   gpg --decrypt --batch --passphrase "$PLAYWRIGHT_REPORT_PASSPHRASE" \
-      #     playwright-report.tar.gz.gpg | tar xz
+      # How to download and decrypt it: CLAUDE.md, section Secrets.
       - name: Encrypt HTML report
         if: ${{ !cancelled() }}
         env:

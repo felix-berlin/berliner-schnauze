@@ -29,7 +29,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   // Retry browser and worker crashes in CI. Assertions and timeouts surface on the first attempt.
   retries: process.env.CI
-    ? [{ count: 2, condition: /Target crashed|worker process exited unexpectedly/ }]
+    ? [{ count: 2, condition: /Target crashed|Page crashed|worker process exited unexpectedly/ }]
     : 0,
   /* Playwright default (half of the CPU cores) */
   workers: undefined,
