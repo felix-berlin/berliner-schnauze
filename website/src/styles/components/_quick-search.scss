@@ -34,14 +34,18 @@
     border: 0;
     background: var(--color-surface-scrim);
     // SPEC §20: 4px light / 2px dark. light-dark() with lengths is not Baseline and cannot sit behind var() (no
-    // parse-time fallback), so the literal pair is the enhancement over the 3px line before it.
+    // parse-time fallback), so the literal pair is the enhancement (the @supports block below) over this 3px line.
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- blur has no token, see above
     backdrop-filter: blur(3px);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- blur has no token, see above
-    backdrop-filter: blur(light-dark(4px, 2px));
     color: var(--color-text-body);
     overflow: hidden;
     overscroll-behavior: contain; // with overflow: hidden, wheel and touch never reach the page behind
+
+    // A named fallback instead of two declarations in a row: a minifier may drop the earlier one (Lightning CSS did).
+    @supports (backdrop-filter: blur(light-dark(4px, 2px))) {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- blur has no token, see above
+      backdrop-filter: blur(light-dark(4px, 2px));
+    }
   }
 
   :scope::backdrop {

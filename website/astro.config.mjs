@@ -790,7 +790,7 @@ export default defineConfig({
     build: {
       sourcemap: uploadsArtifacts || analyzeBundle, // Sentry upload (~9s, skipped for local and e2e builds) and Sonda need them
       target: "esnext",
-      cssMinify: "esbuild",
+      cssMinify: "lightningcss",
       rolldownOptions: {
         output: {
           manualChunks: (id) => {
