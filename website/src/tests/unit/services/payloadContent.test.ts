@@ -162,7 +162,7 @@ describe("fetchAllPosts", () => {
   it("has no featured image when the media is not populated", async () => {
     find.mockResolvedValue({ docs: [{ ...post, featuredImage: 9 }] });
     const { fetchAllPosts } = await import("@services/payload/posts.ts");
-    expect((await fetchAllPosts())[0]?.featuredImage).toBeNull();
+    expect((await fetchAllPosts())[0]!.featuredImage).toBeNull();
   });
 
   it("asks for published posts, newest first, and does not cache a failure", async () => {

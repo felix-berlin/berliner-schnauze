@@ -64,7 +64,7 @@ describe("StatsView", () => {
     load.mockResolvedValueOnce(data(150)).mockResolvedValueOnce(data(100));
     const html = await render({ id: 1 });
     expect(load).toHaveBeenCalledTimes(2);
-    expect(load.mock.calls[0]?.[2]).toBeUndefined();
+    expect(load.mock.calls[0]![2]).toBeUndefined();
     expect(load.mock.calls[1]?.[2]).toEqual({ tops: false });
     expect(html).toContain("+50 %");
     expect(html).toContain("Kiez");

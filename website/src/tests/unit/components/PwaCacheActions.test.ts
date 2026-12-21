@@ -15,7 +15,7 @@ describe("PwaCacheActions", () => {
 
   it("Aktualisieren enabled when not loading", () => {
     const wrapper = mount(PwaCacheActions, { props: { hasNoBuckets: false, isLoading: false } });
-    expect(wrapper.findAll("button")[0]?.attributes("disabled")).toBeUndefined();
+    expect(wrapper.findAll("button")[0]!.attributes("disabled")).toBeUndefined();
   });
 
   it("Alles leeren disabled when hasNoBuckets", () => {
@@ -30,7 +30,7 @@ describe("PwaCacheActions", () => {
 
   it("Re-sync never disabled", () => {
     const wrapper = mount(PwaCacheActions, { props: { hasNoBuckets: true, isLoading: true } });
-    expect(wrapper.findAll("button")[2]?.attributes("disabled")).toBeUndefined();
+    expect(wrapper.findAll("button")[2]!.attributes("disabled")).toBeUndefined();
   });
 
   it("emits refresh on Aktualisieren click", async () => {

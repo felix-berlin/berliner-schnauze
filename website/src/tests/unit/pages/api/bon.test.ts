@@ -425,7 +425,7 @@ describe("POST /api/bon/answer", () => {
       ...(card.category && { category: card.category }),
     });
     expect(dealt(token)[0]).toMatchObject({ answer: !card.isReal, answeredAt: T0 });
-    expect(dealt(token)[1]?.answer).toBeUndefined();
+    expect(dealt(token)[1]!.answer).toBeUndefined();
   });
 
   it("returns slug and category of the card kinds", async () => {
@@ -464,7 +464,7 @@ describe("POST /api/bon/answer", () => {
     expect(again.status).toBe(200);
     expect(await again.json()).toEqual(lost);
     expect(dealt(token)[0]).toEqual(stored); // answeredAt unchanged
-    expect(dealt(token)[1]?.answer).toBeUndefined();
+    expect(dealt(token)[1]!.answer).toBeUndefined();
     expect((await answer({ card: "1", real: right(token, 1), token })).status).toBe(200);
   });
 
@@ -957,7 +957,7 @@ describe("POST /api/bon/player", () => {
     await player(undefined, "v-1");
     expect(db.players[0]?.name).toBe("Kalle");
     const { code } = await (await player(undefined, "v-3")).json();
-    expect(db.players[1]?.name).toBeUndefined();
+    expect(db.players[1]!.name).toBeUndefined();
     expect((await (await redeem({ code })).json()).playerName).toBe("Anonym");
   });
 
@@ -967,7 +967,7 @@ describe("POST /api/bon/player", () => {
     const res = await player(undefined);
     expect(res.status).toBe(200);
     expect(db.players).toHaveLength(1);
-    expect(db.rows[0]?.player).toBeUndefined();
+    expect(db.rows[0]!.player).toBeUndefined();
     expect(set).toHaveBeenCalledOnce();
     expect(set.mock.calls[0]?.[0]).toBe("bon_player");
   });

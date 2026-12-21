@@ -39,7 +39,8 @@ describe("pickColors", () => {
     const c = pickColors(() => "");
     expect(c.text).toMatch(/^#/);
     expect(c.grid).toMatch(/^#/);
-    expect(c.series.length).toBeGreaterThanOrEqual(8);
+    // One color per metric, so StatsCharts never falls back to the text color.
+    expect(c.series.length).toBeGreaterThanOrEqual(METRICS.length);
   });
 
   it("uses an admin variable when it has a value", () => {

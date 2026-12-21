@@ -363,7 +363,7 @@ describe("fetchAllWords", () => {
       pagination: false,
       where: { id: { greater_than: 0 } },
     });
-    expect(loadPages.mock.calls[0]?.[0].draft).toBeFalsy();
+    expect(loadPages.mock.calls[0]![0].draft).toBeFalsy();
     expect(loadPages.mock.calls[1]?.[0]).toMatchObject({ where: { id: { greater_than: 1000 } } });
   });
 
