@@ -60,6 +60,15 @@ describe("buildImagorPath", () => {
     );
   });
 
+  it("omits an all-zero padding", () => {
+    const path = buildImagorPath("https://cms.berliner-schnauze.wtf/wp-content/uploads/foo.png", {
+      height: 1,
+      padding: { left: 0, top: 0 },
+      width: 2,
+    });
+    expect(path).not.toContain("0x0:0x0");
+  });
+
   it("supports alternate endpoint modes and layout metadata when configured", () => {
     const path = buildImagorPath("https://cms.berliner-schnauze.wtf/wp-content/uploads/foo.png", {
       align: { horizontal: "left", vertical: "top" },

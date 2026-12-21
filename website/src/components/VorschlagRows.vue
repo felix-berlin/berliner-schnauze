@@ -3,15 +3,24 @@
     <legend class="legend">{{ legend }}</legend>
     <div v-for="(_, index) in model" :key="index" class="row">
       <label class="u-sr-only" :for="`${uid}-${index}`">{{ legend }} {{ index + 1 }}</label>
-      <component
-        :is="multiline ? 'textarea' : 'input'"
+      <!-- Two elements, not <component :is>: v-model on a dynamic tag binds as a component model and never reaches the field. -->
+      <textarea
+        v-if="multiline"
+        :id="`${uid}-${index}`"
+        v-model="model[index]"
+        class="c-input c-textarea"
+        :maxlength="max"
+        autocomplete="off"
+        rows="2"
+      />
+      <input
+        v-else
         :id="`${uid}-${index}`"
         v-model="model[index]"
         class="c-input"
-        :class="{ 'c-textarea': multiline }"
         :maxlength="max"
         autocomplete="off"
-        v-bind="multiline ? { rows: 2 } : { type: 'text' }"
+        type="text"
       />
       <button
         type="button"

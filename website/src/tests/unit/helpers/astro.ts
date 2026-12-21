@@ -11,9 +11,14 @@ export async function createAstroRender(component: unknown) {
       },
     ],
   });
-  return (props: Record<string, unknown> = {}, params?: Record<string, string>) =>
+  return (
+    props: Record<string, unknown> = {},
+    params?: Record<string, string>,
+    request?: Request,
+  ) =>
     container.renderToString(component as Parameters<typeof container.renderToString>[0], {
       params,
       props,
+      request,
     });
 }

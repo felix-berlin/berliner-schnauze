@@ -1,4 +1,7 @@
 import VorschlagForm from "@components/VorschlagForm.vue";
+import { enqueue } from "@lib/vorschlag/offline.ts";
+import { closeVorschlag, openVorschlag } from "@lib/vorschlag/open.ts";
+import { createToastNotify } from "@stores/toastNotify.ts";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, nextTick } from "vue";
@@ -8,10 +11,23 @@ vi.mock("@lib/wordSuggest.ts", () => ({
   suggestWords: vi.fn(async () => [{ label: "Beispielwort", meaning: "", slug: "beispielwort" }]),
 }));
 vi.mock("@lib/vorschlag/offline.ts", () => ({ enqueue: vi.fn(async () => undefined) }));
+vi.mock("@lib/vorschlag/open.ts", async () => ({
+  ...(await vi.importActual<object>("@lib/vorschlag/open.ts")),
+  closeVorschlag: vi.fn(async ({ toToast }: { toToast?: () => void } = {}) => toToast?.()),
+  openVorschlag: vi.fn(),
+}));
+vi.mock("@stores/toastNotify.ts", async () => ({
+  ...(await vi.importActual<object>("@stores/toastNotify.ts")),
+  createToastNotify: vi.fn(),
+}));
 
 const TurnStile = defineComponent({
   emits: ["token", "error"],
-  methods: { reset() {} },
+  methods: {
+    reset() {
+      this.$emit("token", "test-token");
+    },
+  },
   mounted() {
     this.$emit("token", "test-token");
   },
@@ -40,11 +56,25 @@ beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
   vi.stubGlobal("fetch", vi.fn());
+  vi.mocked(createToastNotify).mockClear();
+  vi.mocked(openVorschlag).mockClear();
 });
 afterEach(() => {
   for (const w of mounted.splice(0)) w.unmount();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
+
+const fillValid = async (w: VueWrapper) => {
+  await field(w, "Berliner Wort oder Redewendung").setValue("Kiezkram");
+  await field(w, "Bedeutung auf Hochdeutsch").setValue("Bedeutung");
+};
+// The captcha widget mounts on the first focus inside the form and its stub hands out a token at once.
+const withCaptcha = async (w: VueWrapper) => {
+  await w.find("input").trigger("focusin");
+  await flushPromises();
+};
+const toast = () => vi.mocked(createToastNotify).mock.calls.at(-1)![0];
 
 describe("VorschlagForm", () => {
   it("asks for word and meaning only, without asterisks, and names the optional part", () => {
@@ -224,5 +254,170 @@ describe("VorschlagForm", () => {
     w.unmount();
     mounted.splice(0);
     expect(sessionStorage.getItem("vorschlag:draft")).toBeNull();
+  });
+
+  it("emits close from the close button and from 'Abbrechen' in the modal", async () => {
+    const w = mountForm({ view: "modal" });
+    await w.find("button.close").trigger("click");
+    await w
+      .findAll("button")
+      .find((b) => b.text() === "Abbrechen")!
+      .trigger("click");
+    expect(w.emitted("close")).toHaveLength(2);
+  });
+
+  it("moves focus to the field when a link of the error list is clicked", async () => {
+    const w = mountForm();
+    await w.find("form").trigger("submit");
+    await w.find(".summary a").trigger("click");
+    expect(document.activeElement).toBe(field(w, "Berliner Wort oder Redewendung").element);
+  });
+
+  it("keeps the example sentence in the form", async () => {
+    const w = mountForm();
+    const example = field(w, "Beispielsatz");
+    await example.setValue("Das is Kiezkram.");
+    expect((example.element as HTMLTextAreaElement).value).toBe("Das is Kiezkram.");
+  });
+
+  it("adds a source row after the sources item was opened", async () => {
+    const w = mountForm();
+    for (const item of w.findAll("details")) {
+      (item.element as HTMLDetailsElement).open = true;
+      await item.trigger("toggle");
+    }
+    await w.find(".c-sources-field .c-textlink").trigger("click");
+    expect(w.findAll(".c-sources-field input")).toHaveLength(2);
+  });
+
+  it("opens 'Mehr zum Wort' for a preselected topic", () => {
+    const w = mountForm({ thema: "essen" });
+    expect(w.find("details[open]").exists()).toBe(true);
+  });
+
+  it("points to the word page when the typed word exists already", async () => {
+    vi.useFakeTimers({ toFake: ["clearTimeout", "setTimeout"] });
+    const w = mountForm();
+    await field(w, "Berliner Wort oder Redewendung").setValue("Beispielwort");
+    await vi.advanceTimersByTimeAsync(500);
+    await flushPromises();
+    expect(w.find(".duplicate").text()).toContain("Beispielwort steht schon im Wörterbuch");
+    expect(w.find("a.c-button").attributes("href")).toBe("/wort/beispielwort");
+  });
+
+  it("asks to try again when the captcha has no token yet", async () => {
+    const w = mountForm();
+    await fillValid(w);
+    await w.find("form").trigger("submit");
+    expect(toast()).toMatchObject({ status: "info", title: "Moment noch" });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("queues the suggestion when the request never arrives", async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError("offline"));
+    const w = mountForm();
+    await fillValid(w);
+    await withCaptcha(w);
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(enqueue).toHaveBeenCalledOnce();
+    expect(toast()).toMatchObject({ status: "info", title: "Vorschlag wartet" });
+  });
+
+  it("warns when the browser cannot keep a queued suggestion", async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError("offline"));
+    vi.mocked(enqueue).mockRejectedValueOnce(new Error("blocked"));
+    const w = mountForm();
+    await fillValid(w);
+    await withCaptcha(w);
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(toast().text).toContain("nicht zwischengespeichert");
+  });
+
+  it("shows the server's refusal without a retry button", async () => {
+    vi.mocked(fetch).mockResolvedValue({
+      json: async () => ({ error: "Zu viele Links." }),
+      ok: false,
+      status: 400,
+    } as Response);
+    const w = mountForm();
+    await fillValid(w);
+    await withCaptcha(w);
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(toast().actions).toEqual([]);
+    expect(toast().text).toContain("Zu viele Links.");
+  });
+
+  it("offers 'Nochmal versuchen' after a server error and sends again with it", async () => {
+    vi.mocked(fetch).mockResolvedValue({
+      json: async () => ({}),
+      ok: false,
+      status: 500,
+    } as Response);
+    const w = mountForm();
+    await fillValid(w);
+    await withCaptcha(w);
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(toast().text).toContain("konnte nicht verschickt werden");
+    toast().actions![0]!.onClick();
+    await flushPromises();
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("focuses the word field from 'Noch ein Wort' on the page", async () => {
+    vi.mocked(fetch).mockResolvedValue({
+      json: async () => ({}),
+      ok: true,
+      status: 200,
+    } as Response);
+    const w = mountForm();
+    await fillValid(w);
+    await withCaptcha(w);
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    (document.activeElement as HTMLElement | null)?.blur();
+    toast().actions![0]!.onClick();
+    expect(document.activeElement).toBe(field(w, "Berliner Wort oder Redewendung").element);
+  });
+
+  it("closes the modal into the toast and reopens it from 'Noch ein Wort'", async () => {
+    vi.mocked(fetch).mockResolvedValue({
+      json: async () => ({}),
+      ok: true,
+      status: 200,
+    } as Response);
+    const w = mountForm({ view: "modal" });
+    await fillValid(w);
+    await withCaptcha(w);
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(closeVorschlag).toHaveBeenCalledOnce();
+    toast().actions![0]!.onClick();
+    expect(openVorschlag).toHaveBeenCalledWith({ fromToast: true });
+  });
+
+  describe("with a visual viewport", () => {
+    const viewport = Object.assign(new EventTarget(), { height: 800 });
+    beforeEach(() => vi.stubGlobal("visualViewport", viewport));
+
+    it("marks the form while the keyboard takes room and focuses the meaning on the page", async () => {
+      const w = mountForm({ word: "Kiezkram" });
+      await nextTick();
+      expect(document.activeElement).toBe(field(w, "Bedeutung auf Hochdeutsch").element);
+      expect(w.find("form").attributes("data-keyboard")).toBeUndefined();
+      viewport.height = window.innerHeight - 300;
+      viewport.dispatchEvent(new Event("resize"));
+      await nextTick();
+      expect(w.find("form").attributes("data-keyboard")).toBeDefined();
+    });
+
+    it("focuses the word field on the page when there is no word yet", async () => {
+      const w = mountForm();
+      await nextTick();
+      expect(document.activeElement).toBe(field(w, "Berliner Wort oder Redewendung").element);
+    });
   });
 });

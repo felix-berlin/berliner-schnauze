@@ -235,6 +235,16 @@ describe("themaList.ts", () => {
     expect(q('.letters a[data-letter="A"]').hasAttribute("aria-current")).toBe(false);
   });
 
+  it("drops a section that leaves the band from the current letter's candidates", async () => {
+    await mount();
+    const entry = (id: string, isIntersecting: boolean) =>
+      ({ isIntersecting, target: q(id) }) as unknown as IntersectionObserverEntry;
+    ioCallback([entry("#b-D", true)], {} as IntersectionObserver);
+    expect(q('.letters a[data-letter="D"]').getAttribute("aria-current")).toBe("location");
+    ioCallback([entry("#b-D", false), entry("#b-A", true)], {} as IntersectionObserver);
+    expect(q('.letters a[data-letter="A"]').getAttribute("aria-current")).toBe("location");
+  });
+
   it("settles the current letter on scroll when no section crosses the band any more", async () => {
     await mount();
     const band = (el: string, top: number) =>

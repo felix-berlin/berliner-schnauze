@@ -33,16 +33,19 @@ vi.mock("@lib/vorschlag/open.ts", () => ({ openVorschlag: vi.fn() }));
 import TurnStile from "@components/TurnStile.vue";
 import VorschlagSync from "@components/VorschlagSync.vue";
 import { emptyForm, toPayload } from "@lib/vorschlag/form.ts";
-import { QUEUE_EMPTY_KEY } from "@lib/vorschlag/queue.ts";
+import { openVorschlag } from "@lib/vorschlag/open.ts";
+import { QUEUE_EMPTY_KEY, SYNC_TAG } from "@lib/vorschlag/queue.ts";
 import { loadDraft, saveDraft } from "@lib/vorschlag/storage.ts";
 
 // Like the real widget: a token when it mounts and a new one after every reset.
 let issued = 0;
+// Off: a reset gives no token until the test emits one from the widget.
+let autoReset = true;
 const TurnStileStub = defineComponent({
   emits: ["token", "error"],
   methods: {
     reset() {
-      this.$emit("token", `token-${++issued}`);
+      if (autoReset) this.$emit("token", `token-${++issued}`);
     },
   },
   mounted() {
@@ -66,6 +69,7 @@ const settle = async () => {
 beforeEach(() => {
   store.items.length = 0;
   issued = 0;
+  autoReset = true;
   sessionStorage.clear();
   localStorage.clear();
   createToastNotify.mockReset();
@@ -163,5 +167,99 @@ describe("VorschlagSync", () => {
     finish({ kind: "sent" });
     await settle();
     expect(postSuggestion).toHaveBeenCalledOnce();
+  });
+
+  it("waits for a fresh token between two suggestions", async () => {
+    autoReset = false;
+    await store.add({ payload: payload("Eins") });
+    await store.add({ payload: payload("Zwei") });
+    postSuggestion.mockResolvedValue({ kind: "sent" });
+    const w = mountSync();
+    await settle();
+    expect(postSuggestion).toHaveBeenCalledOnce();
+    w.findComponent(TurnStile).vm.$emit("token", "token-next");
+    await settle();
+    expect(postSuggestion).toHaveBeenCalledTimes(2);
+    expect(postSuggestion.mock.calls[1]![1]).toBe("token-next");
+    expect(store.items).toHaveLength(0);
+  });
+
+  it("keeps the suggestion queued when no fresh token comes within a minute", async () => {
+    vi.useFakeTimers({ toFake: ["clearTimeout", "setTimeout"] });
+    autoReset = false;
+    await store.add({ payload: payload("Eins") });
+    await store.add({ payload: payload("Zwei") });
+    postSuggestion.mockResolvedValue({ kind: "sent" });
+    mountSync();
+    await settle();
+    await vi.advanceTimersByTimeAsync(60_000);
+    await settle();
+    expect(postSuggestion).toHaveBeenCalledOnce();
+    expect(store.items.map((i) => i.id)).toEqual([2]);
+  });
+
+  it("tells the visitor when the captcha widget fails", async () => {
+    await store.add({ payload: payload("Beispielwort") });
+    postSuggestion.mockResolvedValue({ kind: "error", message: "" });
+    const w = mountSync();
+    await settle();
+    createToastNotify.mockClear();
+    w.findComponent(TurnStile).vm.$emit("error");
+    expect(createToastNotify).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "vorschlag-stuck" }),
+    );
+  });
+
+  it("survives a store that breaks during a send", async () => {
+    await store.add({ payload: payload("Beispielwort") });
+    postSuggestion.mockRejectedValue(new Error("boom"));
+    mountSync();
+    await settle();
+    expect(store.items).toHaveLength(1);
+  });
+
+  it("opens the saved draft from the failure toast", async () => {
+    await store.add({ payload: payload("Beispielwort") });
+    postSuggestion.mockResolvedValue({ kind: "refused", message: "" });
+    mountSync();
+    await settle();
+    createToastNotify.mock.calls.at(-1)![0].actions[0].onClick();
+    await settle();
+    expect(openVorschlag).toHaveBeenCalledOnce();
+  });
+
+  it("asks for a new token on 'online' when the last one is spent, and warns after three failed rounds", async () => {
+    autoReset = false;
+    await store.add({ payload: payload("Beispielwort") });
+    postSuggestion.mockResolvedValue({ kind: "error", message: "" });
+    const w = mountSync();
+    await settle();
+    expect(postSuggestion).toHaveBeenCalledOnce();
+    // Token spent, no new one yet: 'online' asks the widget for one (the stub gives none).
+    window.dispatchEvent(new Event("online"));
+    await settle();
+    expect(postSuggestion).toHaveBeenCalledOnce();
+    for (let i = 0; i < 2; i++) {
+      w.findComponent(TurnStile).vm.$emit("token", `again-${i}`);
+      window.dispatchEvent(new Event("online"));
+      await settle();
+    }
+    expect(createToastNotify).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "vorschlag-stuck" }),
+    );
+  });
+
+  it("sends when the service worker wakes the page for background sync", async () => {
+    const worker = new EventTarget();
+    Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: worker });
+    await store.add({ payload: payload("Beispielwort") });
+    postSuggestion.mockResolvedValue({ kind: "error", message: "" });
+    mountSync();
+    await settle();
+    expect(postSuggestion).toHaveBeenCalledOnce();
+    worker.dispatchEvent(new MessageEvent("message", { data: { tag: SYNC_TAG } }));
+    await settle();
+    expect(postSuggestion).toHaveBeenCalledTimes(2);
+    Reflect.deleteProperty(navigator, "serviceWorker");
   });
 });
