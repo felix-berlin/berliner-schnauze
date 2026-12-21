@@ -1,11 +1,9 @@
 @use "@styles/mixins" as mx;
 @use "@sass-butler/mixins" as butler-mx;
 
-// Accordion: thin wrappers around native <details>/<summary> (docs/accordion.md). Parts: .item (<details>), .trigger
-// (<summary>), .label, .extra (grey addition after the label), .icon, .content. State: [open] on .item.
-// Public (an unset one changes nothing): --accordion-rule (the rule above the first item and below every item), --accordion-trigger-font-family,
-// -font-weight, -font-size, -padding-block, -min-block-size, -color; --accordion-icon-align-self, -icon-padding, -icon-color;
-// --accordion-content-font-size, -line-height, -padding-block-start, -padding-block-end, -padding-inline-end, -text-wrap.
+// Accordion: thin wrappers around native <details>/<summary>. Parts: .item (<details>), .trigger (<summary>), .label,
+// .extra (grey addition after the label), .icon, .content. State: [open] on .item. Public: the --accordion-* properties,
+// listed with their defaults in docs/accordion.md (an unset one changes nothing).
 @include mx.component("accordion") {
   :scope {
     --_rule: var(--accordion-rule, 1px solid var(--color-border-card));
@@ -18,7 +16,7 @@
     border-block-end: var(--_rule);
 
     &:first-child {
-      border-block-start: var(--_rule);
+      border-block-start: var(--accordion-rule-start, var(--_rule));
     }
 
     // Animate the native content slot. Fade everywhere ::details-content exists; the height slide is progressive
@@ -47,13 +45,17 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-2);
+    gap: var(--accordion-trigger-gap, var(--space-2));
     min-block-size: var(--accordion-trigger-min-block-size, auto);
     padding-block: var(--accordion-trigger-padding-block, var(--space-3));
+    padding-inline: var(--accordion-trigger-padding-inline, 0);
+    border-radius: var(--accordion-trigger-radius, 0);
     color: var(--accordion-trigger-color, inherit);
     font-family: var(--accordion-trigger-font-family, inherit);
     font-weight: var(--accordion-trigger-font-weight, inherit);
     font-size: var(--accordion-trigger-font-size, inherit);
+    line-height: var(--accordion-trigger-line-height, inherit);
+    letter-spacing: var(--accordion-trigger-letter-spacing, inherit);
     cursor: pointer;
     list-style: none;
 
@@ -61,10 +63,21 @@
       display: none;
     }
 
+    &:focus-visible {
+      outline-offset: var(--accordion-trigger-focus-offset, revert-layer);
+    }
+
+    @include butler-mx.feature("motion") {
+      transition: color var(--duration-fast) var(--ease-standard);
+    }
+
     // Dashed underline, not opacity: fading dropped quiet summary text (filter sheet) below 4.5:1.
     @include butler-mx.hover {
+      color: var(--accordion-trigger-hover-color, var(--accordion-trigger-color, inherit));
+      background: var(--accordion-trigger-hover-background, transparent);
+
       .label {
-        text-decoration-line: underline;
+        text-decoration-line: var(--accordion-trigger-hover-decoration, underline);
         text-decoration-style: dashed;
         text-underline-offset: 0.2em;
       }
@@ -72,20 +85,23 @@
   }
 
   .label {
+    display: var(--accordion-label-display, block);
     flex: 1;
+    gap: var(--accordion-label-gap, 0);
+    align-items: var(--accordion-label-align-items, normal);
     margin: 0;
     font: inherit;
   }
 
   .extra {
-    margin-inline-start: var(--space-2);
+    margin-inline-start: var(--accordion-extra-margin-inline-start, var(--space-2));
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-regular);
     color: var(--color-text-muted);
   }
 
   .icon {
-    display: flex;
+    display: var(--accordion-icon-display, flex);
     flex-shrink: 0;
     align-items: center;
     align-self: var(--accordion-icon-align-self, auto);
@@ -98,12 +114,13 @@
   }
 
   .item[open] > .trigger .icon {
-    rotate: 180deg;
+    rotate: var(--accordion-icon-open-rotate, 180deg);
   }
 
   .content {
     padding-block-start: var(--accordion-content-padding-block-start, 0);
     padding-block-end: var(--accordion-content-padding-block-end, var(--space-3));
+    padding-inline-start: var(--accordion-content-padding-inline-start, 0);
     padding-inline-end: var(--accordion-content-padding-inline-end, 0);
     font-size: var(--accordion-content-font-size, inherit);
     line-height: var(--accordion-content-line-height, inherit);
