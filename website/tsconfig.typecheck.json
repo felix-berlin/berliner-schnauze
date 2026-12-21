@@ -12,6 +12,7 @@
     "src/tests/unit/components/games/BonShareView.test.ts",
     "src/tests/unit/composable/useBon.test.ts",
     "src/tests/unit/composable/useCacheStorage.test.ts",
+    "src/tests/unit/composable/useContentTracking.test.ts",
     "src/tests/unit/scripts/build-tokens.test.ts",
     "src/tests/unit/server/astroConfig.test.ts",
     "src/tests/unit/server/home-stats-api.test.ts",
