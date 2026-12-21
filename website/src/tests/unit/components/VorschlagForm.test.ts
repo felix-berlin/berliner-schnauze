@@ -183,6 +183,33 @@ describe("VorschlagForm", () => {
     expect(sessionStorage.getItem("vorschlag:draft")).toBeNull();
   });
 
+  it.each([
+    [true, "keeps"],
+    [false, "does not keep"],
+  ])("with 'merken' %s it %s name and e-mail after sending", async (remember) => {
+    vi.mocked(fetch).mockResolvedValue({
+      json: async () => ({}),
+      ok: true,
+      status: 200,
+    } as Response);
+    const w = mountForm();
+    await field(w, "Berliner Wort oder Redewendung").setValue("Beispielwort");
+    await field(w, "Bedeutung auf Hochdeutsch").setValue("Bedeutung");
+    await field(w, "Name").setValue("Kalle");
+    await field(w, "E-Mail").setValue("kalle@example.org");
+    const tick = w.findAll("label").find((l) => l.text() === "In diesem Browser merken")!;
+    await tick.find("input").setValue(remember);
+    await w.find("input").trigger("focusin");
+    await flushPromises();
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(vi.mocked(fetch)).toHaveBeenCalledOnce();
+    const stored = localStorage.getItem("vorschlag:profile");
+    if (remember)
+      expect(JSON.parse(stored!)).toMatchObject({ email: "kalle@example.org", name: "Kalle" });
+    else expect(stored).toBeNull();
+  });
+
   it("does not bring a sent suggestion back as a draft when the form goes away", async () => {
     vi.mocked(fetch).mockResolvedValue({
       json: async () => ({}),
