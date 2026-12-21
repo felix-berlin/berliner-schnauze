@@ -138,7 +138,7 @@ describe("ttl with NO_TTL_CACHE=1", () => {
     ttlFresh(1, async () => 1);
     ttlFresh(1, async () => 1);
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0][0]).toContain("NO_TTL_CACHE=1 in production");
+    expect(warn.mock.calls[0]?.[0]).toContain("NO_TTL_CACHE=1 in production");
     warn.mockRestore();
   });
 });

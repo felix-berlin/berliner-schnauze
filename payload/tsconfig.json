@@ -1,11 +1,12 @@
 {
   "compilerOptions": {
-    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "lib": ["DOM", "DOM.Iterable", "ES2025"],
     "allowJs": true,
     "skipLibCheck": true,
+    // Default since TS 6, but next build's type check treats a missing "strict" as false.
     "strict": true,
+    "noUncheckedIndexedAccess": true,
     "noEmit": true,
-    "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
@@ -21,7 +22,7 @@
       "@/*": ["./src/*"],
       "@payload-config": ["./src/payload.config.ts"]
     },
-    "target": "ES2022"
+    "target": "ES2025"
   },
   "include": [
     "next-env.d.ts",

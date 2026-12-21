@@ -7,9 +7,9 @@ const SoundEx = natural.SoundEx;
 describe("similarSoundingWords", () => {
   it("returns only the other words sharing the current word's soundex code", () => {
     const allWords = [
-      { berlinerisch: "Smith", id: 1 },
-      { berlinerisch: "Smyth", id: 2 },
-      { berlinerisch: "Pier", id: 3 },
+      { berlinerisch: "Smith", id: 1, slug: "smith" },
+      { berlinerisch: "Smyth", id: 2, slug: "smyth" },
+      { berlinerisch: "Pier", id: 3, slug: "pier" },
     ];
     const currentWord = allWords[1]!;
 

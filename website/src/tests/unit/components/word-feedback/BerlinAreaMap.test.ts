@@ -43,11 +43,11 @@ describe("BerlinAreaMap", () => {
     const w = mountMap("pankow");
     const radios = w.findAll('[role="radio"]');
     const i = radios.findIndex((r) => r.attributes("aria-checked") === "true");
-    (radios[i].element as SVGElement).focus();
-    await radios[i].trigger("keydown", { key: "ArrowRight" });
-    expect(document.activeElement).toBe(radios[i + 1].element);
-    await radios[i + 1].trigger("keydown", { key: "Enter" });
-    expect(w.emitted("update:modelValue")![0]).toEqual([radios[i + 1].attributes("data-area")]);
+    (radios[i]!.element as SVGElement).focus();
+    await radios[i]!.trigger("keydown", { key: "ArrowRight" });
+    expect(document.activeElement).toBe(radios[i + 1]?.element);
+    await radios[i + 1]!.trigger("keydown", { key: "Enter" });
+    expect(w.emitted("update:modelValue")![0]).toEqual([radios[i + 1]?.attributes("data-area")]);
     w.unmount();
   });
 
@@ -55,28 +55,28 @@ describe("BerlinAreaMap", () => {
     const w = mountMap();
     const radios = w.findAll('[role="radio"]');
     const last = radios.length - 1;
-    (radios[last].element as SVGElement).focus();
-    await radios[last].trigger("keydown", { key: "ArrowRight" });
-    expect(document.activeElement).toBe(radios[0].element);
-    await radios[0].trigger("keydown", { key: "ArrowLeft" });
-    expect(document.activeElement).toBe(radios[last].element);
+    (radios[last]!.element as SVGElement).focus();
+    await radios[last]!.trigger("keydown", { key: "ArrowRight" });
+    expect(document.activeElement).toBe(radios[0]?.element);
+    await radios[0]!.trigger("keydown", { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(radios[last]?.element);
     w.unmount();
   });
 
   it("moves with ArrowDown and ArrowUp like Right and Left", async () => {
     const w = mountMap();
     const radios = w.findAll('[role="radio"]');
-    (radios[2].element as SVGElement).focus();
-    await radios[2].trigger("keydown", { key: "ArrowDown" });
-    expect(document.activeElement).toBe(radios[3].element);
-    await radios[3].trigger("keydown", { key: "ArrowUp" });
-    expect(document.activeElement).toBe(radios[2].element);
+    (radios[2]!.element as SVGElement).focus();
+    await radios[2]!.trigger("keydown", { key: "ArrowDown" });
+    expect(document.activeElement).toBe(radios[3]?.element);
+    await radios[3]!.trigger("keydown", { key: "ArrowUp" });
+    expect(document.activeElement).toBe(radios[2]?.element);
     w.unmount();
   });
 
   it("leaves other keys alone: Tab is not prevented and selects nothing", async () => {
     const w = mountMap();
-    const radio = w.findAll('[role="radio"]')[0];
+    const radio = w.get('[role="radio"]');
     const event = new KeyboardEvent("keydown", { cancelable: true, key: "Tab" });
     radio.element.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(false);

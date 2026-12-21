@@ -82,7 +82,7 @@ describe("HomePoll", () => {
     expect(all.filter((d) => d.attributes("data-usage") === "know")).toHaveLength(44);
     const mine = all.filter((d) => d.attributes("data-state") === "mine");
     expect(mine).toHaveLength(1);
-    expect(mine[0].attributes("data-usage")).toBe("know");
+    expect(mine[0]?.attributes("data-usage")).toBe("know");
     expect(w.find('[role="img"]').attributes("aria-label")).toBe(
       "41 Prozent sagen es selbst, 44 Prozent kennen es, 15 Prozent haben es nie gehört",
     );

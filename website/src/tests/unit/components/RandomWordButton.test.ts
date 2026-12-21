@@ -1,13 +1,14 @@
+import type { WordRef } from "@utils/wordHelper";
+
 import RandomWordButton from "@components/RandomWordButton.vue";
 import { mount } from "@vue/test-utils";
 import { describe, it, expect } from "vitest";
 
 describe("RandomWordButton.vue", () => {
   it("renders a random word when passed", () => {
-    const words = [
-      { slug: "word1" /* other properties */ },
-      { slug: "word2" /* other properties */ },
-      // Add more words as needed
+    const words: WordRef[] = [
+      { berlinerisch: "Wort1", id: 1, slug: "word1" },
+      { berlinerisch: "Wort2", id: 2, slug: "word2" },
     ];
 
     const wrapper = mount(RandomWordButton, {

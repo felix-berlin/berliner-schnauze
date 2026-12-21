@@ -128,7 +128,7 @@ describe("QuickSearch dialog shell (SPEC §19, §20)", () => {
     (trigger(w).element as HTMLButtonElement).focus();
     await trigger(w).trigger("click");
     await flushPromises();
-    w.get(".box input").element.focus();
+    w.get<HTMLInputElement>(".box input").element.focus();
 
     await w.get(".box button").trigger("click");
     expect(dialog(w).open).toBe(false);

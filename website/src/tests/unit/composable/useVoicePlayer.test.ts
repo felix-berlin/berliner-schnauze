@@ -66,7 +66,7 @@ describe("useVoicePlayer", () => {
     await m.toggleVoice(key, "/b.mp3");
     expect(m.isVoicePlaying(key)).toBe(false);
     expect(m.reportError).toHaveBeenCalledTimes(1);
-    expect(String(vi.mocked(m.reportError).mock.calls[0][0])).toContain("/b.mp3");
+    expect(String(vi.mocked(m.reportError).mock.calls[0]?.[0])).toContain("/b.mp3");
     expect(m.createToastNotify).toHaveBeenCalledWith(expect.objectContaining({ status: "error" }));
   });
 
@@ -78,7 +78,7 @@ describe("useVoicePlayer", () => {
     FakeAudio.last.dispatchEvent(new Event("error"));
     expect(m.isVoicePlaying(key)).toBe(false);
     expect(m.reportError).toHaveBeenCalledTimes(1);
-    expect(String(vi.mocked(m.reportError).mock.calls[0][0])).toContain("code 4");
+    expect(String(vi.mocked(m.reportError).mock.calls[0]?.[0])).toContain("code 4");
     expect(m.createToastNotify).toHaveBeenCalledTimes(1);
   });
 
@@ -121,7 +121,7 @@ describe("useVoicePlayer", () => {
     const m = await load();
     await m.toggleVoice(m.newVoiceKey(), "/x.mp3");
     FakeAudio.last.dispatchEvent(new Event("error"));
-    const message = String(vi.mocked(m.reportError).mock.calls[0][0]);
+    const message = String(vi.mocked(m.reportError).mock.calls[0]?.[0]);
     expect(message).toContain("/x.mp3");
     expect(message).toContain("code none");
   });
@@ -142,7 +142,7 @@ describe("useVoicePlayer", () => {
     FakeAudio.last.error = { code: 3 };
     FakeAudio.last.play.mockRejectedValueOnce(new Error("plain"));
     await m.toggleVoice(m.newVoiceKey(), "/b.mp3");
-    expect(String(vi.mocked(m.reportError).mock.calls[0][0])).toContain("code 3");
+    expect(String(vi.mocked(m.reportError).mock.calls[0]?.[0])).toContain("code 3");
   });
 
   it("a rejected play() does not clear a newer click that already took over", async () => {

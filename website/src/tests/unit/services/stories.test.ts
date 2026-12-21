@@ -99,11 +99,11 @@ describe("fetchStories replies", () => {
       status: { equals: "published" },
     });
     expect(replies.sort).toBe("createdAt");
-    expect(body.items[0].replies.map((r) => [r.id, r.name])).toEqual([
+    expect(body.items[0]?.replies.map((r) => [r.id, r.name])).toEqual([
       ["21", undefined],
       ["22", "Icke"],
     ]);
-    expect(body.items[1].replies).toMatchObject([{ byOperator: true, id: "23" }]);
+    expect(body.items[1]?.replies).toMatchObject([{ byOperator: true, id: "23" }]);
   });
 
   it("still answers the stories when the replies cannot be read", async () => {

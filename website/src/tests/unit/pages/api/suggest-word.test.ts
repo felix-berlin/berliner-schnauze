@@ -52,12 +52,12 @@ describe("POST /api/suggest-word", () => {
     expect(await res.json()).toEqual({ sent: true });
     expect(verifyTurnstile).toHaveBeenCalledWith("tok", "1.2.3.4");
     expect(create).toHaveBeenCalledOnce();
-    expect(create.mock.calls[0][0].collection).toBe("suggestions");
-    expect(create.mock.calls[0][0].data).toMatchObject({
+    expect(create.mock.calls[0]?.[0].collection).toBe("suggestions");
+    expect(create.mock.calls[0]?.[0].data).toMatchObject({
       berlinerWord: "Kiez",
       userMail: "gast@example.com",
     });
-    expect(create.mock.calls[0][0].data).not.toHaveProperty("turnstileToken");
+    expect(create.mock.calls[0]?.[0].data).not.toHaveProperty("turnstileToken");
   });
 
   it.each([

@@ -17,13 +17,13 @@ const renderOptions = () => {
   const render = vi.fn();
   window.turnstile = { render, reset: vi.fn() };
   const wrapper = mount(TurnStile, { props: { siteKey: "k", wrapperId: "tw" } });
-  return { options: render.mock.calls[0][1], render, wrapper };
+  return { options: render.mock.calls[0]?.[1], render, wrapper };
 };
 
 describe("TurnStile.vue", () => {
   it("renders its wrapper with the wrapperId", () => {
     const wrapper = mount(TurnStile, { props: { siteKey: "k", wrapperId: "testWrapperId" } });
-    expect(wrapper.get("div#testWrapperId").exists()).toBe(true);
+    expect(wrapper.find("div#testWrapperId").exists()).toBe(true);
   });
 
   it("loads the script once and renders every waiting widget when it calls back", () => {
@@ -73,7 +73,7 @@ describe("TurnStile.vue", () => {
     const render = vi.fn();
     window.turnstile = { render, reset: vi.fn() };
     mount(TurnStile, { props: { appearance: "interaction-only", siteKey: "k", wrapperId: "tw" } });
-    expect(render.mock.calls[0][1]).toMatchObject({ appearance: "interaction-only" });
+    expect(render.mock.calls[0]?.[1]).toMatchObject({ appearance: "interaction-only" });
 
     const defaults = renderOptions();
     expect(defaults.options).toMatchObject({ appearance: "always" });

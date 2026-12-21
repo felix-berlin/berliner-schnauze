@@ -23,7 +23,7 @@ export const bucketSeries = (
       labels.push(key);
       for (const m of METRICS) values[m].push(0);
     }
-    for (const m of METRICS) values[m][i] += daily[m][day] ?? 0;
+    for (const m of METRICS) values[m][i] = (values[m][i] ?? 0) + (daily[m][day] ?? 0);
   }
   return { labels, mode, values };
 };

@@ -14,7 +14,7 @@ describe("sample", () => {
   });
 
   it("returns every item when k exceeds the length, and nothing for an empty array", () => {
-    expect(sample([1, 2, 3], 7).toSorted()).toEqual([1, 2, 3]);
+    expect(sample([1, 2, 3], 7).toSorted((a, b) => a - b)).toEqual([1, 2, 3]);
     expect(sample([], 7)).toEqual([]);
   });
 

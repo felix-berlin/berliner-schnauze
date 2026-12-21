@@ -17,7 +17,7 @@ describe("notifyEditors cap", () => {
     for (let i = 0; i < 40; i++) notifyEditors(req, `s${i}`, ["x"]);
 
     expect(sendEmail).toHaveBeenCalledTimes(31);
-    expect(sendEmail.mock.calls[30][0].subject).toMatch(/Viele Benachrichtigungen/);
+    expect(sendEmail.mock.calls[30]?.[0].subject).toMatch(/Viele Benachrichtigungen/);
     expect(logger.warn).toHaveBeenCalledTimes(9);
   });
 

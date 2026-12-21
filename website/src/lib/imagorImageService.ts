@@ -64,7 +64,7 @@ function getImagorURLForTransform(options: ImagorImageTransform, imageConfig: Im
   return signImagorPath(path);
 }
 
-const imagorImageService: ExternalImageService = {
+const imagorImageService = {
   getHTMLAttributes: baseService.getHTMLAttributes,
   getSrcSet(options: ImagorImageTransform, imageConfig: ImageConfig): UnresolvedSrcSetValue[] {
     if (typeof options.src !== "string" || !isSignable(options.src, imageConfig)) {
@@ -129,6 +129,6 @@ const imagorImageService: ExternalImageService = {
     return getImagorURLForTransform(options, imageConfig);
   },
   validateOptions: baseService.validateOptions,
-};
+} satisfies ExternalImageService;
 
 export default imagorImageService;

@@ -8,13 +8,12 @@
     "node_modules",
     "dev-dist",
     "coverage",
-    "**/coverage/**",
-    "src/tests/**/*.spec.ts",
-    "src/tests/**/*.test.ts",
-    "vitest.config.ts"
+    "**/coverage/**"
   ],
   "compilerOptions": {
     "jsx": "preserve",
+    // Every .ts file goes through Vite as ESM, also export-less ones like plugins/sentryBrowser.ts.
+    "moduleDetection": "force",
     "noFallthroughCasesInSwitch": true,
     "noUncheckedIndexedAccess": true,
     "paths": {
@@ -39,8 +38,6 @@
       "vite-plugin-pwa/info",
       "vite-plugin-pwa/pwa-assets"
     ],
-    // https://bobbyhadz.com/blog/typescript-module-can-only-be-default-imported-esmoduleinterop
-    "esModuleInterop": true,
     // de-compromise ships broken .d.ts files; don't fail typechecking on third-party declarations
     "skipLibCheck": true
   }

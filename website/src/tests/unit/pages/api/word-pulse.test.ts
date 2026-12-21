@@ -59,7 +59,11 @@ describe("POST /api/word-pulse", () => {
     findByID.mockRejectedValue(Object.assign(new Error("nf"), { status: 404 }));
     expect((await post({ kind: "view", word: 7 })).status).toBe(404);
     expect(bumpWordStat).not.toHaveBeenCalled();
-    expect(findByID.mock.calls[0][0]).toMatchObject({ collection: "words", id: 7, ...siteRead() });
+    expect(findByID.mock.calls[0]?.[0]).toMatchObject({
+      collection: "words",
+      id: 7,
+      ...siteRead(),
+    });
   });
 
   it("502 and a log line on a database error", async () => {

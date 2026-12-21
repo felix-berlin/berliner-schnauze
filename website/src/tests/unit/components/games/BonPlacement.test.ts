@@ -33,9 +33,9 @@ describe("BonPlacement", () => {
     expect(rows).toHaveLength(5);
     const mine = wrapper.findAll('[aria-current="true"]');
     expect(mine).toHaveLength(1);
-    expect(mine[0].text()).toContain("Berta");
-    expect(mine[0].text()).toContain("12");
-    expect(mine[0].text()).toContain("350");
+    expect(mine[0]?.text()).toContain("Berta");
+    expect(mine[0]?.text()).toContain("12");
+    expect(mine[0]?.text()).toContain("350");
   });
 
   it("says how many points are missing to the place ahead", () => {

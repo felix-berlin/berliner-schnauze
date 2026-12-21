@@ -45,7 +45,7 @@ describe("GET /api/trending", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("public, max-age=300");
     expect(trending).toHaveBeenCalledWith(payload, { days: 30, limit: 50, type: "viewed" });
-    expect(find.mock.calls[0][0]).toMatchObject({
+    expect(find.mock.calls[0]?.[0]).toMatchObject({
       collection: "words",
       depth: 0,
       pagination: false,

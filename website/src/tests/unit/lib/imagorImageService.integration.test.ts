@@ -51,7 +51,7 @@ describe("imagorImageService with the real Imagor paths", () => {
   });
 
   it("keeps the focal crop in every srcset width (changelog hero)", () => {
-    const options = {
+    const options: Parameters<typeof service.getSrcSet>[0] = {
       fit: "cover",
       format: "avif",
       height: 878,
@@ -59,9 +59,9 @@ describe("imagorImageService with the real Imagor paths", () => {
       src,
       width: 1170,
       widths: [390, 1170],
-    } as const;
-    const [small] = service.getSrcSet!(options, IMAGE_CONFIG);
-    const url = service.getURL(small.transform, IMAGE_CONFIG);
+    };
+    const [small] = service.getSrcSet(options, IMAGE_CONFIG);
+    const url = service.getURL(small!.transform, IMAGE_CONFIG);
     expect(url).toMatch(/\/390x293\/filters:format\(avif\):quality\(80\):focal\(0\.5,0\.4\)\//);
     expect(url).not.toContain("fit-in");
   });

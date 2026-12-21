@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 const word = (slug: string, over: Partial<FooterSourceWord> = {}): FooterSourceWord => ({
   article: null,
   berlinerisch: `Lemma ${slug}`,
-  examples: [{ example: `Beispiel ${slug}` }],
+  examples: [{ example: `Beispiel ${slug}`, exampleAudio: [] }],
   slug,
   translations: [{ translation: `Bedeutung ${slug}` }],
   wordTypes: [],
@@ -32,7 +32,10 @@ describe("toFooterWord", () => {
       toFooterWord(
         word("a", {
           article: "der",
-          examples: [{ example: "" }, { example: "Erster Satz" }],
+          examples: [
+            { example: "", exampleAudio: [] },
+            { example: "Erster Satz", exampleAudio: [] },
+          ],
           translations: [{ translation: " " }, { translation: "Erste Bedeutung" }],
         }),
       ),

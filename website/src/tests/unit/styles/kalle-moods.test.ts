@@ -34,11 +34,11 @@ describe("Kalle mood stylesheets", () => {
     );
     expect(sheet).toMatch(/--_kalle-visibility:\s*visible/);
 
-    const states = new Set([...sheet.matchAll(/data-state~="?([\w-]+)/g)].map((m) => m[1]));
+    const states = new Set([...sheet.matchAll(/data-state~="?([\w-]+)/g)].map((m) => m[1]!));
     expect([...states].filter((s) => s !== mood && !SHARED.has(s))).toEqual([]);
     expect(states).toContain("roar");
 
-    const defined = new Set([...sheet.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]));
+    const defined = new Set([...sheet.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]!));
     const animations = sheet.replace(/@keyframes [\w-]+/g, "");
     const used = new Set(animations.match(/\bberliner-baer-[\w-]+/g));
     // Every animation has its keyframes, and no keyframes ship unused.

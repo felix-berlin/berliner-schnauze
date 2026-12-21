@@ -179,15 +179,15 @@ describe("PwaCacheOverview.vue", () => {
       .findComponent({ name: "PwaCacheBucketList" })
       .vm.$emit("clear-bucket", "cache-v1");
     expect(open).toHaveBeenCalledOnce();
-    const callArg = vi.mocked(open).mock.calls[0][0];
-    expect(callArg.view?.props?.message).toContain("[cache-v1]");
+    const callArg = vi.mocked(open).mock.calls[0]?.[0];
+    expect(callArg?.view?.props?.message).toContain("[cache-v1]");
   });
 
   it("confirmClear() (all) cancel callback calls close()", async () => {
     const { open, close } = await import("@stores/modal");
     const wrapper = mount(PwaCacheOverview);
     await wrapper.findComponent({ name: "PwaCacheActions" }).vm.$emit("clear-all");
-    const callArg = vi.mocked(open).mock.calls[0][0] as {
+    const callArg = vi.mocked(open).mock.calls[0]?.[0] as {
       view?: { events?: { cancel?: () => void; confirm?: () => void } };
     };
     callArg.view?.events?.cancel?.();
@@ -198,7 +198,7 @@ describe("PwaCacheOverview.vue", () => {
     const { open, close } = await import("@stores/modal");
     const wrapper = mount(PwaCacheOverview);
     await wrapper.findComponent({ name: "PwaCacheActions" }).vm.$emit("clear-all");
-    const callArg = vi.mocked(open).mock.calls[0][0] as {
+    const callArg = vi.mocked(open).mock.calls[0]?.[0] as {
       view?: { events?: { cancel?: () => void; confirm?: () => void } };
     };
     callArg.view?.events?.confirm?.();
@@ -213,7 +213,7 @@ describe("PwaCacheOverview.vue", () => {
     await wrapper
       .findComponent({ name: "PwaCacheBucketList" })
       .vm.$emit("clear-bucket", "cache-v1");
-    const callArg = vi.mocked(open).mock.calls[0][0] as {
+    const callArg = vi.mocked(open).mock.calls[0]?.[0] as {
       view?: { events?: { cancel?: () => void; confirm?: () => void } };
     };
     callArg.view?.events?.cancel?.();
@@ -227,7 +227,7 @@ describe("PwaCacheOverview.vue", () => {
     await wrapper
       .findComponent({ name: "PwaCacheBucketList" })
       .vm.$emit("clear-bucket", "cache-v1");
-    const callArg = vi.mocked(open).mock.calls[0][0] as {
+    const callArg = vi.mocked(open).mock.calls[0]?.[0] as {
       view?: { events?: { cancel?: () => void; confirm?: () => void } };
     };
     callArg.view?.events?.confirm?.();

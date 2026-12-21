@@ -114,7 +114,7 @@ test.describe("/wort search page", () => {
       ["nähern", "anmachen"], // standard German translation finds the dialect word
       ["abbeißen", "abbeissen"],
       ["abbeissen", "abbeissen"], // ß in ASCII spelling
-    ])
+    ] as const)
       test(`?q=${query} lists ${slug}`, async ({ page }) => {
         await page.goto(`/wort?q=${encodeURIComponent(query)}`);
         await expect(page.locator(`a[href^="/wort/${slug}"]`).first()).toBeVisible();

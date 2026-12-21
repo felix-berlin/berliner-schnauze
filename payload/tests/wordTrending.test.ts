@@ -18,7 +18,7 @@ const slugs = [
   "trend-test-cout",
   "trend-test-none",
   "trend-test-null",
-];
+] as const;
 const today = "2026-11-30";
 let payload: Payload;
 let a: number;
@@ -100,7 +100,7 @@ describe("trending", () => {
   it("viewed: orders by views, ignores other periods and drafts", async () => {
     const r = ids(await trending(payload, { ...opts, type: "viewed" }));
     expect(r.map((x) => x.word)).toEqual([a, b]);
-    expect(r[0].views).toBe(10);
+    expect(r[0]?.views).toBe(10);
   });
 
   it("rising: compares with the previous period", async () => {

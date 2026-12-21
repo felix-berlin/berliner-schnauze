@@ -106,7 +106,7 @@ describe("og/[wordSlug] route", () => {
 
   it("omits an empty description", async () => {
     await call("nischt.png");
-    const options = renderOgImage.mock.calls[0][0];
+    const options = renderOgImage.mock.calls[0]?.[0];
     expect(options.title).toBe("Nischt");
     expect(options.description).toBeUndefined();
   });

@@ -64,7 +64,7 @@ describe("bumpWordStat", () => {
     );
     const r = await rows("2026-11-06");
     expect(r).toHaveLength(1);
-    expect(r[0].clicks).toBe(20);
+    expect(r[0]?.clicks).toBe(20);
   });
 
   it("maps each kind to its column", async () => {

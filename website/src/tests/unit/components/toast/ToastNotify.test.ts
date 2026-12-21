@@ -80,7 +80,7 @@ describe("ToastNotify.vue: structure (SPEC B)", () => {
     expect(wrapper.find('button[aria-label="Schließen"]').exists()).toBe(false);
     const buttons = wrapper.findAll("button");
     expect(buttons.map((b) => b.text())).toEqual(["Neu laden", "Später"]);
-    expect(buttons[1].attributes("data-variant")).toBe("secondary");
+    expect(buttons[1]?.attributes("data-variant")).toBe("secondary");
   });
 
   it("closes first, then runs the action (a retry may show a new toast with the same id)", async () => {

@@ -22,9 +22,9 @@ describe("ranks", () => {
   it("rankRising damps small words", () => {
     const r = rankRising(views({ 1: 3, 2: 80 }), views({ 1: 1, 2: 50 }), 10);
     expect(r.map((x) => x.word)).toEqual([2, 1]);
-    expect(r[1].value).toBeCloseTo(2 / 42.5);
-    expect(r[0].value).toBeCloseTo(30 / 91.5);
-    expect(r[0].previous).toBe(50);
+    expect(r[1]?.value).toBeCloseTo(2 / 42.5);
+    expect(r[0]?.value).toBeCloseTo(30 / 91.5);
+    expect(r[0]?.previous).toBe(50);
   });
 
   it("rankEngaged pulls tiny samples towards the average", () => {

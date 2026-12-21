@@ -21,12 +21,12 @@ describe("htmlToLexical", () => {
       payload.config,
     );
     const [p, quote] = state.root.children as Node[];
-    expect(p.type).toBe("paragraph");
-    expect(p.children?.map((c) => [c.text, c.format])).toEqual([
+    expect(p?.type).toBe("paragraph");
+    expect(p?.children?.map((c) => [c.text, c.format])).toEqual([
       ["a ", 0],
       ["b", 1],
     ]);
-    expect(quote.type).toBe("quote");
+    expect(quote?.type).toBe("quote");
   });
 
   it("keeps rel=sponsored as the link's sponsored field (Lexical's import drops rel)", async () => {

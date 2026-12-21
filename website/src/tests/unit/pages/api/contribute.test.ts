@@ -51,7 +51,7 @@ describe("POST /api/contribute", () => {
     expect(res.status).toBe(201);
     expect(await res.json()).toEqual({ ok: true });
     expect(create).toHaveBeenCalledOnce();
-    const args = create.mock.calls[0][0];
+    const args = create.mock.calls[0]?.[0];
     expect(args.collection).toBe("suggestions");
     expect(args.data).toEqual({
       highdeutsch: "Ich bin da.",
@@ -64,18 +64,18 @@ describe("POST /api/contribute", () => {
 
   it("cleans the name: invisible characters dropped, whitespace and newlines collapsed", async () => {
     await post({ ...example, name: "  Ick\u200Be\r\nXY\n\n  Z " });
-    expect(create.mock.calls[0][0].data.userName).toBe("Icke XY Z");
+    expect(create.mock.calls[0]?.[0].data.userName).toBe("Icke XY Z");
   });
 
   it("creates a fact and a related word on the target word, leaving `word` empty", async () => {
     expect((await post(fact)).status).toBe(201);
-    expect(create.mock.calls[0][0].data).toMatchObject({
+    expect(create.mock.calls[0]?.[0].data).toMatchObject({
       kind: "herkunft",
       targetWord: 5,
       type: "fact",
     });
     expect((await post(related)).status).toBe(201);
-    const data = create.mock.calls[1][0].data;
+    const data = create.mock.calls[1]?.[0].data;
     expect(data).toMatchObject({
       relatedText: "Molle",
       relation: "gleich",
@@ -92,7 +92,7 @@ describe("POST /api/contribute", () => {
       sources: [{ text: " Wahrig " }, { text: "Entry", url: "https://example.test/e" }],
     });
     expect(res.status).toBe(201);
-    expect(create.mock.calls[0][0].data.sources).toEqual([
+    expect(create.mock.calls[0]?.[0].data.sources).toEqual([
       { text: "Wahrig" },
       { text: "Entry", url: "https://example.test/e" },
     ]);
@@ -111,7 +111,7 @@ describe("POST /api/contribute", () => {
 
   it("does not take sources for an example", async () => {
     await post({ ...example, sources: [{ text: "Book" }] });
-    expect(create.mock.calls[0][0].data).not.toHaveProperty("sources");
+    expect(create.mock.calls[0]?.[0].data).not.toHaveProperty("sources");
   });
 
   it.each([

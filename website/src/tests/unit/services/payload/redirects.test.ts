@@ -78,7 +78,7 @@ describe("fetchRedirects", () => {
       ],
     });
     const map = await fetchRedirects();
-    expect(find.mock.calls[0][0]).toMatchObject({ overrideAccess: false });
+    expect(find.mock.calls[0]?.[0]).toMatchObject({ overrideAccess: false });
     expect([...map]).toEqual([
       ["/wort/Alt", { location: "/wort/neu", status: 301 }],
       ["/kurz", { location: "https://example.com/", status: 302 }],

@@ -66,7 +66,7 @@ describe("POST /api/stories", () => {
     expect(Object.keys(body).toSorted()).toEqual(["editKey", "id", "ok"]);
     expect(body.editKey).toHaveLength(43);
     expect(JSON.stringify(body)).not.toContain("secret-hash");
-    const args = create.mock.calls[0][0];
+    const args = create.mock.calls[0]?.[0];
     expect(args.context).toEqual({ review: true });
     expect(args.data).toMatchObject({ authorName: "Icke", bezirk: "mitte", word: 5 });
     expect(args.data.editKeyHash).toMatch(/^[0-9a-f]{64}$/);
@@ -77,17 +77,17 @@ describe("POST /api/stories", () => {
 
   it("stores HTML in name as text", async () => {
     await post({ ...valid, name: "<b>Icke</b>" });
-    expect(create.mock.calls[0][0].data.authorName).toBe("<b>Icke</b>");
+    expect(create.mock.calls[0]?.[0].data.authorName).toBe("<b>Icke</b>");
   });
 
   it("collapses line breaks in the name (no forged mail lines)", async () => {
     await post({ ...valid, name: "Icke\r\nBcc: x@example.org" });
-    expect(create.mock.calls[0][0].data.authorName).toBe("Icke Bcc: x@example.org");
+    expect(create.mock.calls[0]?.[0].data.authorName).toBe("Icke Bcc: x@example.org");
   });
 
   it("ignores a featured flag in the body", async () => {
     await post({ ...valid, featured: true });
-    expect(create.mock.calls[0][0].data).not.toHaveProperty("featured");
+    expect(create.mock.calls[0]?.[0].data).not.toHaveProperty("featured");
   });
 
   it("gives the same visitor a different authorTag on two words", async () => {

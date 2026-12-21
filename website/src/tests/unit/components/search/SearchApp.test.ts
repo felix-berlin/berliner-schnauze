@@ -741,7 +741,7 @@ describe("SearchApp tracking", () => {
     ["ActiveFilters", ActiveFilters],
   ] as const)("%s updates go through the tracked path", async (_, control) => {
     const w = mountApp({ state: state({ q: "aal" }) });
-    w.findComponent(control as never).vm.$emit("update", { pos: ["Verb"] });
+    w.findComponent(control).vm.$emit("update", { pos: ["Verb"] });
     await flushPromises();
     expect(mocks.trackEvent).toHaveBeenCalledWith("Search", "Filter changed", "pos:Verb");
   });

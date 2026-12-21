@@ -91,7 +91,7 @@ describe("pwa service — post-update success toast", () => {
 async function getRegisterSWCallbacks() {
   await import("@services/pwa");
   const { registerSW } = await import("virtual:pwa-register");
-  const options = (registerSW as ReturnType<typeof vi.fn>).mock.calls[0][0] as {
+  const options = (registerSW as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] as {
     onNeedRefresh: () => void;
     onNeedReload: () => void;
     onOfflineReady: () => void;
@@ -142,7 +142,7 @@ async function setup() {
   const { createToastNotify } = await import("@stores/toastNotify");
   const { trackEvent } = await import("@utils/analytics");
   const toast = (n = 0) =>
-    (createToastNotify as ReturnType<typeof vi.fn>).mock.calls[n][0] as ToastOptions;
+    (createToastNotify as ReturnType<typeof vi.fn>).mock.calls[n]?.[0] as ToastOptions;
   return { ...callbacks, toast, trackEvent, updateSW };
 }
 
@@ -189,7 +189,7 @@ describe("pwa service — update flow", () => {
     const { onNeedRefresh, onNeedReload, toast, updateSW } = await setup();
 
     onNeedRefresh();
-    toast().actions?.[0].onClick();
+    toast().actions![0]!.onClick();
     expect(updateSW).toHaveBeenCalledOnce();
     expect(sessionStorage.getItem(PWA_UPDATED_KEY)).toBe(version);
     expect(mockReload).not.toHaveBeenCalled();
@@ -203,7 +203,7 @@ describe("pwa service — update flow", () => {
     const { onNeedRefresh, toast } = await setup();
 
     onNeedRefresh();
-    toast().actions?.[0].onClick();
+    toast().actions![0]!.onClick();
     vi.advanceTimersByTime(3000);
 
     expect(mockReload).toHaveBeenCalledOnce();
@@ -272,7 +272,7 @@ describe("pwa service — update flow", () => {
     onNeedRefresh();
     onNeedReload();
 
-    toast(0).actions?.[0].onClick();
+    toast(0).actions![0]!.onClick();
 
     expect(mockReload).toHaveBeenCalledOnce();
     expect(updateSW).not.toHaveBeenCalled();
@@ -291,7 +291,7 @@ describe("pwa service — update flow", () => {
     const { onNeedRefresh, toast, updateSW } = await setup();
     onNeedRefresh();
 
-    toast().actions?.[1].onClick();
+    toast().actions![1]!.onClick();
 
     expect(updateSW).not.toHaveBeenCalled();
     expect(mockReload).not.toHaveBeenCalled();
@@ -301,7 +301,7 @@ describe("pwa service — update flow", () => {
     const { onNeedReload, toast } = await setup();
     onNeedReload();
 
-    toast().actions?.[0].onClick();
+    toast().actions![0]!.onClick();
 
     expect(mockReload).toHaveBeenCalledOnce();
   });
@@ -311,7 +311,7 @@ describe("pwa service — update flow", () => {
     onNeedRefresh();
     window.dispatchEvent(new Event("vite:preloadError"));
 
-    toast(0).actions?.[0].onClick();
+    toast(0).actions![0]!.onClick();
 
     expect(updateSW).toHaveBeenCalledOnce();
     expect(mockReload).not.toHaveBeenCalled();
@@ -393,14 +393,14 @@ describe("pwa service — onOfflineReady", () => {
 
   it("logs to console in DEV mode", async () => {
     const consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-    vi.stubEnv("DEV", "true");
+    vi.stubEnv("DEV", true);
     const { onOfflineReady } = await getRegisterSWCallbacks();
     onOfflineReady();
     expect(consoleSpy).toHaveBeenCalledWith("PWA application ready to work offline");
   });
 
   it("does not log in non-DEV mode (covers line 55 false branch)", async () => {
-    vi.stubEnv("DEV", false as unknown as string);
+    vi.stubEnv("DEV", false);
     const consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     const { onOfflineReady } = await getRegisterSWCallbacks();
     onOfflineReady();
@@ -412,7 +412,7 @@ describe("pwa service — onOfflineReady", () => {
 
 describe("pwa service — onRegisterError", () => {
   it("logs the error and shows the hint once per session", async () => {
-    vi.stubEnv("DEV", false as unknown as string);
+    vi.stubEnv("DEV", false);
     const { onRegisterError } = await getRegisterSWCallbacks();
     const { createToastNotify } = await import("@stores/toastNotify");
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -431,7 +431,7 @@ describe("pwa service — onRegisterError", () => {
   });
 
   it("only logs on the dev server, without a toast", async () => {
-    vi.stubEnv("DEV", true as unknown as string);
+    vi.stubEnv("DEV", true);
     const { onRegisterError } = await getRegisterSWCallbacks();
     const { createToastNotify } = await import("@stores/toastNotify");
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -496,7 +496,7 @@ describe("pwa service — onRegisteredSW", () => {
   });
 
   it("does not log in non-DEV mode (covers line 77 false branch)", async () => {
-    vi.stubEnv("DEV", false as unknown as string);
+    vi.stubEnv("DEV", false);
     const consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     const { onRegisteredSW } = await getRegisterSWCallbacks();
     onRegisteredSW("/sw.js");
@@ -505,7 +505,7 @@ describe("pwa service — onRegisteredSW", () => {
 
   it("logs to console in DEV mode", async () => {
     const consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-    vi.stubEnv("DEV", "true");
+    vi.stubEnv("DEV", true);
     const { onRegisteredSW } = await getRegisterSWCallbacks();
     onRegisteredSW("/sw.js");
     expect(consoleSpy).toHaveBeenCalledWith("SW registered: ", "/sw.js");

@@ -61,12 +61,12 @@ describe("BonCard.vue", () => {
   it("has two answer buttons with shortcuts and emits on click", async () => {
     const wrapper = card();
     const [nee, ja] = wrapper.findAll("button");
-    expect(nee.text()).toContain("Nee, nich Berlinerisch");
-    expect(nee.attributes("aria-keyshortcuts")).toBe("ArrowLeft");
-    expect(ja.text()).toContain("Ja, Berlinerisch");
-    expect(ja.attributes("aria-keyshortcuts")).toBe("ArrowRight");
-    await nee.trigger("click");
-    await ja.trigger("click");
+    expect(nee?.text()).toContain("Nee, nich Berlinerisch");
+    expect(nee?.attributes("aria-keyshortcuts")).toBe("ArrowLeft");
+    expect(ja?.text()).toContain("Ja, Berlinerisch");
+    expect(ja?.attributes("aria-keyshortcuts")).toBe("ArrowRight");
+    await nee!.trigger("click");
+    await ja!.trigger("click");
     expect(wrapper.emitted("answer")).toEqual([[false], [true]]);
   });
 
@@ -126,7 +126,7 @@ describe("BonCard.vue", () => {
     for (const b of wrapper.findAll("button[aria-keyshortcuts]")) await b.trigger("click");
     await drag(wrapper, 300, 100);
     expect(wrapper.emitted("answer")).toBeUndefined();
-    expect(wrapper.findAll("button[aria-keyshortcuts]")[0].attributes("aria-disabled")).toBe(
+    expect(wrapper.findAll("button[aria-keyshortcuts]")[0]?.attributes("aria-disabled")).toBe(
       "true",
     );
   });

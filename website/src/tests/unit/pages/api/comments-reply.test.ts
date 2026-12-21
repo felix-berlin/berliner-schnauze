@@ -48,7 +48,7 @@ describe("POST /api/comments (reply)", () => {
     const body = await res.json();
     expect(body).toMatchObject({ id: 31, ok: true });
     expect(body.editKey).toHaveLength(43);
-    const args = create.mock.calls[0][0];
+    const args = create.mock.calls[0]?.[0];
     expect(args.context).toEqual({ review: true });
     expect(args.data).toMatchObject({ authorName: "Icke", parent: 9, word: 5 });
     expect(args.data.editKeyHash).toBe(createHash("sha256").update(body.editKey).digest("hex"));
@@ -58,7 +58,7 @@ describe("POST /api/comments (reply)", () => {
 
   it("ignores byOperator and status in the body", async () => {
     await post({ ...valid, byOperator: true, status: "published" });
-    const data = create.mock.calls[0][0].data;
+    const data = create.mock.calls[0]?.[0].data;
     expect(data).not.toHaveProperty("byOperator");
     expect(data).not.toHaveProperty("status");
   });

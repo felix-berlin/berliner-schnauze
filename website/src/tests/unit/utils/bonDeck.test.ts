@@ -55,7 +55,8 @@ describe("dealBatch", () => {
 
 describe("toPublic", () => {
   it("exposes only the position as id and the word", () => {
-    expect(toPublic(pool.real[0], 7)).toEqual({ id: "7", word: pool.real[0].word });
+    const card = pool.real[0]!;
+    expect(toPublic(card, 7)).toEqual({ id: "7", word: card.word });
   });
 });
 

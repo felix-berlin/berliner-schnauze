@@ -228,7 +228,7 @@ describe("BonResult", () => {
       vi.stubGlobal("navigator", { share });
       await mountResult().find("button.c-choice").trigger("click");
       expect(share).toHaveBeenCalledOnce();
-      expect(share.mock.calls[0][0].text).toBe(
+      expect(share.mock.calls[0]?.[0].text).toBe(
         `${text}${window.location.origin}/games/berliner-oder-nicht/share?r=abc`,
       );
     });
@@ -249,7 +249,7 @@ describe("BonResult", () => {
       expect(button.text()).toBe("Ergebnis teilen");
       await button.trigger("click");
       await vi.waitFor(() => expect(button.text()).toBe("Text kopiert"));
-      expect(writeText.mock.calls[0][0]).toContain(text);
+      expect(writeText.mock.calls[0]?.[0]).toContain(text);
     });
 
     it("says so when the clipboard is blocked, not when the share sheet is dismissed", async () => {
@@ -274,7 +274,7 @@ describe("BonResult", () => {
       const writeText = vi.fn().mockResolvedValue(undefined);
       vi.stubGlobal("navigator", { clipboard: { writeText } });
       await mountResult({ result: undefined }).find("button.c-choice").trigger("click");
-      expect(writeText.mock.calls[0][0]).toContain("jeschafft. Schaffste mehr?");
+      expect(writeText.mock.calls[0]?.[0]).toContain("jeschafft. Schaffste mehr?");
     });
   });
 
@@ -330,28 +330,28 @@ describe("BonResult", () => {
         "falsch",
         "richtig",
       ]);
-      expect(r[0].text()).toContain("Quatsch");
-      expect(r[0].text()).toContain("Unsinn");
+      expect(r[0]?.text()).toContain("Quatsch");
+      expect(r[0]?.text()).toContain("Unsinn");
     });
 
     it("links real words to their page", () => {
-      const a = rows(mountResult())[0].find("a");
-      expect(a.attributes("href")).toBe("/wort/quatsch");
-      expect(a.text()).toContain("→");
+      const a = rows(mountResult())[0]?.find("a");
+      expect(a?.attributes("href")).toBe("/wort/quatsch");
+      expect(a?.text()).toContain("→");
     });
 
     it("strikes invented words and labels them, without a link", () => {
       const row = rows(mountResult())[1];
-      expect(row.find("a").exists()).toBe(false);
-      expect(row.find("s").text()).toBe("Flimmerkiste");
-      expect(row.text()).toContain("erfunden");
+      expect(row?.find("a").exists()).toBe(false);
+      expect(row?.find("s").text()).toBe("Flimmerkiste");
+      expect(row?.text()).toContain("erfunden");
     });
 
     it("labels Hochdeutsch words without strike or link", () => {
       const row = rows(mountResult())[2];
-      expect(row.find("a").exists()).toBe(false);
-      expect(row.find("s").exists()).toBe(false);
-      expect(row.text()).toContain("Hochdeutsch");
+      expect(row?.find("a").exists()).toBe(false);
+      expect(row?.find("s").exists()).toBe(false);
+      expect(row?.text()).toContain("Hochdeutsch");
     });
 
     it("links to the word index", () => {

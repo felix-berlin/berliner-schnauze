@@ -307,12 +307,12 @@ describe("SuggestWordForm.vue", () => {
     await wrapper.find("form").trigger("submit");
     await flushPromises();
     const calls = fetchMock.mock.calls.length;
-    const [retry] = vi.mocked(createToastNotify).mock.calls[0][0].actions ?? [];
-    expect(retry.label).toBe("Nochmal versuchen");
+    const [retry] = vi.mocked(createToastNotify).mock.calls[0]?.[0].actions ?? [];
+    expect(retry?.label).toBe("Nochmal versuchen");
     // The failed send spent the token: the widget hands out a fresh one before the retry.
     await wrapper.findComponent(TurnStile).vm.$emit("token", "tok2");
 
-    retry.onClick();
+    retry!.onClick();
     await flushPromises();
 
     expect(fetchMock.mock.calls.length).toBe(calls + 1);

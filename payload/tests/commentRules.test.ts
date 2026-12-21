@@ -58,7 +58,7 @@ describe("pickPseudonym", () => {
   it("skips taken names and wraps around", () => {
     const last = PSEUDONYMS.length - 1;
     const tag = last.toString(16).padStart(8, "0") + "00000000";
-    expect(pickPseudonym(tag, new Set([PSEUDONYMS[last]]))).toBe(PSEUDONYMS[0]);
+    expect(pickPseudonym(tag, new Set([PSEUDONYMS[last]!]))).toBe(PSEUDONYMS[0]);
   });
   it("numbers the start name when all are taken", () => {
     const taken = new Set<string>(PSEUDONYMS);

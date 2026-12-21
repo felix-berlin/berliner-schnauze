@@ -54,13 +54,13 @@ describe("POST /api/comment-votes", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ downvotes: 0, myVote: 1, upvotes: 1 });
     expect(set).toHaveBeenCalledOnce();
-    expect(create.mock.calls[0][0].data).toMatchObject({ comment: 7, value: 1 });
+    expect(create.mock.calls[0]?.[0].data).toMatchObject({ comment: 7, value: 1 });
   });
 
   it("stores and looks up the hashed visitor id, not the cookie", async () => {
     await post({ commentId: 7, value: 1 }, "v-1");
-    expect(create.mock.calls[0][0].data.visitor).toBe(voterKey("v-1"));
-    expect(find.mock.calls[0][0].where.visitor).toEqual({ equals: voterKey("v-1") });
+    expect(create.mock.calls[0]?.[0].data.visitor).toBe(voterKey("v-1"));
+    expect(find.mock.calls[0]?.[0].where.visitor).toEqual({ equals: voterKey("v-1") });
   });
 
   it("switch +1 -> -1 updates the one row", async () => {
@@ -69,7 +69,7 @@ describe("POST /api/comment-votes", () => {
     const res = await post({ commentId: 7, value: -1 }, "v-1");
     expect(await res.json()).toEqual({ downvotes: 1, myVote: -1, upvotes: 0 });
     expect(update).toHaveBeenCalledOnce();
-    expect(update.mock.calls[0][0]).toMatchObject({ data: { value: -1 }, id: 3 });
+    expect(update.mock.calls[0]?.[0]).toMatchObject({ data: { value: -1 }, id: 3 });
     expect(create).not.toHaveBeenCalled();
     expect(set).not.toHaveBeenCalled();
   });
@@ -79,7 +79,7 @@ describe("POST /api/comment-votes", () => {
     findByID.mockResolvedValue(comment({ upvotes: 0 }));
     const res = await post({ commentId: 7, value: 0 }, "v-1");
     expect(await res.json()).toEqual({ downvotes: 0, myVote: 0, upvotes: 0 });
-    expect(deleteByID.mock.calls[0][0]).toMatchObject({ collection: "comment-votes", id: 3 });
+    expect(deleteByID.mock.calls[0]?.[0]).toMatchObject({ collection: "comment-votes", id: 3 });
   });
 
   it("0 without an existing vote deletes nothing", async () => {
@@ -100,7 +100,7 @@ describe("POST /api/comment-votes", () => {
     create.mockRejectedValue(uniqueViolation);
     const res = await post({ commentId: 7, value: -1 }, "v-1");
     expect(res.status).toBe(200);
-    expect(update.mock.calls[0][0]).toMatchObject({ data: { value: -1 }, id: 4 });
+    expect(update.mock.calls[0]?.[0]).toMatchObject({ data: { value: -1 }, id: 4 });
   });
 
   it.each(["pending", "hidden", "removed", "deleted"])("404 on %s comment", async (status) => {

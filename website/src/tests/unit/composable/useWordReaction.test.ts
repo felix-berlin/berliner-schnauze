@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import type { WordFeedbackState } from "@utils/wordFeedbackSchema.ts";
+
 import { useWordReaction } from "@composables/useWordReaction.ts";
 import { $feedback, deleteFeedback } from "@stores/wordFeedback.ts";
 import { flushPromises, mount } from "@vue/test-utils";
@@ -9,9 +11,11 @@ import { renderToString } from "vue/server-renderer";
 vi.mock("@utils/analytics", () => ({ trackEvent: vi.fn() }));
 
 const totals = { dislike: 0, know: 0, like: 3, never: 0, say: 0 };
-const state = (reaction: "dislike" | "like" | null) => ({
-  compare: {},
-  mine: reaction ? { reaction } : null,
+const state = (reaction: "dislike" | "like" | null): WordFeedbackState => ({
+  compare: { area: null, east: null, locality: null, moved: null, west: null },
+  mine: reaction
+    ? { age: null, area: null, half: null, locality: null, origin: null, reaction, usage: null }
+    : null,
   totals,
 });
 

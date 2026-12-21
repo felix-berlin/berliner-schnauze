@@ -177,7 +177,7 @@ describe("SkMorse", () => {
     expect(w.attributes("aria-hidden")).toBe("true");
     const delays = w
       .findAll("i")
-      .map((i) => Number.parseInt(i.attributes("style")!.match(/--dl: (\d+)ms/)![1], 10));
+      .map((i) => Number.parseInt(i.attributes("style")!.match(/--dl: (\d+)ms/)![1]!, 10));
     expect(delays.map((d) => d / 110)).toEqual([0, 2, 6, 12, 14, 20, 22, 26, 30]);
   });
 });

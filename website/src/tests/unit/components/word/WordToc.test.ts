@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import type { TocItem } from "@lib/wordToc.ts";
+
 import WordToc from "@components/word/WordToc.vue";
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -15,7 +17,7 @@ vi.mock("@utils/scrollSpy", () => ({
   },
 }));
 
-const items = [
+const items: TocItem[] = [
   { count: 3, id: "beispiele", label: "Beispiele" },
   { id: "wissenswertes", label: "Wissenswertes" },
   { id: "verwandt", label: "Verwandte Wörter" },

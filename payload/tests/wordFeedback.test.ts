@@ -108,7 +108,7 @@ describe("word-feedback", () => {
     };
     expect(err.name).toBe("ValidationError");
     // The site's isUniqueViolation reads this path.
-    expect(err.data.errors[0].path).toBe("word_id, visitor");
+    expect(err.data.errors[0]?.path).toBe("word_id, visitor");
   });
 
   it("deleting a word takes its feedback along", async () => {

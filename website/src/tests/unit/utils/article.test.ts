@@ -1,4 +1,4 @@
-import type { Media } from "payload-app";
+import type { SiteMedia } from "@services/payload/words.ts";
 
 import { decorateLink, processArticleBlocks, slugify, stripTags } from "@utils/article";
 import { describe, expect, it, vi } from "vitest";
@@ -7,11 +7,10 @@ vi.mock("astro:env/server", () => ({ PAYLOAD_SERVER_URL: "https://cms.example:30
 
 const image = {
   alt: '<a href="https://amzn.to/3xyz123" rel="sponsored">Bild</a>',
-  createdAt: "",
+  descriptionHtml: null,
   id: 1,
-  updatedAt: "",
   url: "https://cms.example/bild.png",
-} satisfies Media;
+} satisfies SiteMedia;
 
 const html = (blocks: ReturnType<typeof processArticleBlocks>["parts"]) =>
   blocks.map((p) => (typeof p.block === "string" ? p.block : "[img]")).join("");

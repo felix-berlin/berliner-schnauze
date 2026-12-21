@@ -19,7 +19,7 @@ describe("globals round-trip", () => {
       data: { main, footer1: [{ title: "Impressum", link: "/impressum" }], footer2: [] },
     });
     const doc = await payload.findGlobal({ slug: "navigation" });
-    expect(doc.main?.[0]).toMatchObject(main[0]);
+    expect(doc.main?.[0]).toMatchObject(main[0]!);
     expect(doc.footer1?.[0]).toMatchObject({ title: "Impressum", link: "/impressum" });
   });
 
@@ -109,8 +109,8 @@ describe("globals round-trip", () => {
     ];
     await payload.updateGlobal({ slug: "affiliate", data: { books, disclaimers } });
     const doc = await payload.findGlobal({ slug: "affiliate" });
-    expect(doc.books?.[0]).toMatchObject(books[0]);
-    expect(doc.disclaimers?.[0]).toMatchObject(disclaimers[0]);
+    expect(doc.books?.[0]).toMatchObject(books[0]!);
+    expect(doc.disclaimers?.[0]).toMatchObject(disclaimers[0]!);
   });
 
   it("company", async () => {

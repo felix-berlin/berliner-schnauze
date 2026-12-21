@@ -60,7 +60,7 @@ describe("PATCH /api/word-feedback", () => {
     const res = await patch({ usage: "say", word: 7 });
     expect(res.status).toBe(200);
     expect(set).toHaveBeenCalledOnce();
-    const data = create.mock.calls[0][0].data;
+    const data = create.mock.calls[0]?.[0].data;
     expect(data).toMatchObject({ usage: "say", word: 7 });
     expect(typeof data.visitor).toBe("string");
     expect((await res.json()).mine.usage).toBe("say");
@@ -69,20 +69,20 @@ describe("PATCH /api/word-feedback", () => {
   it("updates an existing row with only the sent keys", async () => {
     find.mockResolvedValue({ docs: [{ id: 3, reaction: "like" }] });
     await patch({ usage: "know", word: 7 }, "v-1");
-    expect(update.mock.calls[0][0]).toMatchObject({ data: { usage: "know" }, id: 3 });
+    expect(update.mock.calls[0]?.[0]).toMatchObject({ data: { usage: "know" }, id: 3 });
     expect(create).not.toHaveBeenCalled();
   });
 
   it("origin other than grewUp clears half", async () => {
     find.mockResolvedValue({ docs: [{ id: 3 }] });
     await patch({ origin: "movedOver10", word: 7 }, "v-1");
-    expect(update.mock.calls[0][0].data).toEqual({ half: null, origin: "movedOver10" });
+    expect(update.mock.calls[0]?.[0].data).toEqual({ half: null, origin: "movedOver10" });
   });
 
   it("origin null clears half too", async () => {
     find.mockResolvedValue({ docs: [{ id: 3 }] });
     await patch({ origin: null, word: 7 }, "v-1");
-    expect(update.mock.calls[0][0].data).toEqual({ half: null, origin: null });
+    expect(update.mock.calls[0]?.[0].data).toEqual({ half: null, origin: null });
   });
 
   it("half needs origin grewUp in the body", async () => {
@@ -102,7 +102,7 @@ describe("PATCH /api/word-feedback", () => {
       "v-1",
     );
     expect(ok.status).toBe(200);
-    expect(create.mock.calls[0][0].data).toMatchObject({
+    expect(create.mock.calls[0]?.[0].data).toMatchObject({
       area: "friedrichshain-kreuzberg",
       locality: "kreuzberg",
     });
@@ -112,7 +112,7 @@ describe("PATCH /api/word-feedback", () => {
   it("skipping the Locality needs no area", async () => {
     find.mockResolvedValue({ docs: [{ id: 3, locality: "kreuzberg" }] });
     expect((await patch({ locality: null, word: 7 }, "v-1")).status).toBe(200);
-    expect(update.mock.calls[0][0].data).toEqual({ locality: null });
+    expect(update.mock.calls[0]?.[0].data).toEqual({ locality: null });
   });
 
   it.each([null, "pankow", "brandenburg", "elsewhere"])(
@@ -122,7 +122,7 @@ describe("PATCH /api/word-feedback", () => {
         docs: [{ area: "friedrichshain-kreuzberg", id: 3, locality: "kreuzberg" }],
       });
       await patch({ area, word: 7 }, "v-1");
-      expect(update.mock.calls[0][0].data).toEqual({ area, locality: null });
+      expect(update.mock.calls[0]?.[0].data).toEqual({ area, locality: null });
     },
   );
 
@@ -131,13 +131,13 @@ describe("PATCH /api/word-feedback", () => {
       docs: [{ area: "friedrichshain-kreuzberg", id: 3, locality: "kreuzberg" }],
     });
     await patch({ area: "friedrichshain-kreuzberg", word: 7 }, "v-1");
-    expect(update.mock.calls[0][0].data).toEqual({ area: "friedrichshain-kreuzberg" });
+    expect(update.mock.calls[0]?.[0].data).toEqual({ area: "friedrichshain-kreuzberg" });
   });
 
   it("null clears a key", async () => {
     find.mockResolvedValue({ docs: [{ id: 3, reaction: "like" }] });
     await patch({ reaction: null, word: 7 }, "v-1");
-    expect(update.mock.calls[0][0].data).toEqual({ reaction: null });
+    expect(update.mock.calls[0]?.[0].data).toEqual({ reaction: null });
   });
 
   it("a unique-violation race re-finds and updates", async () => {
@@ -145,7 +145,7 @@ describe("PATCH /api/word-feedback", () => {
     create.mockRejectedValue(uniqueViolation);
     const res = await patch({ usage: "say", word: 7 }, "v-1");
     expect(res.status).toBe(200);
-    expect(update.mock.calls[0][0]).toMatchObject({ data: { usage: "say" }, id: 4 });
+    expect(update.mock.calls[0]?.[0]).toMatchObject({ data: { usage: "say" }, id: 4 });
   });
 
   it("the unique-violation retry keeps a matching locality and clears another area's one", async () => {
@@ -153,15 +153,15 @@ describe("PATCH /api/word-feedback", () => {
     const raced = { area: "friedrichshain-kreuzberg", id: 4, locality: "kreuzberg" };
     find.mockResolvedValueOnce({ docs: [] }).mockResolvedValueOnce({ docs: [raced] });
     await patch({ area: "friedrichshain-kreuzberg", word: 7 }, "v-1");
-    expect(update.mock.calls[0][0]).toMatchObject({
+    expect(update.mock.calls[0]?.[0]).toMatchObject({
       data: { area: "friedrichshain-kreuzberg" },
       id: 4,
     });
-    expect(update.mock.calls[0][0].data).not.toHaveProperty("locality");
+    expect(update.mock.calls[0]?.[0].data).not.toHaveProperty("locality");
     update.mockClear();
     find.mockResolvedValueOnce({ docs: [] }).mockResolvedValueOnce({ docs: [raced] });
     await patch({ area: "pankow", word: 7 }, "v-2");
-    expect(update.mock.calls[0][0]).toMatchObject({
+    expect(update.mock.calls[0]?.[0]).toMatchObject({
       data: { area: "pankow", locality: null },
       id: 4,
     });
@@ -177,7 +177,7 @@ describe("PATCH /api/word-feedback", () => {
     expect((await patch({ usage: "say", word: 7 })).status).toBe(404);
     expect(create).not.toHaveBeenCalled();
     expect(update).not.toHaveBeenCalled();
-    expect(findByID.mock.calls[0][0]).toMatchObject({
+    expect(findByID.mock.calls[0]?.[0]).toMatchObject({
       collection: "words",
       ...siteRead(),
     });
@@ -216,15 +216,15 @@ describe("PATCH /api/word-feedback", () => {
     expect(a).toMatch(/^[0-9a-f]{64}$/);
     expect(a).not.toContain("v-1");
     expect(a).not.toBe(b);
-    expect(find.mock.calls[0][0].where.visitor.in).toContain(a);
+    expect(find.mock.calls[0]?.[0].where.visitor.in).toContain(a);
   });
 
   it("moves a row with the old cross-word hash to the per-word hash on the next write", async () => {
     await patch({ usage: "say", word: 7 }, "v-1");
-    const [fresh, legacy] = find.mock.calls[0][0].where.visitor.in;
+    const [fresh, legacy] = find.mock.calls[0]![0].where.visitor.in;
     find.mockResolvedValue({ docs: [{ id: 5, visitor: legacy }] });
     await patch({ usage: "know", word: 7 }, "v-1");
-    expect(update.mock.calls[0][0].data).toMatchObject({ usage: "know", visitor: fresh });
+    expect(update.mock.calls[0]?.[0].data).toMatchObject({ usage: "know", visitor: fresh });
   });
 
   it("400 on a body that is not JSON", async () => {

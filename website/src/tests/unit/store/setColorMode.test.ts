@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // The inline script of SetColorMode.astro runs on every page, so test its real source.
 const source = readFileSync(join(process.cwd(), "src/components/SetColorMode.astro"), "utf8");
 const script = source
-  .split("<script is:inline define:vars={{ THEME_COLORS }}>")[1]
+  .split("<script is:inline define:vars={{ THEME_COLORS }}>")[1]!
   .split("</script>")[0];
 
 describe("SetColorMode inline script", () => {

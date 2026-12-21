@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-const buildImagorPathMock = vi.fn(
+const buildImagorPathMock = vi.fn<(src: string, options: object) => string>(
   () => "fit-in/400x200/filters:format(webp):quality(80)/encoded-url",
 );
 const signImagorPathMock = vi.fn(

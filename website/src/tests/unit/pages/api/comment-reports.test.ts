@@ -45,7 +45,7 @@ describe("POST /api/comment-reports", () => {
     const res = await post({ commentId: id });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ reported: true });
-    expect(create.mock.calls[0][0]).toMatchObject({
+    expect(create.mock.calls[0]?.[0]).toMatchObject({
       collection: "comment-reports",
       data: { comment: id, reason: "Spam", visitor: voterKey("v-1") },
     });

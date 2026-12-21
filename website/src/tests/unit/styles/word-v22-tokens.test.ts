@@ -8,22 +8,24 @@ const tokens = (theme: "light" | "dark") =>
 const light = tokens("light");
 const dark = tokens("dark");
 
-const rgb = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+const rgb = (hex: string) =>
+  [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+const linear = (v: number) => {
+  const c = v / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
 const luminance = (hex: string) => {
-  const [r, g, b] = rgb(hex).map((v) => {
-    const c = v / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const [r, g, b] = rgb(hex);
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 };
 const contrast = (a: string, b: string) => {
-  const [hi, lo] = [luminance(a), luminance(b)].toSorted((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
+  const [la, lb] = [luminance(a), luminance(b)];
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 };
 // color-mix(in srgb, fg p, bg), rounded to bytes like the token JSON
 const mix = (fg: string, bg: string, p: number) =>
   `#${rgb(fg)
-    .map((v, i) => Math.round(v * p + rgb(bg)[i] * (1 - p)))
+    .map((v, i) => Math.round(v * p + rgb(bg)[i]! * (1 - p)))
     .map((v) => v.toString(16).padStart(2, "0"))
     .join("")}`;
 

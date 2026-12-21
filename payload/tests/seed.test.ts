@@ -98,9 +98,9 @@ describe("seedE2e", () => {
       where: { slug: { equals: "anmachen" } },
       depth: 0,
     });
-    expect(docs[0]._status).toBe("published");
-    expect(docs[0].derived?.wordGroup).toBe("A");
-    expect(docs[0].derived?.soundexCode).toBeTruthy();
+    expect(docs[0]?._status).toBe("published");
+    expect(docs[0]?.derived?.wordGroup).toBe("A");
+    expect(docs[0]?.derived?.soundexCode).toBeTruthy();
   });
 
   it("seeds votes for abjang so the word-page badge has a share", async () => {
@@ -124,7 +124,7 @@ describe("seedE2e", () => {
       where: { slug: { equals: "abjang" } },
       depth: 1,
     });
-    const related = (docs[0].related ?? []).map((r) =>
+    const related = (docs[0]?.related ?? []).map((r) =>
       typeof r.word === "object" ? r.word?.slug : r.word,
     );
     expect(related).toEqual(expect.arrayContaining(["alex", "anmachen", "ab"]));
@@ -133,7 +133,7 @@ describe("seedE2e", () => {
       where: { slug: { equals: "alex" } },
       depth: 0,
     });
-    expect(alex.docs[0].berolinismus).toBe(true);
+    expect(alex.docs[0]?.berolinismus).toBe(true);
   });
 
   it("gives akademiebusen a gallery image", async () => {
@@ -142,7 +142,7 @@ describe("seedE2e", () => {
       where: { slug: { equals: "akademiebusen" } },
       depth: 1,
     });
-    expect(docs[0].images?.length).toBeGreaterThan(0);
+    expect(docs[0]?.images?.length).toBeGreaterThan(0);
   });
 
   it("has a similar-sounding neighbour for the phonology specs", async () => {

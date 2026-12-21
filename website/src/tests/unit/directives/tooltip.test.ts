@@ -1,14 +1,17 @@
-import type { DirectiveBinding, VNode } from "vue";
+import type { DirectiveBinding, ObjectDirective, RendererNode, VNode } from "vue";
 
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { TooltipValue } from "@/directives/tooltip";
 
-const fakeVNode = null as unknown as VNode;
+const fakeVNode = null as unknown as VNode<RendererNode, HTMLElement>;
 const fakeBinding = (value: unknown) => value as unknown as DirectiveBinding<TooltipValue>;
 
 import { syncTooltipArrow, vTooltip } from "@/directives/tooltip";
+
+// vTooltip is an object directive (typed as Vue's Directive union); its hooks are called directly below.
+const hooks = vTooltip as ObjectDirective<HTMLElement, TooltipValue>;
 
 const mockShowPopover = vi.fn();
 const mockHidePopover = vi.fn();
@@ -318,18 +321,13 @@ describe("vTooltip directive", () => {
 
   it("unmounted is safe when _tooltip is absent (covers line 220 !state early return)", () => {
     const el = document.createElement("button");
-    expect(() => vTooltip.unmounted!(el, fakeBinding(null), fakeVNode, fakeVNode)).not.toThrow();
+    expect(() => hooks.unmounted!(el, fakeBinding(null), fakeVNode, null)).not.toThrow();
   });
 
   it("updated is safe when _tooltip is absent (covers lines 234-237 !state early return)", () => {
     const el = document.createElement("button");
     expect(() =>
-      vTooltip.updated!(
-        el,
-        fakeBinding({ oldValue: undefined, value: "test" }),
-        fakeVNode,
-        fakeVNode,
-      ),
+      hooks.updated!(el, fakeBinding({ oldValue: undefined, value: "test" }), fakeVNode, fakeVNode),
     ).not.toThrow();
   });
 
@@ -353,7 +351,7 @@ describe("vTooltip directive", () => {
   it("updated uses binding.value as fallback when oldValue is undefined (covers line 237 ?? binding.value)", () => {
     const wrapper = mountWithDirective("Initial");
     const btn = wrapper.find("button").element;
-    vTooltip.updated!(
+    hooks.updated!(
       btn,
       fakeBinding({ oldValue: undefined, value: "Updated" }),
       fakeVNode,
