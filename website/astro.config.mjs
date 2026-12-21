@@ -1,7 +1,7 @@
 import node from "@astrojs/node";
 import vue from "@astrojs/vue";
 import codecovplugin from "@codecov/astro-plugin";
-import sentry from "@sentry/astro";
+import sentry from "@sentry/astro/integration";
 import { AstroPWAIntegration as AstroPWA } from "@vite-pwa/astro";
 import matomo from "astro-matomo";
 import { defineConfig, envField, fontProviders } from "astro/config";
