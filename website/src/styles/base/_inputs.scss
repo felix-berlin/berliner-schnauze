@@ -27,6 +27,8 @@
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- border width, no token scale for widths
     --width-border: var(--input-border-width, 1px);
 
+    // Not inherited: a field inside <details> must not fall back to content-box (its width: 100% plus padding overflowed).
+    box-sizing: border-box;
     font-family: var(--font-family-body);
     font-size: var(--size-font);
     letter-spacing: 1px;
