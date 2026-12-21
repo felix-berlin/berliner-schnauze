@@ -3,7 +3,8 @@ import { useWordReaction } from "@composables/useWordReaction.ts";
 import { $feedback, deleteFeedback } from "@stores/wordFeedback.ts";
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { defineComponent } from "vue";
+import { createSSRApp, defineComponent, h } from "vue";
+import { renderToString } from "vue/server-renderer";
 
 vi.mock("@utils/analytics", () => ({ trackEvent: vi.fn() }));
 
@@ -66,5 +67,24 @@ describe("useWordReaction", () => {
     expect(api.current.value).toBe("like");
     await deleteFeedback(7);
     expect(api.current.value).toBeNull();
+  });
+
+  it("hydrates the server's „–“ even when another island already filled the store", async () => {
+    const Count = defineComponent({
+      setup() {
+        const { count } = useWordReaction(() => 7);
+        return () => h("b", count("like"));
+      },
+    });
+    const html = await renderToString(createSSRApp(Count));
+    expect(html).toBe("<b>–</b>");
+    $feedback.set(state(null));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const host = document.createElement("div");
+    host.innerHTML = html;
+    createSSRApp(Count).mount(host);
+    await flushPromises();
+    expect(warn.mock.calls.flat().join(" ")).not.toMatch(/hydration/i);
+    expect(host.textContent).toBe("3");
   });
 });

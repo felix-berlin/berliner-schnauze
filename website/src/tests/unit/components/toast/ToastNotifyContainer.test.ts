@@ -5,7 +5,8 @@ import { $toastNotify, createToastNotify } from "@stores/toastNotify.ts";
 import { mount } from "@vue/test-utils";
 import { cleanStores } from "nanostores";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nextTick, ref } from "vue";
+import { createSSRApp, nextTick, ref } from "vue";
+import { renderToString } from "vue/server-renderer";
 
 const wide = ref(true);
 vi.mock("@vueuse/core", async (importOriginal) => ({
@@ -284,5 +285,24 @@ describe("ToastNotifyContainer.vue: robustness", () => {
     expect(leaving.style.width).toBe("0px");
     expect(leaving.style.top).toBe("0px");
     wrapper.unmount();
+  });
+});
+
+describe("hydration", () => {
+  it("hydrates the empty server stack when a toast came before the island", async () => {
+    const html = await renderToString(createSSRApp(ToastNotifyContainer));
+    add("Nich alles verfügbar");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const host = document.createElement("div");
+    host.innerHTML = html;
+    document.body.append(host);
+    const app = createSSRApp(ToastNotifyContainer);
+    app.mount(host);
+    await nextTick();
+    expect(warn.mock.calls.flat().join(" ")).not.toMatch(/hydration/i);
+    // After mount the toast shows.
+    expect(host.querySelector(".stack")?.textContent).toContain("Nich alles verfügbar");
+    app.unmount();
+    host.remove();
   });
 });
