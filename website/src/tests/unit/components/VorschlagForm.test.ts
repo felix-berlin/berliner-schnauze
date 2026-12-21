@@ -204,10 +204,8 @@ describe("VorschlagForm", () => {
     await w.find("form").trigger("submit");
     await flushPromises();
     expect(vi.mocked(fetch)).toHaveBeenCalledOnce();
-    const stored = localStorage.getItem("vorschlag:profile");
-    if (remember)
-      expect(JSON.parse(stored!)).toMatchObject({ email: "kalle@example.org", name: "Kalle" });
-    else expect(stored).toBeNull();
+    const stored = JSON.parse(localStorage.getItem("vorschlag:profile") ?? "null");
+    expect(stored).toEqual(remember ? { email: "kalle@example.org", name: "Kalle" } : null);
   });
 
   it("does not bring a sent suggestion back as a draft when the form goes away", async () => {
