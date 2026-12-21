@@ -84,4 +84,38 @@ describe("VorschlagMore", () => {
     expect(form.wordType).toBe("");
     expect(w.text()).not.toContain("Artikel");
   });
+
+  it("writes the detail fields into the form and removes a row", async () => {
+    vi.mocked(fetch).mockResolvedValue(ok());
+    const { form, w } = await mountMore({ open: true });
+    await flushPromises();
+    await w.find("#vorschlag-spellings").setValue("Kiezkram, Kietzkram");
+    await w.find("#vorschlag-origin").setValue("Aus dem Kiez.");
+    await button(w, "Bedeutung hinzufügen")!.trigger("click");
+    await button(w, "Beispiel hinzufügen")!.trigger("click");
+    await w.find("input[value=noun]").setValue(true);
+    await w.find("#vorschlag-plural").setValue("Kiezkräme");
+    await button(w, "Weitere Themen")!.trigger("click");
+    await w.find("input[value=a]").setValue(true);
+    expect(form).toMatchObject({
+      examples: [""],
+      meanings: [""],
+      origin: "Aus dem Kiez.",
+      plural: "Kiezkräme",
+      spellings: "Kiezkram, Kietzkram",
+      themen: ["a"],
+    });
+    await w.find("button[aria-label='Weitere Bedeutungen 1 entfernen']").trigger("click");
+    expect(form.meanings).toEqual([]);
+  });
+
+  it("writes what is typed into the meaning and example rows to the form", async () => {
+    const { form, w } = await mountMore({ open: false });
+    const add = (label: string) => w.findAll("button").find((b) => b.text() === label)!;
+    await add("Bedeutung hinzufügen").trigger("click");
+    await add("Beispiel hinzufügen").trigger("click");
+    await w.find("input[id$='-0']").setValue("Bedeutung eins");
+    await w.find("textarea[id$='-0']").setValue("Ein Beispiel.");
+    expect(form).toMatchObject({ examples: ["Ein Beispiel."], meanings: ["Bedeutung eins"] });
+  });
 });
