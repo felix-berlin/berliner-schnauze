@@ -3,15 +3,38 @@
 
 // "Wort vorschlagen" (handoff/vorschlag-v1/SPEC.md): one form for the modal (data-view="modal": header, scrolling body,
 // sticky action row) and the page (data-view="seite": plain flow). Parts: .head, .title, .close, .body, .intro, .bar,
-// .summary, .duplicate, .rest, .optional, .more, .name, .extra, .group, .pill groups (.pills, .pill, .legend),
-// .pair, .check, .stored, .privacy, .actions, .note, .buttons, .send, .cancel, .spinner.
+// .summary, .duplicate, .rest, .optional, .privacy, .actions, .note, .buttons, .cancel, .spinner. The optional
+// sections are a c-accordion holding c-vorschlag-more, c-sources-field and c-vorschlag-about.
 // State: data-keyboard (mobile keyboard open: the action row stops sticking), aria-busy.
 @include mx.component("vorschlag-form") {
   :scope {
     --_pad-x: var(--space-4);
-    --_field-min: 48px; // SPEC D3: field height, 4px over the tap target
-    --_border: 1.5px solid var(--color-border-control); // SPEC D3: no width token
     --_rule: 2px; // SPEC D2: the rule above "Wenn du mehr weißt"
+    // Fields and text links are c- roots (outside this scope): they take the SPEC D3 look through their public properties.
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D3: 11px 14px, no token steps
+    --input-padding: 11px 14px;
+    --input-border-color: var(--color-border-card); // handoff --line
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D3: border width, no width token
+    --input-border-width: 1.5px;
+    --input-radius: var(--radius-sm);
+    --input-hover-border-style: solid; // SPEC A: no dashed edge in this form
+    --input-letter-spacing: normal;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- fields fill their column
+    --input-inline-size: 100%;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D3: field height, 4px over the tap target
+    --input-min-block-size: 48px;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D2: two lines of text plus padding
+    --textarea-min-block-size: 68px;
+    --textlink-color: var(--color-text-strong);
+    --textlink-font-size: inherit;
+    --textlink-decoration-style: solid;
+    --textlink-decoration-color: var(--color-border-card);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- handoff: underline 4px below the text
+    --textlink-underline-offset: 4px;
+    --textlink-padding-inline: 0;
+    --textlink-gap: var(--space-1);
+    --icon-button-color: var(--color-text-muted);
+    --icon-button-hover-border: transparent; // SPEC A: no dashed edge
 
     container: vorschlag-form / inline-size;
     display: flex;
@@ -61,6 +84,7 @@
   }
 
   .body {
+    position: relative; // contains absolute sr-only legends, else they stretch the dialog into a second scrollbar
     display: grid;
     gap: var(--space-4);
     align-content: start;
@@ -82,29 +106,6 @@
   .intro {
     margin: 0;
     color: var(--color-text-muted);
-  }
-
-  .input {
-    inline-size: 100%;
-    min-block-size: var(--_field-min);
-    border: var(--_border);
-    border-radius: var(--radius-sm);
-    letter-spacing: normal;
-
-    &:focus {
-      border-color: var(--color-accent-solid);
-      outline: 3px solid var(--color-focus-halo); // SPEC D3: the 3px ring in orange 25 %
-      outline-offset: 0;
-    }
-
-    &[aria-invalid="true"] {
-      border-color: var(--color-status-danger);
-    }
-  }
-
-  textarea.input {
-    min-block-size: 68px; // SPEC D2: two lines of text plus padding
-    resize: vertical;
   }
 
   // Draft bar and duplicate hint: a quiet panel with an icon, not a banner.
@@ -184,99 +185,18 @@
     }
   }
 
-  .more {
-    --accordion-trigger-padding-block: var(--space-3);
-    --accordion-trigger-font-size: var(--font-size-base);
-  }
-
-  // The trigger text (<strong> name, <small> hint) sits inside the accordion, outside this component's scope.
-
-  .group {
-    display: grid;
-    gap: var(--space-4);
-    padding-block: var(--space-2) var(--space-3);
-
-    .hint {
-      margin: 0;
-      font-size: var(--font-size-sm);
-      color: var(--color-text-muted);
-    }
-  }
-
-  .pair {
-    display: grid;
-    gap: var(--space-3);
-
-    @container vorschlag-form (inline-size >= 30rem) {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-
-  // Toggle pills (word type, article, topics): real radios and checkboxes, the pill is their label.
-  .pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    min-inline-size: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
-  .legend {
-    inline-size: 100%;
-    padding: 0;
-    margin-block-end: var(--space-1);
-    font-size: var(--font-size-label);
-    color: var(--color-text-strong);
-  }
-
-  .pill {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--size-tap-target);
-    padding-inline: var(--space-4);
-    border: var(--_border);
-    border-radius: var(--radius-pill);
-    cursor: pointer;
-
-    input {
-      position: absolute;
-      inset: 0;
-      opacity: 0;
-      margin: 0;
-      cursor: pointer;
-    }
-
-    &:has(input:checked) {
-      border-color: var(--color-text-strong);
-      background: var(--color-text-strong);
-      color: var(--color-surface-sheet);
-    }
-
-    &:has(input:focus-visible) {
-      outline: 2px solid var(--color-focus-ring);
-      outline-offset: 3px;
-    }
-  }
-
-  .more-themen,
-  .check,
-  .stored button {
-    min-block-size: var(--size-tap-target);
-  }
-
-  .check {
-    display: inline-flex;
-    gap: var(--space-2);
-    align-items: center;
-  }
-
-  .stored {
-    margin: 0;
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
+  // SPEC D2: the optional area's labels are 600, not 700 (read by vorschlag-field, -rows, -more), and the three
+  // sections as an accordion: 48px rows, name 700 plus a grey extra, rules between.
+  .optional {
+    --vorschlag-label-weight: 600; // no token between regular and bold
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D2: summary height
+    --accordion-trigger-min-block-size: 48px;
+    --accordion-trigger-padding-block: 0;
+    --accordion-trigger-font-size: var(--font-size-label);
+    --accordion-trigger-font-weight: var(--font-weight-bold);
+    --accordion-trigger-color: var(--color-text-strong);
+    --accordion-content-padding-block-start: var(--space-2);
+    --accordion-content-padding-block-end: var(--space-4);
   }
 
   .privacy {
@@ -334,15 +254,6 @@
     gap: var(--space-2);
   }
 
-  .send {
-    justify-content: center;
-    inline-size: 100%;
-
-    &:active {
-      scale: 0.97; // SPEC I: the button gives a little on send
-    }
-  }
-
   .cancel {
     display: none;
   }
@@ -385,14 +296,8 @@
       align-items: center;
     }
 
-    .send {
-      inline-size: auto;
-    }
-
     .cancel {
       display: inline-flex;
-      align-items: center;
-      min-block-size: var(--size-tap-target);
     }
   }
 

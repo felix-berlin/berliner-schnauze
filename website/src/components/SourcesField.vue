@@ -54,21 +54,30 @@
           spellcheck="false"
         />
       </div>
-      <button
-        class="c-link remove"
-        type="button"
-        :aria-label="plain ? `Quelle ${index + 1} entfernen` : undefined"
-        @click="remove(index)"
-      >
-        <template v-if="plain"><IconTrash aria-hidden="true" width="18" height="18" /></template>
-        <template v-else>Quelle {{ index + 1 }} entfernen</template>
+      <span v-if="plain" class="remove-cell">
+        <button
+          class="c-icon-button"
+          type="button"
+          :aria-label="`Quelle ${index + 1} entfernen`"
+          @click="remove(index)"
+        >
+          <IconTrash aria-hidden="true" width="18" height="18" />
+        </button>
+      </span>
+      <button v-else class="c-link remove" type="button" @click="remove(index)">
+        Quelle {{ index + 1 }} entfernen
       </button>
       <span v-if="shownError(row)" :id="`${uid}-${row.id}-error`" class="error">{{
         shownError(row)
       }}</span>
     </component>
 
-    <button v-if="model.length < SOURCES_MAX" class="c-link add" type="button" @click="add">
+    <button
+      v-if="model.length < SOURCES_MAX"
+      :class="plain ? 'c-textlink' : 'c-link add'"
+      type="button"
+      @click="add"
+    >
       <IconPlus v-if="plain" aria-hidden="true" width="16" height="16" />
       {{ model.length && !plain ? "Noch eene Quelle" : "Quelle hinzufügen" }}
     </button>

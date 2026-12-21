@@ -7,7 +7,7 @@
         :is="multiline ? 'textarea' : 'input'"
         :id="`${uid}-${index}`"
         v-model="model[index]"
-        class="c-input input"
+        class="c-input"
         :class="{ 'c-textarea': multiline }"
         :maxlength="max"
         autocomplete="off"
@@ -15,14 +15,14 @@
       />
       <button
         type="button"
-        class="c-link remove"
+        class="c-icon-button"
         :aria-label="`${legend} ${index + 1} entfernen`"
         @click="model.splice(index, 1)"
       >
         <IconTrash aria-hidden="true" width="18" height="18" />
       </button>
     </div>
-    <button v-if="model.length < LIST_MAX" type="button" class="c-link add" @click="model.push('')">
+    <button v-if="model.length < LIST_MAX" type="button" class="c-textlink" @click="model.push('')">
       <IconPlus aria-hidden="true" width="16" height="16" />{{ addLabel }}
     </button>
   </fieldset>

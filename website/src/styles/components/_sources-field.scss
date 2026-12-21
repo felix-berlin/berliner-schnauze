@@ -1,12 +1,13 @@
 @use "@styles/mixins" as mx;
 
 // Optional sources of a contribution or word suggestion: a fieldset of rows (text input, link input, remove button) and an
-// add button. Parts: .legend, .optional, .hint, .source, .field, .label, .remove, .add, .error.
+// add button. Parts: .legend, .optional, .hint, .source, .row-legend, .field, .label, .remove, .remove-cell, .add, .error.
 @include mx.component("sources-field") {
   :scope {
     display: grid;
     gap: var(--space-3);
     min-inline-size: 0; // a fieldset would otherwise grow with its content
+    container: sources-field / inline-size;
     margin: 0;
     padding: 0;
     border: 0;
@@ -58,48 +59,49 @@
   }
 
   // Plain variant (suggestion form): rows are fieldsets, no dashed rule, 44px tap targets.
+  // Plain variant (suggestion form, handoff .vs__q): each source a framed fieldset with a small legend, title and link
+  // side by side from 30rem, the remove button top right. Fields and links take the form's --input-*/--textlink-*.
   :scope[data-variant="plain"] {
+    --textlink-place-self: start;
+
     .source {
+      position: relative;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-3);
       min-inline-size: 0;
       margin: 0;
-      padding: 0 0 var(--space-3);
-      border: 0;
-      border-block-end: 1px solid var(--color-border-card);
+      padding: var(--space-3) var(--space-12) var(--space-3) var(--space-3);
+      border: 1px solid var(--color-border-card);
+      border-radius: var(--radius-sm);
     }
 
     .row-legend {
-      padding: 0;
-      margin-block-end: var(--space-1);
-      font-size: var(--font-size-label);
-      font-weight: var(--font-weight-bold);
-      color: var(--color-text-strong);
+      padding-inline: var(--space-1);
+      margin-inline-start: calc(-1 * var(--space-1));
+      font-size: var(--font-size-sm);
+      color: var(--color-text-muted);
     }
 
     .label {
-      font-weight: var(--font-weight-regular);
+      font-weight: var(--vorschlag-label-weight, var(--font-weight-bold));
       color: var(--color-text-strong);
     }
 
-    input {
-      min-block-size: 48px; // SPEC D3 field height
-      border: 1.5px solid var(--color-border-control); // SPEC D3, no width token
-
-      &:hover {
-        --style-border: solid; // no dashed border in this form
-      }
+    // The icon button is a c- root: this component positions its cell.
+    .remove-cell {
+      position: absolute;
+      inset-block-start: var(--space-1);
+      inset-inline-end: var(--space-1);
     }
 
-    .remove,
-    .add {
-      display: inline-flex;
-      gap: var(--space-1);
-      align-items: center;
-      min-block-size: var(--size-tap-target);
+    .error {
+      grid-column: 1 / -1;
     }
+  }
 
-    .remove {
-      justify-content: center;
-      min-inline-size: var(--size-tap-target);
+  @container sources-field (inline-size >= 30rem) {
+    :scope[data-variant="plain"] .source {
+      grid-template-columns: 1fr 1fr;
     }
   }
 }

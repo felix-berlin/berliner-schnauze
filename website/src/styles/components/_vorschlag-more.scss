@@ -1,0 +1,79 @@
+@use "@styles/mixins" as mx;
+
+// "Mehr zum Wort" in the suggestion form (SPEC D2): hint, fields, list rows and toggle pills (word type, article,
+// topics). Fields and links take the form's --input-*/--textlink-* properties. Parts: .hint, .pills, .legend, .pill,
+// .pair.
+@include mx.component("vorschlag-more") {
+  :scope {
+    --_border: 1.5px solid var(--color-border-card); // SPEC D3 (--line), no width token
+
+    container: vorschlag-more / inline-size;
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .hint {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+  }
+
+  .pair {
+    display: grid;
+    gap: var(--space-3);
+
+    @container vorschlag-more (inline-size >= 30rem) {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  // Toggle pills: real radios and checkboxes, the pill is their label.
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .legend {
+    inline-size: 100%;
+    padding: 0;
+    margin-block-end: var(--space-1);
+    font-size: var(--font-size-label);
+    font-weight: var(--vorschlag-label-weight, var(--font-weight-bold));
+    color: var(--color-text-strong);
+  }
+
+  .pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--size-tap-target);
+    padding-inline: var(--space-3);
+    border: var(--_border);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+
+    input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    &:has(input:checked) {
+      border-color: var(--color-text-strong);
+      background: var(--color-text-strong);
+      color: var(--color-surface-sheet);
+    }
+
+    &:has(input:focus-visible) {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 3px;
+    }
+  }
+}

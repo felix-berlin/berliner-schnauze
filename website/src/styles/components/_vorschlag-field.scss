@@ -1,7 +1,7 @@
 @use "@styles/mixins" as mx;
 
 // One field of the suggestion form: label, optional hint, the control (slot) and an error. The control itself is
-// styled by the form (.input). Parts: .label, .hint, .error, .icon. State: data-invalid on the root.
+// styled through the --input-* properties the form sets. Public: --vorschlag-label-weight. Parts: .label, .hint, .error, .icon. State: data-invalid on the root.
 @include mx.component("vorschlag-field") {
   :scope {
     display: grid;
@@ -10,7 +10,7 @@
 
   .label {
     font-size: var(--font-size-label);
-    font-weight: var(--font-weight-bold);
+    font-weight: var(--vorschlag-label-weight, var(--font-weight-bold));
     color: var(--color-text-strong);
   }
 
