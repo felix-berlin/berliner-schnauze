@@ -1,5 +1,5 @@
 import BonCard from "@components/games/BonCard.vue";
-import { mount } from "@vue/test-utils";
+import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
@@ -14,18 +14,17 @@ const CARD = '[aria-labelledby="bon-word"]';
 const base = { cardInStack: 4, locked: false, showSwipeHint: false, stack: 2, word: "Schnauze" };
 const WIDTH = 400;
 
+enableAutoUnmount(afterEach);
+
 function card(props: Partial<typeof base> = {}) {
-  const wrapper = mount(BonCard, { props: { ...base, ...props } });
+  const wrapper = mount(BonCard, { attachTo: document.body, props: { ...base, ...props } });
   const el = wrapper.find(CARD).element as HTMLElement;
   el.getBoundingClientRect = () => ({ width: WIDTH }) as DOMRect;
   return wrapper;
 }
 
-// jsdom has no PointerEvent, so a MouseEvent under the pointer event name stands in.
 function fire(target: { element: Element }, type: string, clientX: number) {
-  const event = new MouseEvent(type, { bubbles: true, clientX });
-  Object.assign(event, { pointerId: 1 });
-  target.element.dispatchEvent(event);
+  target.element.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX, pointerId: 1 }));
 }
 
 /** Drags the card by dx px, taking `ms` milliseconds, and releases it. */

@@ -144,6 +144,8 @@ test.describe("quick search, desktop", () => {
     await expect(page).toHaveURL(/\/wort\?q=anmach$/);
     await expect(dialog(page)).toBeHidden();
 
+    // The header island hydrates again after the client navigation: a click before that opens nothing.
+    await expect(page.locator("astro-island[ssr]:has(.c-searchbar)")).toHaveCount(0);
     await openDialog(page);
     await expect(field(page)).toHaveValue(""); // empty on reopen
     await search(page, "anmach");
@@ -228,6 +230,15 @@ test.describe("quick search, desktop", () => {
       .not.toBe("hidden");
     await page.mouse.wheel(0, 200);
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before);
+  });
+
+  // A CSS minifier once dropped the 3px line that sits before the @supports light-dark() blur (SPEC §20); no
+  // screenshot test runs in CI, so check the computed value: some blur, never `none`.
+  test("the scrim blurs the page behind", async ({ page }) => {
+    await visit(page);
+    await openDialog(page);
+    const filter = await dialog(page).evaluate((el) => getComputedStyle(el).backdropFilter);
+    expect(filter).toMatch(/^blur\(/);
   });
 
   test("the play tile is round, the other tiles stay square (wortseite-v22 SPEC §17)", async ({

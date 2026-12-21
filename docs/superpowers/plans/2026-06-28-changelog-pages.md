@@ -94,10 +94,10 @@ src/pages/changelog/[version].astro
 
 ```astro
 ---
-import Layout from '@layouts/Layout.astro';
+import Layout from "@layouts/Layout.astro";
 
 export async function getStaticPaths() {
-  const pages = await Astro.glob('../../../docs/user-changelog/*.md');
+  const pages = await Astro.glob("../../../docs/user-changelog/*.md");
   return pages.map((page) => ({
     params: { version: page.frontmatter.version },
     props: { page },
@@ -121,7 +121,12 @@ const { Content, frontmatter } = page;
     <header class="c-user-changelog__header">
       <h1 class="c-user-changelog__title">{frontmatter.title}</h1>
       <time class="c-user-changelog__date" datetime={frontmatter.releaseDate}>
-        Veröffentlicht am {new Date(frontmatter.releaseDate).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}
+        Veröffentlicht am{" "}
+        {new Date(frontmatter.releaseDate).toLocaleDateString("de-DE", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        })}
       </time>
     </header>
     <div class="c-user-changelog__content">
@@ -155,20 +160,20 @@ grep -r "changelog/3.35.0" dist/ | head -5       # Route existiert im Build
 
 ```astro
 ---
-import Layout from '@layouts/Layout.astro';
+import Layout from "@layouts/Layout.astro";
 
-const pages = await Astro.glob('../../../docs/user-changelog/*.md');
+const pages = await Astro.glob("../../../docs/user-changelog/*.md");
 const sorted = pages.sort((a, b) =>
-  b.frontmatter.version.localeCompare(a.frontmatter.version, undefined, { numeric: true })
+  b.frontmatter.version.localeCompare(a.frontmatter.version, undefined, { numeric: true }),
 );
 ---
 
 <Layout
   content={{
-    title: 'Was ist neu?',
+    title: "Was ist neu?",
     seo: {
-      opengraphTitle: 'Was ist neu? — Berliner Schnauze',
-      opengraphDescription: 'Alle Neuigkeiten und Verbesserungen der Berliner Schnauze App.',
+      opengraphTitle: "Was ist neu? — Berliner Schnauze",
+      opengraphDescription: "Alle Neuigkeiten und Verbesserungen der Berliner Schnauze App.",
     },
   }}
 >
@@ -181,7 +186,11 @@ const sorted = pages.sort((a, b) =>
             {p.frontmatter.title}
           </a>
           <time class="c-changelog-overview__date" datetime={p.frontmatter.releaseDate}>
-            {new Date(p.frontmatter.releaseDate).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}
+            {new Date(p.frontmatter.releaseDate).toLocaleDateString("de-DE", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })}
           </time>
           {p.frontmatter.description && (
             <p class="c-changelog-overview__description">{p.frontmatter.description}</p>
@@ -224,16 +233,17 @@ src/pages/technischer-changelog.astro
 
 ```astro
 ---
-import Layout from '@layouts/Layout.astro';
-import { Content } from '../../CHANGELOG.md';
+import Layout from "@layouts/Layout.astro";
+
+import { Content } from "../../CHANGELOG.md";
 ---
 
 <Layout
   content={{
-    title: 'Technischer Changelog',
+    title: "Technischer Changelog",
     seo: {
-      opengraphTitle: 'Technischer Changelog — Berliner Schnauze',
-      opengraphDescription: 'Vollständiger technischer Changelog mit allen Commits und Versionen.',
+      opengraphTitle: "Technischer Changelog — Berliner Schnauze",
+      opengraphDescription: "Vollständiger technischer Changelog mit allen Commits und Versionen.",
     },
   }}
 >

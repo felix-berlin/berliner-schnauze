@@ -227,12 +227,19 @@ test.describe("/wort search page", () => {
       const count = await popover.getByRole("checkbox").count();
       for (let i = 1; i < count; i++) {
         await page.keyboard.press("Tab");
-        const covered = await page.evaluate(() => {
-          const option = document.activeElement!.getBoundingClientRect();
-          const foot = document.activeElement!.closest("dialog")!.lastElementChild!;
-          return option.bottom > foot.getBoundingClientRect().top + 1;
-        });
-        expect(covered, `option ${i + 1} under the Fertig row`).toBe(false);
+        // Poll: the focus scroll is still running right after the key press under load (WebKit), and a lasting
+        // overlap without scroll-padding still fails once the poll times out.
+        await expect
+          .poll(
+            () =>
+              page.evaluate(() => {
+                const option = document.activeElement!.getBoundingClientRect();
+                const foot = document.activeElement!.closest("dialog")!.lastElementChild!;
+                return option.bottom > foot.getBoundingClientRect().top + 1;
+              }),
+            { message: `option ${i + 1} under the Fertig row` },
+          )
+          .toBe(false);
       }
       await expect(last).toBeFocused();
       // Pointer: a plain click (no force) reaches it.
@@ -353,14 +360,15 @@ test.describe("/wort search page", () => {
     test("axe has no violations: start, hits, empty", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await openSearch(page);
-      expect(await axe(page)).toEqual([]);
+      // Poll like the tablet variant below: WebKit may not have painted the link texts yet under load.
+      await expect.poll(() => axe(page), { timeout: 20_000 }).toEqual([]);
       await search(page, "anmachen"); // word hits, divider and meaning hits
-      expect(await axe(page)).toEqual([]);
+      await expect.poll(() => axe(page), { timeout: 20_000 }).toEqual([]);
       await search(page, "qqqxx");
       await expect(
         page.getByRole("heading", { name: "Nüscht jefunden für „qqqxx“" }),
       ).toBeVisible();
-      expect(await axe(page)).toEqual([]);
+      await expect.poll(() => axe(page), { timeout: 20_000 }).toEqual([]);
     });
 
     test("no text under 13px", async ({ page }) => {
@@ -506,9 +514,11 @@ test.describe("/wort search page", () => {
     test("axe has no violations: start, hits", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await openSearch(page);
-      expect(await axe(page)).toEqual([]);
+      // Poll: right after the list renders WebKit may not have painted the link texts yet (axe: link-name).
+      // A violation that stays still fails once the poll times out.
+      await expect.poll(() => axe(page), { timeout: 20_000 }).toEqual([]);
       await search(page, "anmachen");
-      expect(await axe(page)).toEqual([]);
+      await expect.poll(() => axe(page), { timeout: 20_000 }).toEqual([]);
     });
   });
 

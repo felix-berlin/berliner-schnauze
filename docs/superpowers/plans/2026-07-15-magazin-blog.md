@@ -347,7 +347,7 @@ Create `src/components/magazin/ArticleImage.astro`:
 
 ```astro
 ---
-import { Picture } from 'astro:assets';
+import { Picture } from "astro:assets";
 
 interface ImageBlockAttributes {
   url?: string | null;
@@ -368,12 +368,12 @@ const attrs = block.attributes;
 
 {attrs?.url && (
   <Picture
-    alt={attrs.alt ?? ''}
-    class='c-magazin-article__image'
+    alt={attrs.alt ?? ""}
+    class="c-magazin-article__image"
     densities={[1, 2]}
-    formats={['avif', 'webp']}
+    formats={["avif", "webp"]}
     height={Number(attrs.height) || 400}
-    loading='lazy'
+    loading="lazy"
     src={attrs.url}
     width={Number(attrs.width) || 800}
   />
@@ -397,10 +397,10 @@ interface Props {
 }
 
 const { block } = Astro.props as Props;
-const value = block.attributes?.value ?? '';
+const value = block.attributes?.value ?? "";
 ---
 
-<blockquote class='c-magazin-article__quote' set:html={value} />
+<blockquote class="c-magazin-article__quote" set:html={value} />
 ```
 
 - [ ] **Step 5: Create `ArticleBlocks.astro`**
@@ -409,8 +409,8 @@ Create `src/components/magazin/ArticleBlocks.astro`:
 
 ```astro
 ---
-import ArticleImage from './ArticleImage.astro';
-import ArticleQuote from './ArticleQuote.astro';
+import ArticleImage from "./ArticleImage.astro";
+import ArticleQuote from "./ArticleQuote.astro";
 
 interface ArticleBlock {
   name: string;
@@ -427,11 +427,11 @@ const { blocks } = Astro.props as Props;
 const sorted = [...blocks].sort((a, b) => a.order - b.order);
 ---
 
-<div class='c-magazin-article__body'>
+<div class="c-magazin-article__body">
   {sorted.map((block) => {
-    if (block.name === 'core/image') return <ArticleImage block={block} />;
-    if (block.name === 'core/quote') return <ArticleQuote block={block} />;
-    return <Fragment set:html={block.saveContent ?? ''} />;
+    if (block.name === "core/image") return <ArticleImage block={block} />;
+    if (block.name === "core/quote") return <ArticleQuote block={block} />;
+    return <Fragment set:html={block.saveContent ?? ""} />;
   })}
 </div>
 ```
@@ -534,15 +534,14 @@ Create `src/pages/magazin/index.astro`:
 
 ```astro
 ---
-import Layout from '@layouts/Layout.astro';
-import { fetchAllPosts } from '@services/api.ts';
-import { canonicalUrl, seoData } from '@utils/helpers.ts';
-import { Breadcrumbs } from 'astro-breadcrumbs';
-import ChevronRight from '~icons/lucide/chevron-right';
-import { Picture } from 'astro:assets';
-
-import '@styles/plugins/astro-breadcrumbs.scss';
-import '@styles/components/_magazin-overview.scss';
+import Layout from "@layouts/Layout.astro";
+import { fetchAllPosts } from "@services/api.ts";
+import { canonicalUrl, seoData } from "@utils/helpers.ts";
+import { Breadcrumbs } from "astro-breadcrumbs";
+import { Picture } from "astro:assets";
+import ChevronRight from "~icons/lucide/chevron-right";
+import "@styles/plugins/astro-breadcrumbs.scss";
+import "@styles/components/_magazin-overview.scss";
 
 const allPosts = await fetchAllPosts();
 const sortedPosts = [...allPosts].sort(
@@ -551,74 +550,70 @@ const sortedPosts = [...allPosts].sort(
 
 const content = {
   seo: {
-    canonical: canonicalUrl('/magazin', Astro.site),
+    canonical: canonicalUrl("/magazin", Astro.site),
     opengraphDescription:
-      'Geschichte, Herkunft und Kuriositäten der Berliner Schnauze – Wissensartikel rund um den Berliner Dialekt.',
-    opengraphType: 'website',
+      "Geschichte, Herkunft und Kuriositäten der Berliner Schnauze – Wissensartikel rund um den Berliner Dialekt.",
+    opengraphType: "website",
   },
-  title: 'Magazin – Wissen rund um die Berliner Schnauze',
+  title: "Magazin – Wissen rund um die Berliner Schnauze",
 };
 
 const itemListJson = () =>
   JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': 'ItemList',
+    "@context": "https://schema.org",
+    "@type": "ItemList",
     itemListElement: sortedPosts.map((post, index) => ({
-      '@type': 'ListItem',
-      name: post.title ?? '',
+      "@type": "ListItem",
+      name: post.title ?? "",
       position: index + 1,
       url: canonicalUrl(`/magazin/${post.slug}`, Astro.site),
     })),
-    name: 'Magazin',
+    name: "Magazin",
     numberOfItems: sortedPosts.length,
   });
 ---
 
 <Layout content={seoData(content)}>
-  <section class='o-container c-magazin-overview'>
-    <Breadcrumbs indexText='Start' linkTextFormat='capitalized'>
-      <ChevronRight height='20' slot='separator' width='20' />
+  <section class="o-container c-magazin-overview">
+    <Breadcrumbs indexText="Start" linkTextFormat="capitalized">
+      <ChevronRight height="20" slot="separator" width="20" />
     </Breadcrumbs>
 
-    <h1 class='c-magazin-overview__title'>Magazin</h1>
-    <p class='c-magazin-overview__intro'>
+    <h1 class="c-magazin-overview__title">Magazin</h1>
+    <p class="c-magazin-overview__intro">
       Geschichte, Herkunft und Kuriositäten der Berliner Schnauze – von Redewendungen bis
       Berolinismen.
     </p>
 
-    <ul class='c-magazin-overview__list'>
-      {
-        sortedPosts.map((post) => (
-          <li class='c-magazin-overview__item'>
-            {post.featuredImage?.node?.sourceUrl && (
-              <Picture
-                alt={post.featuredImage.node.altText ?? ''}
-                class='c-magazin-overview__image'
-                formats={['avif', 'webp']}
-                height={200}
-                loading='lazy'
-                src={post.featuredImage.node.sourceUrl}
-                width={320}
-              />
-            )}
-            <a class='c-magazin-overview__link' href={`/magazin/${post.slug}`}>
-              {post.title}
-            </a>
-            {post.date && (
-              <time class='c-magazin-overview__date' datetime={post.date}>
-                {new Date(post.date).toLocaleDateString('de-DE')}
-              </time>
-            )}
-            {post.excerpt && (
-              <p class='c-magazin-overview__excerpt' set:html={post.excerpt} />
-            )}
-          </li>
-        ))
-      }
+    <ul class="c-magazin-overview__list">
+      {sortedPosts.map((post) => (
+        <li class="c-magazin-overview__item">
+          {post.featuredImage?.node?.sourceUrl && (
+            <Picture
+              alt={post.featuredImage.node.altText ?? ""}
+              class="c-magazin-overview__image"
+              formats={["avif", "webp"]}
+              height={200}
+              loading="lazy"
+              src={post.featuredImage.node.sourceUrl}
+              width={320}
+            />
+          )}
+          <a class="c-magazin-overview__link" href={`/magazin/${post.slug}`}>
+            {post.title}
+          </a>
+          {post.date && (
+            <time class="c-magazin-overview__date" datetime={post.date}>
+              {new Date(post.date).toLocaleDateString("de-DE")}
+            </time>
+          )}
+          {post.excerpt && <p class="c-magazin-overview__excerpt" set:html={post.excerpt} />}
+        </li>
+      ))}
     </ul>
   </section>
 
-  <script set:html={itemListJson()} type='application/ld+json' />
+  <script set:html={itemListJson()} type="application/ld+json" />
 </Layout>
 ```
 
@@ -717,28 +712,29 @@ Create `src/pages/magazin/[postSlug].astro`:
 
 ```astro
 ---
-import '@styles/plugins/astro-breadcrumbs.scss';
-import '@styles/components/_magazin-article.scss';
+import "@styles/plugins/astro-breadcrumbs.scss";
+import "@styles/components/_magazin-article.scss";
+import type { GetStaticPaths, InferGetStaticPropsType } from "astro";
 
-import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
-
-import Layout from '@layouts/Layout.astro';
-import ArticleBlocks from '@components/magazin/ArticleBlocks.astro';
-import { fetchAllPosts } from '@services/api.ts';
-import { canonicalUrl, seoData } from '@utils/helpers.ts';
-import { Breadcrumbs } from 'astro-breadcrumbs';
-import ChevronRight from '~icons/lucide/chevron-right';
-import { Picture } from 'astro:assets';
+import ArticleBlocks from "@components/magazin/ArticleBlocks.astro";
+import Layout from "@layouts/Layout.astro";
+import { fetchAllPosts } from "@services/api.ts";
+import { canonicalUrl, seoData } from "@utils/helpers.ts";
+import { Breadcrumbs } from "astro-breadcrumbs";
+import { Picture } from "astro:assets";
+import ChevronRight from "~icons/lucide/chevron-right";
 
 export const getStaticPaths = (async () => {
   const allPosts = await fetchAllPosts();
 
   return allPosts.flatMap((post) => {
     if (!post.slug) return [];
-    return [{
-      params: { postSlug: post.slug },
-      props: { post },
-    }];
+    return [
+      {
+        params: { postSlug: post.slug },
+        props: { post },
+      },
+    ];
   });
 }) satisfies GetStaticPaths;
 
@@ -749,45 +745,45 @@ const { post } = Astro.props as Props;
 const seoProps = seoData({
   seo: {
     canonical: post.seo?.canonical ?? canonicalUrl(`/magazin/${post.slug}/`, Astro.site),
-    opengraphDescription: post.seo?.opengraphDescription ?? post.seo?.metaDesc ?? '',
+    opengraphDescription: post.seo?.opengraphDescription ?? post.seo?.metaDesc ?? "",
     ...(post.seo?.opengraphImage?.sourceUrl && {
       opengraphImage: { sourceUrl: post.seo.opengraphImage.sourceUrl },
     }),
-    opengraphType: 'article',
-    title: post.seo?.title ?? post.title ?? '',
+    opengraphType: "article",
+    title: post.seo?.title ?? post.title ?? "",
   },
-  title: post.title ?? '',
+  title: post.title ?? "",
 });
 
 const articleJson = () =>
   JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
     datePublished: post.date ?? undefined,
-    headline: post.title ?? '',
+    headline: post.title ?? "",
     url: canonicalUrl(`/magazin/${post.slug}`, Astro.site),
   });
 ---
 
-<Layout content={seoProps} contentClasses='o-magazin-article'>
-  <Breadcrumbs indexText='Start' linkTextFormat='capitalized'>
-    <ChevronRight height='20' slot='separator' width='20' />
+<Layout content={seoProps} contentClasses="o-magazin-article">
+  <Breadcrumbs indexText="Start" linkTextFormat="capitalized">
+    <ChevronRight height="20" slot="separator" width="20" />
   </Breadcrumbs>
 
-  <header class='c-magazin-article__header'>
-    <h1 class='c-magazin-article__title'>{post.title}</h1>
+  <header class="c-magazin-article__header">
+    <h1 class="c-magazin-article__title">{post.title}</h1>
     {post.date && (
-      <time class='c-magazin-article__date' datetime={post.date}>
-        {new Date(post.date).toLocaleDateString('de-DE')}
+      <time class="c-magazin-article__date" datetime={post.date}>
+        {new Date(post.date).toLocaleDateString("de-DE")}
       </time>
     )}
     {post.featuredImage?.node?.sourceUrl && (
       <Picture
-        alt={post.featuredImage.node.altText ?? ''}
-        class='c-magazin-article__image'
-        formats={['avif', 'webp']}
+        alt={post.featuredImage.node.altText ?? ""}
+        class="c-magazin-article__image"
+        formats={["avif", "webp"]}
         height={420}
-        loading='eager'
+        loading="eager"
         src={post.featuredImage.node.sourceUrl}
         width={800}
       />
@@ -796,7 +792,7 @@ const articleJson = () =>
 
   <ArticleBlocks blocks={post.blocks ?? []} />
 
-  <script set:html={articleJson()} type='application/ld+json' />
+  <script set:html={articleJson()} type="application/ld+json" />
 </Layout>
 ```
 

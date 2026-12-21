@@ -38,6 +38,7 @@ describe("FooterFarewell", () => {
   afterEach(() => {
     $showInstallButton.set(false);
     $isPwaInstalled.set(false);
+    vi.unstubAllGlobals();
   });
 
   it("says goodbye with the word sign in sign mode", () => {
@@ -97,6 +98,7 @@ describe("FooterFarewell", () => {
     expect(rootTag(html)).not.toContain("data-state");
     // The real BerlinerBaer (no stub in an SSR app) writes its size into the style.
     expect(html).toContain("width:150px");
+    vi.stubGlobal("matchMedia", () => Object.assign(new EventTarget(), { matches: false }));
     const wrapper = mountFarewell({ mode: "sign" });
     await nextTick();
     expect(wrapper.attributes("data-state")).toBe("armed");

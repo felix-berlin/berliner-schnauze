@@ -807,33 +807,29 @@ const letters = letterFrequency(word);
 const maxPercent = letters.length > 0 ? Math.max(...letters.map((l) => l.percent)) : 1;
 ---
 
-{
-  letters.length > 0 && (
-    <div>
-      <h3>Buchstabenhäufigkeit</h3>
-      <div class="c-single-word__letter-bar">
-        {letters.map(({ char, percent, label, isVowel }) => (
-          <div class="c-single-word__letter-bar-row">
-            <span
-              class={`c-single-word__letter-bar-char ${isVowel ? "is-vowel" : "is-consonant"}`}
-            >
-              {char}
-            </span>
-            <div class="c-single-word__letter-bar-track">
-              <div
-                class={`c-single-word__letter-bar-fill${isVowel ? " c-single-word__letter-bar-fill--vowel" : ""}`}
-                style={`width: ${((percent / maxPercent) * 100).toFixed(1)}%`}
-              />
-            </div>
-            <span class="c-single-word__letter-bar-label">
-              {percent.toFixed(2).replace(".", ",")}% · {label}
-            </span>
+{letters.length > 0 && (
+  <div>
+    <h3>Buchstabenhäufigkeit</h3>
+    <div class="c-single-word__letter-bar">
+      {letters.map(({ char, percent, label, isVowel }) => (
+        <div class="c-single-word__letter-bar-row">
+          <span class={`c-single-word__letter-bar-char ${isVowel ? "is-vowel" : "is-consonant"}`}>
+            {char}
+          </span>
+          <div class="c-single-word__letter-bar-track">
+            <div
+              class={`c-single-word__letter-bar-fill${isVowel ? " c-single-word__letter-bar-fill--vowel" : ""}`}
+              style={`width: ${((percent / maxPercent) * 100).toFixed(1)}%`}
+            />
           </div>
-        ))}
-      </div>
+          <span class="c-single-word__letter-bar-label">
+            {percent.toFixed(2).replace(".", ",")}% · {label}
+          </span>
+        </div>
+      ))}
     </div>
-  )
-}
+  </div>
+)}
 ```
 
 - [ ] **Step 2: Commit**
@@ -867,36 +863,33 @@ const { word } = Astro.props;
 const facts = word.length >= 5 ? wordCuriosities(word) : null;
 ---
 
-{
-  facts && (
-    <div>
-      <h3>Wortkuriositäten</h3>
-      <ul>
+{facts && (
+  <div>
+    <h3>Wortkuriositäten</h3>
+    <ul>
+      <li>
+        <span class={facts.isPalindrome ? "is-fact-yes" : undefined}>
+          {facts.isPalindrome ? "✓ Palindrom" : "✗ Kein Palindrom"}
+        </span>
+      </li>
+      <li>
+        {facts.hasAllVowels
+          ? "✓ Enthält alle deutschen Vokale"
+          : "✗ Enthält nicht alle deutschen Vokale (a, e, i, o, u, ä, ö, ü)"}
+      </li>
+      {facts.longestConsonantRun.length >= 3 && (
         <li>
-          <span class={facts.isPalindrome ? "is-fact-yes" : undefined}>
-            {facts.isPalindrome ? "✓ Palindrom" : "✗ Kein Palindrom"}
-          </span>
+          ✓ Längste Konsonantenfolge: <strong>{facts.longestConsonantRun.chars}</strong> (
+          {facts.longestConsonantRun.length} Zeichen)
         </li>
-        <li>
-          {facts.hasAllVowels
-            ? "✓ Enthält alle deutschen Vokale"
-            : "✗ Enthält nicht alle deutschen Vokale (a, e, i, o, u, ä, ö, ü)"}
-        </li>
-        {facts.longestConsonantRun.length >= 3 && (
-          <li>
-            ✓ Längste Konsonantenfolge:{" "}
-            <strong>{facts.longestConsonantRun.chars}</strong> (
-            {facts.longestConsonantRun.length} Zeichen)
-          </li>
-        )}
-        <li>
-          {facts.startsWithConsonant ? "Beginnt mit Konsonant" : "Beginnt mit Vokal"},{" "}
-          {facts.endsWithConsonant ? "endet mit Konsonant" : "endet mit Vokal"}
-        </li>
-      </ul>
-    </div>
-  )
-}
+      )}
+      <li>
+        {facts.startsWithConsonant ? "Beginnt mit Konsonant" : "Beginnt mit Vokal"},{" "}
+        {facts.endsWithConsonant ? "endet mit Konsonant" : "endet mit Vokal"}
+      </li>
+    </ul>
+  </div>
+)}
 
 <style>
   .is-fact-yes {
@@ -926,8 +919,9 @@ Create `src/components/word/WordDecomposition.astro`:
 
 ```astro
 ---
-import { decomposeCompoundWord } from "@utils/wordHelper";
 import { routeToWord } from "@utils/helpers";
+import { decomposeCompoundWord } from "@utils/wordHelper";
+
 import type { BerlinerWord } from "@/gql/entity-types";
 
 interface Props {
@@ -944,35 +938,28 @@ const wordMap = new Map(
 );
 ---
 
-{
-  parts && parts.length >= 2 && (
-    <div>
-      <h3>Wortzerlegung</h3>
-      <div class="c-single-word__word-parts">
-        {parts.map((part, i) => {
-          const linked = wordMap.get(part);
-          return (
-            <>
-              {i > 0 && (
-                <span class="c-single-word__word-parts-plus">+</span>
-              )}
-              {linked ? (
-                <a
-                  class="c-single-word__word-part"
-                  href={routeToWord(linked.slug ?? undefined)}
-                >
-                  {part}
-                </a>
-              ) : (
-                <span class="c-single-word__word-part">{part}</span>
-              )}
-            </>
-          );
-        })}
-      </div>
+{parts && parts.length >= 2 && (
+  <div>
+    <h3>Wortzerlegung</h3>
+    <div class="c-single-word__word-parts">
+      {parts.map((part, i) => {
+        const linked = wordMap.get(part);
+        return (
+          <>
+            {i > 0 && <span class="c-single-word__word-parts-plus">+</span>}
+            {linked ? (
+              <a class="c-single-word__word-part" href={routeToWord(linked.slug ?? undefined)}>
+                {part}
+              </a>
+            ) : (
+              <span class="c-single-word__word-part">{part}</span>
+            )}
+          </>
+        );
+      })}
     </div>
-  )
-}
+  </div>
+)}
 ```
 
 - [ ] **Step 2: Commit**
@@ -998,8 +985,9 @@ Create `src/components/word/WordSimilarSpelling.astro`:
 
 ```astro
 ---
-import { similarWords } from "@utils/wordHelper";
 import { routeToWord } from "@utils/helpers";
+import { similarWords } from "@utils/wordHelper";
+
 import type { BerlinerWord } from "@/gql/entity-types";
 
 interface Props {
@@ -1018,22 +1006,20 @@ const similar = similarWords(allWords, currentWord)
   .slice(0, MAX_RESULTS);
 ---
 
-{
-  similar.length > 0 && (
-    <div>
-      <h3>Ähnliche Schreibweise</h3>
-      <ul>
-        {similar.map((r) => (
-          <li>
-            <a href={routeToWord(r.word?.slug ?? undefined)}>
-              {r.word?.wordProperties?.berlinerisch}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
+{similar.length > 0 && (
+  <div>
+    <h3>Ähnliche Schreibweise</h3>
+    <ul>
+      {similar.map((r) => (
+        <li>
+          <a href={routeToWord(r.word?.slug ?? undefined)}>
+            {r.word?.wordProperties?.berlinerisch}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+)}
 ```
 
 - [ ] **Step 2: Commit**
@@ -1057,8 +1043,9 @@ Create `src/components/word/WordAnagrams.astro`:
 
 ```astro
 ---
-import { findAnagrams } from "@utils/wordHelper";
 import { routeToWord } from "@utils/helpers";
+import { findAnagrams } from "@utils/wordHelper";
+
 import type { BerlinerWord } from "@/gql/entity-types";
 
 interface Props {
@@ -1070,25 +1057,21 @@ const { word, allWords } = Astro.props;
 const anagrams = findAnagrams(word, allWords);
 ---
 
-{
-  anagrams.length > 0 && (
-    <section>
-      <h2>Buchstabenspiele</h2>
-      <div>
-        <h3>Anagramme</h3>
-        <ul>
-          {anagrams.map((w) => (
-            <li>
-              <a href={routeToWord(w.slug ?? undefined)}>
-                {w.wordProperties?.berlinerisch}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  )
-}
+{anagrams.length > 0 && (
+  <section>
+    <h2>Buchstabenspiele</h2>
+    <div>
+      <h3>Anagramme</h3>
+      <ul>
+        {anagrams.map((w) => (
+          <li>
+            <a href={routeToWord(w.slug ?? undefined)}>{w.wordProperties?.berlinerisch}</a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+)}
 ```
 
 - [ ] **Step 2: Commit**
@@ -1112,8 +1095,9 @@ Create `src/components/word/WordAlphabetNav.astro`:
 
 ```astro
 ---
-import { alphabeticNeighbors } from "@utils/wordHelper";
 import { routeToWord } from "@utils/helpers";
+import { alphabeticNeighbors } from "@utils/wordHelper";
+
 import type { BerlinerWord } from "@/gql/entity-types";
 
 interface Props {
@@ -1130,39 +1114,31 @@ const { before, after } = alphabeticNeighbors(allWords, currentWord, 3);
   <div class="c-single-word__alpha-nav">
     <div class="c-single-word__alpha-col">
       <p class="c-single-word__alpha-label">← Wörter davor</p>
-      {
-        before.length > 0 ? (
-          <ul>
-            {before.map((w) => (
-              <li>
-                <a href={routeToWord(w.slug ?? undefined)}>
-                  {w.wordProperties?.berlinerisch}
-                </a>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>—</p>
-        )
-      }
+      {before.length > 0 ? (
+        <ul>
+          {before.map((w) => (
+            <li>
+              <a href={routeToWord(w.slug ?? undefined)}>{w.wordProperties?.berlinerisch}</a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>—</p>
+      )}
     </div>
     <div class="c-single-word__alpha-col">
       <p class="c-single-word__alpha-label">Wörter danach →</p>
-      {
-        after.length > 0 ? (
-          <ul>
-            {after.map((w) => (
-              <li>
-                <a href={routeToWord(w.slug ?? undefined)}>
-                  {w.wordProperties?.berlinerisch}
-                </a>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>—</p>
-        )
-      }
+      {after.length > 0 ? (
+        <ul>
+          {after.map((w) => (
+            <li>
+              <a href={routeToWord(w.slug ?? undefined)}>{w.wordProperties?.berlinerisch}</a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>—</p>
+      )}
     </div>
   </div>
 </section>
@@ -1239,16 +1215,14 @@ Find the closing `</section>` of the Quantitative Linguistik block (contains the
 Find the Phonologie section (contains `ähnlich klingende Wörter`). Add `WordSimilarSpelling` after the existing similar-sounding words list:
 
 ```astro
-{
-  similarSoundingWords(allWords, word).find((word) => word.isSimilar) && (
-    <section>
-      <h2>Phonologie</h2>
-      <h3>Ähnlich klingende Wörter</h3>
-      {/* ...existing SoundEx list... */}
-      <WordSimilarSpelling allWords={allWords} currentWord={word} />
-    </section>
-  )
-}
+{similarSoundingWords(allWords, word).find((word) => word.isSimilar) && (
+  <section>
+    <h2>Phonologie</h2>
+    <h3>Ähnlich klingende Wörter</h3>
+    {/* ...existing SoundEx list... */}
+    <WordSimilarSpelling allWords={allWords} currentWord={word} />
+  </section>
+)}
 ```
 
 Note: If the Phonologie section is currently hidden when no SoundEx matches exist, extract `WordSimilarSpelling` to its own block outside the conditional so it can appear independently:

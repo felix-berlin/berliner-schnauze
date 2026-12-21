@@ -1,6 +1,6 @@
 import BonTeaser from "@components/home/BonTeaser.vue";
 import { flushPromises, mount } from "@vue/test-utils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const trackEvent = vi.hoisted(() => vi.fn());
 vi.mock("@utils/analytics", () => ({ trackEvent }));
 
@@ -26,9 +26,14 @@ type W = ReturnType<typeof mountIt>;
 const button = (w: W, label: string) => w.findAll("button").find((b) => b.text().includes(label));
 const status = (w: W) => w.get('[role="status"]').text();
 
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+});
+
 afterEach(() => {
   document.body.innerHTML = "";
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("BonTeaser", () => {
@@ -109,8 +114,12 @@ describe("BonTeaser", () => {
     const w = mountIt();
     const card = w.get('[role="status"]').element.previousElementSibling as HTMLElement;
     const swipe = (from: number, to: number) => {
-      card.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientX: from }));
-      card.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, clientX: to }));
+      card.dispatchEvent(
+        new PointerEvent("pointerdown", { bubbles: true, clientX: from, pointerId: 1 }),
+      );
+      card.dispatchEvent(
+        new PointerEvent("pointerup", { bubbles: true, clientX: to, pointerId: 1 }),
+      );
     };
     swipe(100, 130);
     await flushPromises();
