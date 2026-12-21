@@ -10,6 +10,10 @@ test.use({ serviceWorkers: "block" });
 const WORD = "/wort/anmachen";
 // The ⋮ menu sits at the page end below the desktop only (wortseite-v22 SPEC §8); its tests run on the tablet.
 const TABLET = 834;
+// Clicks on items of an open menu (a fixed, anchor-positioned popover). A retry after "not stable" (the menu's
+// drop-in) makes Playwright call scrollIntoView({ block: "end" }); for an anchored element Chromium then scrolls the
+// page, the menu follows a frame later, the click lands on the page beside it and light-dismisses the menu.
+const IN_MENU = { scroll: "none" } as const;
 
 const stubTurnstile = (page: Page) =>
   page.addInitScript(() => {
@@ -46,7 +50,12 @@ const open = async (page: Page, path = WORD, width = 1280) => {
   });
   const left = page.locator("astro-island[ssr]");
   for (let n = await left.count(); n > 0; n = await left.count()) {
-    await left.first().scrollIntoViewIfNeeded();
+    // The island may hydrate between count() and the scroll: the locator would then wait for an element that is gone
+    // until the test times out. A short timeout is enough, the poll below decides whether anything hydrated.
+    await left
+      .first()
+      .scrollIntoViewIfNeeded({ timeout: 2000 })
+      .catch(() => {});
     await expect.poll(() => left.count()).toBeLessThan(n);
   }
   await page.evaluate(() => window.scrollTo({ behavior: "instant", top: 0 }));
@@ -155,7 +164,7 @@ test.describe("actions menu", () => {
     await open(page, WORD, TABLET);
     await page.getByRole("button", { exact: true, name: "Mehr" }).click();
     const menu = page.getByRole("menu", { exact: true, name: "Mehr" });
-    await menu.getByRole("menuitem", { name: /Link kopieren/ }).click();
+    await menu.getByRole("menuitem", { name: /Link kopieren/ }).click(IN_MENU);
     await expect(menu.getByRole("menuitem", { name: /Link kopiert/ })).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/wort\/anmachen$/);
   });
@@ -163,7 +172,7 @@ test.describe("actions menu", () => {
   test("cites in three formats and copies the citation", async ({ page }) => {
     await open(page, WORD, TABLET);
     await page.getByRole("button", { exact: true, name: "Mehr" }).click();
-    await page.getByRole("menuitem", { name: /Zitieren/ }).click();
+    await page.getByRole("menuitem", { name: /Zitieren/ }).click(IN_MENU);
     const cite = page.getByRole("region", { name: "Zitieren" });
     await expect(cite).toBeVisible();
     const tabs = cite.getByRole("tab");
@@ -180,7 +189,7 @@ test.describe("report", () => {
   test("scrolls to the report line and focuses the first choice", async ({ page }) => {
     await open(page, WORD, TABLET);
     await page.getByRole("button", { exact: true, name: "Mehr" }).click();
-    await page.getByRole("menuitem", { name: /Fehler melden/ }).click();
+    await page.getByRole("menuitem", { name: /Fehler melden/ }).click(IN_MENU);
     const form = page.locator("#contribute-error");
     await expect(form).toBeVisible();
     const first = form.getByRole("button", { name: "Bedeutung" });
@@ -366,7 +375,7 @@ test.describe("keyboard", () => {
   test("the citation tabs follow the arrow keys", async ({ page }) => {
     await open(page, WORD, TABLET);
     await page.getByRole("button", { exact: true, name: "Mehr" }).click();
-    await page.getByRole("menuitem", { name: /Zitieren/ }).click();
+    await page.getByRole("menuitem", { name: /Zitieren/ }).click(IN_MENU);
     const tabs = page.getByRole("region", { name: "Zitieren" }).getByRole("tab");
     const selected = tabs.and(page.locator('[aria-selected="true"]'));
     await expect(selected).toBeFocused();
@@ -582,7 +591,7 @@ test.describe("Jeschichten link", () => {
         timeout: 1000,
       });
     }).toPass();
-    await page.getByRole("menuitem", { name: "Link kopieren" }).click();
+    await page.getByRole("menuitem", { name: "Link kopieren" }).click(IN_MENU);
     // The visible toast, not its copy in the screen reader announcement.
     await expect(
       page.locator(".c-toast-notify").filter({ hasText: "Link zur Jeschichte kopiert" }),
