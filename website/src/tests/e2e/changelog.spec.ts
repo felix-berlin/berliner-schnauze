@@ -14,14 +14,4 @@ test.describe("Changelog (/changelog)", () => {
     await expect(page).toHaveURL(new RegExp(`${href}$`), { timeout: 15_000 });
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
-
-  test("technischer Changelog zeigt Versionen mit Commit-Links", async ({ page }) => {
-    await page.goto("/technischer-changelog");
-
-    await expect(page).toHaveTitle(/Technischer Changelog/);
-    await expect(page.getByRole("heading", { level: 1, name: "Changelog" }).first()).toBeVisible();
-    await expect(
-      page.locator('main a[href*="github.com/felix-berlin/berliner-schnauze/commit/"]').first(),
-    ).toBeVisible();
-  });
 });

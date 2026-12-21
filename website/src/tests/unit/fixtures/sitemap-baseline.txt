@@ -69,7 +69,6 @@
 /magazin
 /magazin/berlinerische-woerter-herkunft
 /spenden
-/technischer-changelog
 /themen
 /themen/alkohol-kneipe
 /themen/alltag-wohnen

@@ -203,7 +203,7 @@
         <a
           v-if="duplicate"
           class="c-button"
-          data-variant="primary"
+          data-variant="primary center-icon"
           :href="`/wort/${duplicate.slug}`"
         >
           Zur Wortseite und dort ergänzen

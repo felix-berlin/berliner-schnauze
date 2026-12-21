@@ -107,3 +107,25 @@ export type HeroMedia = Pick<Media, "focalX" | "focalY"> & { alt: string; url: s
 /** SPEC F2 screenshot: `fit-in/<width>x0`, only ever scaled down, never cropped. */
 export const screenshotSrc = (url: string, width: number): string =>
   signImagorPath(buildImagorPath(url, { format: "avif", height: 0, mode: "fit-in", width }));
+
+// The generated CHANGELOG.md as HTML: a version starts at `<h1|h2 id=…><a href=compare/…>x.y.z</a> (date)` (a prerelease like 2.0.0-beta.1 too, so it ends the section above it), the commit
+// sections (`### Features`, `### Bug Fixes` …) and their lists follow up to the next version heading.
+const VERSION_HEADING = /<h[12] id="[^"]*"><a href="[^"]*">([^<]+)<\/a>[^<]*<\/h[12]>/g;
+
+/**
+ * The commits of `version` out of the compiled CHANGELOG.md: their sections as HTML (the `###` headings one level
+ * down, they sit under a heading of the version page) and the number of commits; null for a version without commits.
+ */
+export const commitsOf = (
+  html: string,
+  version: string,
+): { count: number; html: string } | null => {
+  const headings = [...html.matchAll(VERSION_HEADING)];
+  const at = headings.findIndex((match) => match[1] === version);
+  if (at < 0) return null;
+  const start = headings[at]!.index + headings[at]![0].length;
+  const section = html.slice(start, headings[at + 1]?.index).trim();
+  const count = section.match(/<li>/g)?.length ?? 0;
+  if (count === 0) return null;
+  return { count, html: section.replaceAll(/<(\/?)h3/g, "<$1h4") };
+};

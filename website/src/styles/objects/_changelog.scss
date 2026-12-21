@@ -557,6 +557,36 @@
         font-size: var(--_fs22);
       }
 
+      // The generated commit list under the written notes: a small title, its sections (h4) and the commit lists.
+      .commits-title,
+      .commits h4 {
+        margin: var(--space-5) 0 var(--space-2);
+        font-size: var(--font-size-base);
+        font-weight: var(--font-weight-bold);
+        color: var(--_strong);
+      }
+
+      .commits {
+        margin-block-start: var(--space-5);
+        padding-block-start: var(--space-1);
+        border-block-start: 1px solid var(--_line);
+      }
+
+      // The rule above the block already separates it from the notes.
+      .commits-title {
+        margin-block-start: var(--space-3);
+      }
+
+      // Without written notes the accordion's own rule is enough.
+      .commits:first-child {
+        margin-block-start: 0;
+        border-block-start: none;
+      }
+
+      .commits a {
+        overflow-wrap: anywhere;
+      }
+
       ul {
         margin: 0 0 var(--space-5);
         padding-inline-start: var(--_e1-1);
