@@ -128,7 +128,7 @@
       "allowedVersions": "<7"
     },
     {
-      "description": "11.24 adds server module version injection; with 11.28 Astro sync passes but the Vite client build fails parsing @sentry/bundler-plugins. Recheck with the production website build.",
+      "description": "With 11.28 Astro sync passes but the Vite client build fails parsing @sentry/bundler-plugins (the failure is assumed to start at 11.24, the versions in between were not tested). Recheck with the production website build.",
       "matchPackageNames": ["@sentry/astro"],
       "allowedVersions": "<11.24.0"
     },
