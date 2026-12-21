@@ -74,6 +74,17 @@ vi.mock("@services/payload/changelogs.ts", () => ({
   fetchDraftChangelog: vi.fn(),
 }));
 vi.mock("@services/preview.ts", () => ({ previewDraft }));
+// The generated CHANGELOG.md, compiled: 6.0.0 and 5.2.1 have commits, 5.2.0 has none.
+vi.mock("../../../../../../CHANGELOG.md", () => ({
+  compiledContent: async () =>
+    [
+      '<h1 id="changelog">Changelog</h1>',
+      '<h1 id="600"><a href="https://example.test/compare/v5.2.1...v6.0.0">6.0.0</a> (2026-11-30)</h1>',
+      '<h3 id="features">Features</h3><ul><li><strong>search:</strong> rebuild</li><li>second</li></ul>',
+      '<h2 id="521"><a href="https://example.test/compare/v5.2.0...v5.2.1">5.2.1</a> (2026-11-20)</h2>',
+      '<h3 id="bug-fixes">Bug Fixes</h3><ul><li>one fix</li></ul>',
+    ].join("\n"),
+}));
 
 describe("changelog/[version].astro", () => {
   let render: (props?: Record<string, unknown>, params?: Record<string, string>) => Promise<string>;
@@ -142,7 +153,27 @@ describe("changelog/[version].astro", () => {
     expect(summary.textContent).toContain("Verbesserungen im Hintergrund");
     expect(summary.textContent).toContain("5 Punkte");
     expect(details.querySelector("li")?.textContent).toBe("Index");
-    expect(await render({}, { version: "5.2.1" })).not.toContain("<details");
+  });
+
+  it("lists the commits of the version below the notes, with their sections one level down", async () => {
+    const result = await render({}, { version: "6.0.0" });
+    const details = new JSDOM(result).window.document.querySelector("details")!;
+    expect(details.querySelector(".commits-title")?.textContent).toBe("Alle Commits");
+    expect(details.querySelector(".commits h4")?.textContent).toBe("Features");
+    expect(details.querySelectorAll(".commits li")).toHaveLength(2);
+    expect(details.querySelector(".commits")?.textContent).not.toContain("one fix");
+  });
+
+  it("shows only the commits, counted, when a version has no written notes", async () => {
+    const result = await render({}, { version: "5.2.1" });
+    const details = new JSDOM(result).window.document.querySelector("details")!;
+    expect(details.querySelector(":scope > summary")?.textContent).toContain("1 Punkt");
+    expect(details.querySelector(".commits li")?.textContent).toBe("one fix");
+  });
+
+  it("has no section for a version without notes and without commits", async () => {
+    previewDraft.mockResolvedValueOnce({ ...entries[2], tech: null });
+    expect(await render({}, { version: "5.2.0" })).not.toContain("<details");
   });
 
   it("links older and newer versions, dropping the missing one at the edges", async () => {

@@ -8,6 +8,7 @@ vi.mock("astro:env/server", () => ({
 
 const {
   cleanTitle,
+  commitsOf,
   dayOfMonth,
   groupByYear,
   neighbours,
@@ -150,5 +151,42 @@ describe("screenshotSrc", () => {
     expect(screenshotSrc(url, 1280)).toBe(
       signed(`fit-in/1280x0/filters:format(avif):quality(80)/${encoded}`),
     );
+  });
+});
+
+describe("commitsOf", () => {
+  const html = [
+    '<h1 id="changelog">Changelog</h1><p>intro</p>',
+    '<h2 id="a"><a href="https://x.test/compare/v6.0.0...v6.0.1">6.0.1</a> (2026-12-01)</h2>',
+    '<h3 id="bug-fixes">Bug Fixes</h3><ul><li>fix</li></ul>',
+    '<h1 id="b"><a href="https://x.test/compare/v5.9.0...v6.0.0">6.0.0</a> (2026-11-30)</h1>',
+    '<h3 id="features">Features</h3><ul><li>one</li><li>two</li></ul>',
+    '<h2 id="c"><a href="https://x.test/compare/v5.8.0...v5.9.0">5.9.0</a> (2026-11-01)</h2>',
+    "<p>no commits</p>",
+    '<h1 id="d"><a href="https://x.test/compare/v5.7.0...v5.8.0-beta.1">5.8.0-beta.1</a> (2026-10-01)</h1>',
+    '<h3 id="f">Features</h3><ul><li>beta</li></ul>',
+  ].join("\n");
+
+  it("returns the section of one version up to the next version heading", () => {
+    const commits = commitsOf(html, "6.0.0")!;
+    expect(commits.count).toBe(2);
+    expect(commits.html).toContain("<li>two</li>");
+    expect(commits.html).not.toContain("fix");
+  });
+
+  it("ends a section at a prerelease heading too", () => {
+    expect(commitsOf(html, "5.9.0")).toBeNull();
+    expect(commitsOf(html, "5.8.0-beta.1")?.count).toBe(1);
+  });
+
+  it("moves the section headings one level down", () => {
+    const commits = commitsOf(html, "6.0.1")!;
+    expect(commits.html).toContain('<h4 id="bug-fixes">Bug Fixes</h4>');
+    expect(commits.html).not.toContain("<h3");
+  });
+
+  it("is null for an unknown version and for one without commits", () => {
+    expect(commitsOf(html, "1.0.0")).toBeNull();
+    expect(commitsOf(html, "5.9.0")).toBeNull();
   });
 });

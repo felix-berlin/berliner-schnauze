@@ -8,7 +8,8 @@ import ChevronLeft from '~icons/lucide/chevron-left';
 import ChevronRight from '~icons/lucide/chevron-right';
 import { fetchAllChangelogs, fetchDraftChangelog } from '@services/payload/changelogs.ts';
 import { previewDraft } from '@services/preview.ts';
-import { type HeroMedia, neighbours, versionKind } from '@lib/changelog.ts';
+import { commitsOf, type HeroMedia, neighbours, versionKind } from '@lib/changelog.ts';
+import { compiledContent } from '../../../../CHANGELOG.md';
 import { getImage } from 'astro:assets';
 import { formattedDate } from '@utils/helpers';
 import { SITE_URL } from 'astro:env/client';
@@ -22,6 +23,10 @@ const [draft, all] = await Promise.all([previewDraft(Astro, 'changelogs', versio
 const entry = draft ?? all.find((e) => e.version === version);
 if (!entry) return Astro.rewrite('/404');
 const { description, heroImage, html, lede, pages = [], releaseDate, tech, title } = entry;
+
+// The generated commit list of this version (semantic-release), shown below the hand-written background notes.
+const commits = commitsOf(await compiledContent(), entry.version);
+const techCount = tech?.count ?? commits?.count ?? 0;
 
 const major = versionKind(entry.version) === 'major';
 // SPEC F2: the title image only on major versions.
@@ -108,16 +113,24 @@ if (!draft) Astro.cache?.set({ maxAge: 3600, swr: 86400 });
       <div class='body' set:html={html} />
 
       {
-        tech && (
+        (tech || commits) && (
           <BaseAccordion class='tech'>
             <AccordionItem>
               <AccordionTrigger>
                 <span class='tech-title'>Verbesserungen im Hintergrund</span>
-                <span class='count' slot='extra'>{tech.count} {tech.count === 1 ? 'Punkt' : 'Punkte'}</span>
+                <span class='count' slot='extra'>{techCount} {techCount === 1 ? 'Punkt' : 'Punkte'}</span>
                 <ChevronDown height='20' slot='icon' width='20' />
               </AccordionTrigger>
               <AccordionContent>
-                <Fragment set:html={tech.html} />
+                {tech && <Fragment set:html={tech.html} />}
+                {
+                  commits && (
+                    <section class='commits'>
+                      <h3 class='commits-title'>Alle Commits</h3>
+                      <Fragment set:html={commits.html} />
+                    </section>
+                  )
+                }
               </AccordionContent>
             </AccordionItem>
           </BaseAccordion>
