@@ -34,11 +34,12 @@ test.describe("Wort vorschlagen (/wort-vorschlagen)", () => {
     ).toEqual([]);
   });
 
+  // The link under the word list: header, menu and footer go to the page, links in the content open the modal.
   test("ein Link zur Seite öffnet das Modal, Esc schließt es und der Entwurf bleibt", async ({
     page,
   }) => {
     await page.goto("/wort");
-    await page.getByRole("link", { name: "Wort vorschlagen" }).first().click();
+    await page.getByRole("main").getByRole("link", { name: "Wort vorschlagen" }).click();
 
     const dialog = page.getByRole("dialog", { name: "Wort vorschlagen" });
     await expect(dialog).toBeVisible();
@@ -46,7 +47,7 @@ test.describe("Wort vorschlagen (/wort-vorschlagen)", () => {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
 
-    await page.getByRole("link", { name: "Wort vorschlagen" }).first().click();
+    await page.getByRole("main").getByRole("link", { name: "Wort vorschlagen" }).click();
     await expect(dialog.getByLabel("Berliner Wort oder Redewendung")).toHaveValue("Kiezkrawall");
   });
 
@@ -67,7 +68,7 @@ test.describe("Wort vorschlagen (/wort-vorschlagen)", () => {
         pages.push(r.url()),
     );
 
-    await page.getByRole("link", { name: "Wort vorschlagen" }).first().click();
+    await page.getByRole("main").getByRole("link", { name: "Wort vorschlagen" }).click();
     await expect(page.getByRole("dialog", { name: "Wort vorschlagen" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: "Wort vorschlagen" })).toBeHidden();
