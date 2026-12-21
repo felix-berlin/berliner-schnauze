@@ -3,7 +3,7 @@
 
 Aufruf (Secrets über Infisical):
     npx infisical run -- .venv-anki/bin/python scripts/build_anki_decks.py
-Braucht PAYLOAD_URL (z. B. https://cms.berliner-schnauze.wtf) und PAYLOAD_API_KEY
+Braucht PAYLOAD_SERVER_URL (z. B. https://cms.berliner-schnauze.wtf) und PAYLOAD_API_KEY
 (API-Key eines Payload-Users, im Admin unter Users -> "Enable API Key").
 Ausgabe: dist-anki/*.apkg
 """
@@ -190,9 +190,9 @@ def payload_to_node(doc):
 
 
 def credentials():
-    url, key = os.environ.get("PAYLOAD_URL"), os.environ.get("PAYLOAD_API_KEY")
+    url, key = os.environ.get("PAYLOAD_SERVER_URL"), os.environ.get("PAYLOAD_API_KEY")
     if not url or not key:
-        sys.exit("PAYLOAD_URL und PAYLOAD_API_KEY müssen gesetzt sein (npx infisical run -- ...)")
+        sys.exit("PAYLOAD_SERVER_URL und PAYLOAD_API_KEY müssen gesetzt sein (npx infisical run -- ...)")
     return url, key
 
 
