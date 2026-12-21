@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.20.1](https://github.com/felix-berlin/berliner-schnauze/compare/v6.20.0...v6.20.1) (2026-12-21)
+
+### Bug Fixes
+
+* **dev:** restore changelog deep links and address review findings ([ec6dd28](https://github.com/felix-berlin/berliner-schnauze/commit/ec6dd289a8221e445bfa055a5aeb3a5b7820da59))
+
 # [6.20.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.19.4...v6.20.0) (2026-12-21)
 
 ### Bug Fixes
