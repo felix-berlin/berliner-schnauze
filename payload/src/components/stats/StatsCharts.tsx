@@ -130,17 +130,21 @@ export function StatsCharts({ data, previous, range, series, view, split }: Prop
   const lineData = useMemo(
     () => ({
       labels: bucketed.labels.map((l) => formatLabel(l, bucketed.mode)),
-      datasets: METRICS.map((m, i) => ({
-        label: METRIC_LABELS[m],
-        data: bucketed.values[m],
-        borderColor: colors.series[i],
-        backgroundColor: withAlpha(colors.series[i], 0.2),
-        fill: view === "flaeche",
-        hidden: !series.includes(m),
-        pointRadius: bucketed.labels.length > 60 ? 0 : 3,
-        tension: 0.25,
-        yAxisID: m === "views" ? "y" : "y1",
-      })),
+      datasets: METRICS.map((m, i) => {
+        // SERIES in themeColors.ts has one entry per metric; text color only if they drift apart.
+        const color = colors.series[i] ?? colors.text;
+        return {
+          label: METRIC_LABELS[m],
+          data: bucketed.values[m],
+          borderColor: color,
+          backgroundColor: withAlpha(color, 0.2),
+          fill: view === "flaeche",
+          hidden: !series.includes(m),
+          pointRadius: bucketed.labels.length > 60 ? 0 : 3,
+          tension: 0.25,
+          yAxisID: m === "views" ? "y" : "y1",
+        };
+      }),
     }),
     [bucketed, colors, series, view],
   );

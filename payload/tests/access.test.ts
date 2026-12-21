@@ -315,7 +315,7 @@ describe("site reads (req.context.siteRead, Local API only)", () => {
     const doc = await payload.findByID({
       collection: "words",
       depth: 1,
-      id: ids.published,
+      id: ids.published!,
       ...site("published"),
     });
     expect(doc.related?.map((r) => r.word)).toEqual([ids.draft]);

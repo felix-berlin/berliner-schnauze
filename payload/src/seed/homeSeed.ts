@@ -215,7 +215,7 @@ async function seedWordOfTheDayIpa(payload: Payload): Promise<number> {
     const sorted = [...list].sort((a, b) => ((a.slug ?? "") < (b.slug ?? "") ? -1 : 1));
     if (!sorted.length) continue;
     for (let d = 0; d < DAYS; d++) {
-      const word = sorted[(today + d) % sorted.length];
+      const word = sorted[(today + d) % sorted.length]!; // non-empty, checked above
       picks.set(String(word.id), word);
     }
   }

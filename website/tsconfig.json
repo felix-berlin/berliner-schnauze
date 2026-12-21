@@ -39,8 +39,6 @@
       "vite-plugin-pwa/info",
       "vite-plugin-pwa/pwa-assets"
     ],
-    // https://bobbyhadz.com/blog/typescript-module-can-only-be-default-imported-esmoduleinterop
-    "esModuleInterop": true,
     // de-compromise ships broken .d.ts files; don't fail typechecking on third-party declarations
     "skipLibCheck": true
   }

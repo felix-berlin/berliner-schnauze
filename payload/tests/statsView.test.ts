@@ -64,8 +64,8 @@ describe("StatsView", () => {
     load.mockResolvedValueOnce(data(150)).mockResolvedValueOnce(data(100));
     const html = await render({ id: 1 });
     expect(load).toHaveBeenCalledTimes(2);
-    expect(load.mock.calls[0][2]).toBeUndefined();
-    expect(load.mock.calls[1][2]).toEqual({ tops: false });
+    expect(load.mock.calls[0]?.[2]).toBeUndefined();
+    expect(load.mock.calls[1]?.[2]).toEqual({ tops: false });
     expect(html).toContain("+50 %");
     expect(html).toContain("Kiez");
     expect(html).toContain("90 % · 14 Stimmen");
@@ -86,7 +86,7 @@ describe("StatsView", () => {
     expect(html).not.toContain("+50 %");
     expect(html).not.toContain("nicht verfügbar");
     expect(logger.error).toHaveBeenCalledTimes(1);
-    expect(logger.error.mock.calls[0][0]).toMatchObject({ msg: "[stats] admin stats failed" });
+    expect(logger.error.mock.calls[0]?.[0]).toMatchObject({ msg: "[stats] admin stats failed" });
   });
 
   it("shows a message and logs the range when the current range fails", async () => {
@@ -94,7 +94,7 @@ describe("StatsView", () => {
     const html = await render({ id: 1 });
     expect(html).toContain("nicht verfügbar");
     expect(html).not.toContain("Kiez");
-    expect(logger.error.mock.calls[0][0].range).toEqual(
+    expect(logger.error.mock.calls[0]?.[0].range).toEqual(
       expect.objectContaining({ from: expect.any(String), to: expect.any(String) }),
     );
   });

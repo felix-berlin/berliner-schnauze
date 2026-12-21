@@ -78,6 +78,9 @@ jobs:
       - name: Lint CMS
         run: pnpm --filter payload-app run lint:check
 
+      - name: Type check CMS
+        run: pnpm --filter payload-app run typechecking
+
       - name: Format check
         working-directory: .
         run: pnpm run format:check

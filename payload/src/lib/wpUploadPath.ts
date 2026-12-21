@@ -3,7 +3,7 @@ export function wpUploadPath(url: string): string {
   const marker = "/wp-content/uploads/";
   const i = url.indexOf(marker);
   const rest = i === -1 ? url : url.slice(i + marker.length);
-  const clean = rest.split(/[?#]/)[0];
+  const clean = rest.split(/[?#]/)[0] ?? rest;
   try {
     return decodeURIComponent(clean);
   } catch {

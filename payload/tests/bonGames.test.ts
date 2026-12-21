@@ -56,7 +56,7 @@ describe("bon-games", () => {
     await report(3);
     await report(4);
     expect(send).toHaveBeenCalledOnce();
-    expect(send.mock.calls[0][0].text).toContain("Name: Kalle");
+    expect(send.mock.calls[0]?.[0].text).toContain("Name: Kalle");
     send.mockRestore();
   });
 

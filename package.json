@@ -44,7 +44,7 @@
     "build:local": "pnpm --filter website build:local",
     "test:unit": "pnpm --filter website test:unit",
     "lint": "pnpm --filter website --filter payload-app lint",
-    "typechecking": "pnpm --filter website typechecking",
+    "typechecking": "pnpm --filter website --filter payload-app typechecking",
     "format": "pnpm exec oxfmt .",
     "format:check": "pnpm exec oxfmt --check .",
     "cms:dev": "pnpm --filter payload-app dev",
