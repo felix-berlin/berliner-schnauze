@@ -22,6 +22,8 @@
     // Animate the native content slot. Fade everywhere ::details-content exists; the height slide is progressive
     // enhancement where interpolate-size is supported (Chromium), other browsers just fade.
     @include butler-mx.feature("motion") {
+      --_duration: var(--accordion-content-duration, var(--duration-base));
+
       interpolate-size: allow-keywords;
 
       &::details-content {
@@ -29,9 +31,9 @@
         block-size: 0;
         overflow-y: clip;
         transition:
-          opacity var(--duration-base) ease,
-          block-size var(--duration-base) ease,
-          content-visibility var(--duration-base) allow-discrete;
+          opacity var(--_duration) ease,
+          block-size var(--_duration) ease,
+          content-visibility var(--_duration) allow-discrete;
       }
 
       &[open]::details-content {
@@ -64,7 +66,7 @@
     }
 
     &:focus-visible {
-      outline-offset: var(--accordion-trigger-focus-offset, revert-layer);
+      outline-offset: var(--accordion-trigger-focus-offset, 2px);
     }
 
     @include butler-mx.feature("motion") {

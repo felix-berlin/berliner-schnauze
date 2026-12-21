@@ -86,7 +86,7 @@ through the public properties, set on its own element (they inherit):
 | `--accordion-trigger-padding-inline`       | `0`                                                                           |
 | `--accordion-trigger-min-block-size`       | `auto`                                                                        |
 | `--accordion-trigger-radius`               | `0`                                                                           |
-| `--accordion-trigger-focus-offset`         | the surrounding focus ring's offset                                           |
+| `--accordion-trigger-focus-offset`         | `2px`                                                                         |
 | `--accordion-trigger-color`                | `inherit`                                                                     |
 | `--accordion-trigger-font-family`          | `inherit`                                                                     |
 | `--accordion-trigger-font-weight`          | `inherit`                                                                     |
@@ -105,6 +105,7 @@ through the public properties, set on its own element (they inherit):
 | `--accordion-icon-padding`                 | `0`                                                                           |
 | `--accordion-icon-color`                   | `inherit`                                                                     |
 | `--accordion-icon-open-rotate`             | `180deg`                                                                      |
+| `--accordion-content-duration`             | `var(--duration-base)` (open and close animation)                             |
 | `--accordion-content-padding-block-start`  | `0`                                                                           |
 | `--accordion-content-padding-block-end`    | `var(--space-3)`                                                              |
 | `--accordion-content-padding-inline-start` | `0`                                                                           |

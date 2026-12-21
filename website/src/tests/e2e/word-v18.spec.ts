@@ -295,12 +295,12 @@ test.describe("mobile 390px", () => {
     await expect(page.getByRole("button", { name: /Alle 5 Jeschichten lesen/ })).toBeVisible();
 
     // Analysis: closed <details>, opens on click, the content shows.
-    const fold = page.locator(".c-word-analyse .fold").first();
+    const fold = page.locator(".c-word-analyse details").first();
     await fold.scrollIntoViewIfNeeded();
     await expect(fold).not.toHaveAttribute("open", "");
     await fold.locator("summary").click();
     await expect(fold).toHaveAttribute("open", "");
-    await expect(fold.locator(".fold-body")).toBeVisible();
+    await expect(fold.getByRole("term").first()).toBeVisible();
 
     // The district question starts with the list.
     const area = await voteSay(page);

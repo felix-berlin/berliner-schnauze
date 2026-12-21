@@ -358,6 +358,10 @@
 
     // The accordions are restyled through their public --accordion-* properties; the slot content is styled here.
     .older-years {
+      // Instant: a #v… jump scrolls right after opening the year, so its height must be there at once.
+      --_instant: 0s;
+      --accordion-content-duration: var(--_instant);
+      --accordion-trigger-focus-offset: var(--_s3);
       --accordion-rule: var(--_divider);
       --accordion-rule-start: none;
       --accordion-trigger-gap: var(--_s14);
@@ -533,6 +537,7 @@
     }
 
     .tech {
+      --accordion-trigger-focus-offset: var(--_s3);
       --accordion-rule: var(--_divider);
       --accordion-trigger-gap: var(--space-3);
       --accordion-trigger-min-block-size: var(--_s60);

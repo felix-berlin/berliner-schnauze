@@ -141,6 +141,7 @@ describe("changelog/[version].astro", () => {
     const summary = details.querySelector(":scope > summary")!;
     expect(summary.textContent).toContain("Verbesserungen im Hintergrund");
     expect(summary.textContent).toContain("5 Punkte");
+    expect(details.querySelector("li")?.textContent).toBe("Index");
     expect(await render({}, { version: "5.2.1" })).not.toContain("<details");
   });
 
