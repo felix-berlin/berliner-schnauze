@@ -10,7 +10,10 @@ let stop: () => void;
 beforeEach(() => {
   openVorschlag.mockReset().mockResolvedValue(undefined);
   document.body.innerHTML = `
-    <a id="menu" href="/wort-vorschlagen">Wort vorschlagen</a>
+    <header><a id="header" href="/wort-vorschlagen">Wort vorschlagen</a></header>
+    <nav class="c-main-menu"><a id="menu" href="/wort-vorschlagen">Wort vorschlagen</a></nav>
+    <footer><a id="footer" href="/wort-vorschlagen">Wort vorschlagen</a></footer>
+    <a id="page" href="/wort-vorschlagen">Wort vorschlagen</a>
     <a id="search" href="/wort-vorschlagen?wort=Kiezkram">Wort vorschlagen</a>
     <a id="thema" href="/wort-vorschlagen" data-thema="essen">Wort vorschlagen</a>
     <a id="other" href="/wort/kiez">Kiez</a>`;
@@ -26,11 +29,16 @@ const click = (id: string, init: MouseEventInit = {}) => {
 
 describe("initVorschlagTriggers", () => {
   it("opens the modal instead of following the link", async () => {
-    expect(click("menu").defaultPrevented).toBe(true);
+    expect(click("page").defaultPrevented).toBe(true);
     await vi.waitFor(() => expect(openVorschlag).toHaveBeenCalled());
     expect(openVorschlag).toHaveBeenCalledWith(
-      expect.objectContaining({ thema: "", trigger: document.getElementById("menu"), word: "" }),
+      expect.objectContaining({ thema: "", trigger: document.getElementById("page"), word: "" }),
     );
+  });
+
+  it.each(["header", "menu", "footer"])("lets the %s link navigate to the page", (id) => {
+    expect(click(id).defaultPrevented).toBe(false);
+    expect(openVorschlag).not.toHaveBeenCalled();
   });
 
   it("hands over ?wort= and data-thema", async () => {
@@ -44,8 +52,8 @@ describe("initVorschlagTriggers", () => {
 
   it("leaves other links and modified clicks to the browser", () => {
     expect(click("other").defaultPrevented).toBe(false);
-    expect(click("menu", { ctrlKey: true }).defaultPrevented).toBe(false);
-    expect(click("menu", { button: 1 }).defaultPrevented).toBe(false);
+    expect(click("page", { ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(click("page", { button: 1 }).defaultPrevented).toBe(false);
     expect(openVorschlag).not.toHaveBeenCalled();
   });
 
@@ -57,7 +65,7 @@ describe("initVorschlagTriggers", () => {
       origin: location.origin,
     });
     openVorschlag.mockRejectedValue(new Error("chunk"));
-    click("menu");
+    click("page");
     await vi.waitFor(() => expect(assign).toHaveBeenCalled());
     vi.unstubAllGlobals();
   });
