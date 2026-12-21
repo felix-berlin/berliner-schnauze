@@ -16,6 +16,7 @@
   "compilerOptions": {
     "jsx": "preserve",
     "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true,
     "paths": {
       "@components/*": ["./src/components/*"],
       "@composables/*": ["./src/composable/*"],

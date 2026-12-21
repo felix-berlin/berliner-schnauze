@@ -29,7 +29,7 @@ beforeEach(() => {
   $bonStats.setKey("totalCorrect", 0);
   $bonStats.setKey("totalAnswered", 0);
   $bonStats.setKey("playerName", "");
-  vi.mocked(api.startRun).mockResolvedValue({ cards: stack(0), token: "tok" });
+  vi.mocked(api.startRun).mockResolvedValue({ cards: stack(0), tag: "K7QX", token: "tok" });
   vi.mocked(api.nextCards).mockResolvedValue(stack(20));
   vi.mocked(api.answerCard).mockResolvedValue(reply(true));
   vi.mocked(api.finishRun).mockResolvedValue(FINISH);
@@ -339,7 +339,7 @@ describe("useBon", () => {
   });
 
   it("an empty card reply is an error", async () => {
-    vi.mocked(api.startRun).mockResolvedValue({ cards: [], token: "tok" });
+    vi.mocked(api.startRun).mockResolvedValue({ cards: [], tag: "K7QX", token: "tok" });
     const bon = await started();
     expect(bon.phase.value).toBe("error");
   });
@@ -358,7 +358,7 @@ describe("useBon", () => {
   });
 
   it("end() early marks endedEarly and survives a rejected finish", async () => {
-    vi.mocked(api.finishRun).mockResolvedValue(undefined);
+    vi.mocked(api.finishRun).mockRejectedValue(new Error("finish failed"));
     const bon = await started();
     await play(bon, 2);
     await bon.end();

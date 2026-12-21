@@ -196,7 +196,7 @@ overrides:
 packageExtensionsChecksum: sha256-xvChmg4YebuUyn2ayUyg/gJfUADpzHazK285+hnfWTU=
 
 patchedDependencies:
-  astro-breadcrumbs@3.4.2: 18917fa10bbe93118e49d45388242e8b43e34cdc236f3726777f40cc4fd527c7
+  astro-breadcrumbs@3.4.2: 6de9ebc7184d18e1e1839b6b6580a039437682d64a9dd42282638d4f39425351
 
 importers:
 
@@ -370,7 +370,7 @@ importers:
         version: 7.5.2(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.2.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
       astro-breadcrumbs:
         specifier: ^3.4.2
-        version: 3.4.2(patch_hash=18917fa10bbe93118e49d45388242e8b43e34cdc236f3726777f40cc4fd527c7)(astro@7.5.2(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.2.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+        version: 3.4.2(patch_hash=6de9ebc7184d18e1e1839b6b6580a039437682d64a9dd42282638d4f39425351)(astro@7.5.2(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.2.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
       astro-matomo:
         specifier: ^1.12.0
         version: 1.12.0(astro@7.5.2(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.2.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
@@ -14158,7 +14158,7 @@ snapshots:
       estree-walker: 3.0.3
       js-tokens: 10.0.3
 
-  astro-breadcrumbs@3.4.2(patch_hash=18917fa10bbe93118e49d45388242e8b43e34cdc236f3726777f40cc4fd527c7)(astro@7.5.2(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.2.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)):
+  astro-breadcrumbs@3.4.2(patch_hash=6de9ebc7184d18e1e1839b6b6580a039437682d64a9dd42282638d4f39425351)(astro@7.5.2(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.2.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)):
     dependencies:
       astro: 7.5.2(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.2.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
 

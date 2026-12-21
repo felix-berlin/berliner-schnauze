@@ -108,12 +108,13 @@ export const PSEUDONYMS = [
 
 /** First unused pseudonym, starting at an index derived from the hex `tag`; when all are taken, the start name gets a number. */
 export const pickPseudonym = (tag: string, taken: Set<string>): string => {
-  const start = (parseInt(tag.slice(0, 8), 16) || 0) % PSEUDONYMS.length;
+  const start = Math.max(0, parseInt(tag.slice(0, 8), 16) || 0) % PSEUDONYMS.length;
   for (let i = 0; i < PSEUDONYMS.length; i++) {
     const name = PSEUDONYMS[(start + i) % PSEUDONYMS.length];
-    if (!taken.has(name)) return name;
+    if (name && !taken.has(name)) return name;
   }
+  const startName = PSEUDONYMS[start] ?? PSEUDONYMS[0];
   let n = 2;
-  while (taken.has(`${PSEUDONYMS[start]} ${n}`)) n++;
-  return `${PSEUDONYMS[start]} ${n}`;
+  while (taken.has(`${startName} ${n}`)) n++;
+  return `${startName} ${n}`;
 };

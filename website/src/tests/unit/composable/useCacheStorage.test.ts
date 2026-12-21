@@ -307,9 +307,8 @@ describe("useCacheStorage — loadCaches", () => {
     const { result, unmount } = withSetup(() => useCacheStorage());
     await result.loadCaches();
     const bucket = result.buckets.value.find((b) => b.name === "api-search-index")!;
-    expect(bucket.typeBreakdown[0].type).toBe("js");
-    expect(bucket.typeBreakdown[0].sizeBytes).toBe(500);
-    expect(bucket.typeBreakdown[1].type).toBe("css");
+    expect(bucket.typeBreakdown[0]).toMatchObject({ sizeBytes: 500, type: "js" });
+    expect(bucket.typeBreakdown[1]).toMatchObject({ type: "css" });
     unmount();
   });
 
@@ -327,8 +326,7 @@ describe("useCacheStorage — loadCaches", () => {
     await result.loadCaches();
     const bucket = result.buckets.value.find((b) => b.name === "api-search-index")!;
     expect(bucket.typeBreakdown).toHaveLength(1);
-    expect(bucket.typeBreakdown[0].count).toBe(2);
-    expect(bucket.typeBreakdown[0].sizeBytes).toBe(500);
+    expect(bucket.typeBreakdown[0]).toMatchObject({ count: 2, sizeBytes: 500 });
     unmount();
   });
 });
@@ -423,7 +421,7 @@ describe("useCacheStorage — cache entry edge cases", () => {
     const { result, unmount } = withSetup(() => useCacheStorage());
     await result.loadCaches();
     const bucket = result.buckets.value.find((b) => b.name === "test-cache")!;
-    expect(bucket.urls[0].date).toBeNull();
+    expect(bucket.urls[0]).toMatchObject({ date: null });
     unmount();
   });
 });

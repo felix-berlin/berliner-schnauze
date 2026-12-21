@@ -6,7 +6,20 @@
     "src/tests/unit/components/AppSettings.test.ts",
     "src/tests/unit/components/DonationWallets.test.ts",
     "src/tests/unit/components/DropdownPopover.test.ts",
-    "src/tests/unit/components/PwaCacheTypeBar.test.ts"
+    "src/tests/unit/components/PwaCacheTypeBar.test.ts",
+    "src/tests/unit/components/anki/AnkiFlashcardDemo.test.ts",
+    "src/tests/unit/components/games/BonHUD.test.ts",
+    "src/tests/unit/components/games/BonShareView.test.ts",
+    "src/tests/unit/composable/useBon.test.ts",
+    "src/tests/unit/composable/useCacheStorage.test.ts",
+    "src/tests/unit/scripts/build-tokens.test.ts",
+    "src/tests/unit/server/astroConfig.test.ts",
+    "src/tests/unit/server/home-stats-api.test.ts",
+    "src/tests/unit/server/middleware.test.ts",
+    "src/tests/unit/stores/toastNotify.test.ts",
+    "src/tests/unit/utils/helper/sample.test.ts",
+    "src/tests/unit/utils/translateNlpTags.test.ts",
+    "src/tests/unit/utils/wordHelper.test.ts"
   ],
   "contentMappers": [
     { "package": "@astrojs/ts-content-mapper", "extensions": [".astro"] },

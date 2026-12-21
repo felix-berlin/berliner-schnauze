@@ -144,8 +144,7 @@ const tagTranslations: TagTranslations = {
 export const translateNlpTags = (tags: WordTags[]): WordTags[] => {
   const translatedTags: WordTags[] = tags.map((tag: WordTags) => {
     const translatedTag: WordTags = {};
-    for (const word in tag) {
-      const englishTags = tag[word];
+    for (const [word, englishTags] of Object.entries(tag)) {
       const germanTags = englishTags.map((englishTag) => tagTranslations[englishTag] || englishTag);
       translatedTag[word] = germanTags;
     }

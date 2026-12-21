@@ -84,8 +84,8 @@ export const createToastNotify = (options: ToastOptions): boolean => {
 
   if (options.id !== undefined) {
     const index = current.findIndex((t) => t.id === options.id);
-    if (index !== -1) {
-      const old = current[index];
+    const old = current[index];
+    if (old) {
       if (sameContent(old)) return false;
       const next = [...current];
       next[index] = { ...options, key: old.key, rev: old.rev + 1 };
