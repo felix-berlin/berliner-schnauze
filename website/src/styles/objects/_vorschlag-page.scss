@@ -3,6 +3,13 @@
 // Wort vorschlagen as a page (handoff/vorschlag-v1/SPEC.md F): breadcrumb, H1, intro and a grid of the form card and
 // the side column; below 808px ("word") one column. Parts: .title, .lede, .grid, .card, .side, .h2, .steps.
 @layer objects {
+  // The beige ground with a dot grid behind the page (SPEC F); the card on it is white.
+  .o-vorschlag-ground {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC F: 22px dot grid, no token
+    background: var(--color-surface-ground)
+      radial-gradient(var(--color-surface-dot) 1.1px, transparent 1.2px) 0 0 / 22px 22px;
+  }
+
   .o-vorschlag-page {
     --_max: 1144px; // SPEC F container width
     --_form: 640px; // SPEC F form column
@@ -23,6 +30,7 @@
       font-family: var(--font-condensed);
       font-weight: 800; // Fira 800 (SPEC), no token between bold and black
       font-size: var(--font-size-4xl); // SPEC: 2.25rem on mobile
+      line-height: 0.95;
       text-transform: uppercase;
       color: var(--color-text-strong);
 
@@ -34,9 +42,9 @@
 
     .lede {
       max-inline-size: 40em;
-      margin: 0 0 var(--space-6);
+      margin: var(--space-4) 0 var(--space-8);
       font-size: var(--font-size-lg);
-      color: var(--color-text-muted);
+      color: var(--color-text-body);
     }
 
     .grid {
@@ -54,7 +62,7 @@
       min-inline-size: 0;
       padding: var(--space-4);
       border-radius: var(--radius-sm);
-      background: var(--color-surface-floating);
+      background: var(--color-surface-dialog);
 
       @include mx.breakpoint("word") {
         padding: var(--_card-y) var(--space-8);
@@ -66,10 +74,12 @@
       font-family: var(--font-condensed);
       font-weight: 800; // Fira 800 (SPEC), no token between bold and black
       font-size: var(--font-size-xl);
+      line-height: 1.15;
       color: var(--color-text-strong);
     }
 
     .side {
+      padding-block-start: var(--space-2);
       display: grid;
       gap: var(--space-2);
       align-content: start;

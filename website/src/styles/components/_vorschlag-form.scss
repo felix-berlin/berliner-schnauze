@@ -36,14 +36,15 @@
     justify-content: space-between;
     padding: var(--space-2) var(--space-1) var(--space-2) var(--_pad-x);
     border-block-end: 1px solid var(--color-border-card);
-    background: var(--color-surface-floating);
+    background: var(--color-surface-dialog);
   }
 
   .title {
     margin: 0;
     font-family: var(--font-condensed);
     font-weight: 800; // Fira 800 (SPEC), no token between bold and black
-    font-size: var(--font-size-3xl); // SPEC: 1.875rem, nearest step
+    font-size: var(--font-size-xl); // SPEC: 1.375rem on a narrow dialog, nearest step
+    line-height: 1.1;
     color: var(--color-text-strong);
   }
 
@@ -67,6 +68,10 @@
     padding: var(--space-4) var(--_pad-x) var(--space-6);
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  :scope[data-view="modal"] .body {
+    flex: 1; // a short form still pushes the action row to the bottom of a full-screen dialog
   }
 
   :scope[data-view="seite"] .body {
@@ -285,7 +290,7 @@
     gap: var(--space-2);
     padding: var(--space-4) var(--_pad-x) var(--space-6);
     border-block-start: 1px solid var(--color-border-card);
-    background: var(--color-surface-floating);
+    background: var(--color-surface-dialog);
   }
 
   :scope[data-view="modal"] .actions {
@@ -356,6 +361,10 @@
     .head {
       padding-block: var(--space-5) 0;
       border: 0;
+    }
+
+    .title {
+      font-size: var(--font-size-3xl); // SPEC: 1.875rem, nearest step
     }
 
     .actions {

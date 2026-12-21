@@ -115,9 +115,12 @@
     --color-surface-check-disabled: color(srgb 0.90902 0.629804 0.513725);
     --color-surface-chip: light-dark(color(srgb 0.969804 0.923137 0.915294), color(srgb 0.18811 0.2112 0.23429));
     --color-surface-chrome: light-dark(var(--color-orange-200), var(--color-ink-base));
+    --color-surface-dialog: light-dark(#ffffff, #2e363f);
+    --color-surface-dot: light-dark(rgb(43 51 59 / 10%), rgb(255 255 255 / 5%));
     --color-surface-field: light-dark(color(srgb 0.996471 0.975294 0.952941), var(--color-ink-600m));
     --color-surface-field-disabled: light-dark(color(srgb 0.925177 0.928 0.930823), color(srgb 0.235471 0.260647 0.278323));
     --color-surface-floating: light-dark(color(srgb 0.990196 0.907843 0.845098), var(--color-ink-200m));
+    --color-surface-ground: light-dark(#efe6db, #1b2127);
     --color-surface-hero: light-dark(color(srgb 0.996471 0.975294 0.952941), var(--color-ink-400m));
     --color-surface-inverse: var(--color-ink-200m);
     --color-surface-overlay: var(--color-black-pure);

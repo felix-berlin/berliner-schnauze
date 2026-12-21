@@ -82,6 +82,7 @@
     --_width: min(100dvi, clamp(640px, (808px - 100dvi) * 1000 + 640px, 100dvi));
     --_shadow: var(--shadow-dialog);
 
+    background: var(--color-surface-dialog);
     inline-size: var(--modal-width, var(--_width));
     max-inline-size: none; // the UA limit (100% - 6px - 2em) would leave a gap at full screen
     min-block-size: var(--_full-height);
