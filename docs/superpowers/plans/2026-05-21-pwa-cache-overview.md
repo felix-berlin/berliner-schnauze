@@ -969,13 +969,13 @@ Create `src/pages/pwa.astro`:
 
 ```astro
 ---
-import PwaCacheOverview from '@components/PwaCacheOverview.vue'
-import Layout from '@layouts/Layout.astro'
+import PwaCacheOverview from "@components/PwaCacheOverview.vue";
+import Layout from "@layouts/Layout.astro";
 
 const page = {
-  title: 'Offline-Cache – Berliner Schnauze',
-  description: 'Verwalte den Offline-Cache der Berliner Schnauze App.',
-}
+  title: "Offline-Cache – Berliner Schnauze",
+  description: "Verwalte den Offline-Cache der Berliner Schnauze App.",
+};
 ---
 
 <Layout content={page}>

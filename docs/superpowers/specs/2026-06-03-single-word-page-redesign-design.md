@@ -369,19 +369,33 @@ No `@include mx.breakpoint()` calls in new SCSS files. Existing files that use `
     <aside class="c-word-sidebar">...</aside>
 
     <!-- Main: without images -->
-    <main class="c-word-main" class:list={[hasImages && 'c-word-main--with-gallery']}>
+    <main class="c-word-main" class:list={[hasImages && "c-word-main--with-gallery"]}>
       <div class="c-word-hero">...</div>
 
       <!-- Content col (always) -->
       <div class="c-word-main__content">
-        <section class="c-section-card" id="etymologie">...</section>
-        <section class="c-section-card" id="beispiele">...</section>
-        <section class="c-section-card" id="orthographie">...</section>
-        <section class="c-section-card" id="linguistik">...</section>
-        <section class="c-section-card" id="grammatik">...</section>
-        <section class="c-section-card" id="phonologie">...</section>
+        <section class="c-section-card" id="etymologie">
+          ...
+        </section>
+        <section class="c-section-card" id="beispiele">
+          ...
+        </section>
+        <section class="c-section-card" id="orthographie">
+          ...
+        </section>
+        <section class="c-section-card" id="linguistik">
+          ...
+        </section>
+        <section class="c-section-card" id="grammatik">
+          ...
+        </section>
+        <section class="c-section-card" id="phonologie">
+          ...
+        </section>
         <WordAnagrams /> <!-- renders own section-card if anagrams exist -->
-        <section class="c-section-card" id="navigation">...</section>
+        <section class="c-section-card" id="navigation">
+          ...
+        </section>
       </div>
 
       <!-- Gallery col (only when images present) -->

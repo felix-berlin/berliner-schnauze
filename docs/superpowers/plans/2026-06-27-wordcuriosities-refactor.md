@@ -69,15 +69,15 @@ Each box: The `stat-value` is the value (`<dd>`), the `stat-label` is the term (
 
 ```astro
 <!-- Before (one box example) -->
-<div class='c-section-card__stat-box'>
-  <div class='c-section-card__stat-value'>{facts.uniqueLetterCount}</div>
-  <div class='c-section-card__stat-label'>Unikate</div>
+<div class="c-section-card__stat-box">
+  <div class="c-section-card__stat-value">{facts.uniqueLetterCount}</div>
+  <div class="c-section-card__stat-label">Unikate</div>
 </div>
 
 <!-- After -->
-<div class='c-section-card__stat-box'>
-  <dt class='c-section-card__stat-label'>Unikate</dt>
-  <dd class='c-section-card__stat-value'>{facts.uniqueLetterCount}</dd>
+<div class="c-section-card__stat-box">
+  <dt class="c-section-card__stat-label">Unikate</dt>
+  <dd class="c-section-card__stat-value">{facts.uniqueLetterCount}</dd>
 </div>
 ```
 
@@ -216,20 +216,22 @@ const factEntries: FactEntry[] = facts
 ### 3c. Replace the `<ul>` body with a single map
 
 ```astro
-<ul class='c-word-curiosities__list' role='list' aria-labelledby='word-curiosities-heading'>
+<ul class="c-word-curiosities__list" role="list" aria-labelledby="word-curiosities-heading">
   {factEntries.map((fact) => (
-    <li class:list={[
-      'c-word-curiosities__fact',
-      fact.variant && `c-word-curiosities__fact--${fact.variant}`,
-    ]}>
-      <span class='c-word-curiosities__fact-icon'>
-        <fact.icon width='14' height='14' aria-hidden='true' />
+    <li
+      class:list={[
+        "c-word-curiosities__fact",
+        fact.variant && `c-word-curiosities__fact--${fact.variant}`,
+      ]}
+    >
+      <span class="c-word-curiosities__fact-icon">
+        <fact.icon width="14" height="14" aria-hidden="true" />
       </span>
       {fact.prefix}
       {fact.tooltip ? (
-        <TooltipPopover client:only='vue'>
-          <span class='c-word-curiosities__term'>{fact.tooltip.term}</span>
-          <Fragment slot='tooltip' set:html={fact.tooltip.htmlContent} />
+        <TooltipPopover client:only="vue">
+          <span class="c-word-curiosities__term">{fact.tooltip.term}</span>
+          <Fragment slot="tooltip" set:html={fact.tooltip.htmlContent} />
         </TooltipPopover>
       ) : null}
       {fact.text}
