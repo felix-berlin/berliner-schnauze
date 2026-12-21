@@ -42,7 +42,8 @@ test.describe("Wort vorschlagen (/wort-vorschlagen)", () => {
     await page.getByRole("main").getByRole("link", { name: "Wort vorschlagen" }).click();
 
     const dialog = page.getByRole("dialog", { name: "Wort vorschlagen" });
-    await expect(dialog).toBeVisible();
+    // The first open loads the form chunks: WebKit on the shared runner needs more than 5s.
+    await expect(dialog).toBeVisible({ timeout: 15_000 });
     await dialog.getByLabel("Berliner Wort oder Redewendung").fill("Kiezkrawall");
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
@@ -69,7 +70,9 @@ test.describe("Wort vorschlagen (/wort-vorschlagen)", () => {
     );
 
     await page.getByRole("main").getByRole("link", { name: "Wort vorschlagen" }).click();
-    await expect(page.getByRole("dialog", { name: "Wort vorschlagen" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Wort vorschlagen" })).toBeVisible({
+      timeout: 15_000,
+    });
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: "Wort vorschlagen" })).toBeHidden();
 
