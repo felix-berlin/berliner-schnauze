@@ -1,0 +1,395 @@
+@use "@styles/mixins" as mx;
+@use "@sass-butler/mixins" as butler-mx;
+
+// "Wort vorschlagen" (handoff/vorschlag-v1/SPEC.md): one form for the modal (data-view="modal": header, scrolling body,
+// sticky action row) and the page (data-view="seite": plain flow). Parts: .head, .title, .close, .body, .intro, .bar,
+// .summary, .duplicate, .rest, .optional, .more, .name, .extra, .group, .pill groups (.pills, .pill, .legend),
+// .pair, .check, .stored, .privacy, .actions, .note, .buttons, .send, .cancel, .spinner.
+// State: data-keyboard (mobile keyboard open: the action row stops sticking), aria-busy.
+@include mx.component("vorschlag-form") {
+  :scope {
+    --_pad-x: var(--space-4);
+    --_field-min: 48px; // SPEC D3: field height, 4px over the tap target
+    --_border: 1.5px solid var(--color-border-control); // SPEC D3: no width token
+    --_rule: 2px; // SPEC D2: the rule above "Wenn du mehr weißt"
+
+    container: vorschlag-form / inline-size;
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+    max-block-size: inherit;
+    font-family: var(--font-family-body);
+    color: var(--color-text-body);
+  }
+
+  :scope[data-view="modal"] {
+    flex: 1;
+    max-block-size: var(--vorschlag-max-block-size, 100%);
+  }
+
+  .head {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-sticky);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-2) var(--space-1) var(--space-2) var(--_pad-x);
+    border-block-end: 1px solid var(--color-border-card);
+    background: var(--color-surface-floating);
+  }
+
+  .title {
+    margin: 0;
+    font-family: var(--font-family-display);
+    font-weight: var(--font-weight-black);
+    font-size: var(--font-size-2xl);
+    color: var(--color-text-strong);
+  }
+
+  .close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--size-tap-target);
+    block-size: var(--size-tap-target);
+    border: 0;
+    background: transparent;
+    color: var(--color-text-strong);
+    cursor: pointer;
+  }
+
+  .body {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+    min-block-size: 0;
+    padding: var(--space-4) var(--_pad-x) var(--space-6);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  :scope[data-view="seite"] .body {
+    overflow: visible;
+    padding: 0;
+  }
+
+  .intro {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+
+  .input {
+    inline-size: 100%;
+    min-block-size: var(--_field-min);
+    border: var(--_border);
+    border-radius: var(--radius-sm);
+    letter-spacing: normal;
+
+    &:focus {
+      border-color: var(--color-accent-solid);
+      outline: 3px solid var(--color-focus-halo); // SPEC D3: the 3px ring in orange 25 %
+      outline-offset: 0;
+    }
+
+    &[aria-invalid="true"] {
+      border-color: var(--color-status-danger);
+    }
+  }
+
+  textarea.input {
+    min-block-size: 68px; // SPEC D2: two lines of text plus padding
+    resize: vertical;
+  }
+
+  // Draft bar and duplicate hint: a quiet panel with an icon, not a banner.
+  .bar,
+  .duplicate {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-wash);
+  }
+
+  .duplicate {
+    align-items: flex-start;
+    background: var(--color-surface-tint);
+
+    p {
+      margin: 0;
+    }
+
+    .small {
+      margin-block-start: var(--space-1);
+      font-size: var(--font-size-sm);
+      color: var(--color-text-muted);
+    }
+  }
+
+  .bar .text {
+    flex: 1;
+    margin: 0;
+  }
+
+  .summary {
+    padding: var(--space-3) var(--space-4);
+    border-inline-start: 3px solid var(--color-status-danger);
+    background: var(--color-surface-wash);
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 3px;
+    }
+
+    .title {
+      margin: 0;
+      font-family: var(--font-family-body);
+      font-size: var(--font-size-base);
+      font-weight: var(--font-weight-bold);
+      color: var(--color-status-danger);
+    }
+
+    .list {
+      margin: var(--space-1) 0 0;
+      padding-inline-start: var(--space-4);
+    }
+  }
+
+  .rest {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .optional {
+    display: grid;
+    gap: var(--space-3);
+    padding-block-start: var(--space-4);
+    border-block-start: var(--_rule) solid var(--color-text-strong);
+
+    .title {
+      font-size: var(--font-size-lg);
+    }
+
+    > .hint {
+      margin: 0;
+      color: var(--color-text-muted);
+      font-size: var(--font-size-sm);
+    }
+  }
+
+  .more {
+    --accordion-trigger-padding-block: var(--space-3);
+    --accordion-trigger-font-size: var(--font-size-base);
+  }
+
+  // The trigger text (<strong> name, <small> hint) sits inside the accordion, outside this component's scope.
+
+  .group {
+    display: grid;
+    gap: var(--space-4);
+    padding-block: var(--space-2) var(--space-3);
+
+    .hint {
+      margin: 0;
+      font-size: var(--font-size-sm);
+      color: var(--color-text-muted);
+    }
+  }
+
+  .pair {
+    display: grid;
+    gap: var(--space-3);
+
+    @container vorschlag-form (inline-size >= 30rem) {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  // Toggle pills (word type, article, topics): real radios and checkboxes, the pill is their label.
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .legend {
+    inline-size: 100%;
+    padding: 0;
+    margin-block-end: var(--space-1);
+    font-size: var(--font-size-label);
+    color: var(--color-text-strong);
+  }
+
+  .pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--size-tap-target);
+    padding-inline: var(--space-4);
+    border: var(--_border);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+
+    input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    &:has(input:checked) {
+      border-color: var(--color-text-strong);
+      background: var(--color-text-strong);
+      color: var(--color-surface-sheet);
+    }
+
+    &:has(input:focus-visible) {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 3px;
+    }
+  }
+
+  .more-themen,
+  .check,
+  .stored button {
+    min-block-size: var(--size-tap-target);
+  }
+
+  .check {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+  }
+
+  .stored {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+  }
+
+  .privacy {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+  }
+
+  .actions {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--_pad-x) var(--space-6);
+    border-block-start: 1px solid var(--color-border-card);
+    background: var(--color-surface-floating);
+  }
+
+  :scope[data-view="modal"] .actions {
+    position: sticky;
+    inset-block-end: 0;
+  }
+
+  :scope[data-keyboard] .actions {
+    position: static;
+  }
+
+  :scope[data-view="seite"] .actions {
+    padding: var(--space-4) 0 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .note {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+    text-align: center;
+
+    &.offline {
+      color: var(--color-text-strong);
+    }
+  }
+
+  .buttons {
+    --button-border-style: solid; // no dashed edge on hover (SPEC A)
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D3: main button 52px, no token
+    --button-min-block-size: 52px;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D3: padding 0 28px, no token
+    --button-padding: 0 28px;
+
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .send {
+    justify-content: center;
+    inline-size: 100%;
+
+    &:active {
+      scale: 0.97; // SPEC I: the button gives a little on send
+    }
+  }
+
+  .cancel {
+    display: none;
+  }
+
+  .spinner {
+    @include butler-mx.feature("motion") {
+      animation: vorschlag-spin var(--duration-slow) linear infinite;
+    }
+  }
+
+  @container vorschlag-form (inline-size >= 36rem) {
+    :scope {
+      --_pad-x: var(--space-8);
+    }
+
+    .head {
+      padding-block: var(--space-5) 0;
+      border: 0;
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: row-reverse;
+      gap: var(--space-4);
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .note {
+      text-align: end;
+    }
+
+    .buttons {
+      display: flex;
+      gap: var(--space-4);
+      align-items: center;
+    }
+
+    .send {
+      inline-size: auto;
+    }
+
+    .cancel {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--size-tap-target);
+    }
+  }
+
+  @keyframes vorschlag-spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+}

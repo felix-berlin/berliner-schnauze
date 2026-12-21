@@ -38,6 +38,20 @@ export function vt(update: () => void, type?: string): void {
   settle(document.startViewTransition({ types: [type], update: run }));
 }
 
+/**
+ * Like `vt` (default crossfade, no type), but resolves when the transition is over, and `update` may be async.
+ * Without support or under reduced motion it just awaits `update`.
+ */
+export async function vtDone(update: () => void | Promise<void>): Promise<void> {
+  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    await update();
+    return;
+  }
+  const transition = document.startViewTransition(update);
+  settle(transition);
+  await transition.finished.catch(() => {});
+}
+
 const isViewTransitionAnimation = (a: Animation) =>
   (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith("::view-transition");
 

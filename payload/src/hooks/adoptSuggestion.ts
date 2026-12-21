@@ -8,6 +8,8 @@ import type {
 import { sql } from "@payloadcms/db-postgres/drizzle";
 import { APIError } from "payload";
 
+import type { Suggestion } from "../payload-types";
+
 import { findSlugHolder } from "../lib/slugHolder";
 import { compactSources } from "../lib/sources";
 import {
@@ -15,6 +17,7 @@ import {
   suggestionEntry,
   type SuggestionEntry,
   type SuggestionLike,
+  textToLexical,
 } from "../lib/suggestionEntry";
 import { matchKey, wordSlug } from "../lib/wordMatch";
 
@@ -49,6 +52,38 @@ const keyOf = ({ field, row }: Pick<SuggestionEntry, "field"> & { row: object })
     : field === "related"
       ? String((row as { label?: string }).label)
       : factKey(row as { sources?: SourceRow[]; text?: unknown });
+
+type MoreFieldsSource = Pick<
+  Suggestion,
+  "additionalMeanings" | "alternativeSpellings" | "origin" | "plural" | "article"
+> & { themen?: unknown[] | null; wordType?: unknown };
+
+/** Non-blank trimmed texts of a suggestion's list of text rows. */
+const rowTexts = (rows: { text?: string | null }[] | null | undefined): string[] =>
+  (rows ?? []).map((r) => r.text?.trim() ?? "").filter(Boolean);
+
+/**
+ * The "Mehr zum Wort" fields of a word suggestion, as data of the new word. Origin becomes a fact of kind "herkunft"
+ * (uncredited: the name stays internal).
+ */
+const moreWordFields = (d: MoreFieldsSource) => {
+  const text = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
+  const origin = text(d.origin);
+  const wordType = idOf(d.wordType);
+  const themen = (d.themen ?? []).map(idOf).filter((id) => id != null);
+  const plural = text(d.plural);
+  return {
+    alternativeWords: rowTexts(d.alternativeSpellings).map((alternativeWord) => ({
+      alternativeWord,
+      kind: "spelling" as const,
+    })),
+    ...(d.article && { article: d.article as string }),
+    ...(origin && { facts: [{ kind: "herkunft" as const, text: textToLexical(origin) }] }),
+    ...(plural && { grammar: { plural } }),
+    ...(themen.length && { themen: themen as number[] }),
+    ...(wordType != null && { wordTypes: [wordType] }),
+  };
+};
 
 /**
  * Serializes accepts for one word: a second accept waits here until the first commits, so its read below sees that
@@ -209,9 +244,16 @@ export const adoptSuggestion: CollectionBeforeChangeHook = async ({
           berlinerisch: berlinerWord,
           slug,
           publishedAt: new Date().toISOString(),
-          translations: [{ translation: d.translation }],
+          translations: [
+            { translation: d.translation },
+            ...rowTexts(d.additionalMeanings).map((translation) => ({ translation })),
+          ],
           sources: compactSources(d.sources),
-          examples: d.example ? [{ example: d.example }] : [],
+          examples: [
+            ...(d.example ? [{ example: d.example as string }] : []),
+            ...rowTexts(d.additionalExamples).map((example) => ({ example })),
+          ],
+          ...moreWordFields(d),
           _status: "published",
         },
         req,

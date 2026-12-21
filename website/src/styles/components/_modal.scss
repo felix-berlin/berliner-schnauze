@@ -69,4 +69,46 @@
     display: flex;
     justify-content: flex-end;
   }
+
+  // Sheet (first user: Wort vorschlagen, handoff/vorschlag-v1/SPEC.md C): 640px, 32px from the top, the form scrolls inside; full screen
+  // below 808px. No media query here (components use container queries, the dialog has no container): every
+  // `clamp(…, (808px - 100dvi) * 1000, …)` is 0 from 808px up and jumps to its upper end below, a viewport switch.
+  // The shared view-transition name lets the browser morph it from the link and into the toast.
+  :scope[data-variant="sheet"] {
+    // Each is 0 or its upper end, switching at 808px; no token for these one-off lengths.
+    --_top: clamp(0px, (100dvi - 808px) * 1000, 32px); // 32px from the top on desktop, none full screen
+    --_radius: clamp(0px, (100dvi - 808px) * 1000, 4px);
+    --_full-height: clamp(0px, (808px - 100dvi) * 1000, 100dvb); // full screen height below 808px
+    --_width: min(100dvi, clamp(640px, (808px - 100dvi) * 1000 + 640px, 100dvi));
+    --_shadow: var(--shadow-dialog);
+
+    inline-size: var(--modal-width, var(--_width));
+    max-inline-size: none; // the UA limit (100% - 6px - 2em) would leave a gap at full screen
+    min-block-size: var(--_full-height);
+    max-block-size: var(--modal-max-block-size, calc(100dvb - var(--_top) * 2));
+    margin: var(--_top) auto auto;
+    padding: 0;
+    border-radius: var(--_radius);
+    box-shadow: var(--_shadow);
+    view-transition-name: vorschlag-surface;
+
+    &::backdrop {
+      animation: none;
+      backdrop-filter: none;
+      background-color: var(--color-surface-scrim);
+    }
+
+    // SPEC I: 150 ms cross-fade; the morph (420 ms) only where motion is welcome.
+    :root::view-transition-group(vorschlag-surface) {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC I: 150 ms, no duration token this short
+      animation-duration: 150ms;
+      animation-timing-function: ease;
+
+      @include butler-mx.feature("motion") {
+        // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC I: 420 ms, no duration token this long
+        animation-duration: 420ms;
+        animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+    }
+  }
 }

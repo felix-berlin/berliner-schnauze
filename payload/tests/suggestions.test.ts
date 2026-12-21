@@ -1,5 +1,11 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  ADDITIONAL_EXAMPLE_MAX,
+  ADDITIONAL_MEANING_MAX,
+  ALTERNATIVE_SPELLING_MAX,
+  ORIGIN_MAX,
+} from "../src/lib/submissionLimits";
 import { getTestPayload } from "./helpers/payload";
 
 const WORD = "suggestions-test-wort";
@@ -427,5 +433,128 @@ describe("suggestions: adopt and lock", () => {
     });
     const mail = send.mock.calls[0]![0] as { text: string };
     expect(mail.text).toContain("Quelle 1: Wahrig – https://example.test/e");
+  });
+});
+
+describe("suggestions: more word fields", () => {
+  const SLUG = "suggestions-test-wort";
+  const P = "sugg-more-";
+  const rows = (n: number, text = "x") =>
+    Array.from({ length: n }, (_, i) => ({ text: `${text}${i}` }));
+  const make = async (extra: Record<string, unknown> = {}) =>
+    (await getTestPayload()).create({
+      collection: "suggestions",
+      data: { ...data, ...extra } as never,
+    });
+  const clean = async () => {
+    const payload = await getTestPayload();
+    await payload.delete({ collection: "suggestions", where: { berlinerWord: { equals: WORD } } });
+    for (const collection of ["words", "themen", "word-types"] as const)
+      await payload.delete({
+        collection,
+        trash: true,
+        where: { slug: { in: [SLUG, `${P}thema`, `${P}art`] } },
+      } as never);
+  };
+  beforeEach(clean);
+  afterEach(clean);
+
+  it("stores the fields", async () => {
+    const payload = await getTestPayload();
+    const thema = await payload.create({
+      collection: "themen",
+      data: { name: "Platzhalter", slug: `${P}thema` } as never,
+    });
+    const type = await payload.create({
+      collection: "word-types",
+      data: { name: "Platzhalterart", slug: `${P}art` } as never,
+    });
+    const doc = await make({
+      alternativeSpellings: rows(2, "a"),
+      origin: "Herkunft",
+      additionalMeanings: rows(5, "m"),
+      additionalExamples: rows(5, "e"),
+      wordType: type.id,
+      article: "die",
+      plural: "Testwörter",
+      themen: [thema.id],
+    });
+    const read = await payload.findByID({ collection: "suggestions", id: doc.id, depth: 0 });
+    expect(read.alternativeSpellings).toHaveLength(2);
+    expect(read.origin).toBe("Herkunft");
+    expect(read.additionalMeanings).toHaveLength(5);
+    expect(read.additionalExamples).toHaveLength(5);
+    expect(read).toMatchObject({ wordType: type.id, article: "die", plural: "Testwörter" });
+    expect(read.themen).toEqual([thema.id]);
+  });
+
+  it("is optional: a suggestion without the fields is unchanged", async () => {
+    const doc = await make();
+    expect(doc.origin ?? null).toBeNull();
+    expect(doc.additionalMeanings ?? []).toEqual([]);
+  });
+
+  it.each([
+    ["six more meanings", { additionalMeanings: rows(6) }],
+    ["six more examples", { additionalExamples: rows(6) }],
+    ["eleven spellings", { alternativeSpellings: rows(11) }],
+    [
+      "a long spelling",
+      { alternativeSpellings: [{ text: "a".repeat(ALTERNATIVE_SPELLING_MAX + 1) }] },
+    ],
+    ["a long meaning", { additionalMeanings: [{ text: "a".repeat(ADDITIONAL_MEANING_MAX + 1) }] }],
+    ["a long example", { additionalExamples: [{ text: "a".repeat(ADDITIONAL_EXAMPLE_MAX + 1) }] }],
+    ["a long origin", { origin: "a".repeat(ORIGIN_MAX + 1) }],
+    ["an unknown article", { article: "den" }],
+  ])("refuses %s", async (_, extra) => {
+    await expect(make(extra)).rejects.toThrow();
+  });
+
+  it("carries the fields into the new word on accept", async () => {
+    const payload = await getTestPayload();
+    const thema = await payload.create({
+      collection: "themen",
+      data: { name: "Platzhalter", slug: `${P}thema` } as never,
+    });
+    const type = await payload.create({
+      collection: "word-types",
+      data: { name: "Platzhalterart", slug: `${P}art` } as never,
+    });
+    const doc = await make({
+      example: "Erster Satz.",
+      alternativeSpellings: [{ text: "Testwordt" }, { text: " " }],
+      origin: "Erste Zeile\n\nZweiter Absatz",
+      additionalMeanings: [{ text: "zweite Bedeutung" }],
+      additionalExamples: [{ text: "Zweiter Satz." }],
+      wordType: type.id,
+      article: "das",
+      plural: "Testwörter",
+      themen: [thema.id],
+    });
+    const done = await payload.update({
+      collection: "suggestions",
+      id: doc.id,
+      data: { status: "accepted" },
+      depth: 0,
+    });
+    const word = await payload.findByID({
+      collection: "words",
+      id: done.word as number,
+      depth: 0,
+      draft: false,
+    });
+    expect(word.translations?.map((t) => t.translation)).toEqual(["Testwort", "zweite Bedeutung"]);
+    expect(word.examples?.map((e) => e.example)).toEqual(["Erster Satz.", "Zweiter Satz."]);
+    expect(word.alternativeWords).toMatchObject([
+      { alternativeWord: "Testwordt", kind: "spelling" },
+    ]);
+    expect(word.alternativeWords).toHaveLength(1);
+    expect(word.facts).toHaveLength(1);
+    expect(word.facts![0]).toMatchObject({ kind: "herkunft" });
+    expect(JSON.stringify(word.facts![0]!.text)).toContain("Zweiter Absatz");
+    expect(word.facts![0]!.contributorName ?? null).toBeNull();
+    expect(word).toMatchObject({ article: "das", grammar: { plural: "Testwörter" } });
+    expect(word.wordTypes).toEqual([type.id]);
+    expect(word.themen).toEqual([thema.id]);
   });
 });

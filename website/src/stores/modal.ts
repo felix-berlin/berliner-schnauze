@@ -6,6 +6,10 @@ type ModalProps = {
   ariaLabel: string;
   class: string;
   closeOnClickOutside: boolean;
+  /** Id of the element that describes the dialog (aria-describedby). */
+  describedBy: string;
+  /** Id of the heading that names the dialog (aria-labelledby); wins over `ariaLabel`. */
+  labelledBy: string;
   position: string;
   showCloseButton: boolean;
   uid?: string | undefined;
@@ -27,6 +31,8 @@ const propsDefault: ModalProps = {
   ariaLabel: "",
   class: "",
   closeOnClickOutside: true,
+  describedBy: "",
+  labelledBy: "",
   position: "center",
   showCloseButton: true,
   uid: undefined,

@@ -5,8 +5,10 @@
     class="c-modal"
     :class="props.class"
     :data-variant="props.position"
-    :style="`--modal-width: ${props.width}`"
-    :aria-label="props.ariaLabel || undefined"
+    :style="props.width ? `--modal-width: ${props.width}` : undefined"
+    :aria-label="props.labelledBy ? undefined : props.ariaLabel || undefined"
+    :aria-labelledby="props.labelledBy || undefined"
+    :aria-describedby="props.describedBy || undefined"
     :closedby="props.closeOnClickOutside ? 'any' : 'closerequest'"
     @close="resetModal"
   >

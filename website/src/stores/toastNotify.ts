@@ -13,6 +13,8 @@ export type ToastOptions = {
   actions?: readonly ToastAction[];
   /** Own icon of the fixed messages; otherwise the status icon. */
   icon?: "offline" | "online" | "update";
+  /** `view-transition-name` of the toast: another surface (a dialog) can morph into it and back. */
+  transitionName?: string;
   /** Replace and duplicate key: a toast with the same id is replaced in place. */
   id?: string;
   /** Shown at most once per session (sessionStorage), keyed by id, else title. */

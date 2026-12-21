@@ -1,18 +1,53 @@
 ---
-import SuggestWordForm from "@components/SuggestWordForm.vue";
-import Layout from "@layouts/Layout.astro";
+import '@styles/plugins/astro-breadcrumbs.scss';
+import '@styles/objects/_vorschlag-page.scss';
+
+import VorschlagForm from '@components/VorschlagForm.vue';
+import Layout from '@layouts/Layout.astro';
+import { Breadcrumbs } from 'astro-breadcrumbs';
+
+// Wort vorschlagen v1 (handoff/vorschlag-v1/SPEC.md F): the same form as the modal, with the "was danach passiert"
+// column. `?wort=` fills the word field; the form is a client-only island (it reads drafts from the browser).
+const wort = (Astro.url.searchParams.get('wort') ?? '').trim().slice(0, 100);
 
 const page = {
   seo: {
     opengraphDescription:
-      "Fehlt dir ein Berliner Wort, eine Redewendung oder ein Beispielsatz? Schlag es vor, ich prüf es und nehm es ins Wörterbuch auf.",
+      'Fehlt dir ein Berliner Wort, eine Redewendung oder ein Beispielsatz? Schick es mir, ich prüfe jeden Vorschlag und nehm es ins Wörterbuch auf.',
   },
-  title: "Wort vorschlagen - Berliner Schnauze",
+  title: 'Wort vorschlagen - Berliner Schnauze',
 };
+
+const crumbs = [
+  { href: '/', text: 'Start' },
+  { href: '/wort-vorschlagen', text: 'Wort vorschlagen' },
+];
 ---
 
 <Layout content={page}>
-  <h1>Vermisste hier nen Wort oder ne Redewendung?</h1>
+  <div class='o-vorschlag-page'>
+    <Breadcrumbs ariaLabel='Brotkrumen' crumbs={crumbs} schemaJsonScript={false} />
+    <h1 class='title'>Wort vorschlagen</h1>
+    <p class='lede'>Fehlt ein Wort oder eine Redewendung? Schick es mir, ich prüfe jeden Vorschlag.</p>
 
-  <SuggestWordForm client:only="vue" />
+    <div class='grid'>
+      <div class='card'>
+        <VorschlagForm client:only='vue' view='seite' word={wort} />
+      </div>
+
+      <aside class='side' aria-label='Hinweise'>
+        <h2 class='h2'>Was danach passiert</h2>
+        <ol class='steps'>
+          <li>Du schickst mir deinen Vorschlag.</li>
+          <li>Ich lese und prüfe ihn.</li>
+          <li>Passt er, kommt das Wort ins Wörterbuch.</li>
+        </ol>
+        <h2 class='h2'>Wort schon da?</h2>
+        <p>
+          Fehlt bei einem Wort nur eine Bedeutung, ein Beispielsatz oder eine Korrektur, geht das direkt auf der
+          Wortseite.
+        </p>
+      </aside>
+    </div>
+  </div>
 </Layout>

@@ -41,6 +41,13 @@ describe("ToastNotify.vue: structure (SPEC B)", () => {
     expect(wrapper.attributes("aria-live")).toBeUndefined();
   });
 
+  it("gives the toast its view-transition name, and none by default", () => {
+    expect(mountToast(make({ transitionName: "morph" })).attributes("style")).toContain(
+      "view-transition-name: morph",
+    );
+    expect(mountToast(make()).attributes("style")).toBeUndefined();
+  });
+
   it("marks a toast without text and actions as title-only", () => {
     expect(mountToast(make({ status: "success" })).attributes("data-variant")).toBe(
       "success title-only",

@@ -448,6 +448,18 @@
       }
     }
 
+    // Link at the end of the list (vorschlag-v1 SPEC B)
+    .vorschlag {
+      margin: var(--space-6) 0 0;
+
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: var(--size-tap-target);
+        font-weight: 600;
+      }
+    }
+
     // B4 letter bar: sticky below the site header
     .abc:not([hidden]) {
       position: sticky;

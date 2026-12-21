@@ -506,6 +506,53 @@ export interface Suggestion {
    */
   example?: string | null;
   /**
+   * Nur bei „Neues Wort“. Beim Übernehmen kommen sie als „Schreibweise“ ins Wort.
+   */
+  alternativeSpellings?:
+    | {
+        text?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Nur bei „Neues Wort“. Beim Übernehmen wird daraus ein Fakt der Art „Herkunft“.
+   */
+  origin?: string | null;
+  /**
+   * Nur bei „Neues Wort“. Beim Übernehmen kommen sie nach der Bedeutung als weitere Übersetzungen ins Wort.
+   */
+  additionalMeanings?:
+    | {
+        text?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Nur bei „Neues Wort“. Beim Übernehmen kommen sie nach dem Beispielsatz ins Wort.
+   */
+  additionalExamples?:
+    | {
+        text?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Nur bei „Neues Wort“.
+   */
+  wordType?: (number | null) | WordType;
+  /**
+   * Nur bei „Neues Wort“, nur bei Substantiven.
+   */
+  article?: ('der' | 'die' | 'das') | null;
+  /**
+   * Nur bei „Neues Wort“, nur bei Substantiven.
+   */
+  plural?: string | null;
+  /**
+   * Nur bei „Neues Wort“.
+   */
+  themen?: (number | Theman)[] | null;
+  /**
    * Belege des Absenders (Buch, Wörterbuch, Webseite); nur bei „Neues Wort“ und „Wissenswertes“. Beim Übernehmen kommen sie ins Wort bzw. in den Fakt; hier prüfen und ändern.
    */
   sources?:
@@ -1762,6 +1809,29 @@ export interface SuggestionsSelect<T extends boolean = true> {
   text?: T;
   highdeutsch?: T;
   example?: T;
+  alternativeSpellings?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  origin?: T;
+  additionalMeanings?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  additionalExamples?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  wordType?: T;
+  article?: T;
+  plural?: T;
+  themen?: T;
   sources?:
     | T
     | {

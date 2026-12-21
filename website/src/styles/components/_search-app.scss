@@ -182,4 +182,17 @@
       }
     }
   }
+
+  // Link after the hit list (SPEC B): a word that is missing can be suggested from here.
+  .vorschlag {
+    margin: var(--space-6) 0 0;
+    font-size: var(--font-size-md);
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--size-tap-target);
+      font-weight: var(--font-weight-bold);
+    }
+  }
 }

@@ -56,4 +56,50 @@
     font-weight: var(--font-weight-bold);
     color: var(--color-status-danger);
   }
+
+  // Plain variant (suggestion form): rows are fieldsets, no dashed rule, 44px tap targets.
+  :scope[data-variant="plain"] {
+    .source {
+      min-inline-size: 0;
+      margin: 0;
+      padding: 0 0 var(--space-3);
+      border: 0;
+      border-block-end: 1px solid var(--color-border-card);
+    }
+
+    .row-legend {
+      padding: 0;
+      margin-block-end: var(--space-1);
+      font-size: var(--font-size-label);
+      font-weight: var(--font-weight-bold);
+      color: var(--color-text-strong);
+    }
+
+    .label {
+      font-weight: var(--font-weight-regular);
+      color: var(--color-text-strong);
+    }
+
+    input {
+      min-block-size: 48px; // SPEC D3 field height
+      border: 1.5px solid var(--color-border-control); // SPEC D3, no width token
+
+      &:hover {
+        --style-border: solid; // no dashed border in this form
+      }
+    }
+
+    .remove,
+    .add {
+      display: inline-flex;
+      gap: var(--space-1);
+      align-items: center;
+      min-block-size: var(--size-tap-target);
+    }
+
+    .remove {
+      justify-content: center;
+      min-inline-size: var(--size-tap-target);
+    }
+  }
 }

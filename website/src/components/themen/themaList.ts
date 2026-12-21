@@ -212,6 +212,8 @@ export const initThemaList = (): void => {
     empty.querySelector("[data-empty-q]")!.textContent = raw;
     empty.querySelector<HTMLAnchorElement>("[data-global]")!.href =
       `/wort?q=${encodeURIComponent(raw)}`;
+    empty.querySelector<HTMLAnchorElement>("[data-vorschlag-search]")!.href =
+      `/wort-vorschlagen?wort=${encodeURIComponent(raw)}`;
     nav.hidden = filtered && !shown;
     clear.hidden = !input.value;
     updateCurrent();

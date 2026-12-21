@@ -1,13 +1,31 @@
 <template>
-  <fieldset class="c-sources-field" :aria-describedby="hintId">
-    <legend class="legend">Quellen <span class="optional">(optional)</span></legend>
+  <fieldset
+    class="c-sources-field"
+    :data-variant="plain ? 'plain' : undefined"
+    :aria-describedby="hintId"
+  >
+    <legend v-if="!plain" class="legend">Quellen <span class="optional">(optional)</span></legend>
+    <legend v-else class="u-sr-only">Quellen</legend>
     <p :id="hintId" class="hint">
-      Woher weeßte dit? Buch, Wörterbuch oder Webseite: Text, Link oder beides.
+      {{
+        plain
+          ? "Woher kennst du das Wort?"
+          : "Woher weeßte dit? Buch, Wörterbuch oder Webseite: Text, Link oder beides."
+      }}
     </p>
 
-    <div v-for="(row, index) in model" :key="row.id" class="source" @focusout="checked.add(row.id)">
+    <component
+      :is="plain ? 'fieldset' : 'div'"
+      v-for="(row, index) in model"
+      :key="row.id"
+      class="source"
+      @focusout="checked.add(row.id)"
+    >
+      <legend v-if="plain" class="row-legend">Quelle {{ index + 1 }}</legend>
       <div class="field">
-        <label class="label" :for="`${uid}-${row.id}-text`">Quelle {{ index + 1 }}: Text</label>
+        <label class="label" :for="`${uid}-${row.id}-text`">{{
+          plain ? "Titel oder Beschreibung" : `Quelle ${index + 1}: Text`
+        }}</label>
         <input
           :id="`${uid}-${row.id}-text`"
           v-model="row.text"
@@ -15,11 +33,13 @@
           type="text"
           autocomplete="off"
           :maxlength="SOURCE_TEXT_MAX"
-          placeholder="z. B. Wahrig Herkunftswörterbuch"
+          :placeholder="plain ? undefined : 'z. B. Wahrig Herkunftswörterbuch'"
         />
       </div>
       <div class="field">
-        <label class="label" :for="`${uid}-${row.id}-url`">Quelle {{ index + 1 }}: Link</label>
+        <label class="label" :for="`${uid}-${row.id}-url`">{{
+          plain ? "Link" : `Quelle ${index + 1}: Link`
+        }}</label>
         <input
           :id="`${uid}-${row.id}-url`"
           v-model="row.url"
@@ -34,16 +54,23 @@
           spellcheck="false"
         />
       </div>
-      <button class="c-link remove" type="button" @click="remove(index)">
-        Quelle {{ index + 1 }} entfernen
+      <button
+        class="c-link remove"
+        type="button"
+        :aria-label="plain ? `Quelle ${index + 1} entfernen` : undefined"
+        @click="remove(index)"
+      >
+        <template v-if="plain"><IconTrash aria-hidden="true" width="18" height="18" /></template>
+        <template v-else>Quelle {{ index + 1 }} entfernen</template>
       </button>
       <span v-if="shownError(row)" :id="`${uid}-${row.id}-error`" class="error">{{
         shownError(row)
       }}</span>
-    </div>
+    </component>
 
     <button v-if="model.length < SOURCES_MAX" class="c-link add" type="button" @click="add">
-      {{ model.length ? "Noch eene Quelle" : "Quelle hinzufügen" }}
+      <IconPlus v-if="plain" aria-hidden="true" width="16" height="16" />
+      {{ model.length && !plain ? "Noch eene Quelle" : "Quelle hinzufügen" }}
     </button>
     <!-- From the form: the server's refusal or a failed check of the whole list. -->
     <span v-if="error" class="error" role="alert">{{ error }}</span>
@@ -53,9 +80,12 @@
 <script setup lang="ts">
 import { newSourceRow, rowError, type SourceDraft } from "@lib/sources.ts";
 import { SOURCE_TEXT_MAX, SOURCE_URL_MAX, SOURCES_MAX } from "payload-app/submission-limits";
-import { reactive, useId } from "vue";
+import { defineAsyncComponent, reactive, useId } from "vue";
 
-defineProps<{ error?: string }>();
+const IconPlus = defineAsyncComponent(() => import("virtual:icons/lucide/plus"));
+const IconTrash = defineAsyncComponent(() => import("virtual:icons/lucide/trash-2"));
+
+defineProps<{ error?: string | undefined; plain?: boolean }>();
 // The parent turns the rows into the API shape with `sourcesPayload`.
 const model = defineModel<SourceDraft[]>({ default: () => [] });
 

@@ -1,0 +1,103 @@
+@use "@styles/mixins" as mx;
+
+// Wort vorschlagen as a page (handoff/vorschlag-v1/SPEC.md F): breadcrumb, H1, intro and a grid of the form card and
+// the side column; below 808px ("word") one column. Parts: .title, .lede, .grid, .card, .side, .h2, .steps.
+@layer objects {
+  .o-vorschlag-page {
+    --_max: 1144px; // SPEC F container width
+    --_form: 640px; // SPEC F form column
+    --_bottom: 88px; // SPEC F bottom padding, no step
+    --_gap: 56px; // SPEC F column gap, no step
+    --_card-y: 28px; // SPEC F card padding, no step
+
+    max-inline-size: var(--_max);
+    margin-inline: auto;
+    padding: var(--space-4) var(--space-4) var(--space-12);
+
+    @include mx.breakpoint("word") {
+      padding: var(--space-6) var(--space-6) var(--_bottom);
+    }
+
+    .title {
+      margin: var(--space-3) 0 var(--space-2);
+      font-family: var(--font-family-display);
+      font-weight: var(--font-weight-black);
+      font-size: var(--font-size-3xl);
+      text-transform: uppercase;
+      color: var(--color-text-strong);
+
+      @include mx.breakpoint("word") {
+        font-size: var(--font-size-4xl);
+      }
+    }
+
+    .lede {
+      max-inline-size: 40em;
+      margin: 0 0 var(--space-6);
+      font-size: var(--font-size-lg);
+      color: var(--color-text-muted);
+    }
+
+    .grid {
+      display: grid;
+      gap: var(--space-8);
+      align-items: start;
+
+      @include mx.breakpoint("word") {
+        grid-template-columns: var(--_form) 1fr;
+        gap: var(--_gap);
+      }
+    }
+
+    .card {
+      min-inline-size: 0;
+      padding: var(--space-4);
+      border-radius: var(--radius-sm);
+      background: var(--color-surface-floating);
+
+      @include mx.breakpoint("word") {
+        padding: var(--_card-y) var(--space-8);
+      }
+    }
+
+    .h2 {
+      margin: 0 0 var(--space-3);
+      font-family: var(--font-family-display);
+      font-weight: var(--font-weight-black);
+      font-size: var(--font-size-xl);
+      color: var(--color-text-strong);
+    }
+
+    .side {
+      display: grid;
+      gap: var(--space-2);
+      align-content: start;
+
+      p {
+        margin: 0 0 var(--space-5);
+      }
+    }
+
+    .steps {
+      display: grid;
+      gap: var(--space-2);
+      margin: 0 0 var(--space-5);
+      padding: 0;
+      list-style: none;
+      counter-reset: step;
+
+      li {
+        display: flex;
+        gap: var(--space-3);
+        counter-increment: step;
+
+        &::before {
+          content: counter(step);
+          font-family: var(--font-family-display);
+          font-weight: var(--font-weight-black);
+          color: var(--color-accent-solid);
+        }
+      }
+    }
+  }
+}

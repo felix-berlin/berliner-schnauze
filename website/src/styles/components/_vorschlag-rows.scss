@@ -1,0 +1,53 @@
+@use "@styles/mixins" as mx;
+
+// A list of single rows the visitor adds and removes (further meanings, further examples; at most LIST_MAX).
+// Parts: .legend, .row, .input, .remove, .add.
+@include mx.component("vorschlag-rows") {
+  :scope {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .legend {
+    padding: 0;
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-regular);
+    color: var(--color-text-strong);
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--size-tap-target);
+    gap: var(--space-2);
+    align-items: start;
+  }
+
+  .input {
+    inline-size: 100%;
+    min-block-size: calc(var(--size-tap-target) + var(--space-1)); // 48px field
+    border: 1.5px solid var(--color-border-control); // SPEC D3 border width, no width token
+    border-radius: var(--radius-sm);
+
+    &:hover {
+      --style-border: solid; // no dashed border in this form (SPEC A)
+    }
+  }
+
+  .remove,
+  .add {
+    display: inline-flex;
+    gap: var(--space-1);
+    align-items: center;
+    min-block-size: var(--size-tap-target);
+    justify-self: start;
+  }
+
+  .remove {
+    justify-content: center;
+    min-inline-size: var(--size-tap-target);
+  }
+}

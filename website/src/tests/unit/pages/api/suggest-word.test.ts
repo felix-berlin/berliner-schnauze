@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { create, verifyTurnstile } = vi.hoisted(() => ({
+const { create, find, verifyTurnstile } = vi.hoisted(() => ({
   create: vi.fn(),
+  find: vi.fn(),
   verifyTurnstile: vi.fn(),
 }));
 vi.mock("@services/turnstile.ts", () => ({ verifyTurnstile }));
-vi.mock("@services/payload.ts", () => ({ getPayloadClient: async () => ({ create }) }));
+vi.mock("@services/payload.ts", () => ({
+  getPayloadClient: async () => ({ create, find }),
+  siteRead: () => ({}),
+}));
 
 import type { APIContext } from "astro";
 
@@ -31,6 +35,7 @@ const post = (body: unknown, raw = false) =>
 beforeEach(() => {
   verifyTurnstile.mockReset().mockResolvedValue("pass");
   create.mockReset().mockResolvedValue({ id: 1 });
+  find.mockReset().mockResolvedValue({ docs: [] });
 });
 
 describe("POST /api/suggest-word", () => {
@@ -58,6 +63,43 @@ describe("POST /api/suggest-word", () => {
       userMail: "gast@example.com",
     });
     expect(create.mock.calls[0]?.[0].data).not.toHaveProperty("turnstileToken");
+  });
+
+  it("turns the extra fields into rows and the type and topics into ids", async () => {
+    find.mockImplementation(async ({ collection }: { collection: string }) => ({
+      docs: [{ id: collection === "themen" ? 7 : 3 }],
+    }));
+    const res = await post({
+      ...valid,
+      additionalExamples: ["Ein Satz."],
+      additionalMeanings: ["Zweite Bedeutung", " "],
+      alternativeSpellings: ["Kiez", "Kietz"],
+      article: "der",
+      origin: "Aus dem Slawischen.",
+      plural: "Kieze",
+      themen: ["stadtleben"],
+      wordType: "noun",
+    });
+    expect(res.status).toBe(200);
+    expect(create.mock.calls[0]?.[0].data).toMatchObject({
+      additionalExamples: [{ text: "Ein Satz." }],
+      additionalMeanings: [{ text: "Zweite Bedeutung" }],
+      alternativeSpellings: [{ text: "Kiez" }, { text: "Kietz" }],
+      article: "der",
+      origin: "Aus dem Slawischen.",
+      plural: "Kieze",
+      themen: [7],
+      wordType: 3,
+    });
+  });
+
+  it("refuses more than five further meanings", async () => {
+    const res = await post({
+      ...valid,
+      additionalMeanings: Array.from({ length: 6 }, (_, i) => `Bedeutung ${i}`),
+    });
+    expect(res.status).toBe(400);
+    expect(create).not.toHaveBeenCalled();
   });
 
   it.each([

@@ -13,7 +13,6 @@ export default [
   "src/styles/components/_pwa-cache.scss",
   "src/styles/components/_searchbar.scss",
   "src/styles/components/_single-loader.scss",
-  "src/styles/components/_suggest-word-form.scss",
   "src/styles/objects/_error-page.scss",
   "src/styles/objects/_legal-pages.scss",
   "src/styles/pages/_technical-changelog.scss",
