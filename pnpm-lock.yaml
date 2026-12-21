@@ -478,9 +478,6 @@ importers:
       browserslist-useragent-regexp:
         specifier: 5.0.1
         version: 5.0.1(browserslist@4.29.6)
-      esbuild:
-        specifier: 0.28.2
-        version: 0.28.2
       eslint-plugin-astro:
         specifier: 3.2.3
         version: 3.2.3(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
