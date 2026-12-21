@@ -1,9 +1,10 @@
 <template>
-  <summary class="c-accordion__trigger">
-    <component :is="level ? `h${level}` : 'span'" class="c-accordion__trigger-label">
-      <slot />
+  <summary class="trigger">
+    <component :is="level ? `h${level}` : 'span'" class="label">
+      <span data-slot><slot /></span>
+      <span v-if="$slots.extra" class="extra" data-slot><slot name="extra" /></span>
     </component>
-    <span class="c-accordion__trigger-icon" aria-hidden="true">
+    <span class="icon" aria-hidden="true" data-slot>
       <slot name="icon">
         <component :is="ChevronDown" width="18" height="18" />
       </slot>

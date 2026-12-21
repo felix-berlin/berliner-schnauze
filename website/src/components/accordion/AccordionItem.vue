@@ -1,5 +1,5 @@
 <template>
-  <details class="c-accordion__item" :name :open>
+  <details class="item" :name :open>
     <slot />
   </details>
 </template>

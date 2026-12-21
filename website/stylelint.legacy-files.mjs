@@ -1,7 +1,6 @@
 // Styles not yet migrated to the design system. Only shrinks: a file leaves when it is migrated completely.
 // Read by the contract test (src/tests/unit/styles/contract.test.ts).
 export default [
-  "src/styles/components/_accordion.scss",
   "src/styles/components/_alert.scss",
   "src/styles/components/_app-settings.scss",
   "src/styles/components/_berliner-oder-nicht.scss",

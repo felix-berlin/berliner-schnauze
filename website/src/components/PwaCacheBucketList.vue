@@ -1,45 +1,46 @@
 <template>
-  <BaseAccordion>
-    <ul class="c-pwa-cache__list u-list-reset">
-      <li v-for="bucket in buckets" :key="bucket.name" class="c-pwa-cache__bucket">
+  <ul class="c-pwa-cache__list u-list-reset">
+    <li v-for="bucket in buckets" :key="bucket.name" class="c-pwa-cache__bucket">
+      <!-- One accordion per bucket and no c- classes on its parts: any c- element between the accordion and its
+           parts ends the accordion's style scope. -->
+      <BaseAccordion>
         <component
           :is="bucket.urls.length > 0 ? AccordionItem : 'div'"
-          class="c-pwa-cache__bucket-item"
-          :class="{ 'is-empty': bucket.urls.length === 0 }"
+          :class="{ 'c-pwa-cache__bucket-item is-empty': bucket.urls.length === 0 }"
         >
-          <component
-            :is="bucket.urls.length > 0 ? AccordionTrigger : 'div'"
-            class="c-pwa-cache__bucket-summary"
-          >
-            <span class="c-pwa-cache__bucket-header">
-              <span class="c-pwa-cache__bucket-name">
-                {{ getBucketDisplayName(bucket.name) }}
+          <component :is="bucket.urls.length > 0 ? AccordionTrigger : 'div'">
+            <span class="c-pwa-cache__bucket-summary">
+              <span class="c-pwa-cache__bucket-header">
+                <span class="c-pwa-cache__bucket-name">
+                  {{ getBucketDisplayName(bucket.name) }}
+                </span>
+                <span class="c-pwa-cache__bucket-size">
+                  {{ formatBytes(bucket.totalSizeBytes) }}
+                </span>
               </span>
-              <span class="c-pwa-cache__bucket-size">
-                {{ formatBytes(bucket.totalSizeBytes) }}
+              <span class="c-pwa-cache__bucket-meta">
+                {{ bucket.urls.length }} {{ bucket.urls.length === 1 ? "Eintrag" : "Einträge" }}
+                <template v-if="bucket.dateRange">
+                  · neu: {{ formatRelativeTime(bucket.dateRange.lastModified) }}
+                </template>
+                <template
+                  v-if="
+                    bucket.dateRange &&
+                    bucket.dateRange.oldestEntry.getTime() !==
+                      bucket.dateRange.lastModified.getTime()
+                  "
+                >
+                  · alt: {{ formatRelativeTime(bucket.dateRange.oldestEntry) }}
+                </template>
               </span>
-            </span>
-            <span class="c-pwa-cache__bucket-meta">
-              {{ bucket.urls.length }} {{ bucket.urls.length === 1 ? "Eintrag" : "Einträge" }}
-              <template v-if="bucket.dateRange">
-                · neu: {{ formatRelativeTime(bucket.dateRange.lastModified) }}
-              </template>
-              <template
-                v-if="
-                  bucket.dateRange &&
-                  bucket.dateRange.oldestEntry.getTime() !== bucket.dateRange.lastModified.getTime()
-                "
-              >
-                · alt: {{ formatRelativeTime(bucket.dateRange.oldestEntry) }}
-              </template>
-            </span>
-            <span v-if="bucket.typeBreakdown.length > 0" class="c-pwa-cache__bucket-types">
-              <span
-                v-for="td in bucket.typeBreakdown.slice(0, 6)"
-                :key="td.type"
-                class="c-pwa-cache__type-pill"
-              >
-                {{ td.type.toUpperCase() }} {{ td.count }}
+              <span v-if="bucket.typeBreakdown.length > 0" class="c-pwa-cache__bucket-types">
+                <span
+                  v-for="td in bucket.typeBreakdown.slice(0, 6)"
+                  :key="td.type"
+                  class="c-pwa-cache__type-pill"
+                >
+                  {{ td.type.toUpperCase() }} {{ td.count }}
+                </span>
               </span>
             </span>
             <template #icon>
@@ -71,17 +72,17 @@
             </VList>
           </AccordionContent>
         </component>
-        <button
-          type="button"
-          class="c-pwa-cache__bucket-delete"
-          :aria-label="`${getBucketDisplayName(bucket.name)} leeren`"
-          @click="emit('clear-bucket', bucket.name)"
-        >
-          <component :is="X" width="16" height="16" />
-        </button>
-      </li>
-    </ul>
-  </BaseAccordion>
+      </BaseAccordion>
+      <button
+        type="button"
+        class="c-pwa-cache__bucket-delete"
+        :aria-label="`${getBucketDisplayName(bucket.name)} leeren`"
+        @click="emit('clear-bucket', bucket.name)"
+      >
+        <component :is="X" width="16" height="16" />
+      </button>
+    </li>
+  </ul>
 </template>
 
 <script setup lang="ts">

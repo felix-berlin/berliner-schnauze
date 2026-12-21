@@ -13,12 +13,12 @@ describe("AnkiFaq", () => {
       },
     });
 
-    const items = wrapper.findAll("details.c-accordion__item");
+    const items = wrapper.findAll("details");
     expect(items).toHaveLength(2);
     expect(items[0]?.attributes("open")).toBeDefined();
     expect(items[1]?.attributes("open")).toBeUndefined();
     expect(items[0]?.attributes("name")).toBe("anki-faq");
     expect(items[1]?.find("summary").text()).toBe("Wann gibt's Updates?");
-    expect(items[1]?.find(".c-accordion__content").text()).toBe("Mit jedem Release.");
+    expect(items[1]?.find("summary + [data-slot]").text()).toBe("Mit jedem Release.");
   });
 });

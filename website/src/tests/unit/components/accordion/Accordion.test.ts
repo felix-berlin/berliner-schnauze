@@ -24,9 +24,10 @@ describe("Accordion (native <details>)", () => {
       </BaseAccordion>
     `);
     expect(wrapper.classes()).toContain("c-accordion");
-    const details = wrapper.find("details.c-accordion__item");
-    expect(details.find("summary.c-accordion__trigger").text()).toBe("Frage");
-    expect(details.find(".c-accordion__content").text()).toBe("Antwort");
+    const details = wrapper.find("details");
+    expect(details.find("summary").text()).toBe("Frage");
+    // Slotted content sits in a data-slot wrapper (outside the accordion's style scope).
+    expect(details.find("summary + [data-slot]").text()).toBe("Antwort");
     expect(details.attributes("open")).toBeUndefined();
   });
 
@@ -46,13 +47,13 @@ describe("Accordion (native <details>)", () => {
 
   it("wraps the label in a heading when level is set", () => {
     const wrapper = mount(AccordionTrigger, { props: { level: 3 }, slots: { default: "Frage" } });
-    expect(wrapper.find("h3.c-accordion__trigger-label").text()).toBe("Frage");
+    expect(wrapper.find("h3").text()).toBe("Frage");
   });
 
   it("uses a span label and the default chevron without level", () => {
     const wrapper = mount(AccordionTrigger, { slots: { default: "Frage" } });
-    expect(wrapper.find("span.c-accordion__trigger-label").exists()).toBe(true);
-    expect(wrapper.find(".c-accordion__trigger-icon").attributes("aria-hidden")).toBe("true");
+    expect(wrapper.find("summary > span > [data-slot]").text()).toBe("Frage");
+    expect(wrapper.find("[aria-hidden='true'][data-slot]").exists()).toBe(true);
   });
 
   it("replaces the icon via the icon slot", () => {
@@ -60,5 +61,15 @@ describe("Accordion (native <details>)", () => {
       slots: { default: "Frage", icon: '<i data-test="icon" />' },
     });
     expect(wrapper.find("[data-test='icon']").exists()).toBe(true);
+  });
+
+  it("renders the extra slot after the label only when given", () => {
+    const plain = mount(AccordionTrigger, { slots: { default: "Quellen" } });
+    expect(plain.findAll("summary > span:first-child > [data-slot]")).toHaveLength(1);
+    const withExtra = mount(AccordionTrigger, {
+      slots: { default: "Quellen", extra: "Buch oder Webseite" },
+    });
+    const parts = withExtra.findAll("summary > span:first-child > [data-slot]");
+    expect(parts.map((p) => p.text())).toEqual(["Quellen", "Buch oder Webseite"]);
   });
 });
