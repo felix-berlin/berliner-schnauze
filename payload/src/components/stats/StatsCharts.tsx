@@ -131,7 +131,7 @@ export function StatsCharts({ data, previous, range, series, view, split }: Prop
     () => ({
       labels: bucketed.labels.map((l) => formatLabel(l, bucketed.mode)),
       datasets: METRICS.map((m, i) => {
-        // SERIES in themeColors.ts has one entry per metric; text color only if they drift apart.
+        // The SERIES palette (themeColors.ts) has a color for every metric; text color only if metrics outgrow it.
         const color = colors.series[i] ?? colors.text;
         return {
           label: METRIC_LABELS[m],

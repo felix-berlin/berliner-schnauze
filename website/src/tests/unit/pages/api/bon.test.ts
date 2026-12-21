@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // A strict in-memory `bon-games` table: an unknown filter or an undefined value throws instead of matching all,
 // so a route with a broken where clause cannot pass the visitor/replay tests.
@@ -106,15 +106,12 @@ const db = vi.hoisted(() => {
       },
     ),
   };
-  // mockReset + the original body, so a test's override never leaks into the next one.
-  const originals = Object.values(api).map(
-    (fn: Mock) => [fn, fn.getMockImplementation()!] as const,
-  );
+  // mockReset restores the vi.fn(impl) body, so a test's override never leaks into the next one.
   const reset = () => {
     rows.length = 0;
     players.length = 0;
     nextId = 1;
-    for (const [fn, impl] of originals) fn.mockReset().mockImplementation(impl);
+    for (const fn of Object.values(api)) fn.mockReset();
   };
   return { api, players, reset, rows, uniqueViolation };
 });
@@ -738,7 +735,7 @@ describe("POST /api/bon/finish", () => {
     const statuses = (await Promise.all([finish(body, "v-1"), finish(body, "v-1")])).map(
       (r) => r.status,
     );
-    expect(statuses.sort()).toEqual([200, 409]);
+    expect(statuses.toSorted((a, b) => a - b)).toEqual([200, 409]);
     expect(db.api.update.mock.calls[0]?.[0].where).toEqual({
       id: { equals: row(token).id },
       status: { equals: "playing" },

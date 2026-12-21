@@ -28,7 +28,7 @@ const setup = (reads: (string | null | Error)[]) => {
 describe("createStampPoller", () => {
   it("remembers the first read and does not call onChange", async () => {
     const t = setup(["a"]);
-    t.poll();
+    void t.poll();
     await t.settle();
     expect(t.read).toHaveBeenCalledTimes(1);
     expect(t.onChange).not.toHaveBeenCalled();
@@ -36,24 +36,24 @@ describe("createStampPoller", () => {
 
   it("calls onChange once for a changed value and not for the same value", async () => {
     const t = setup(["a", "b", "b"]);
-    t.poll();
+    void t.poll();
     await t.settle();
     t.tick(2000);
-    t.poll();
+    void t.poll();
     await t.settle();
     t.tick(2000);
-    t.poll();
+    void t.poll();
     await t.settle();
     expect(t.onChange).toHaveBeenCalledTimes(1);
   });
 
   it("starts no second read within the interval", async () => {
     const t = setup(["a", "a", "a"]);
-    t.poll();
+    void t.poll();
     await t.settle();
     t.tick(1999);
-    t.poll();
-    t.poll();
+    void t.poll();
+    void t.poll();
     await t.settle();
     expect(t.read).toHaveBeenCalledTimes(1);
   });
@@ -63,41 +63,41 @@ describe("createStampPoller", () => {
     const read = vi.fn(() => new Promise<string>((resolve) => (finish = resolve)));
     let time = 0;
     const poll = createStampPoller({ now: () => time, onChange: vi.fn(), read });
-    poll();
+    void poll();
     time += 5000;
-    poll();
+    void poll();
     expect(read).toHaveBeenCalledTimes(1);
     finish("a");
   });
 
   it("treats a stamp that appears after null as a change, and null after null as none", async () => {
     const t = setup([null, null, "2026-11-27T10:00:00.000Z"]);
-    t.poll();
+    void t.poll();
     await t.settle();
     t.tick(2000);
-    t.poll();
+    void t.poll();
     await t.settle();
     expect(t.onChange).not.toHaveBeenCalled();
     t.tick(2000);
-    t.poll();
+    void t.poll();
     await t.settle();
     expect(t.onChange).toHaveBeenCalledTimes(1);
   });
 
   it("does not throw or clear when a read fails, and retries after the interval", async () => {
     const t = setup(["a", new Error("db down"), "a"]);
-    t.poll();
+    void t.poll();
     await t.settle();
     t.tick(2000);
     expect(() => t.poll()).not.toThrow();
     await t.settle();
     expect(t.onChange).not.toHaveBeenCalled();
     t.tick(1999);
-    t.poll();
+    void t.poll();
     await t.settle();
     expect(t.read).toHaveBeenCalledTimes(2); // the failed read also waited the interval
     t.tick(1);
-    t.poll();
+    void t.poll();
     await t.settle();
     expect(t.read).toHaveBeenCalledTimes(3);
   });
@@ -105,13 +105,13 @@ describe("createStampPoller", () => {
   it("warns at most once per minute about a failing read", async () => {
     const t = setup([new Error("a"), new Error("b"), new Error("c")]);
     for (let i = 0; i < 2; i++) {
-      t.poll();
+      void t.poll();
       await t.settle();
       t.tick(2000);
     }
     expect(t.warn).toHaveBeenCalledTimes(1);
     t.tick(60_000);
-    t.poll();
+    void t.poll();
     await t.settle();
     expect(t.warn).toHaveBeenCalledTimes(2);
   });
@@ -126,7 +126,7 @@ describe("createStampPoller", () => {
       read: async () => reads.shift() ?? null,
       warn,
     });
-    poll();
+    void poll();
     await new Promise((resolve) => setTimeout(resolve, 0));
     time += 2000;
     expect(() => poll()).not.toThrow();

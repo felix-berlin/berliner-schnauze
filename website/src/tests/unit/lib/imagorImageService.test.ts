@@ -17,8 +17,6 @@ const { default: imagorImageService } = await import("../../../lib/imagorImageSe
 
 /** The allowlist part of `image` in astro.config.mjs. */
 const IMAGE_CONFIG = { domains: ["cms.berliner-schnauze.wtf"], remotePatterns: [] } as never;
-/** Astro passes a logger as third argument; the service never uses it. */
-const LOGGER = {} as never;
 
 describe("imagorImageService.getURL", () => {
   it("builds and signs a path for a remote string src with width/height", () => {
@@ -31,7 +29,6 @@ describe("imagorImageService.getURL", () => {
         width: 400,
       },
       IMAGE_CONFIG,
-      LOGGER,
     );
 
     expect(buildImagorPathMock).toHaveBeenCalledWith("https://cms.berliner-schnauze.wtf/foo.png", {
@@ -55,25 +52,17 @@ describe("imagorImageService.getURL", () => {
       src: "https://cms.berliner-schnauze.wtf/hero.png",
       width: 390,
     } as const;
-    void imagorImageService.getURL(
-      { ...base, fit: "cover", position: "30% 60%" },
-      IMAGE_CONFIG,
-      LOGGER,
-    );
+    void imagorImageService.getURL({ ...base, fit: "cover", position: "30% 60%" }, IMAGE_CONFIG);
     expect(buildImagorPathMock).toHaveBeenLastCalledWith(
       base.src,
       expect.objectContaining({ filters: ["focal(0.3,0.6)"], mode: false }),
     );
-    void imagorImageService.getURL({ ...base, fit: "cover" }, IMAGE_CONFIG, LOGGER);
+    void imagorImageService.getURL({ ...base, fit: "cover" }, IMAGE_CONFIG);
     expect(buildImagorPathMock).toHaveBeenLastCalledWith(
       base.src,
       expect.objectContaining({ mode: false, smart: true }),
     );
-    void imagorImageService.getURL(
-      { ...base, fit: "contain", position: "30% 60%" },
-      IMAGE_CONFIG,
-      LOGGER,
-    );
+    void imagorImageService.getURL({ ...base, fit: "contain", position: "30% 60%" }, IMAGE_CONFIG);
     expect(buildImagorPathMock.mock.lastCall?.[1]).not.toHaveProperty("mode");
   });
 
@@ -82,7 +71,6 @@ describe("imagorImageService.getURL", () => {
       imagorImageService.getURL(
         { height: 200, src: "https://cms.berliner-schnauze.wtf/foo.png" },
         IMAGE_CONFIG,
-        LOGGER,
       ),
     ).toThrow(/width and height/);
   });
@@ -92,7 +80,6 @@ describe("imagorImageService.getURL", () => {
       imagorImageService.getURL(
         { src: "https://cms.berliner-schnauze.wtf/foo.png", width: 400 },
         IMAGE_CONFIG,
-        LOGGER,
       ),
     ).toThrow(/width and height/);
   });
@@ -102,19 +89,15 @@ describe("imagorImageService.getURL", () => {
     signImagorPathMock.mockClear();
 
     const localSrc = { src: "/local-image-abc123.png" } as never;
-    const url = imagorImageService.getURL(
-      { height: 100, src: localSrc, width: 100 },
-      IMAGE_CONFIG,
-      LOGGER,
-    );
+    const url = imagorImageService.getURL({ height: 100, src: localSrc, width: 100 }, IMAGE_CONFIG);
 
     expect(url).toBe("/local-image-abc123.png");
     expect(buildImagorPathMock).not.toHaveBeenCalled();
     expect(signImagorPathMock).not.toHaveBeenCalled();
   });
 
-  it("skips the fallback format at 1x density (reserved for img tag), includes other formats and densities", async () => {
-    const srcSet = await imagorImageService.getSrcSet!(
+  it("skips the fallback format at 1x density (reserved for img tag), includes other formats and densities", () => {
+    const srcSet = imagorImageService.getSrcSet(
       {
         densities: [1, 2],
         format: "avif",
@@ -124,7 +107,6 @@ describe("imagorImageService.getURL", () => {
         width: 48,
       },
       IMAGE_CONFIG,
-      LOGGER,
     );
 
     expect(srcSet).toHaveLength(3);
@@ -149,27 +131,19 @@ describe("imagorImageService.getURL", () => {
 });
 
 describe("imagorImageService allowlist", () => {
-  it("does not sign a host outside image.domains: original url, no srcset", async () => {
+  it("does not sign a host outside image.domains: original url, no srcset", () => {
     signImagorPathMock.mockClear();
     const src = "https://evil.example/x.png";
-    expect(imagorImageService.getURL({ height: 10, src, width: 10 }, IMAGE_CONFIG, LOGGER)).toBe(
-      src,
-    );
+    expect(imagorImageService.getURL({ height: 10, src, width: 10 }, IMAGE_CONFIG)).toBe(src);
     expect(
-      await imagorImageService.getSrcSet!(
-        { densities: [1, 2], height: 10, src, width: 10 },
-        IMAGE_CONFIG,
-        LOGGER,
-      ),
+      imagorImageService.getSrcSet({ densities: [1, 2], height: 10, src, width: 10 }, IMAGE_CONFIG),
     ).toEqual([]);
     expect(signImagorPathMock).not.toHaveBeenCalled();
   });
 
   it("does not sign a lookalike of an allowed host", () => {
     const src = "https://cms.berliner-schnauze.wtf.evil.example/x.png";
-    expect(imagorImageService.getURL({ height: 10, src, width: 10 }, IMAGE_CONFIG, LOGGER)).toBe(
-      src,
-    );
+    expect(imagorImageService.getURL({ height: 10, src, width: 10 }, IMAGE_CONFIG)).toBe(src);
   });
 });
 

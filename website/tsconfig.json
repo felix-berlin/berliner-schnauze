@@ -1,7 +1,6 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  // tsconfig.typecheck.json repeats this list without the test patterns: keep both in sync.
   "exclude": [
     "dist",
     // server/index.mjs imports the build output, which would pull dist/ into the check
@@ -9,13 +8,12 @@
     "node_modules",
     "dev-dist",
     "coverage",
-    "**/coverage/**",
-    "src/tests/**/*.spec.ts",
-    "src/tests/**/*.test.ts",
-    "vitest.config.ts"
+    "**/coverage/**"
   ],
   "compilerOptions": {
     "jsx": "preserve",
+    // Every .ts file goes through Vite as ESM, also export-less ones like plugins/sentryBrowser.ts.
+    "moduleDetection": "force",
     "noFallthroughCasesInSwitch": true,
     "noUncheckedIndexedAccess": true,
     "paths": {

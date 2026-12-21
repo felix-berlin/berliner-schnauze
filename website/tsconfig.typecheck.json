@@ -1,16 +1,6 @@
 {
   // Oxlint uses tsconfig.json without running content mappers.
   "extends": "./tsconfig.json",
-  // tsconfig.json leaves the tests out for oxlint; the check here covers them.
-  "exclude": [
-    "dist",
-    // server/index.mjs imports the build output, which would pull dist/ into the check
-    "server",
-    "node_modules",
-    "dev-dist",
-    "coverage",
-    "**/coverage/**"
-  ],
   "contentMappers": [
     { "package": "@astrojs/ts-content-mapper", "extensions": [".astro"] },
     { "package": "@vue/content-mapper", "extensions": [".vue"], "include": ["src/**/*"] }

@@ -1,5 +1,3 @@
-import type { Mock } from "vitest";
-
 import QuickSearchPanel from "@components/search/QuickSearchPanel.vue";
 import { resetQuickContext } from "@lib/search/quickContext";
 import { reportError } from "@utils/reportError.ts";
@@ -7,9 +5,6 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { entry, hit, result } from "./fixtures";
-
-// The Prompt API global that `model()` stubs below.
-declare const LanguageModel: { availability: Mock<() => Promise<string>> };
 
 const mocks = vi.hoisted(() => ({
   fetchSearchIndex: vi.fn(),
@@ -608,8 +603,9 @@ describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
       o.monitor?.(monitor);
       return base;
     });
-    vi.stubGlobal("LanguageModel", { availability: vi.fn(async () => availability), create });
-    return { create, monitor };
+    const probe = vi.fn(async () => availability);
+    vi.stubGlobal("LanguageModel", { availability: probe, create });
+    return { availability: probe, create, monitor };
   }
   const answer = (...slugs: string[]) => JSON.stringify({ slugs });
   const groups = (w: W) => w.findAll('[role="group"]').map((g) => g.attributes("aria-label"));
@@ -646,7 +642,7 @@ describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
   });
 
   it("re-detects the model when the persisted dialog opens while it was not available", async () => {
-    model(async () => answer("kringelkram"), "downloadable");
+    const { availability } = model(async () => answer("kringelkram"), "downloadable");
     const w = await open();
     await vi.waitFor(() => expect(w.find("span[hidden]").exists()).toBe(true));
     key(w, "Enter");
@@ -654,7 +650,7 @@ describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
     expect(w.text()).toContain("Einmal dit KI-Modell laden?");
 
     // The download finished while the dialog stayed mounted but closed.
-    vi.mocked(LanguageModel.availability).mockResolvedValue("available");
+    availability.mockResolvedValue("available");
     await w.setProps({ open: false });
     await w.setProps({ open: true });
     await type(w, Q);
@@ -667,7 +663,7 @@ describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
   });
 
   it("re-detects the model on pageshow from the bfcache, not on a plain pageshow", async () => {
-    model(async () => answer("kringelkram"), "downloadable");
+    const { availability } = model(async () => answer("kringelkram"), "downloadable");
     const w = await open();
     await vi.waitFor(() => expect(w.find("span[hidden]").exists()).toBe(true));
     key(w, "Enter");
@@ -675,16 +671,16 @@ describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
     expect(w.text()).toContain("Einmal dit KI-Modell laden?");
 
     // The download finished while the page sat in the bfcache.
-    vi.mocked(LanguageModel.availability).mockClear();
-    vi.mocked(LanguageModel.availability).mockResolvedValue("available");
+    availability.mockClear();
+    availability.mockResolvedValue("available");
     pageshow(false);
     await settle();
-    expect(LanguageModel.availability).not.toHaveBeenCalled();
+    expect(availability).not.toHaveBeenCalled();
     expect(w.text()).toContain("Einmal dit KI-Modell laden?");
 
     pageshow(true);
     await settle();
-    expect(LanguageModel.availability).toHaveBeenCalled();
+    expect(availability).toHaveBeenCalled();
     // The stale confirm is gone: the offer row is back and Enter searches without asking again.
     expect(w.text()).not.toContain("Einmal dit KI-Modell laden?");
     expect(options(w)[0]!.text()).toContain(`Nach Bedeutung suchen: „${Q}“`);
@@ -694,11 +690,11 @@ describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
   });
 
   it("the newest availability probe wins over a slower older one", async () => {
-    model(async () => answer("kringelkram"));
+    const { availability } = model(async () => answer("kringelkram"));
     const w = await open();
     await vi.waitFor(() => expect(w.find("span[hidden]").exists()).toBe(true));
     const slow = deferred<string>();
-    vi.mocked(LanguageModel.availability)
+    availability
       .mockImplementationOnce(() => slow.promise as never)
       .mockImplementationOnce(async () => "available");
     pageshow();
@@ -713,14 +709,14 @@ describe("QuickSearchPanel: meaning search rows (SPEC §21.2, §21.4)", () => {
   });
 
   it("a failed probe keeps the KI row and is reported only online", async () => {
-    model(async () => answer("kringelkram"));
+    const { availability } = model(async () => answer("kringelkram"));
     const w = await open();
     await vi.waitFor(() => expect(w.find("span[hidden]").exists()).toBe(true));
     key(w, "Enter"); // a running answer must survive the failed probe
     await settle();
     await vi.waitFor(() => expect(groups(w)[0]).toBe("Nach Bedeutung"));
 
-    vi.mocked(LanguageModel.availability).mockRejectedValue(new Error("probe broke"));
+    availability.mockRejectedValue(new Error("probe broke"));
     pageshow();
     await settle();
     expect(reportError).toHaveBeenCalledTimes(1);
