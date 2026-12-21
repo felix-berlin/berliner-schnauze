@@ -65,6 +65,16 @@ Walkthrough (also without Orca): `docs/worktree-setup.md`; `orca.yaml` runs `scr
 - **The Payload MCP (`mcp__payload__*`) talks to production by default**, in every worktree (`.mcp.json`, key from `.claude/settings.local.json`). Writes are drafts only, but still prod. For the worktree database set `PAYLOAD_MCP_URL=http://localhost:$CMS_PORT/api/mcp` and `PAYLOAD_MCP_KEY` to `DEV_MCP_KEY` (from Infisical, never into a file or the chat), then restart Claude Code.
 - **Production reads behind the basic-auth gate**: `scripts/prod-curl.sh <url>` (GET/HEAD only; allowed options such as `--stats` and `-H` are listed at the top of the script). The credential `PROD_BASIC_AUTH` sits in Infisical dev, folder `/agent`, and is injected at run time; never type, print or paste it. For a real render use `scripts/prod-browser.sh [--dark] [--full] <url-or-/path> <out.png>` (screenshots only; the credential goes as an Authorization header to `berliner-schnauze.wtf` itself, GET/HEAD only, tracker and third-party scripts aborted; run it outside the sandbox).
 
+**CI Playwright reports** are encrypted (public repo) and uploaded as `playwright-report-<shard>`. The passphrase `PLAYWRIGHT_REPORT_PASSPHRASE` sits in Infisical dev, folder `/agent`, and is injected at run time; never print it. Download and decrypt (outside the sandbox, `infisical` is not on the PATH, use `pnpm exec infisical`):
+
+```bash
+gh run download <run-id> -n playwright-report-<shard> -D <dir>/dl
+pnpm exec infisical run --silent --log-level=error --env=dev --path=/agent -- bash -c \
+  'printf "%s" "$PLAYWRIGHT_REPORT_PASSPHRASE" | gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 0 --decrypt "$0/dl/playwright-report.tar.gz.gpg" | tar xz -C "$0/out"' <dir>
+```
+
+The result holds `index.html`, `data/` and `trace/`. Per-test times are also in the job logs (`gh api repos/<repo>/actions/jobs/<job-id>/logs`, the `list` reporter prints them).
+
 ## Deployment
 
 Production is not deployed from this repo. The Komodo GitOps repo `felix-berlin/komodo` (local: `~/workspace/komodo`) holds the compose file (`remote/thrash/berliner-schnauze/compose.yaml`) and the `berliner-schnauze` stack in its `komodo.toml` (server `thrash - Hetzner`). The root `compose.yaml` here is for local use only.
