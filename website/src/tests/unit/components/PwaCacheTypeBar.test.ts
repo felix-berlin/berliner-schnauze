@@ -99,8 +99,8 @@ describe("PwaCacheTypeBar", () => {
     const segments = wrapper.findAll(".c-pwa-type-bar__segment");
     const total = segments.reduce((sum, s) => {
       const w = s.attributes("style") ?? "";
-      const match = w.match(/width:\s*([\d.]+)%/);
-      return sum + (match ? parseFloat(match[1]) : 0);
+      const percent = w.match(/width:\s*([\d.]+)%/)?.[1];
+      return sum + (percent ? parseFloat(percent) : 0);
     }, 0);
     expect(total).toBe(100);
   });

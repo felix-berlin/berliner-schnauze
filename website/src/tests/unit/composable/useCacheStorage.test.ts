@@ -160,6 +160,10 @@ describe("getEntryType", () => {
     expect(getEntryType("https://example.com/api/data", "application/x-custom-type")).toBe("other");
   });
 
+  it("falls back to the URL for a Content-Type that matches an inherited object property", () => {
+    expect(getEntryType("https://example.com/app.js", "constructor")).toBe("js");
+  });
+
   it("returns other for malformed URL", () => {
     expect(getEntryType("not a url at all", null)).toBe("other");
   });

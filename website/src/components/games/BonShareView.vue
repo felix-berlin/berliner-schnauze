@@ -63,7 +63,8 @@ useContentTracking(root);
 const params = useUrlSearchParams("history");
 const payload = computed<BonSharePayload | null>(() => {
   const r = params.r;
-  const decoded = r ? decodeShareHash(Array.isArray(r) ? r[0] : r) : null;
+  const hash = Array.isArray(r) ? r[0] : r;
+  const decoded = hash ? decodeShareHash(hash) : null;
   // The link is anyone's to write: an offensive name shows as no name. The app strips format characters before a name is
   // stored, so one that still holds them is hand-made ("\u202EizaN" renders as "Nazi") and shows as no name too.
   const name = decoded?.playerName;

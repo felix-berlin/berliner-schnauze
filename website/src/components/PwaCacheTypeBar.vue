@@ -41,7 +41,7 @@ const COLORS = [
   "#1abc9c",
   "#f39c12",
   "#95a5a6",
-];
+] as const;
 
 const MAX_TYPES = 7;
 
@@ -72,7 +72,7 @@ const segments = computed((): Segment[] => {
 
   const segs = entries
     .map(([type, sizeBytes], i) => ({
-      color: COLORS[i % COLORS.length],
+      color: COLORS[i % COLORS.length] ?? COLORS[0],
       percent: Math.round((sizeBytes / total) * 100),
       sizeBytes,
       type,
@@ -80,7 +80,8 @@ const segments = computed((): Segment[] => {
     .filter((seg) => seg.percent > 0);
 
   const diff = 100 - segs.reduce((sum, s) => sum + s.percent, 0);
-  if (segs.length > 0) segs[0].percent += diff;
+  const [first] = segs;
+  if (first) first.percent += diff;
 
   return segs;
 });

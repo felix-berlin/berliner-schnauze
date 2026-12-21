@@ -76,13 +76,15 @@ export const POST: APIRoute = async ({ cookies }) => {
     if (!created) throw new Error("no unique code found");
     if (visitor) {
       try {
-        const { errors } = await payload.update({
+        const {
+          errors: [firstError],
+        } = await payload.update({
           collection: "bon-games",
           data: { player: created.id },
           depth: 0,
           where: { player: { exists: false }, visitor: { equals: visitor } },
         });
-        if (errors.length > 0) throw new Error(`claim failed: ${errors[0].message}`);
+        if (firstError) throw new Error(`claim failed: ${firstError.message}`);
       } catch (error) {
         // Deleting the player releases partly claimed games (ON DELETE SET NULL), so a retry starts clean.
         await payload

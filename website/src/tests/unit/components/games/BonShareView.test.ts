@@ -36,6 +36,18 @@ describe("BonShareView.vue", () => {
     expect(wrapper.text()).toContain("Kein gültiges Ergebnis");
   });
 
+  it("shows the error state without decoding when r has no values", async () => {
+    const { useUrlSearchParams } = await import("@vueuse/core");
+    const { decodeShareHash } = await import("@utils/bonShare");
+    vi.mocked(useUrlSearchParams).mockReturnValueOnce({ r: [] });
+    vi.mocked(decodeShareHash).mockClear();
+
+    const wrapper = mount(BonShareView);
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+    expect(decodeShareHash).not.toHaveBeenCalled();
+  });
+
   it("shows player result when valid hash is present", async () => {
     const { useUrlSearchParams } = await import("@vueuse/core");
     vi.mocked(useUrlSearchParams).mockReturnValue({ r: "valid" } as ReturnType<

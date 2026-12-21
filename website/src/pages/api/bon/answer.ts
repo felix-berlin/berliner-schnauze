@@ -49,10 +49,11 @@ export const POST: APIRoute = async ({ request }) => {
         if (last && String(position - 1) === card && last.answer === real)
           return replied(last, wrongBefore);
 
-        if (open < 0 || String(position) !== card || wrongBefore >= LIVES)
+        const dealt = cards[position];
+        if (!dealt || String(position) !== card || wrongBefore >= LIVES)
           return reply(WRONG_CARD, 409);
 
-        const answered = { ...cards[position], answer: real, answeredAt: Date.now() };
+        const answered = { ...dealt, answer: real, answeredAt: Date.now() };
         const stored = cards.with(position, answered);
         await payload.update({
           collection: "bon-games",

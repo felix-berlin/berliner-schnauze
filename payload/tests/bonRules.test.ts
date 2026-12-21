@@ -7,6 +7,10 @@ describe("computeMultiplier", () => {
     const streaks = [0, 2, 3, 5, 6, 9, 10, 40];
     expect(streaks.map(computeMultiplier)).toEqual([1, 1, 2, 2, 3, 3, 5, 5]);
   });
+
+  it("uses the base multiplier for a streak below the first step", () => {
+    expect(computeMultiplier(-1)).toBe(1);
+  });
 });
 
 describe("verifyRun", () => {

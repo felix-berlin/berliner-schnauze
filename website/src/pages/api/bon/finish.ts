@@ -110,7 +110,10 @@ export const POST: APIRoute = async ({ cookies, request }) => {
           return rejected("implausible timing");
 
         // Still conditional on "playing", so a finish after a completed one changes nothing.
-        const { docs, errors } = await payload.update({
+        const {
+          docs,
+          errors: [firstError],
+        } = await payload.update({
           collection: "bon-games",
           data: {
             ...result,
@@ -121,7 +124,7 @@ export const POST: APIRoute = async ({ cookies, request }) => {
           depth: 0,
           where: { id: { equals: game.id }, status: { equals: "playing" } },
         });
-        if (errors.length > 0) throw new Error(`update failed: ${errors[0].message}`);
+        if (firstError) throw new Error(`update failed: ${firstError.message}`);
         if (docs.length === 0) return reply(DONE, 409);
         invalidateRanking();
 
