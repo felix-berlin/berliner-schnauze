@@ -3,7 +3,16 @@
 # stderr with exit 2, which is the only way they reach Claude.
 input=$(cat)
 file=$(jq -r '.tool_input.file_path // ""' <<<"$input")
+# The worktree of the edited file, not the session directory: a session started in one checkout can edit files in
+# another worktree, and oxlint then finds that worktree's root config as a nested one (typeAware is root-only).
+# Only a worktree of this same repository counts (same git common dir): pnpm and oxlint run code from the root.
 root=${CLAUDE_PROJECT_DIR:?}
+top=$(git -C "$(dirname "$file")" rev-parse --show-toplevel 2>/dev/null || true)
+if [ -n "$top" ] \
+  && [ "$(git -C "$top" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" = \
+    "$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ]; then
+  root=$top
+fi
 fail=""
 run() {
   local out
