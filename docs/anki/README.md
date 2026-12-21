@@ -24,7 +24,7 @@ Importing Full after Lite therefore updates the Lite cards instead of duplicatin
 
 - [`uv`](https://docs.astral.sh/uv/) (the system Python may have no `pip`).
 - `pnpm install` once, so `npx infisical` works.
-- An Infisical login (`npx infisical login`) with access to `PAYLOAD_URL` (e.g. `https://cms.berliner-schnauze.wtf`) and `PAYLOAD_API_KEY`: the API key of a Payload user (Admin → Users → "Enable API Key", e.g. a dedicated `anki-bot` user). The CMS API is closed to anonymous reads. The release workflow gets both from Infisical (`prod`) the same way.
+- An Infisical login (`npx infisical login`) with access to `PAYLOAD_SERVER_URL` (e.g. `https://cms.berliner-schnauze.wtf`) and `PAYLOAD_API_KEY`: the API key of a Payload user (Admin → Users → "Enable API Key", e.g. a dedicated `anki-bot` user). The CMS API is closed to anonymous reads. The release workflow gets both from Infisical (`prod`) the same way.
 
 Create the virtual environment (once per checkout):
 
@@ -117,7 +117,7 @@ Changing the fields or templates of the note type is fine, but keep the field or
 | Problem                                               | Fix                                                                                                 |
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `npx infisical` fails with `ENOVERSIONS`              | Run `pnpm install --frozen-lockfile` first.                                                         |
-| `PAYLOAD_URL und PAYLOAD_API_KEY müssen gesetzt sein` | Run through `npx infisical run --` and check both variables exist in Infisical.                     |
+| `PAYLOAD_SERVER_URL und PAYLOAD_API_KEY müssen gesetzt sein` | Run through `npx infisical run --` and check both variables exist in Infisical.                     |
 | `HTTP Error 403`                                      | The API key is wrong or its user lost access. Create a new key in the Payload admin.                |
 | `AssertionError` from `check_decks`                   | Card counts, GUIDs or letter coverage are inconsistent. Fix the data or the script, do not publish. |
 | `AssertionError: keine Wörter geladen`                | The fetch returned nothing. Check the credentials and that words are published.                     |
