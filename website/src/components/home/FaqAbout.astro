@@ -1,6 +1,12 @@
 ---
 import type { HomeAbout, HomeFaq } from "@services/payload/home.ts";
 
+import {
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+  BaseAccordion,
+} from "@components/accordion";
 import { withCount } from "@utils/homeIntro.ts";
 
 interface Props {
@@ -25,15 +31,19 @@ const figures = [
         <div class="questions">
           <h2>Häufig jefragt</h2>
           {/* h3 in the summary is binding (docs/design/startseite-v20/SPEC.md §12.2, §14). Trade-off: JAWS/TalkBack drop a heading inside <summary>, the question stays reachable as the summary's name. */}
-          {faq.map((f, i) => (
-            <details class="faq" open={i === 0}>
-              <summary>
-                <h3>{f.question}</h3>
-                <span class="plus" aria-hidden="true" />
-              </summary>
-              <div class="answer" set:html={f.answerHtml} />
-            </details>
-          ))}
+          <BaseAccordion>
+            {faq.map((f, i) => (
+              <AccordionItem class="faq" open={i === 0}>
+                <AccordionTrigger level={3}>
+                  {f.question}
+                  <span class="c-faq-plus" slot="icon" />
+                </AccordionTrigger>
+                <AccordionContent>
+                  <div class="c-faq-answer" set:html={f.answerHtml} />
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </BaseAccordion>
         </div>
       )
     }
@@ -62,4 +72,6 @@ const figures = [
 
 <style lang="scss" is:global>
   @use "@styles/components/home-faq";
+  @use "@styles/components/faq-plus";
+  @use "@styles/components/faq-answer";
 </style>

@@ -2,6 +2,7 @@
 import Layout from '@layouts/Layout.astro';
 import type { Seo } from '@/types/seo';
 import { Breadcrumbs } from 'astro-breadcrumbs';
+import { AccordionContent, AccordionItem, AccordionTrigger, BaseAccordion } from '@components/accordion';
 import ChevronDown from '~icons/lucide/chevron-down';
 import ChevronLeft from '~icons/lucide/chevron-left';
 import ChevronRight from '~icons/lucide/chevron-right';
@@ -108,14 +109,18 @@ if (!draft) Astro.cache?.set({ maxAge: 3600, swr: 86400 });
 
       {
         tech && (
-          <details class='tech'>
-            <summary>
-              <span class='tech-title'>Verbesserungen im Hintergrund</span>
-              <span class='count'>{tech.count} {tech.count === 1 ? 'Punkt' : 'Punkte'}</span>
-              <ChevronDown aria-hidden='true' class='arrow' height='20' width='20' />
-            </summary>
-            <Fragment set:html={tech.html} />
-          </details>
+          <BaseAccordion class='tech'>
+            <AccordionItem>
+              <AccordionTrigger>
+                <span class='tech-title'>Verbesserungen im Hintergrund</span>
+                <span class='count' slot='extra'>{tech.count} {tech.count === 1 ? 'Punkt' : 'Punkte'}</span>
+                <ChevronDown height='20' slot='icon' width='20' />
+              </AccordionTrigger>
+              <AccordionContent>
+                <Fragment set:html={tech.html} />
+              </AccordionContent>
+            </AccordionItem>
+          </BaseAccordion>
         )
       }
 
