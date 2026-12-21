@@ -227,12 +227,19 @@ test.describe("/wort search page", () => {
       const count = await popover.getByRole("checkbox").count();
       for (let i = 1; i < count; i++) {
         await page.keyboard.press("Tab");
-        const covered = await page.evaluate(() => {
-          const option = document.activeElement!.getBoundingClientRect();
-          const foot = document.activeElement!.closest("dialog")!.lastElementChild!;
-          return option.bottom > foot.getBoundingClientRect().top + 1;
-        });
-        expect(covered, `option ${i + 1} under the Fertig row`).toBe(false);
+        // Poll: the focus scroll is still running right after the key press under load (WebKit), and a lasting
+        // overlap without scroll-padding still fails once the poll times out.
+        await expect
+          .poll(
+            () =>
+              page.evaluate(() => {
+                const option = document.activeElement!.getBoundingClientRect();
+                const foot = document.activeElement!.closest("dialog")!.lastElementChild!;
+                return option.bottom > foot.getBoundingClientRect().top + 1;
+              }),
+            { message: `option ${i + 1} under the Fertig row` },
+          )
+          .toBe(false);
       }
       await expect(last).toBeFocused();
       // Pointer: a plain click (no force) reaches it.
