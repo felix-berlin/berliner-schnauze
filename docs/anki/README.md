@@ -114,11 +114,11 @@ Changing the fields or templates of the note type is fine, but keep the field or
 
 ## Troubleshooting
 
-| Problem                                               | Fix                                                                                                 |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `npx infisical` fails with `ENOVERSIONS`              | Run `pnpm install --frozen-lockfile` first.                                                         |
+| Problem                                                      | Fix                                                                                                 |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `npx infisical` fails with `ENOVERSIONS`                     | Run `pnpm install --frozen-lockfile` first.                                                         |
 | `PAYLOAD_SERVER_URL und PAYLOAD_API_KEY müssen gesetzt sein` | Run through `npx infisical run --` and check both variables exist in Infisical.                     |
-| `HTTP Error 403`                                      | The API key is wrong or its user lost access. Create a new key in the Payload admin.                |
-| `AssertionError` from `check_decks`                   | Card counts, GUIDs or letter coverage are inconsistent. Fix the data or the script, do not publish. |
-| `AssertionError: keine Wörter geladen`                | The fetch returned nothing. Check the credentials and that words are published.                     |
-| `python3 -m venv` fails, no `pip`                     | Use `uv venv` as shown above.                                                                       |
+| `HTTP Error 403`                                             | The API key is wrong or its user lost access. Create a new key in the Payload admin.                |
+| `AssertionError` from `check_decks`                          | Card counts, GUIDs or letter coverage are inconsistent. Fix the data or the script, do not publish. |
+| `AssertionError: keine Wörter geladen`                       | The fetch returned nothing. Check the credentials and that words are published.                     |
+| `python3 -m venv` fails, no `pip`                            | Use `uv venv` as shown above.                                                                       |
