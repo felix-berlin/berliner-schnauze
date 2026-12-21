@@ -41,9 +41,9 @@
 
   .title {
     margin: 0;
-    font-family: var(--font-family-display);
-    font-weight: var(--font-weight-black);
-    font-size: var(--font-size-2xl);
+    font-family: var(--font-condensed);
+    font-weight: 800; // Fira 800 (SPEC), no token between bold and black
+    font-size: var(--font-size-3xl); // SPEC: 1.875rem, nearest step
     color: var(--color-text-strong);
   }
 

@@ -18,16 +18,17 @@
       padding: var(--space-6) var(--space-6) var(--_bottom);
     }
 
-    .title {
+    > .title {
       margin: var(--space-3) 0 var(--space-2);
-      font-family: var(--font-family-display);
-      font-weight: var(--font-weight-black);
-      font-size: var(--font-size-3xl);
+      font-family: var(--font-condensed);
+      font-weight: 800; // Fira 800 (SPEC), no token between bold and black
+      font-size: var(--font-size-4xl); // SPEC: 2.25rem on mobile
       text-transform: uppercase;
       color: var(--color-text-strong);
 
       @include mx.breakpoint("word") {
-        font-size: var(--font-size-4xl);
+        // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC: 3.5rem on desktop, no token
+        font-size: 3.5rem;
       }
     }
 
@@ -62,8 +63,8 @@
 
     .h2 {
       margin: 0 0 var(--space-3);
-      font-family: var(--font-family-display);
-      font-weight: var(--font-weight-black);
+      font-family: var(--font-condensed);
+      font-weight: 800; // Fira 800 (SPEC), no token between bold and black
       font-size: var(--font-size-xl);
       color: var(--color-text-strong);
     }
@@ -93,8 +94,8 @@
 
         &::before {
           content: counter(step);
-          font-family: var(--font-family-display);
-          font-weight: var(--font-weight-black);
+          font-family: var(--font-condensed);
+          font-weight: 800; // Fira 800 (SPEC), no token between bold and black
           color: var(--color-accent-solid);
         }
       }
