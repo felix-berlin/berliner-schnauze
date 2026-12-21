@@ -135,17 +135,14 @@ const fallbackLightbox = lightboxImageList[index][fallbackFormat];
 Replace the `<a>` data attributes:
 
 ```astro
-// Before (hardcoded .jpeg)
-data-pswp-avif-srcset={lightboxImageList[index].avif.srcSet.attribute}
+// Before (hardcoded .jpeg) data-pswp-avif-srcset={lightboxImageList[index].avif.srcSet.attribute}
 data-pswp-height={lightboxImageList[index].jpeg.attributes.height}
 data-pswp-sizes={lightboxImageList[index].jpeg.attributes.sizes}
 data-pswp-srcset={lightboxImageList[index].jpeg.srcSet.attribute}
 data-pswp-webp-srcset={lightboxImageList[index].webp.srcSet.attribute}
 data-pswp-width={lightboxImageList[index].jpeg.attributes.width}
 href={lightboxImageList[index].jpeg.src}
-
-// After (dynamic fallback)
-data-pswp-avif-srcset={lightboxImageList[index].avif.srcSet.attribute}
+// After (dynamic fallback) data-pswp-avif-srcset={lightboxImageList[index].avif.srcSet.attribute}
 data-pswp-height={fallbackLightbox.attributes.height}
 data-pswp-sizes={fallbackLightbox.attributes.sizes}
 data-pswp-srcset={fallbackLightbox.srcSet.attribute}
@@ -160,7 +157,7 @@ For remote URLs, Astro may not auto-detect format until fetch. To be explicit, a
 
 ```astro
 <Picture
-  alt={image.altText ?? ''}
+  alt={image.altText ?? ""}
   class="c-image-gallery__image"
   fallbackFormat={getFallbackFormat(image.sourceUrl!) as ImageOutputFormat}
   formats={formats as ImageOutputFormat[]}

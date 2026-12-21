@@ -64,11 +64,14 @@ import { computed, nextTick, onMounted, ref, watch } from "vue";
 
 const REGIONS = ["polite", "assertive"] as const;
 
-const toasts = useStore($toastNotify);
+const stored = useStore($toastNotify);
 // Breakpoint "word" (808px, styles/variables/_layout.scss): below it only the newest toast shows.
 // Server HTML and the hydrating render both say "mobile"; the real width applies after mount.
 const wide = useMediaQuery("(width >= 50.5rem)");
 const mounted = useMounted();
+// A toast pushed before this island hydrates (the browser support check) is not in the server HTML:
+// the store shows only after mount, or hydration mismatches and the stack is rendered anew.
+const toasts = computed(() => (mounted.value ? stored.value : []));
 const isDesktop = computed(() => mounted.value && wide.value);
 const expanded = ref(false);
 const root = ref<HTMLElement | null>(null);

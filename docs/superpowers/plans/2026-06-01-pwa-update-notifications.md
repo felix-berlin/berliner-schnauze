@@ -276,13 +276,13 @@ Create `src/pages/settings/cache.astro` with the exact content of `src/pages/pwa
 
 ```astro
 ---
-import PwaCacheOverview from '@components/PwaCacheOverview.vue'
-import Layout from '@layouts/Layout.astro'
+import PwaCacheOverview from "@components/PwaCacheOverview.vue";
+import Layout from "@layouts/Layout.astro";
 
 const page = {
-  description: 'Verwalte den Offline-Cache der Berliner Schnauze App.',
-  title: 'Offline-Cache – Berliner Schnauze',
-}
+  description: "Verwalte den Offline-Cache der Berliner Schnauze App.",
+  title: "Offline-Cache – Berliner Schnauze",
+};
 ---
 
 <Layout content={page}>
@@ -451,13 +451,13 @@ Create `src/pages/settings/index.astro`:
 
 ```astro
 ---
-import AppSettings from '@components/AppSettings.vue'
-import Layout from '@layouts/Layout.astro'
+import AppSettings from "@components/AppSettings.vue";
+import Layout from "@layouts/Layout.astro";
 
 const page = {
-  description: 'App-Einstellungen für Berliner Schnauze.',
-  title: 'Einstellungen – Berliner Schnauze',
-}
+  description: "App-Einstellungen für Berliner Schnauze.",
+  title: "Einstellungen – Berliner Schnauze",
+};
 ---
 
 <Layout content={page}>

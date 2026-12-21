@@ -598,7 +598,9 @@ const FULL_CHECKOUT_URL = "";
     die Karten liegen.
   </p>
   <p>
-    <a class="c-button" href="/downloads/berlinerisch-lite.apkg" download>Lite-Deck herunterladen</a>
+    <a class="c-button" href="/downloads/berlinerisch-lite.apkg" download>
+      Lite-Deck herunterladen
+    </a>
   </p>
 
   <h2>Full, alle Wörter</h2>
@@ -606,17 +608,15 @@ const FULL_CHECKOUT_URL = "";
     Das komplette Deck mit allen Wörtern. Bereits importierte Lite-Karten werden dabei aktualisiert,
     es entstehen keine Doppelten.
   </p>
-  {
-    FULL_CHECKOUT_URL ? (
-      <p>
-        <a class="c-button" href={FULL_CHECKOUT_URL} rel="noopener">
-          Full-Deck kaufen
-        </a>
-      </p>
-    ) : (
-      <p>Kommt bald.</p>
-    )
-  }
+  {FULL_CHECKOUT_URL ? (
+    <p>
+      <a class="c-button" href={FULL_CHECKOUT_URL} rel="noopener">
+        Full-Deck kaufen
+      </a>
+    </p>
+  ) : (
+    <p>Kommt bald.</p>
+  )}
 
   <p>Nur für den persönlichen Gebrauch. Weitergabe der Dateien ist nicht erlaubt.</p>
 </Layout>

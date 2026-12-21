@@ -1,7 +1,7 @@
 import node from "@astrojs/node";
 import vue from "@astrojs/vue";
 import codecovplugin from "@codecov/astro-plugin";
-import sentry from "@sentry/astro";
+import sentry from "@sentry/astro/integration";
 import { AstroPWAIntegration as AstroPWA } from "@vite-pwa/astro";
 import * as vueCompiler from "@vue/compiler-sfc";
 import matomo from "astro-matomo";
@@ -465,7 +465,13 @@ export default defineConfig({
       org: SENTRY_ORG,
       project: SENTRY_PROJECT,
       authToken: SENTRY_AUTH_TOKEN,
-      sourcemaps: { disable: !uploadsArtifacts, filesToDeleteAfterUpload: ["dist/**/*.map"] },
+      release: { create: uploadsArtifacts, finalize: uploadsArtifacts, inject: uploadsArtifacts },
+      // Only the CI deploy build loads the upload plugin. disable (without upload/injectDebugIds) keeps it out of local and
+      // e2e builds, so Sonda keeps its maps (build.sourcemap below). delete is a boolean: true drops every map from dist/
+      // before it is written, also when the upload fails (it then fails the build, see errorHandler in the Sentry types).
+      sourcemaps: uploadsArtifacts
+        ? { upload: true, injectDebugIds: true, delete: true }
+        : { disable: true },
       bundleSizeOptimizations: { excludeDebugStatements: true },
     }),
     vue({
@@ -791,7 +797,7 @@ export default defineConfig({
     build: {
       sourcemap: uploadsArtifacts || analyzeBundle, // Sentry upload (~9s, skipped for local and e2e builds) and Sonda need them
       target: "esnext",
-      cssMinify: "esbuild",
+      cssMinify: "lightningcss",
       rolldownOptions: {
         output: {
           manualChunks: (id) => {

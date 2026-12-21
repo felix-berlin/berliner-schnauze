@@ -111,8 +111,8 @@ Reines Astro, keine Vue-Insel (Artikeltext ist statische Prosa ohne Interaktivit
 
 ```astro
 ---
-import ArticleImage from './ArticleImage.astro';
-import ArticleQuote from './ArticleQuote.astro';
+import ArticleImage from "./ArticleImage.astro";
+import ArticleQuote from "./ArticleQuote.astro";
 
 interface ArticleBlock {
   name: string;
@@ -131,9 +131,9 @@ const sorted = [...blocks].sort((a, b) => a.order - b.order);
 
 <div class="c-magazin-article__body">
   {sorted.map((block) => {
-    if (block.name === 'core/image') return <ArticleImage block={block} />;
-    if (block.name === 'core/quote') return <ArticleQuote block={block} />;
-    return <Fragment set:html={block.saveContent ?? ''} />;
+    if (block.name === "core/image") return <ArticleImage block={block} />;
+    if (block.name === "core/quote") return <ArticleQuote block={block} />;
+    return <Fragment set:html={block.saveContent ?? ""} />;
   })}
 </div>
 ```

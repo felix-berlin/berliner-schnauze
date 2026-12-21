@@ -106,10 +106,10 @@ Add to the fact list:
 ```astro
 {/* Starts/ends */}
 <li class="c-word-curiosities__fact c-word-curiosities__fact--neutral">
-  <ArrowRight /> Beginnt mit {facts.startsWithConsonant ? 'Konsonant' : 'Vokal'}
+  <ArrowRight /> Beginnt mit {facts.startsWithConsonant ? "Konsonant" : "Vokal"}
 </li>
 <li class="c-word-curiosities__fact c-word-curiosities__fact--neutral">
-  <ArrowLeft /> Endet mit {facts.endsWithConsonant ? 'Konsonant' : 'Vokal'}
+  <ArrowLeft /> Endet mit {facts.endsWithConsonant ? "Konsonant" : "Vokal"}
 </li>
 
 {/* Umlaut (only show if true — it's a positive Berlinerisch trait) */}
@@ -139,11 +139,11 @@ Wrap the term label (not the whole `<li>`) in `<TooltipPopover>`.
 Example pattern (copy from `WordHero.astro:32-44`):
 
 ```astro
-<TooltipPopover client:only='vue'>
+<TooltipPopover client:only="vue">
   <span class="c-word-curiosities__term">Palindrom</span>
-  <Fragment slot='tooltip'>
-    Ein Wort, das vorwärts wie rückwärts gleich klingt.
-    Beispiel: <strong>Ehe</strong>, <strong>Legel</strong>
+  <Fragment slot="tooltip">
+    Ein Wort, das vorwärts wie rückwärts gleich klingt. Beispiel: <strong>Ehe</strong>,{" "}
+    <strong>Legel</strong>
   </Fragment>
 </TooltipPopover>
 ```

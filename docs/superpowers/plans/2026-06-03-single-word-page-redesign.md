@@ -1066,8 +1066,9 @@ Write `src/components/word/WordAnagrams.astro`:
 
 ```astro
 ---
-import { findAnagrams } from "@utils/wordHelper";
 import { routeToWord } from "@utils/helpers";
+import { findAnagrams } from "@utils/wordHelper";
+
 import type { BerlinerWord } from "@/gql/entity-types";
 
 interface Props {
@@ -1079,26 +1080,24 @@ const { word, allWords } = Astro.props;
 const anagrams = findAnagrams(word, allWords);
 ---
 
-{
-  anagrams.length > 0 && (
-    <section class="c-section-card" id="anagramme">
-      <div class="c-section-card__header">
-        <span class="c-section-card__num">—</span>
-        <h2 class="c-section-card__title">Buchstabenspiele</h2>
-      </div>
-      <div class="c-section-card__body">
-        <h3>Anagramme</h3>
-        <ul class="c-single-word__related-words-list">
-          {anagrams.map((w) => (
-            <li>
-              <a href={routeToWord(w.slug ?? undefined)}>{w.wordProperties?.berlinerisch}</a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  )
-}
+{anagrams.length > 0 && (
+  <section class="c-section-card" id="anagramme">
+    <div class="c-section-card__header">
+      <span class="c-section-card__num">—</span>
+      <h2 class="c-section-card__title">Buchstabenspiele</h2>
+    </div>
+    <div class="c-section-card__body">
+      <h3>Anagramme</h3>
+      <ul class="c-single-word__related-words-list">
+        {anagrams.map((w) => (
+          <li>
+            <a href={routeToWord(w.slug ?? undefined)}>{w.wordProperties?.berlinerisch}</a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+)}
 ```
 
 - [ ] **Step 2: Run lint**
@@ -1167,7 +1166,6 @@ import "@styles/components/_word-sidebar.scss";
 import "@styles/components/_word-hero.scss";
 import "@styles/components/_section-card.scss";
 import "@styles/plugins/astro-breadcrumbs.scss";
-
 // Types
 import type { GetStaticPaths, InferGetStaticParamsType, InferGetStaticPropsType } from "astro";
 
@@ -1178,13 +1176,13 @@ import RandomWordButton from "@components/RandomWordButton.vue";
 import RelatedWords from "@components/RelatedWords.vue";
 import ToolTip from "@components/ToolTip.vue";
 import IsWordOfTheDay from "@components/word/IsWordOfTheDay.vue";
-import WordExamples from "@components/word/WordExamples.astro";
-import WordOptionDropdown from "@components/word/WordOptionDropdown.vue";
 import WordAlphabetNav from "@components/word/WordAlphabetNav.astro";
 import WordAnagrams from "@components/word/WordAnagrams.astro";
 import WordCuriosities from "@components/word/WordCuriosities.astro";
 import WordDecomposition from "@components/word/WordDecomposition.astro";
+import WordExamples from "@components/word/WordExamples.astro";
 import WordLetterFrequency from "@components/word/WordLetterFrequency.astro";
+import WordOptionDropdown from "@components/word/WordOptionDropdown.vue";
 import WordSimilarSpelling from "@components/word/WordSimilarSpelling.astro";
 import Layout from "@layouts/Layout.astro";
 import { fetchAllWords } from "@services/api.ts";
@@ -1197,12 +1195,12 @@ import {
   similarSoundingWords,
   translateNlpTags,
 } from "@utils/wordHelper.ts";
+import germanWordsArray from "an-array-of-german-words";
 import { Breadcrumbs } from "astro-breadcrumbs";
 import german from "hyphenation.de";
 import Hypher from "hypher";
 import ChevronRight from "~icons/lucide/chevron-right";
 import ExternalLink from "~icons/lucide/external-link";
-import germanWordsArray from "an-array-of-german-words";
 
 import type { BerlinerWord } from "@/gql/entity-types";
 
@@ -1252,7 +1250,7 @@ if (wordProps?.images && wordProps?.images?.nodes.length > 1) {
 
 const hypher = new Hypher(german);
 
-const wordTags = translateNlpTags(getWordType(word.wordProperties?.berlinerisch ?? ''));
+const wordTags = translateNlpTags(getWordType(word.wordProperties?.berlinerisch ?? ""));
 const germanWords = new Set<string>(germanWordsArray as string[]);
 const hasImages = Boolean(wordProps?.images && wordProps.images.nodes.length > 0);
 const wortartLabel: string | undefined =
@@ -1276,7 +1274,10 @@ const schemaJson = () =>
   });
 ---
 
-<Layout content={seoData({ seo: word.seo ?? undefined, title: word.title ?? '' })} contentClasses="o-word">
+<Layout
+  content={seoData({ seo: word.seo ?? undefined, title: word.title ?? "" })}
+  contentClasses="o-word"
+>
   <Fragment slot="head">
     <script set:html={schemaJson()} type="application/ld+json" />
   </Fragment>
@@ -1288,37 +1289,49 @@ const schemaJson = () =>
   </nav>
 
   <div class="c-word-page">
-
     <aside class="c-word-sidebar">
       <div class="c-word-sidebar__word">
         <p class="c-word-sidebar__word-title">{wordProps?.berlinerisch}</p>
-        {wordProps?.article && (
-          <p class="c-word-sidebar__word-subtitle">{wordProps.article}</p>
-        )}
+        {wordProps?.article && <p class="c-word-sidebar__word-subtitle">{wordProps.article}</p>}
       </div>
       <nav class="c-word-sidebar__nav" aria-label="Seitennavigation">
         <p class="c-word-sidebar__group-label">Inhalt</p>
-        <a class="c-word-sidebar__link" href="#etymologie">Bedeutung</a>
+        <a class="c-word-sidebar__link" href="#etymologie">
+          Bedeutung
+        </a>
         {wordProps?.examples && (
-          <a class="c-word-sidebar__link" href="#beispiele">Beispiele</a>
+          <a class="c-word-sidebar__link" href="#beispiele">
+            Beispiele
+          </a>
         )}
         <div class="c-word-sidebar__divider" role="separator" />
         <p class="c-word-sidebar__group-label">Sprache</p>
-        <a class="c-word-sidebar__link" href="#orthographie">Orthographie</a>
-        <a class="c-word-sidebar__link" href="#linguistik">Linguistik</a>
+        <a class="c-word-sidebar__link" href="#orthographie">
+          Orthographie
+        </a>
+        <a class="c-word-sidebar__link" href="#linguistik">
+          Linguistik
+        </a>
         {wordTags.length > 0 && (
-          <a class="c-word-sidebar__link" href="#grammatik">Grammatik</a>
+          <a class="c-word-sidebar__link" href="#grammatik">
+            Grammatik
+          </a>
         )}
-        <a class="c-word-sidebar__link" href="#phonologie">Phonologie</a>
+        <a class="c-word-sidebar__link" href="#phonologie">
+          Phonologie
+        </a>
         <div class="c-word-sidebar__divider" role="separator" />
         <p class="c-word-sidebar__group-label">Entdecken</p>
-        <a class="c-word-sidebar__link" href="#anagramme">Anagramme</a>
-        <a class="c-word-sidebar__link" href="#navigation">Nachbarn</a>
+        <a class="c-word-sidebar__link" href="#anagramme">
+          Anagramme
+        </a>
+        <a class="c-word-sidebar__link" href="#navigation">
+          Nachbarn
+        </a>
       </nav>
     </aside>
 
     <div class:list={["c-word-main", hasImages && "c-word-main--with-gallery"]}>
-
       <div class="c-word-hero">
         <div class="c-word-hero__left">
           <h1 class="c-word-hero__title">
@@ -1330,19 +1343,20 @@ const schemaJson = () =>
           <div class="c-word-hero__badges">
             {wordProps?.berolinismus && (
               <ToolTip client:only="vue">
-                <BadgeTag> Berolinismus </BadgeTag>
+                <BadgeTag>
+                  Berolinismus
+                </BadgeTag>
                 <Fragment slot="content">
                   {wordProps?.berlinerisch} gehört zu den Berlinismen.
-                  <br /><br />
-                  <strong>Berolinismus</strong> sind humorvolle Spitznamen und Eigenheiten,
-                  die bestimmte Orte und Gebäude in Berlin charakterisieren und das lokale
-                  Flair der Stadt prägen.
+                  <br />
+                  <br />
+                  <strong>Berolinismus</strong> sind humorvolle Spitznamen und Eigenheiten, die
+                  bestimmte Orte und Gebäude in Berlin charakterisieren und das lokale Flair der
+                  Stadt prägen.
                 </Fragment>
               </ToolTip>
             )}
-            {wortartLabel && (
-              <span class="c-word-hero__wortart-badge">{wortartLabel}</span>
-            )}
+            {wortartLabel && <span class="c-word-hero__wortart-badge">{wortartLabel}</span>}
             {word.wordProperties?.berlinerischAudio && (
               <AudioPlayerList
                 audio={word.wordProperties?.berlinerischAudio}
@@ -1369,7 +1383,6 @@ const schemaJson = () =>
       </div>
 
       <div class="c-word-main__content">
-
         <section class="c-section-card" id="etymologie">
           <div class="c-section-card__header">
             <span class="c-section-card__num">01</span>
@@ -1450,13 +1463,13 @@ const schemaJson = () =>
               <div class="c-section-card__stat-box">
                 <div class="c-section-card__stat-label">Vokale</div>
                 <div class="c-section-card__stat-value c-section-card__stat-value--vowels">
-                  {countLetters(word.wordProperties?.berlinerisch ?? '').vowels}
+                  {countLetters(word.wordProperties?.berlinerisch ?? "").vowels}
                 </div>
               </div>
               <div class="c-section-card__stat-box">
                 <div class="c-section-card__stat-label">Konsonanten</div>
                 <div class="c-section-card__stat-value c-section-card__stat-value--consonants">
-                  {countLetters(word.wordProperties?.berlinerisch ?? '').consonants}
+                  {countLetters(word.wordProperties?.berlinerisch ?? "").consonants}
                 </div>
               </div>
             </div>
@@ -1464,11 +1477,15 @@ const schemaJson = () =>
               <h3>Konsonanten und Vokale</h3>
               <p
                 class="c-single-word__consonants-vowels-word"
-                set:html={coloredConsonantsAndVowels(word.wordProperties?.berlinerisch ?? '')}
+                set:html={coloredConsonantsAndVowels(word.wordProperties?.berlinerisch ?? "")}
               />
               <div class="c-section-card__cv-legend">
-                <span class="c-section-card__cv-legend-item c-section-card__cv-legend-item--consonant">Konsonant</span>
-                <span class="c-section-card__cv-legend-item c-section-card__cv-legend-item--vowel">Vokal</span>
+                <span class="c-section-card__cv-legend-item c-section-card__cv-legend-item--consonant">
+                  Konsonant
+                </span>
+                <span class="c-section-card__cv-legend-item c-section-card__cv-legend-item--vowel">
+                  Vokal
+                </span>
               </div>
             </div>
             <WordLetterFrequency word={word.wordProperties?.berlinerisch ?? ""} />
@@ -1576,7 +1593,6 @@ const schemaJson = () =>
             </span>
           </a>
         )}
-
       </div>
 
       {hasImages && (
@@ -1605,9 +1621,7 @@ const schemaJson = () =>
           )}
         </aside>
       )}
-
     </div>
-
   </div>
 
   <footer class="c-single-word__footer">
@@ -1624,20 +1638,19 @@ const schemaJson = () =>
       <RandomWordButton class:list="c-related-words__word is-random" words={allWords} />
     </li>
   </RelatedWords>
-
 </Layout>
 
 <script>
-  const links = document.querySelectorAll<HTMLAnchorElement>('.c-word-sidebar__link');
-  const sections = document.querySelectorAll<HTMLElement>('.c-section-card[id]');
+  const links = document.querySelectorAll<HTMLAnchorElement>(".c-word-sidebar__link");
+  const sections = document.querySelectorAll<HTMLElement>(".c-section-card[id]");
 
   if (links.length > 0 && sections.length > 0) {
     const setActive = (id: string) => {
-      links.forEach((l) => l.classList.remove('is-active'));
+      links.forEach((l) => l.classList.remove("is-active"));
       const active = document.querySelector<HTMLAnchorElement>(
-        `.c-word-sidebar__link[href="#${id}"]`
+        `.c-word-sidebar__link[href="#${id}"]`,
       );
-      active?.classList.add('is-active');
+      active?.classList.add("is-active");
     };
 
     const observer = new IntersectionObserver(
@@ -1649,7 +1662,7 @@ const schemaJson = () =>
           }
         }
       },
-      { rootMargin: '-10% 0px -80% 0px' }
+      { rootMargin: "-10% 0px -80% 0px" },
     );
 
     sections.forEach((s) => observer.observe(s));

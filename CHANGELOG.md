@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.19.1](https://github.com/felix-berlin/berliner-schnauze/compare/v6.19.0...v6.19.1) (2026-12-21)
+
+### Bug Fixes
+
+* **dev:** keep the Sentry plugin out of local builds and match page crashes in retries ([bdc4149](https://github.com/felix-berlin/berliner-schnauze/commit/bdc414907aed8342116cb29aaf80da02d1b67162))
+* **dev:** lint hook uses the worktree of the edited file ([d1503fd](https://github.com/felix-berlin/berliner-schnauze/commit/d1503fd019f2fbae61176194fdbdf332f155fe81))
+* **toast:** render the toast stack and word reaction counts only after mount ([4d5ad16](https://github.com/felix-berlin/berliner-schnauze/commit/4d5ad16f2d3c2fe91934139fc5b6757a1a59fef1))
+* **word:** stop the history fallback from reloading the page on a same-page jump ([d9eafea](https://github.com/felix-berlin/berliner-schnauze/commit/d9eafeafce6a32c72fc2cdd8b2ba4818ec4897c7))
+
 # [6.19.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.18.0...v6.19.0) (2026-12-20)
 
 ### Features

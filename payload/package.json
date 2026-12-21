@@ -1,6 +1,6 @@
 {
   "name": "payload-app",
-  "version": "6.19.0",
+  "version": "6.19.1",
   "private": true,
   "type": "module",
   "exports": {
@@ -49,14 +49,14 @@
     "lint:check": "oxlint src tests --type-aware --deny-warnings"
   },
   "dependencies": {
-    "@payloadcms/db-postgres": "3.94.2",
-    "@payloadcms/email-nodemailer": "3.94.2",
-    "@payloadcms/next": "3.94.2",
-    "@payloadcms/plugin-mcp": "3.94.2",
-    "@payloadcms/plugin-redirects": "3.94.2",
-    "@payloadcms/plugin-seo": "3.94.2",
-    "@payloadcms/richtext-lexical": "3.94.2",
-    "@payloadcms/ui": "3.94.2",
+    "@payloadcms/db-postgres": "3.97.0",
+    "@payloadcms/email-nodemailer": "3.97.0",
+    "@payloadcms/next": "3.97.0",
+    "@payloadcms/plugin-mcp": "3.97.0",
+    "@payloadcms/plugin-redirects": "3.97.0",
+    "@payloadcms/plugin-seo": "3.97.0",
+    "@payloadcms/richtext-lexical": "3.97.0",
+    "@payloadcms/ui": "3.97.0",
     "all-the-german-words": "^1.1.0",
     "chart.js": "^4.6.1",
     "cross-env": "^10.1.0",
@@ -64,13 +64,13 @@
     "graphql": "^16.8.1",
     "hyphenation.de": "^0.2.1",
     "hypher": "^0.2.5",
-    "jsdom": "^31.0.0",
+    "jsdom": "^31.3.0",
     "natural": "^8.2.6",
-    "next": "16.4.6",
-    "nodemailer": "^10.6.0",
-    "payload": "3.94.2",
+    "next": "16.5.3",
+    "nodemailer": "^10.6.8",
+    "payload": "3.97.0",
     "react": "19.3.1",
-    "react-chartjs-2": "^5.3.1",
+    "react-chartjs-2": "^6.0.2",
     "react-dom": "19.3.1",
     "zod": "^3.25.76"
   },
@@ -80,10 +80,10 @@
     "@types/nodemailer": "8.0.2",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "typescript": "6.0.3",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   },
   "engines": {
-    "node": ">=26.0.0"
+    "node": ">=26.13.1"
   }
 }

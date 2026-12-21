@@ -179,8 +179,8 @@ The Astro page is a thin wrapper with `client:only="vue"`. The Vue component rea
 
 ```astro
 ---
-import BaseLayout from '@layouts/BaseLayout.astro'
-import GameShareView from '@components/games/GameShareView.vue'
+import GameShareView from "@components/games/GameShareView.vue";
+import BaseLayout from "@layouts/BaseLayout.astro";
 ---
 
 <BaseLayout title="Spielergebnis — Berliner oder nicht?">

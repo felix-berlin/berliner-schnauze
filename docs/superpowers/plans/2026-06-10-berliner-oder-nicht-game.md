@@ -1476,13 +1476,14 @@ git commit -m "feat(game): add BerlinerOderNicht root component with phase switc
 
 ```astro
 ---
-import BerlinerOderNicht from '@components/games/BerlinerOderNicht.vue'
-import Layout from '@layouts/Layout.astro'
+import BerlinerOderNicht from "@components/games/BerlinerOderNicht.vue";
+import Layout from "@layouts/Layout.astro";
 
 const page = {
-  description: 'Echtes Berlinerisch oder erfunden? Swipe-Game mit Streak-Multiplikator und Highscore.',
-  title: 'Berliner oder nicht? – Das Swipe-Game | Berliner Schnauze',
-}
+  description:
+    "Echtes Berlinerisch oder erfunden? Swipe-Game mit Streak-Multiplikator und Highscore.",
+  title: "Berliner oder nicht? – Das Swipe-Game | Berliner Schnauze",
+};
 ---
 
 <Layout content={page}>
