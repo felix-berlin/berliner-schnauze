@@ -109,6 +109,19 @@ describe("VorschlagMore", () => {
     expect(form.meanings).toEqual([]);
   });
 
+  it("does not ask twice while the topics are still loading", async () => {
+    let resolve!: (res: Response) => void;
+    vi.mocked(fetch).mockReturnValue(new Promise<Response>((r) => (resolve = r)));
+    const { w } = await mountMore({ open: false });
+    await w.setProps({ open: true });
+    await w.setProps({ open: false });
+    await w.setProps({ open: true });
+    expect(fetch).toHaveBeenCalledOnce();
+    resolve(ok());
+    await flushPromises();
+    expect(button(w, "Weitere Themen")).toBeDefined();
+  });
+
   it("writes what is typed into the meaning and example rows to the form", async () => {
     const { form, w } = await mountMore({ open: false });
     const add = (label: string) => w.findAll("button").find((b) => b.text() === label)!;
