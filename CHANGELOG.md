@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.19.4](https://github.com/felix-berlin/berliner-schnauze/compare/v6.19.3...v6.19.4) (2026-12-21)
+
+### Bug Fixes
+
+* **anki:** read the CMS host from PAYLOAD_SERVER_URL ([ab7e7f7](https://github.com/felix-berlin/berliner-schnauze/commit/ab7e7f731b35fb29e77621d14c86b992789f0d0d))
+
 ## [6.19.3](https://github.com/felix-berlin/berliner-schnauze/compare/v6.19.2...v6.19.3) (2026-12-21)
 
 ### Bug Fixes
