@@ -212,8 +212,8 @@ describe("ToastNotifyContainer.vue: keyboard (SPEC E)", () => {
     // jsdom keeps a [popover] closed (showPopover is mocked), and a closed popover takes no focus.
     wrapper.get("section").element.removeAttribute("popover");
     const closeButtons = wrapper.findAll('button[aria-label="Schließen"]');
-    (closeButtons[1].element as HTMLElement).focus();
-    await closeButtons[1].trigger("keydown", { key: "Escape" });
+    (closeButtons[1]!.element as HTMLElement).focus();
+    await closeButtons[1]!.trigger("keydown", { key: "Escape" });
     await nextTick();
     await nextTick();
     expect($toastNotify.get().map((t) => t.title)).toEqual(["Older"]);
@@ -279,7 +279,7 @@ describe("ToastNotifyContainer.vue: robustness", () => {
     add("A");
     add("B");
     await nextTick();
-    const leaving = wrapper.findAll(".c-toast-notify")[0].element as HTMLElement;
+    const leaving = wrapper.findAll(".c-toast-notify")[0]?.element as HTMLElement;
     $toastNotify.set($toastNotify.get().slice(1));
     await nextTick();
     expect(leaving.style.width).toBe("0px");

@@ -139,13 +139,25 @@ describe("v18 word cards", () => {
       model: model({
         related: [
           { label: "Eins", note: "Notiz", relation: "gleich", url: "/wort/eins" },
-          { contributor: { name: "Testkind" }, label: "Zwei", relation: "gleich" },
-          { contributor: {}, label: "Drei", note: "Nur so", relation: "gegenteil" },
+          {
+            contributor: { name: "Testkind", suggestionId: "1" },
+            label: "Zwei",
+            relation: "gleich",
+          },
+          {
+            contributor: { suggestionId: "2" },
+            label: "Drei",
+            note: "Nur so",
+            relation: "gegenteil",
+          },
           { label: "Vier", relation: "verwandt" },
           { label: "Fuenf", note: "Rest", relation: "redewendung", url: "/wort/fuenf" },
           { label: "Sechs", relation: "redewendung" },
         ],
-        written: [{ label: "Testwart" }, { label: "Testwurt" }],
+        written: [
+          { label: "Testwart", url: "/wort/testwart" },
+          { label: "Testwurt", url: "/wort/testwurt" },
+        ],
       }),
     });
     expect(html).toContain("vorjeschlagen von Testkind");

@@ -4,7 +4,7 @@ import { suggestWords } from "@lib/wordSuggest.ts";
 import { openForm } from "@stores/contribute.ts";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defineComponent, nextTick } from "vue";
+import { type Component, defineComponent, nextTick } from "vue";
 
 const trackEvent = vi.hoisted(() => vi.fn());
 vi.mock("@utils/analytics", () => ({ trackEvent }));
@@ -30,7 +30,7 @@ const stubs = { BerlinerBaer: true, TurnStile };
 type Props = { type: "error" | "example" | "fact" | "related" | "story"; word: string };
 // Attached: jsdom only submits a form that is in the document.
 const mounted: VueWrapper[] = [];
-const mountForm = (type: Props["type"], testStubs: Record<string, unknown> = stubs) => {
+const mountForm = (type: Props["type"], testStubs: Record<string, Component | boolean> = stubs) => {
   const w = mount(ContributeForm, {
     attachTo: document.body,
     global: { stubs: testStubs },

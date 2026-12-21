@@ -21,7 +21,7 @@ describe("initScrollSpy", () => {
     document.body.innerHTML = "";
   });
 
-  const getObserverCallback = () => intersectionObserverMock.mock.calls[0][0];
+  const getObserverCallback = () => intersectionObserverMock.mock.calls[0]?.[0];
 
   it("does nothing when the nav is not found", () => {
     initScrollSpy({
@@ -127,7 +127,7 @@ describe("initScrollSpy", () => {
       navSelector: ".nav",
       onActivate,
     });
-    const linkA = document.querySelector('a[href="#a"]')!;
+    const linkA = document.querySelector<HTMLAnchorElement>('a[href="#a"]')!;
     const linkB = document.querySelector('a[href="#b"]')!;
     linkA.click();
     document.querySelector("nav span")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -284,7 +284,7 @@ describe("initScrollSpy", () => {
       navSelector: ".nav",
     };
     initScrollSpy(options);
-    const first = intersectionObserverMock.mock.results[0].value;
+    const first = intersectionObserverMock.mock.results[0]?.value;
     initScrollSpy(options);
     expect(first.disconnect).toHaveBeenCalledTimes(1);
   });

@@ -70,7 +70,7 @@ describe("attachHovercard", () => {
     const s = setup();
     cleanup = s.cleanup;
     s.trigger.focus();
-    const signal = s.render.mock.calls[0][1] as AbortSignal;
+    const signal = s.render.mock.calls[0]?.[1] as AbortSignal;
     s.card.querySelector("a")!.focus();
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     expect(isOpen(s.card)).toBe(false);

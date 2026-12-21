@@ -19,13 +19,13 @@ describe("bonGameApi", () => {
   it("nextCards unwraps cards", async () => {
     const f = respond({ cards: [{ id: "1", word: "a" }] });
     expect(await nextCards("t")).toEqual([{ id: "1", word: "a" }]);
-    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ token: "t" });
+    expect(JSON.parse(f.mock.calls[0]?.[1].body)).toEqual({ token: "t" });
   });
 
   it("answerCard throws the server error text", async () => {
     const f = respond({ error: "Die Karte jibt's jetzt nich." }, 409);
     await expect(answerCard("t", "3", true)).rejects.toThrow("Die Karte jibt's jetzt nich.");
-    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ card: "3", real: true, token: "t" });
+    expect(JSON.parse(f.mock.calls[0]?.[1].body)).toEqual({ card: "3", real: true, token: "t" });
   });
 
   it("finishRun returns the result", async () => {

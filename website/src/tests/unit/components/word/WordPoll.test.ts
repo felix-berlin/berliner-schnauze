@@ -1,3 +1,6 @@
+import type { PollResult } from "@lib/pollResult.ts";
+import type { Age, Usage } from "payload-app/word-feedback";
+
 import WordPoll from "@components/word/WordPoll.vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import { AGES } from "payload-app/word-feedback";
@@ -36,14 +39,14 @@ import { $feedback, $profile, $sendError } from "@stores/wordFeedback.ts";
 const OFFLINE = "Du bist offline. Abstimmen und Mitmachen jeht wieder, sobald du Netz hast.";
 const DELETE_FAILED = "Löschen hat nich jeklappt. Versuch’s gleich nochmal.";
 
-const group = (key: string, selbst: number, n = 20) => ({ key, n, selbst });
-const result = (over: Record<string, unknown> = {}) => ({
+const group = <K extends string>(key: K, selbst: number, n = 20) => ({ key, n, selbst });
+const result = (over: Partial<PollResult> = {}): PollResult => ({
   byAge: AGES.map((a, i) => group(a, 10 + i * 5)),
   byRegion: [group("ost", 74), group("west", 55), group("umland", 61)],
   matrix: [
-    ...Array<string>(63).fill("say"),
-    ...Array<string>(31).fill("know"),
-    ...Array<string>(6).fill("never"),
+    ...Array<Usage>(63).fill("say"),
+    ...Array<Usage>(31).fill("know"),
+    ...Array<Usage>(6).fill("never"),
   ],
   shares: { kenn: 31, nie: 6, selbst: 63 },
   total: 1285,
@@ -733,7 +736,7 @@ describe("WordPoll coverage gaps", () => {
     const none = await startC(result({ byAge: [], byRegion: [] }));
     expect(none.text()).not.toContain("Wer sagt’s noch?");
     document.body.innerHTML = "";
-    const odd = await startC(result({ byAge: [group("99+", 40)], byRegion: [] }));
+    const odd = await startC(result({ byAge: [group("99+" as Age, 40)], byRegion: [] }));
     expect(odd.text()).toContain("99+");
   });
 

@@ -1,4 +1,5 @@
 import type { Geometry } from "@utils/dotMap.ts";
+import type { District } from "payload-app/home-stats-load";
 
 import DotMap from "@components/home/DotMap.vue";
 import { mount } from "@vue/test-utils";
@@ -21,7 +22,7 @@ const geometry: Geometry = {
   viewBox: { height: 100, width: 100 },
   wave: { reach: 70, x: 50, y: 40 },
 };
-const districts = [
+const districts: District[] = [
   {
     area: "mitte",
     name: "Mitte",

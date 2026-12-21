@@ -71,8 +71,7 @@ describe("PwaCacheInfoGrid", () => {
       props: { ...defaultProps, isPwaInstalled: true },
     });
     expect(wrapper.text()).toContain("✓ Installiert");
-    const appStatus = wrapper.findAll(".c-pwa-cache__info-value")[1];
-    expect(appStatus.classes()).toContain("is-installed");
+    expect(wrapper.findAll(".c-pwa-cache__info-value")[1]?.classes()).toContain("is-installed");
   });
 
   it("shows not-installed state", () => {

@@ -39,7 +39,7 @@ describe("WordLemma", () => {
     expect(seal.props()).toMatchObject({ audioUrl: "/testwort.mp3", word: "Testwort" });
   });
 
-  const mountLemma = (props: Record<string, unknown>) =>
+  const mountLemma = (props: InstanceType<typeof WordLemma>["$props"]) =>
     mount(WordLemma, { global: { stubs: { MorseUnderline: true, WordSeal: true } }, props });
 
   it("marks the size step on the lemma and sets the language for hyphenation", () => {

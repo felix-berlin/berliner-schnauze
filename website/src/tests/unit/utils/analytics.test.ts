@@ -1,15 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-declare global {
-  interface Window {
-    _paq?: (string | number | boolean)[][];
-  }
-}
-
 beforeEach(() => {
   vi.resetModules();
-  delete (window as Window & { _paq?: unknown })._paq;
+  Reflect.deleteProperty(window, "_paq");
 });
 
 afterEach(() => {
@@ -37,7 +31,7 @@ describe("setMatomoSearch", () => {
   });
 
   it("reuses existing _paq array", async () => {
-    window._paq = [["existingEvent"] as unknown as (string | number | boolean)[]];
+    window._paq = [["existingEvent"]];
     const { setMatomoSearch } = await import("@utils/analytics");
     setMatomoSearch("Jotte");
     expect(window._paq).toHaveLength(2);
@@ -58,7 +52,7 @@ describe("trackEvent", () => {
   });
 
   it("reuses existing _paq array", async () => {
-    window._paq = [["existingEvent"] as unknown as (string | number | boolean)[]];
+    window._paq = [["existingEvent"]];
     const { trackEvent } = await import("@utils/analytics");
     trackEvent("UI", "click", "button");
     expect(window._paq).toHaveLength(2);

@@ -70,7 +70,7 @@ const singleBlockLayer = (rest: string) => {
 /** `@use`/`@forward` targets that cannot be resolved to a local partial, Sass built-in or project alias. */
 const foreignUses = (code: string, dir: string) =>
   [...stripComments(code).matchAll(/@(?:use|forward)\s+["']([^"']+)["']/g)]
-    .map((m) => m[1])
+    .map((m) => m[1]!)
     .filter((target) => {
       if (
         ["sass:", "@felix_berlin/sass-butler", ...Object.keys(sassAliases)].some((p) =>
@@ -79,7 +79,7 @@ const foreignUses = (code: string, dir: string) =>
       )
         return false;
       const base = join(dir, target);
-      const parts = [dirname(base), base.slice(dirname(base).length + 1)];
+      const parts = [dirname(base), base.slice(dirname(base).length + 1)] as const;
       return ![
         `${base}.scss`,
         join(parts[0], `_${parts[1]}.scss`),
@@ -91,7 +91,7 @@ const foreignUses = (code: string, dir: string) =>
 /** Style blocks of a .vue/.astro source that hold anything but @use lines; the one layer-order statement is exempt. */
 const rulesInStyleBlocks = (source: string) =>
   [...source.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].filter(
-    (m) => m[0] !== `<style is:inline>${STATEMENT}</style>` && body(m[1]) !== "",
+    (m) => m[0] !== `<style is:inline>${STATEMENT}</style>` && body(m[1]!) !== "",
   );
 
 /** The first `@include mx.component("name") { … }` of a body: its name, inner source and end offset. */
@@ -171,7 +171,7 @@ const partClasses = (code: string) => {
   for (const prelude of topLevelPreludes(block.inner))
     for (const c of compounds(prelude))
       if (!c.includes(":scope"))
-        for (const [, name] of c.matchAll(/\.([a-z][\w-]*)/g)) parts.add(name);
+        for (const [, name] of c.matchAll(/\.([a-z][\w-]*)/g)) parts.add(name!);
   return [...parts];
 };
 
@@ -180,12 +180,12 @@ const tagClasses = (source: string) =>
   [...source.matchAll(/<[a-zA-Z][\w.-]*\b((?:[^>"']|"[^"]*"|'[^']*')*)>/g)].map((tag) => {
     const tokens: string[] = [];
     const add = (text: string) => tokens.push(...text.split(/\s+/));
-    for (const [, , value] of tag[1].matchAll(/(?:^|\s)(?:class|className)=(["'])(.*?)\1/g))
-      add(value);
-    for (const [, quoted, braced] of tag[1].matchAll(
+    for (const [, , value] of tag[1]!.matchAll(/(?:^|\s)(?:class|className)=(["'])(.*?)\1/g))
+      add(value!);
+    for (const [, quoted, braced] of tag[1]!.matchAll(
       /(?:^|\s)(?:(?::class|v-bind:class)="([^"]*)"|(?:class|class:list)=\{([^}]*)\})/g,
     ))
-      for (const [, , lit] of (quoted ?? braced).matchAll(/(["'`])([\w\s-]+)\1/g)) add(lit);
+      for (const [, , lit] of (quoted ?? braced)!.matchAll(/(["'`])([\w\s-]+)\1/g)) add(lit!);
     return tokens.filter(Boolean);
   });
 
@@ -193,7 +193,7 @@ const tagClasses = (source: string) =>
 const scriptClasses = (source: string) =>
   [
     ...source.matchAll(/(?:className\s*=\s*|classList\.(?:add|toggle)\()\s*["'`]([\w\s-]+)["'`]/g),
-  ].flatMap((m) => m[1].split(/\s+/));
+  ].flatMap((m) => m[1]!.split(/\s+/));
 
 /** Dark-mode class hooks outside legacy; each exception names its reason. */
 const DARK_ALLOWED = [
@@ -288,7 +288,7 @@ describe("style layer contract", () => {
     const files = srcFiles.filter((p) => /\.(scss|css|vue|astro)$/.test(p));
     const bad = files.flatMap((path) =>
       [...stripComments(read(path)).matchAll(/@layer\s+([^{;]+)/g)]
-        .flatMap((m) => m[1].split(",").map((n) => n.trim()))
+        .flatMap((m) => m[1]!.split(",").map((n) => n.trim()))
         .filter((name) => !LAYERS.includes(name))
         .map((name) => `${rel(path)}: ${name}`),
     );

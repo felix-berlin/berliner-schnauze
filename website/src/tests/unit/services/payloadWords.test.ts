@@ -356,15 +356,15 @@ describe("fetchAllWords", () => {
     expect(words).toHaveLength(1001);
     expect(words.at(-1)?.slug).toBe("wa");
     expect(loadPages).toHaveBeenCalledTimes(2);
-    expect(loadPages.mock.calls[0][0]).toMatchObject({
+    expect(loadPages.mock.calls[0]?.[0]).toMatchObject({
       collection: "words",
       context: { siteRead: "published" },
       overrideAccess: false,
       pagination: false,
       where: { id: { greater_than: 0 } },
     });
-    expect(loadPages.mock.calls[0][0].draft).toBeFalsy();
-    expect(loadPages.mock.calls[1][0]).toMatchObject({ where: { id: { greater_than: 1000 } } });
+    expect(loadPages.mock.calls[0]?.[0].draft).toBeFalsy();
+    expect(loadPages.mock.calls[1]?.[0]).toMatchObject({ where: { id: { greater_than: 1000 } } });
   });
 
   it("sorts by German collation (umlauts with their base letter), independent of the database locale", async () => {
@@ -391,7 +391,7 @@ describe("fetchAllWords", () => {
     loadPages.mockResolvedValueOnce(page([doc]));
     const { fetchAllWords } = await load();
     await fetchAllWords();
-    const args = loadPages.mock.calls[0][0];
+    const args = loadPages.mock.calls[0]?.[0];
     expect(args.draft).toBe(true);
     expect(args.where).toEqual({ id: { greater_than: 0 } });
   });
@@ -411,7 +411,7 @@ describe("fetchAllWords", () => {
     loadPages.mockResolvedValueOnce(page([doc]));
     const { fetchAllWords } = await load();
     await fetchAllWords();
-    expect(loadPages.mock.calls[0][0]).toMatchObject({
+    expect(loadPages.mock.calls[0]?.[0]).toMatchObject({
       depth: 1,
       populate: {
         suggestions: { type: true },
@@ -486,14 +486,14 @@ describe("fetchAllWords", () => {
         });
       const words = await refresh(fetchAllWords);
       expect(words.map((x) => x.berlinerisch)).toEqual(["aasen", "boulette", "zille"]);
-      expect(words[0].related.map((r) => r.word.slug)).toEqual(["boulette"]);
+      expect(words[0]?.related.map((r) => r.word.slug)).toEqual(["boulette"]);
       expect(loadPages).toHaveBeenCalledTimes(2);
       // any status since the last known change, so a word that left the public set is found too
-      expect(loadPages.mock.calls[0][0]).toMatchObject({
+      expect(loadPages.mock.calls[0]?.[0]).toMatchObject({
         overrideAccess: true,
         where: { updatedAt: { greater_than_equal: "2026-10-01T00:00:00.000Z" } },
       });
-      expect(loadPages.mock.calls[1][0]).toMatchObject({
+      expect(loadPages.mock.calls[1]?.[0]).toMatchObject({
         context: { siteRead: "published" },
         where: { or: [{ id: { in: [2] } }, { "related.word": { in: [2] } }] },
       });
@@ -517,7 +517,7 @@ describe("fetchAllWords", () => {
         .mockResolvedValueOnce({ docs: [] })
         .mockResolvedValueOnce(page([w(1, "aasen"), w(3, "zille")]));
       expect((await refresh(fetchAllWords)).map((x) => x.berlinerisch)).toEqual(["aasen", "zille"]);
-      expect(loadPages.mock.calls[2][0]).toMatchObject({ where: { id: { greater_than: 0 } } });
+      expect(loadPages.mock.calls[2]?.[0]).toMatchObject({ where: { id: { greater_than: 0 } } });
     });
 
     it("loads everything when media, themen or word types changed", async () => {
@@ -536,7 +536,7 @@ describe("fetchAllWords", () => {
       loadPages.mockResolvedValueOnce(page([w(1, "aasen"), w(2, "bulette"), w(3, "zille")]));
       await refresh(fetchAllWords);
       expect(loadPages).toHaveBeenCalledTimes(1);
-      expect(loadPages.mock.calls[0][0]).toMatchObject({ where: { id: { greater_than: 0 } } });
+      expect(loadPages.mock.calls[0]?.[0]).toMatchObject({ where: { id: { greater_than: 0 } } });
     });
   });
 

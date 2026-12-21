@@ -1,3 +1,5 @@
+import type { Mock } from "vitest";
+
 import QuickSearchPanel from "@components/search/QuickSearchPanel.vue";
 import { resetQuickContext } from "@lib/search/quickContext";
 import { reportError } from "@utils/reportError.ts";
@@ -5,6 +7,9 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { entry, hit, result } from "./fixtures";
+
+// The Prompt API global that `model()` stubs below.
+declare const LanguageModel: { availability: Mock<() => Promise<string>> };
 
 const mocks = vi.hoisted(() => ({
   fetchSearchIndex: vi.fn(),

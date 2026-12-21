@@ -1,3 +1,5 @@
+import type { Post } from "payload-app";
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { getPayload, find } = vi.hoisted(() => ({
@@ -42,7 +44,8 @@ const upload = (value: unknown) => ({
   value,
   version: 3,
 });
-const state = (...children: unknown[]) => ({
+type PostContent = NonNullable<Post["content"]>;
+const state = (...children: PostContent["root"]["children"]): PostContent => ({
   root: { children, direction: "ltr", format: "", indent: 0, type: "root", version: 1 },
 });
 const img = {
@@ -115,7 +118,9 @@ describe("readingTime", () => {
   it("counts 200 words a minute, rounded up, ignoring tags and images", async () => {
     const { readingTime } = await import("@services/payload/posts.ts");
     expect(readingTime([`<p>${"wort ".repeat(200)}</p>`])).toBe(1);
-    expect(readingTime([`<p>${"wort ".repeat(201)}</p>`, img])).toBe(2);
+    expect(readingTime([`<p>${"wort ".repeat(201)}</p>`, { ...img, descriptionHtml: null }])).toBe(
+      2,
+    );
   });
 
   it("is at least one minute", async () => {
@@ -151,13 +156,13 @@ describe("fetchAllPosts", () => {
       slug: "kiezdeutsch",
       title: "Kiezdeutsch",
     });
-    expect(node.blocks).toHaveLength(1);
+    expect(node?.blocks).toHaveLength(1);
   });
 
   it("has no featured image when the media is not populated", async () => {
     find.mockResolvedValue({ docs: [{ ...post, featuredImage: 9 }] });
     const { fetchAllPosts } = await import("@services/payload/posts.ts");
-    expect((await fetchAllPosts())[0].featuredImage).toBeNull();
+    expect((await fetchAllPosts())[0]?.featuredImage).toBeNull();
   });
 
   it("asks for published posts, newest first, and does not cache a failure", async () => {

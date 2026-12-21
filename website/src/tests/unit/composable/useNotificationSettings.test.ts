@@ -45,14 +45,18 @@ function withSetup<T>(composable: () => T): { result: T; unmount: () => void } {
 
 // ---- setup ----------------------------------------------------------------
 
+// The stubbed global Notification; its permission is writable, unlike the real one.
+let notification: { permission: NotificationPermission; requestPermission: () => void };
+
 beforeEach(() => {
   vi.clearAllMocks();
   mockIsPushSupported.mockReturnValue(true);
   $mockPushState.set("unsubscribed");
 
+  notification = { permission: "default", requestPermission: vi.fn() };
   Object.defineProperty(global, "Notification", {
     configurable: true,
-    value: { permission: "default" as NotificationPermission, requestPermission: vi.fn() },
+    value: notification,
     writable: true,
   });
 });
@@ -75,7 +79,7 @@ describe("showPushSection", () => {
   });
 
   it("is true when pushSupported and permission is granted", async () => {
-    global.Notification.permission = "granted";
+    notification.permission = "granted";
     const { $notificationPermission } = await import("@stores/notificationPermission.ts");
     $notificationPermission.set("granted");
     const { useNotificationSettings } = await import("@composables/useNotificationSettings.ts");
@@ -176,7 +180,7 @@ describe("onMounted", () => {
 
   it("syncs notificationPermission atom from browser on mount", async () => {
     vi.resetModules(); // fresh, not-yet-mounted store
-    global.Notification.permission = "granted";
+    notification.permission = "granted";
     const { $notificationPermission } = await import("@stores/notificationPermission.ts");
     $notificationPermission.set("unsupported"); // stale SSR value
     const { useNotificationSettings } = await import("@composables/useNotificationSettings.ts");

@@ -1,3 +1,5 @@
+import type { BonCard } from "payload-app/home-stats-load";
+
 import BonTeaser from "@components/home/BonTeaser.vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,17 +12,16 @@ const steps = [
   { from: 4, mult: 2 },
   { from: 8, mult: 4 },
 ];
-const real = {
+const real: BonCard = {
   isReal: true,
   meaning: "ein erfundenes Testwort",
   slug: "quarkwolke",
   word: "Quarkwolke",
   wrongShare: 62,
 };
-const fake = { isReal: false, word: "Schnurzelbart", wrongShare: 71 };
+const fake: BonCard = { isReal: false, word: "Schnurzelbart", wrongShare: 71 };
 
-type Card = typeof real | typeof fake | null;
-const mountIt = (card: Card = real) =>
+const mountIt = (card: BonCard | null = real) =>
   mount(BonTeaser, { attachTo: document.body, props: { card, roundsToday: 1234, steps } });
 type W = ReturnType<typeof mountIt>;
 const button = (w: W, label: string) => w.findAll("button").find((b) => b.text().includes(label));

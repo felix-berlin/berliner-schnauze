@@ -1,4 +1,5 @@
 // @vitest-environment node
+import type { Story } from "@lib/story.ts";
 import type { WordPageModel } from "@services/payload/wordPage.ts";
 
 import { beforeAll, describe, expect, it } from "vitest";
@@ -6,15 +7,16 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { createAstroRender } from "../../helpers";
 
 // Invented data only.
-const story = {
+const story: Story = {
   anders: 0,
   bezirk: "pankow",
   createdAt: "2026-01-01T00:00:00.000Z",
   id: "s1",
   jenau: 2,
   name: "Testkind",
+  replies: [],
   text: "Meine Tante hat jeden Sonntag Testwörter jeholt.",
-} as const;
+};
 
 const model = (over: Partial<WordPageModel> = {}) =>
   ({

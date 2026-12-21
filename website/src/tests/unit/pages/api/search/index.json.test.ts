@@ -298,7 +298,7 @@ describe("makeOramaSearchIndex — usage, content flags and form", () => {
     expect(makeOramaSearchIndex(makeWord()).article).toBe("");
     expect(stored.form).toEqual({ length: 3, soundex: "W300", syllables: 1 });
     const noCode = makeWord();
-    noCode.derived = { ...noCode.derived, soundexCode: undefined } as typeof noCode.derived;
+    noCode.derived = { ...noCode.derived, soundexCode: "" };
     expect(makeOramaSearchIndex(noCode).form.soundex).toBe("W300");
   });
 

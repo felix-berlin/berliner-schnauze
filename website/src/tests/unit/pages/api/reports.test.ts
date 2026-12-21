@@ -39,7 +39,7 @@ describe("POST /api/reports", () => {
     expect(JSON.parse(text)).toEqual({ ok: true });
     expect(text).not.toContain("secret@example.com");
     expect(create).toHaveBeenCalledOnce();
-    expect(create.mock.calls[0][0]).toMatchObject({
+    expect(create.mock.calls[0]?.[0]).toMatchObject({
       collection: "reports",
       data: {
         email: "secret@example.com",
@@ -49,12 +49,12 @@ describe("POST /api/reports", () => {
         word: 5,
       },
     });
-    expect(create.mock.calls[0][0].data).not.toHaveProperty("turnstileToken");
+    expect(create.mock.calls[0]?.[0].data).not.toHaveProperty("turnstileToken");
   });
 
   it("takes an empty e-mail as none", async () => {
     expect((await post({ ...valid, email: "" })).status).toBe(201);
-    expect(create.mock.calls[0][0].data).not.toHaveProperty("email");
+    expect(create.mock.calls[0]?.[0].data).not.toHaveProperty("email");
   });
 
   it.each([

@@ -26,8 +26,8 @@ describe("NavList.vue", () => {
   it("renders link titles", () => {
     const wrapper = mount(NavList, { props: { items: linkItems } });
     const links = wrapper.findAll("a");
-    expect(links[0].text()).toBe("About");
-    expect(links[1].text()).toBe("Contact");
+    expect(links[0]?.text()).toBe("About");
+    expect(links[1]?.text()).toBe("Contact");
   });
 
   it("internal links get target='_self'", () => {
@@ -63,8 +63,8 @@ describe("NavList.vue", () => {
   it("renders link href correctly", () => {
     const wrapper = mount(NavList, { props: { items: linkItems } });
     const links = wrapper.findAll("a");
-    expect(links[0].attributes("href")).toBe("/about");
-    expect(links[1].attributes("href")).toBe("/contact");
+    expect(links[0]?.attributes("href")).toBe("/about");
+    expect(links[1]?.attributes("href")).toBe("/contact");
   });
 
   it("applies rel attribute to link items", () => {

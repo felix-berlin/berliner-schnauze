@@ -100,7 +100,7 @@ test("one focus ring: dashed on the word page, solid elsewhere, form controls in
         control.id = "ring-probe";
         document.querySelector(selector)!.prepend(start, control);
       },
-      [root, html],
+      [root, html] as const,
     );
     await page.locator("#ring-start").focus();
     await page.keyboard.press("Tab");

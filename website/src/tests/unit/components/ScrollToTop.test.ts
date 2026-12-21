@@ -15,9 +15,7 @@ describe("ScrollToTop.vue", () => {
     observeMock = vi.fn();
     disconnectMock = vi.fn();
 
-    intersectionObserverMock = vi.fn(function (callback: PartialIntersectionCallback) {
-      // Store the callback so we can call it later
-      this.callback = callback;
+    intersectionObserverMock = vi.fn(function (_callback: PartialIntersectionCallback) {
       return {
         disconnect: disconnectMock,
         observe: observeMock,
@@ -39,7 +37,7 @@ describe("ScrollToTop.vue", () => {
     const wrapper = mount(ScrollToTop);
     await wrapper.vm.$nextTick();
     await wrapper.vm.$nextTick();
-    const callback = intersectionObserverMock.mock.calls[0][0];
+    const callback = intersectionObserverMock.mock.calls[0]?.[0];
     return { callback, wrapper };
   };
 

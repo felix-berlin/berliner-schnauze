@@ -44,7 +44,7 @@ describe("ColorModePicker.vue", () => {
     const { setDarkMode } = await import("@stores/darkMode.ts");
     const { trackEvent } = await import("@utils/analytics");
     $isDarkMode.set(value === null ? true : null); // start unchecked so the click fires change
-    await mountPicker({ source: "Main Menu" }).findAll("input[type=radio]")[index].setValue();
+    await mountPicker({ source: "Main Menu" }).findAll("input[type=radio]")[index]!.setValue();
     expect(setDarkMode).toHaveBeenCalledWith(value);
     expect(trackEvent).toHaveBeenCalledWith("Color Mode", action, "Main Menu");
   });

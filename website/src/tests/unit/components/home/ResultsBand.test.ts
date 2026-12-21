@@ -1,12 +1,16 @@
+import type { District } from "payload-app/home-stats-load";
+import type { Area } from "payload-app/word-feedback";
+
 import ResultsBand from "@components/home/ResultsBand.vue";
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 
 // All data invented.
 const names = ["Mitte", "Pankow", "Spandau", "Lichtenberg", "Neukölln", "Reinickendorf"];
+const areas: Area[] = ["mitte", "pankow", "spandau", "lichtenberg", "neukoelln", "reinickendorf"];
 const values = [58, 78, 34, 81, null, 45];
-const districts = names.map((name, i) => ({
-  area: name.toLowerCase(),
+const districts: District[] = names.map((name, i) => ({
+  area: areas[i]!,
   name,
   typical: null,
   value: values[i]!,

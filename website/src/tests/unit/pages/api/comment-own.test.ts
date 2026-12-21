@@ -50,7 +50,7 @@ describe("PATCH /api/comments/:id", () => {
     const body = await res.json();
     expect(body).toEqual({ pending: true, text: "neu jeschrieben" });
     expect(JSON.stringify(body)).not.toContain(hash(KEY));
-    const arg = update.mock.calls[0][0];
+    const arg = update.mock.calls[0]?.[0];
     expect(arg.data).toEqual({ text: "neu jeschrieben" });
   });
 
@@ -106,7 +106,7 @@ describe("PATCH /api/comments/:id", () => {
     );
     const body = await (await call(PATCH, { editKey: KEY, text: "http://spam.de" })).json();
     expect(body).toEqual({ pending: true, text: "http://spam.de" });
-    expect(update.mock.calls[0][0].data).not.toHaveProperty("status");
+    expect(update.mock.calls[0]?.[0].data).not.toHaveProperty("status");
   });
 
   it("400 for invalid input", async () => {
@@ -131,7 +131,7 @@ describe("DELETE /api/comments/:id", () => {
     const res = await call(DELETE, { editKey: KEY });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ deleted: true });
-    expect(update.mock.calls[0][0]).toMatchObject({
+    expect(update.mock.calls[0]?.[0]).toMatchObject({
       data: {
         authorName: null,
         authorTag: null,

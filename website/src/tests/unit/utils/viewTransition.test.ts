@@ -89,7 +89,7 @@ describe("vt", () => {
     const update = vi.fn();
     vt(update);
     expect(start).toHaveBeenCalledOnce();
-    expect(typeof start.mock.calls[0][0]).toBe("function");
+    expect(typeof start.mock.calls[0]?.[0]).toBe("function");
     expect(update).toHaveBeenCalledOnce();
   });
 });

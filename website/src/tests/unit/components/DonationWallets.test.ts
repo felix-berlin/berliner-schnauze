@@ -112,13 +112,13 @@ describe("DonationWallets.vue", () => {
     const wrapper = mount(DonationWallets, { props: { wallets: walletsFixture } });
 
     const copyButtons = wrapper.findAll(".c-donation-wallets__copy-button");
-    await copyButtons[0]?.trigger("click");
+    await copyButtons[0]!.trigger("click");
     await nextTick();
 
     const { trackEvent } = await import("@utils/analytics");
     expect(vi.mocked(trackEvent)).toHaveBeenCalledWith("Donation", "copy-address", "Ethereum");
 
-    await copyButtons[1]?.trigger("click");
+    await copyButtons[1]!.trigger("click");
     await nextTick();
     expect(vi.mocked(trackEvent)).toHaveBeenCalledWith("Donation", "copy-address", "Bitcoin");
   });

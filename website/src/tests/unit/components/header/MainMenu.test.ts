@@ -57,7 +57,7 @@ describe("MainMenu.vue", () => {
     // Discover cards are the links with a title/description block (spans); plain links hold icon + text.
     const cards = wrapper.findAll("nav a").filter((a) => a.find("span").exists());
     expect(cards.map((c) => c.attributes("href"))).toEqual(["/wort", "/anki"]);
-    expect(cards[0].text()).toContain("Alle Wörter von A bis Z");
+    expect(cards[0]?.text()).toContain("Alle Wörter von A bis Z");
   });
 
   it("drops the discover column when no CMS item has a description", async () => {

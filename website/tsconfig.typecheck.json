@@ -1,26 +1,15 @@
 {
   // Oxlint uses tsconfig.json without running content mappers.
   "extends": "./tsconfig.json",
-  // Add tests here as their fixtures and mocks are type-checked.
-  "files": [
-    "src/tests/unit/components/AppSettings.test.ts",
-    "src/tests/unit/components/DonationWallets.test.ts",
-    "src/tests/unit/components/DropdownPopover.test.ts",
-    "src/tests/unit/components/PwaCacheTypeBar.test.ts",
-    "src/tests/unit/components/anki/AnkiFlashcardDemo.test.ts",
-    "src/tests/unit/components/games/BonHUD.test.ts",
-    "src/tests/unit/components/games/BonShareView.test.ts",
-    "src/tests/unit/composable/useBon.test.ts",
-    "src/tests/unit/composable/useCacheStorage.test.ts",
-    "src/tests/unit/composable/useContentTracking.test.ts",
-    "src/tests/unit/scripts/build-tokens.test.ts",
-    "src/tests/unit/server/astroConfig.test.ts",
-    "src/tests/unit/server/home-stats-api.test.ts",
-    "src/tests/unit/server/middleware.test.ts",
-    "src/tests/unit/stores/toastNotify.test.ts",
-    "src/tests/unit/utils/helper/sample.test.ts",
-    "src/tests/unit/utils/translateNlpTags.test.ts",
-    "src/tests/unit/utils/wordHelper.test.ts"
+  // tsconfig.json leaves the tests out for oxlint; the check here covers them.
+  "exclude": [
+    "dist",
+    // server/index.mjs imports the build output, which would pull dist/ into the check
+    "server",
+    "node_modules",
+    "dev-dist",
+    "coverage",
+    "**/coverage/**"
   ],
   "contentMappers": [
     { "package": "@astrojs/ts-content-mapper", "extensions": [".astro"] },

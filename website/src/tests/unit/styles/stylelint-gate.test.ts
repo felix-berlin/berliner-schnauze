@@ -17,7 +17,8 @@ const lintFixture = async (name: string) => {
     codeFilename: `${website}src/styles/components/_fixture-${name}.scss`,
     configFile: `${website}stylelint.config.mjs`,
   });
-  return { code, warnings: results[0].warnings };
+  // One code string in, so exactly one result out.
+  return { code, warnings: results[0]!.warnings };
 };
 
 describe("stylelint design-token gate", () => {

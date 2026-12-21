@@ -38,10 +38,10 @@ describe("Accordion (native <details>)", () => {
       </BaseAccordion>
     `);
     const [first, second] = wrapper.findAll("details");
-    expect(first.attributes("name")).toBe("faq");
-    expect(second.attributes("name")).toBe("faq");
-    expect(first.element.open).toBe(true);
-    expect(second.element.open).toBe(false);
+    expect(first?.attributes("name")).toBe("faq");
+    expect(second?.attributes("name")).toBe("faq");
+    expect(first?.element.open).toBe(true);
+    expect(second?.element.open).toBe(false);
   });
 
   it("wraps the label in a heading when level is set", () => {

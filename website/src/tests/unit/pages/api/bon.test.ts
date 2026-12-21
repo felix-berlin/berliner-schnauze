@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
 // A strict in-memory `bon-games` table: an unknown filter or an undefined value throws instead of matching all,
 // so a route with a broken where clause cannot pass the visitor/replay tests.
@@ -102,20 +102,19 @@ const db = vi.hoisted(() => {
         }
         const hit = t.filter((r) => matches(r, where!));
         for (const r of hit) Object.assign(r, data);
-        return { docs: hit.map((r) => structuredClone(r)), errors: [] };
+        return { docs: hit.map((r) => structuredClone(r)), errors: [] as { message: string }[] };
       },
     ),
   };
   // mockReset + the original body, so a test's override never leaks into the next one.
-  const originals = Object.fromEntries(
-    Object.entries(api).map(([name, fn]) => [name, fn.getMockImplementation()!]),
-  ) as Record<string, (...args: never[]) => unknown>;
+  const originals = Object.values(api).map(
+    (fn: Mock) => [fn, fn.getMockImplementation()!] as const,
+  );
   const reset = () => {
     rows.length = 0;
     players.length = 0;
     nextId = 1;
-    for (const [name, fn] of Object.entries(api))
-      fn.mockReset().mockImplementation(originals[name]);
+    for (const [fn, impl] of originals) fn.mockReset().mockImplementation(impl);
   };
   return { api, players, reset, rows, uniqueViolation };
 });
@@ -209,7 +208,7 @@ const play = async (token: string, correct: number, wrong = 3, cookie?: string) 
   const cards = dealt(token);
   for (let i = 0; i < correct + wrong; i++) {
     const res = await answer(
-      { card: String(i), real: i < correct ? cards[i].isReal : !cards[i].isReal, token },
+      { card: String(i), real: i < correct ? cards[i]?.isReal : !cards[i]?.isReal, token },
       cookie,
     );
     expect(res.status).toBe(200);
@@ -283,7 +282,7 @@ describe("POST /api/bon/start", () => {
   it("sets the visitor cookie when there is none", async () => {
     expect((await start()).status).toBe(200);
     expect(set).toHaveBeenCalledOnce();
-    expect(db.rows[0].visitor).toMatch(/^[0-9a-f]{64}$/);
+    expect(db.rows[0]?.visitor).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it("still deals a game when the cleanup fails", async () => {
@@ -308,7 +307,7 @@ describe("POST /api/bon/start", () => {
     seed(hashed("v-2"), "playing", 25 * HOUR); // gone
     seed(hashed("v-1"), "playing", 23 * HOUR);
     await newGame("v-1");
-    expect(db.api.delete.mock.calls[0][0].where).toEqual({
+    expect(db.api.delete.mock.calls[0]?.[0].where).toEqual({
       createdAt: { less_than: new Date(T0 - 24 * HOUR).toISOString() },
       status: { equals: "playing" },
     });
@@ -369,7 +368,7 @@ describe("POST /api/bon/next", () => {
     expect(row(token).batches).toHaveLength(2);
     // the client goes on to card 20, the open position
     for (let i = 15; i <= 20; i++)
-      expect((await answer({ card: String(i), real: dealt(token)[i].isReal, token })).status).toBe(
+      expect((await answer({ card: String(i), real: dealt(token)[i]?.isReal, token })).status).toBe(
         200,
       );
     expect((await next(token)).status).toBe(200);
@@ -408,12 +407,12 @@ describe("POST /api/bon/next", () => {
 });
 
 describe("POST /api/bon/answer", () => {
-  const right = (token: string, i: number) => dealt(token)[i].isReal;
+  const right = (token: string, i: number) => dealt(token)[i]?.isReal;
 
   it("reveals only the answered card and stores the answer", async () => {
     const { cards, token } = await newGame("v-1");
     for (const c of cards) expect(Object.keys(c).sort()).toEqual(["id", "word"]);
-    const card = dealt(token)[0];
+    const card = dealt(token)[0]!;
     const res = await answer({ card: "0", real: !card.isReal, token }, "v-1");
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
@@ -426,7 +425,7 @@ describe("POST /api/bon/answer", () => {
       ...(card.category && { category: card.category }),
     });
     expect(dealt(token)[0]).toMatchObject({ answer: !card.isReal, answeredAt: T0 });
-    expect(dealt(token)[1].answer).toBeUndefined();
+    expect(dealt(token)[1]?.answer).toBeUndefined();
   });
 
   it("returns slug and category of the card kinds", async () => {
@@ -465,7 +464,7 @@ describe("POST /api/bon/answer", () => {
     expect(again.status).toBe(200);
     expect(await again.json()).toEqual(lost);
     expect(dealt(token)[0]).toEqual(stored); // answeredAt unchanged
-    expect(dealt(token)[1].answer).toBeUndefined();
+    expect(dealt(token)[1]?.answer).toBeUndefined();
     expect((await answer({ card: "1", real: right(token, 1), token })).status).toBe(200);
   });
 
@@ -544,15 +543,15 @@ describe("POST /api/bon/next with answer", () => {
       await gate;
       return update(args);
     });
-    const first = answer({ card: "0", real: !dealt(token)[0].isReal, token });
+    const first = answer({ card: "0", real: !dealt(token)[0]?.isReal, token });
     await vi.waitFor(() => expect(db.api.update).toHaveBeenCalledOnce());
     expect((await next(token)).status).toBe(409);
     release();
     expect((await first).status).toBe(200);
     expect(dealt(token)).toHaveLength(20);
-    expect(dealt(token)[0].answer).toBeDefined();
+    expect(dealt(token)[0]?.answer).toBeDefined();
     expect((await next(token)).status).toBe(200); // released
-    expect(dealt(token)[0].answer).toBeDefined();
+    expect(dealt(token)[0]?.answer).toBeDefined();
   });
 
   it("next while an answer is in flight started first: answer waits no more, next first keeps answers", async () => {
@@ -740,7 +739,7 @@ describe("POST /api/bon/finish", () => {
       (r) => r.status,
     );
     expect(statuses.sort()).toEqual([200, 409]);
-    expect(db.api.update.mock.calls[0][0].where).toEqual({
+    expect(db.api.update.mock.calls[0]?.[0].where).toEqual({
       id: { equals: row(token).id },
       status: { equals: "playing" },
     });
@@ -843,9 +842,9 @@ describe("POST /api/bon/finish", () => {
     // Three answers right after the second deal.
     const cards = dealt(token);
     for (let i = 20; i < 23; i++)
-      expect((await answer({ card: String(i), real: !cards[i].isReal, token }, "v-1")).status).toBe(
-        200,
-      );
+      expect(
+        (await answer({ card: String(i), real: !cards[i]?.isReal, token }, "v-1")).status,
+      ).toBe(200);
     expect((await finish({ token }, "v-1")).status).toBe(400);
     later(3 * 700);
     expect((await finish({ token }, "v-1")).status).toBe(200);
@@ -929,7 +928,7 @@ describe("POST /api/bon/player", () => {
     const { code } = await res.json();
     expect(code).toMatch(CODE);
     expect(db.players).toHaveLength(1);
-    expect(db.players[0].codeHash).toBe(bonCodeHash(code));
+    expect(db.players[0]?.codeHash).toBe(bonCodeHash(code));
     expect(JSON.stringify(db.players)).not.toContain(code);
     expect(set).toHaveBeenCalledWith(
       "bon_player",
@@ -943,7 +942,7 @@ describe("POST /api/bon/player", () => {
     await playedGame(2, "v-1");
     await playedGame(2, "v-2");
     await player(undefined, "v-1");
-    const id = db.players[0].id;
+    const id = db.players[0]?.id;
     expect(db.rows.filter((r) => r.player === id)).toHaveLength(2);
     expect(db.rows.find((r) => r.visitor === hashed("v-2"))!.player).toBeUndefined();
   });
@@ -951,14 +950,14 @@ describe("POST /api/bon/player", () => {
   it("names the player after the latest claimed game, so redeem can greet with it", async () => {
     await playedGame(2, "v-1");
     await playedGame(2, "v-1");
-    db.rows[0].playerName = "Alt";
-    db.rows[1].playerName = "Kalle";
+    db.rows[0]!.playerName = "Alt";
+    db.rows[1]!.playerName = "Kalle";
     await playedGame(2, "v-2");
-    db.rows[2].playerName = "Fremd";
+    db.rows[2]!.playerName = "Fremd";
     await player(undefined, "v-1");
-    expect(db.players[0].name).toBe("Kalle");
+    expect(db.players[0]?.name).toBe("Kalle");
     const { code } = await (await player(undefined, "v-3")).json();
-    expect(db.players[1].name).toBeUndefined();
+    expect(db.players[1]?.name).toBeUndefined();
     expect((await (await redeem({ code })).json()).playerName).toBe("Anonym");
   });
 
@@ -968,9 +967,9 @@ describe("POST /api/bon/player", () => {
     const res = await player(undefined);
     expect(res.status).toBe(200);
     expect(db.players).toHaveLength(1);
-    expect(db.rows[0].player).toBeUndefined();
+    expect(db.rows[0]?.player).toBeUndefined();
     expect(set).toHaveBeenCalledOnce();
-    expect(set.mock.calls[0][0]).toBe("bon_player");
+    expect(set.mock.calls[0]?.[0]).toBe("bon_player");
   });
 
   it("treats a stale or malformed bon_player cookie as no cookie", async () => {
@@ -1011,7 +1010,7 @@ describe("POST /api/bon/player claim failures", () => {
     await unclaimed();
     db.api.update.mockImplementationOnce(async ({ where }) => {
       // one game claimed, the other failed
-      db.rows[0].player = db.players[0].id;
+      db.rows[0]!.player = db.players[0]!.id;
       expect(where).toBeDefined();
       return { docs: [], errors: [{ message: "row down" }] };
     });
@@ -1022,7 +1021,7 @@ describe("POST /api/bon/player claim failures", () => {
   it("502, deletes the player and releases the games when the claim throws", async () => {
     await unclaimed();
     db.api.update.mockImplementationOnce(async () => {
-      db.rows[0].player = db.players[0].id;
+      db.rows[0]!.player = db.players[0]!.id;
       throw new Error("update down");
     });
     expect((await player(undefined, "v-1")).status).toBe(502);
@@ -1065,7 +1064,7 @@ describe("POST /api/bon/redeem", () => {
     await playedGame(5, "v-1");
     set.mockClear();
     await player(undefined, "v-1");
-    const code = set.mock.calls[0][1] as string;
+    const code = set.mock.calls[0]?.[1] as string;
     set.mockClear();
     return code;
   };
@@ -1089,7 +1088,7 @@ describe("POST /api/bon/redeem", () => {
 
   it("strips bidi controls from a stored player name", async () => {
     const code = await withGame();
-    db.players[0].name = "\u202EizaN";
+    db.players[0]!.name = "\u202EizaN";
     const body = await (await redeem({ code })).json();
     expect(body).toMatchObject({ playerName: "izaN" });
     expect(JSON.stringify(body)).not.toMatch(BIDI);
@@ -1134,9 +1133,9 @@ describe("bon identity in start and finish", () => {
     later(60_000);
     const res = await FINISH(ctx({ playerName: "Berta", token }, "v-1"));
     expect(res.status).toBe(200);
-    expect(db.players[0].name).toBe("Berta");
+    expect(db.players[0]?.name).toBe("Berta");
 
-    db.players[0].name = ""; // a stored name would win over the sent one and skip the row update
+    db.players[0]!.name = ""; // a stored name would win over the sent one and skip the row update
     vi.spyOn(console, "error").mockImplementation(() => {});
     const second = await (
       await START(ctx(undefined, "v-1", { bon_player: "ABCD-EFGH-JKMN" }))
@@ -1148,20 +1147,20 @@ describe("bon identity in start and finish", () => {
     db.api.update.mockRejectedValueOnce(new Error("name down"));
     const failed = await FINISH(ctx({ playerName: "Zed", token: second.token }, "v-1"));
     expect(failed.status).toBe(200);
-    expect(db.players[0].name).toBe("");
+    expect(db.players[0]?.name).toBe("");
   });
 
   it("an Anonym finish keeps the stored name, a real name fills an empty one", async () => {
     seedPlayer();
-    db.players[0].name = "Berta";
+    db.players[0]!.name = "Berta";
     const first = await (
       await START(ctx(undefined, "v-1", { bon_player: "ABCD-EFGH-JKMN" }))
     ).json();
     await play(first.token, 4);
     later(60_000);
     await FINISH(ctx({ token: first.token }, "v-1"));
-    expect(db.players[0].name).toBe("Berta");
-    db.players[0].name = "";
+    expect(db.players[0]?.name).toBe("Berta");
+    db.players[0]!.name = "";
 
     const second = await (
       await START(ctx(undefined, "v-1", { bon_player: "ABCD-EFGH-JKMN" }))
@@ -1169,7 +1168,7 @@ describe("bon identity in start and finish", () => {
     await play(second.token, 4);
     later(60_000);
     await FINISH(ctx({ playerName: "Ede", token: second.token }, "v-1"));
-    expect(db.players[0].name).toBe("Ede");
+    expect(db.players[0]?.name).toBe("Ede");
   });
 
   it("redeem selects only the columns the stats need", async () => {
@@ -1177,7 +1176,7 @@ describe("bon identity in start and finish", () => {
       await playedGame(5, "v-1");
       set.mockClear();
       await player(undefined, "v-1");
-      return set.mock.calls[0][1] as string;
+      return set.mock.calls[0]?.[1] as string;
     })();
     db.api.find.mockClear();
     await redeem({ code });
@@ -1188,7 +1187,7 @@ describe("bon identity in start and finish", () => {
   it("finish without a player cookie does not touch bon-players", async () => {
     seedPlayer();
     await playedGame(4, "v-1");
-    expect(db.players[0].name).toBe("Kalle");
+    expect(db.players[0]?.name).toBe("Kalle");
   });
 });
 
@@ -1316,14 +1315,14 @@ describe("GET /api/bon/leaderboard", () => {
   it("uses the player of a valid code as me, over the visitor", async () => {
     seed(3);
     db.players.push({ codeHash: bonCodeHash("ABCD-EFGH-JKMN"), id: 50, name: "Berta" });
-    db.rows[2].player = 50;
+    db.rows[2]!.player = 50;
     const res = await body("?period=all", { bon_player: "ABCD-EFGH-JKMN", bs_visitor: "v-0" });
     expect(res.me!.rank).toBe(3);
   });
 
   it("never exposes an identity, a visitor hash or a player id", async () => {
     seed(3);
-    db.rows[0].player = 50;
+    db.rows[0]!.player = 50;
     db.players.push({ codeHash: bonCodeHash("ABCD-EFGH-JKMN"), id: 50, name: "Berta" });
     const text = await (await get("?period=all", { bon_player: "ABCD-EFGH-JKMN" })).text();
     expect(text).not.toMatch(/identity|visitor|player|p:50|v:/);
@@ -1359,11 +1358,12 @@ describe("POST /api/bon/report-name", () => {
     finished(7);
     expect((await board()).entries[0]).toMatchObject({ name: "Kalle" });
     for (const v of ["a", "b"]) expect((await report({ id: 7 }, v)).status).toBe(204);
-    expect((await board()).entries[0].name).toBe("Kalle");
+    expect((await board()).entries[0]?.name).toBe("Kalle");
     expect((await report({ id: 7 }, "c")).status).toBe(204);
-    const [entry] = (await board()).entries;
-    expect(entry.name).toBe("Anonym");
-    expect(entry.tag).toMatch(/^[A-Z2-9]{4}$/);
+    expect((await board()).entries[0]).toMatchObject({
+      name: "Anonym",
+      tag: expect.stringMatching(/^[A-Z2-9]{4}$/),
+    });
     expect(row0(7).nameReports).toBe(3);
   });
 
@@ -1455,7 +1455,7 @@ describe("PATCH and GET /api/bon/player", () => {
     expect(await res.json()).toEqual({ name: "Kiez-Kalle", tag: bonTag("p:7") });
     // The playing game keeps its name: it gets the player's name at finish.
     expect(db.rows.map((r) => r.playerName)).toEqual(["Kiez-Kalle", "Alt", "Alt"]);
-    expect(db.players[0].name).toBe("Kiez-Kalle");
+    expect(db.players[0]?.name).toBe("Kiez-Kalle");
     expect(db.api.find.mock.calls.find(([a]) => a.collection === "bon-games")![0].where).toEqual({
       and: [{ player: { equals: 7 } }, { status: { equals: "finished" } }],
     });
@@ -1469,7 +1469,7 @@ describe("PATCH and GET /api/bon/player", () => {
     const res = await patch("Berta", "v-ren");
     expect(res.status).toBe(200);
     expect(db.rows.map((r) => r.playerName)).toEqual(["Berta", "Alt", "Alt"]);
-    expect(db.api.find.mock.calls[0][0].where).toEqual({
+    expect(db.api.find.mock.calls[0]?.[0].where).toEqual({
       and: [
         { and: [{ visitor: { equals: hashed("v-ren") } }, { player: { exists: false } }] },
         { status: { equals: "finished" } },
@@ -1513,7 +1513,7 @@ describe("PATCH and GET /api/bon/player", () => {
     const res = await patch("  ", "v-1", c);
     expect(await res.json()).toEqual({ name: "Anonym", tag: bonTag("p:7") });
     // Stored literally, so a finish on another device does not bring the old name back.
-    expect(db.players[0].name).toBe("Anonym");
+    expect(db.players[0]?.name).toBe("Anonym");
   });
 
   it("strips bidi controls before the filter and storing", async () => {
@@ -1521,7 +1521,7 @@ describe("PATCH and GET /api/bon/player", () => {
     const res = await patch("\u202EizaN", "v-bidi");
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ name: "izaN" });
-    expect(db.rows[0].playerName).toBe("izaN");
+    expect(db.rows[0]?.playerName).toBe("izaN");
     expect((await patch("\u2067Nazi\u2069", "v-bidi")).status).toBe(422);
   });
 
@@ -1538,13 +1538,12 @@ describe("PATCH and GET /api/bon/player", () => {
     game({ visitor: hashed("v-refund") });
     vi.mocked(invalidateRanking).mockClear();
     // The first game is renamed, the second write fails: a partial rename.
-    db.api.update.mockImplementationOnce(async ({ data, id }) => {
+    db.api.update.mockImplementationOnce(async ({ data, id }) =>
       Object.assign(
         db.rows.find((r) => r.id === id)!,
         data,
-      );
-      return {};
-    });
+      ),
+    );
     db.api.update.mockRejectedValueOnce(new Error("down"));
     expect((await patch("Kalle", "v-refund")).status).toBe(502);
     expect(invalidateRanking).toHaveBeenCalledOnce();
@@ -1621,13 +1620,13 @@ describe("finish takes the code player's name", () => {
   it("a code player's new game stores bon-players.name, not the sent name", async () => {
     const token = await finishAs("Kiez-Kalle", "Alt");
     expect(row(token).playerName).toBe("Kiez-Kalle");
-    expect(db.players[0].name).toBe("Kiez-Kalle");
+    expect(db.players[0]?.name).toBe("Kiez-Kalle");
   });
 
   it("a code player renamed to Anonym stays Anonym, the row unchanged", async () => {
     const token = await finishAs("Anonym", "Alt");
     expect(row(token).playerName).toBe("Anonym");
-    expect(db.players[0].name).toBe("Anonym");
+    expect(db.players[0]?.name).toBe("Anonym");
   });
 
   it("a failed name lookup keeps the stored name: the sent one goes only on this game", async () => {
@@ -1645,13 +1644,13 @@ describe("finish takes the code player's name", () => {
     const res = await FINISH(ctx({ playerName: "Alt", token }, "v-1"));
     expect(res.status).toBe(200);
     expect(row(token).playerName).toBe("Alt");
-    expect(db.players[0].name).toBe("Kiez-Kalle");
+    expect(db.players[0]?.name).toBe("Kiez-Kalle");
   });
 
   it("a code player with an empty row name keeps the sent name", async () => {
     const token = await finishAs("", "Alt");
     expect(row(token).playerName).toBe("Alt");
-    expect(db.players[0].name).toBe("Alt");
+    expect(db.players[0]?.name).toBe("Alt");
   });
 });
 

@@ -413,21 +413,21 @@ describe("answerUsage", () => {
     vi.stubGlobal("fetch", f);
     $profile.set({ half: "east", origin: "movedOver10" });
     await answerUsage(5, "say");
-    expect(JSON.parse(f.mock.calls[0][1].body)).not.toHaveProperty("half");
+    expect(JSON.parse(f.mock.calls[0]?.[1].body)).not.toHaveProperty("half");
   });
   it("sends origin grewUp together with half", async () => {
     const f = vi.fn().mockResolvedValue(ok());
     vi.stubGlobal("fetch", f);
     $profile.set({ half: "east", origin: "grewUp" });
     await answerUsage(5, "know");
-    expect(JSON.parse(f.mock.calls[0][1].body)).toMatchObject({ half: "east", origin: "grewUp" });
+    expect(JSON.parse(f.mock.calls[0]?.[1].body)).toMatchObject({ half: "east", origin: "grewUp" });
   });
   it("sends the Locality together with its area", async () => {
     const f = vi.fn().mockResolvedValue(ok());
     vi.stubGlobal("fetch", f);
     $profile.set({ area: "pankow", locality: "prenzlauer-berg" });
     await answerUsage(5, "say");
-    expect(JSON.parse(f.mock.calls[0][1].body)).toMatchObject({
+    expect(JSON.parse(f.mock.calls[0]?.[1].body)).toMatchObject({
       area: "pankow",
       locality: "prenzlauer-berg",
     });
@@ -437,13 +437,13 @@ describe("answerUsage", () => {
     vi.stubGlobal("fetch", f);
     $profile.set({ area: "pankow", origin: null });
     await answerUsage(5, "say");
-    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({
+    expect(JSON.parse(f.mock.calls[0]?.[1].body)).toEqual({
       area: "pankow",
       origin: null,
       usage: "say",
       word: 5,
     });
-    expect(f.mock.calls[0][1].method).toBe("PATCH");
+    expect(f.mock.calls[0]?.[1].method).toBe("PATCH");
   });
 });
 

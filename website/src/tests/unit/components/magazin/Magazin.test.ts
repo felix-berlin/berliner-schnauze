@@ -1,5 +1,6 @@
 // @vitest-environment node
 import type { SitePost } from "@services/payload/posts.ts";
+import type { SiteMedia } from "@services/payload/words.ts";
 
 import { processArticleBlocks } from "@utils/article.ts";
 import { beforeAll, describe, expect, it, vi } from "vitest";
@@ -10,9 +11,10 @@ vi.mock("astro:env/server", () => ({ PAYLOAD_SERVER_URL: "https://cms.example:30
 vi.mock("astro:env/client", () => ({ SITE_URL: "https://berliner-schnauze.wtf" }));
 
 // Invented posts and words: no production content in tests.
-const media = {
+const media: SiteMedia = {
   alt: "Eine gezeichnete Testlaterne",
   caption: "Testlaterne. Illustration: Berliner Schnauze",
+  descriptionHtml: null,
   height: 908,
   id: 1,
   mimeType: "image/png",
