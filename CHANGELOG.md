@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.20.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.19.4...v6.20.0) (2026-12-21)
+
+### Bug Fixes
+
+* **word:** bind the typed text of the extra meaning and example rows ([a7a2847](https://github.com/felix-berlin/berliner-schnauze/commit/a7a284739feee8e4c06e704f1cb6ff8b6a6e0849))
+* **word:** keep form fields border-box inside details ([339b5dd](https://github.com/felix-berlin/berliner-schnauze/commit/339b5dd968f3f0bb172498fbb2629226cd091058))
+* **word:** set the suggestion form headings in Fira 800 as in the handoff ([34516c6](https://github.com/felix-berlin/berliner-schnauze/commit/34516c624519b4d9b68aea5b8beab032235a697e))
+* **word:** stop the suggestion page overflowing at 808px ([adec1f6](https://github.com/felix-berlin/berliner-schnauze/commit/adec1f65021c1aacb2d8ae128f0e9597dcbd556d))
+* **word:** style the suggestion form sections as in the handoff ([98bf6e2](https://github.com/felix-berlin/berliner-schnauze/commit/98bf6e2c954178b87542d95ca98b3b0c849d5cd7))
+
+### Features
+
+* **word:** link the suggestion page from header, menu and footer ([4a31432](https://github.com/felix-berlin/berliner-schnauze/commit/4a3143258b360af14ff185532549245d72840c17))
+* **word:** redesign the word suggestion form as modal and page ([0234e93](https://github.com/felix-berlin/berliner-schnauze/commit/0234e93811b7a682bfed25d536a656a767201fd1))
+
 ## [6.19.4](https://github.com/felix-berlin/berliner-schnauze/compare/v6.19.3...v6.19.4) (2026-12-21)
 
 ### Bug Fixes
