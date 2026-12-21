@@ -53,7 +53,8 @@
       align-items: start;
 
       @include mx.breakpoint("word") {
-        grid-template-columns: var(--_form) 1fr;
+        // The form column may shrink, the side column keeps 14rem: at 808px the old `var(--_form) 1fr` overflowed the page.
+        grid-template-columns: minmax(0, var(--_form)) minmax(14rem, 1fr);
         gap: var(--_gap);
       }
     }
