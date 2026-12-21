@@ -1,6 +1,7 @@
 import type { Plugin } from "vite";
 
 import { getViteConfig, envField } from "astro/config";
+import { isAgent } from "std-env";
 
 const ICON_STUB_PREFIX = "/__vitest_icon_stub__/";
 
@@ -81,6 +82,10 @@ export default getViteConfig(
         junit: "./tests/unit/junit-report.xml",
       },
       coverage: {
+        // AI agent runs (same std-env detection as the "agent" reporter above): the totals plus a per-file
+        // `coverage-summary.json` (read the changed files from it) instead of Vitest's ~200-line text table.
+        // Humans and CI keep the default reporters (text, html, clover, json), which Codecov reads.
+        ...(isAgent && { reporter: ["text-summary", "json-summary", "html", "clover", "json"] }),
         include: ["src/**/*.{js,jsx,ts,tsx,vue,astro}"],
         exclude: [
           "src/types/**",
