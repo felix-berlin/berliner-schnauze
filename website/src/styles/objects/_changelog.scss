@@ -562,7 +562,25 @@
       .commits h4 {
         margin: var(--space-5) 0 var(--space-2);
         font-size: var(--font-size-base);
+        font-weight: var(--font-weight-bold);
         color: var(--_strong);
+      }
+
+      .commits {
+        margin-block-start: var(--space-5);
+        padding-block-start: var(--space-1);
+        border-block-start: 1px solid var(--_line);
+      }
+
+      // The rule above the block already separates it from the notes.
+      .commits-title {
+        margin-block-start: var(--space-3);
+      }
+
+      // Without written notes the accordion's own rule is enough.
+      .commits:first-child {
+        margin-block-start: 0;
+        border-block-start: none;
       }
 
       .commits a {
