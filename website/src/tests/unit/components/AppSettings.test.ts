@@ -51,13 +51,19 @@ vi.mock("@components/AppSettingsNavCard.vue", () => {
 // Nav card stub defined outside vi.mock — no hoisting issue here
 const NavCardStub = defineComponent({
   emits: ["click"],
-  props: ["icon", "title", "description", "href", "tag"],
+  props: {
+    description: String,
+    href: String,
+    icon: [Object, Function],
+    tag: String,
+    title: String,
+  },
   setup(props, { emit }) {
     return () =>
       h("a", {
         "data-testid": "nav-card",
-        "data-title": (props as Record<string, string>).title,
-        href: (props as Record<string, string>).href,
+        "data-title": props.title,
+        href: props.href,
         onClick: () => emit("click"),
       });
   },

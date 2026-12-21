@@ -83,4 +83,4 @@ jobs:
         run: pnpm run format:check
 
       - name: Type check
-        run: pnpm run typechecking
+        run: pnpm run typechecking:prepared

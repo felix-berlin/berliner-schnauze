@@ -1,6 +1,13 @@
 {
   // Oxlint uses tsconfig.json without running content mappers.
   "extends": "./tsconfig.json",
+  // Add tests here as their fixtures and mocks are type-checked.
+  "files": [
+    "src/tests/unit/components/AppSettings.test.ts",
+    "src/tests/unit/components/DonationWallets.test.ts",
+    "src/tests/unit/components/DropdownPopover.test.ts",
+    "src/tests/unit/components/PwaCacheTypeBar.test.ts"
+  ],
   "contentMappers": [
     { "package": "@astrojs/ts-content-mapper", "extensions": [".astro"] },
     { "package": "@vue/content-mapper", "extensions": [".vue"], "include": ["src/**/*"] }

@@ -6,9 +6,8 @@ import { describe, expect, it } from "vitest";
 
 function makeBucket(typeBreakdown: CacheBucket["typeBreakdown"]): CacheBucket {
   return {
-    lastModified: null,
+    dateRange: null,
     name: "test",
-    oldestEntry: null,
     totalSizeBytes: 0,
     typeBreakdown,
     urls: [],

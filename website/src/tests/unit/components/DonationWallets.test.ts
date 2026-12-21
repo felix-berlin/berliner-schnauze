@@ -2,7 +2,7 @@ import type { FundingWallet } from "@services/payload/site.ts";
 
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { nextTick, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 
 vi.mock("@vueuse/core", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@vueuse/core")>();
@@ -11,7 +11,8 @@ vi.mock("@vueuse/core", async (importOriginal) => {
     useClipboard: vi.fn(() => ({
       copied: ref(false),
       copy: vi.fn().mockResolvedValue(undefined),
-      isSupported: ref(true),
+      copyPending: ref(false),
+      isSupported: computed(() => true),
       text: ref(""),
     })),
     useMounted: () => ref(true),
@@ -78,7 +79,8 @@ describe("DonationWallets.vue", () => {
     vi.mocked(useClipboard).mockReturnValueOnce({
       copied: ref(false),
       copy: copyMock,
-      isSupported: ref(true),
+      copyPending: ref(false),
+      isSupported: computed(() => true),
       text: ref(""),
     });
 
@@ -126,7 +128,8 @@ describe("DonationWallets.vue", () => {
     vi.mocked(useClipboard).mockReturnValueOnce({
       copied: ref(false),
       copy: vi.fn().mockResolvedValue(undefined),
-      isSupported: ref(false),
+      copyPending: ref(false),
+      isSupported: computed(() => false),
       text: ref(""),
     });
 

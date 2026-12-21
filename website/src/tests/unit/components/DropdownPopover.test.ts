@@ -1,3 +1,6 @@
+import type { DropdownPopoverProps } from "@components/DropdownPopover.vue";
+import type { ComponentMountingOptions } from "@vue/test-utils";
+
 import DropdownPopover from "@components/DropdownPopover.vue";
 import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -43,13 +46,21 @@ const closeToggle = (wrapper: ReturnType<typeof mount>) =>
     .find("[popover]")
     .element.dispatchEvent(new ToggleEvent("toggle", { bubbles: false, newState: "closed" }));
 
+type DropdownMountOptions = Pick<
+  ComponentMountingOptions<typeof DropdownPopover>,
+  "attrs" | "attachTo" | "slots"
+> & { props?: Partial<DropdownPopoverProps> };
+
+const mountDropdown = (options: DropdownMountOptions = {}) =>
+  mount(DropdownPopover, { ...options, props: { name: "test", ...options.props } });
+
 // Helper: mount with a default scoped slot that renders a button receiving triggerProps
-const mountWithTrigger = (options: Parameters<typeof mount>[1] = {}) =>
-  mount(DropdownPopover, {
+const mountWithTrigger = (options: DropdownMountOptions = {}) =>
+  mountDropdown({
     ...options,
     slots: {
-      default: (slotProps: { triggerProps: Record<string, unknown> }) =>
-        h("button", { ...slotProps.triggerProps, "data-testid": "trigger-btn" }, "Open"),
+      default: ({ triggerProps }) =>
+        h("button", { ...triggerProps, "data-testid": "trigger-btn" }, "Open"),
       ...options.slots,
     },
   });
@@ -58,19 +69,19 @@ describe("DropdownPopover.vue", () => {
   // --- Structure ---
 
   it("renders a .c-dropdown-popover wrapper as the root element", () => {
-    const wrapper = mount(DropdownPopover);
+    const wrapper = mountDropdown();
     expect(wrapper.find(".c-dropdown-popover").exists()).toBe(true);
   });
 
   it("renders a trigger span wrapping the default slot", () => {
-    const wrapper = mount(DropdownPopover, {
+    const wrapper = mountDropdown({
       slots: { default: "<span>label</span>" },
     });
     expect(wrapper.find("[data-slot] span").text()).toBe("label");
   });
 
   it("panel has popover='auto' attribute", () => {
-    const wrapper = mount(DropdownPopover);
+    const wrapper = mountDropdown();
     expect(wrapper.find("[popover]").attributes("popover")).toBe("auto");
   });
 
@@ -111,7 +122,7 @@ describe("DropdownPopover.vue", () => {
 
   it("slot prop isOpen is false initially", () => {
     let capturedIsOpen: boolean | undefined;
-    mount(DropdownPopover, {
+    mountDropdown({
       slots: {
         default: (slotProps: { isOpen: boolean }) => {
           capturedIsOpen = slotProps.isOpen;
@@ -124,7 +135,7 @@ describe("DropdownPopover.vue", () => {
 
   it("slot prop panelId matches the panel element id", () => {
     let capturedPanelId: string | undefined;
-    const wrapper = mount(DropdownPopover, {
+    const wrapper = mountDropdown({
       slots: {
         default: (slotProps: { panelId: string }) => {
           capturedPanelId = slotProps.panelId;
@@ -139,17 +150,17 @@ describe("DropdownPopover.vue", () => {
   // --- Anchor & positioning ---
 
   it("trigger span style contains anchor-name", () => {
-    const wrapper = mount(DropdownPopover);
+    const wrapper = mountDropdown();
     expect(wrapper.find("span[data-slot]").attributes("style")).toContain("anchor-name:");
   });
 
   it("panel style contains position-anchor", () => {
-    const wrapper = mount(DropdownPopover);
+    const wrapper = mountDropdown();
     expect(wrapper.find("[popover]").attributes("style")).toContain("position-anchor:");
   });
 
   it("anchor-name on trigger matches position-anchor fallback on panel", () => {
-    const wrapper = mount(DropdownPopover);
+    const wrapper = mountDropdown();
     const triggerStyle = wrapper.find("span[data-slot]").attributes("style") ?? "";
     const panelStyle = wrapper.find("[popover]").attributes("style") ?? "";
     const anchorName = triggerStyle.match(/anchor-name:\s*([^;]+)/)?.[1]?.trim();
@@ -169,13 +180,13 @@ describe("DropdownPopover.vue", () => {
       "top",
     ] as const;
     for (const placement of placements) {
-      const wrapper = mount(DropdownPopover, { props: { placement } });
+      const wrapper = mountDropdown({ props: { placement } });
       expect(wrapper.find(`.c-dropdown-popover[data-variant='${placement}']`).exists()).toBe(true);
     }
   });
 
   it("sets --dropdown-popover-offset in panel inline style from offset prop", () => {
-    const wrapper = mount(DropdownPopover, { props: { offset: 16 } });
+    const wrapper = mountDropdown({ props: { offset: 16 } });
     expect(wrapper.find("[popover]").attributes("style")).toContain(
       "--dropdown-popover-offset: 16px",
     );
@@ -207,7 +218,7 @@ describe("DropdownPopover.vue", () => {
   // --- $attrs ---
 
   it("inherited attrs land on outer .c-dropdown-popover wrapper, not trigger span", () => {
-    const wrapper = mount(DropdownPopover, { attrs: { "data-custom": "yes" } });
+    const wrapper = mountDropdown({ attrs: { "data-custom": "yes" } });
     expect(wrapper.find(".c-dropdown-popover").attributes("data-custom")).toBe("yes");
     expect(wrapper.find("span[data-slot]").attributes("data-custom")).toBeUndefined();
   });
@@ -228,14 +239,14 @@ describe("DropdownPopover.vue", () => {
 
   describe("lazy panel content", () => {
     it("panel slot is NOT rendered before first open", () => {
-      const wrapper = mount(DropdownPopover, {
+      const wrapper = mountDropdown({
         slots: { panel: '<button class="panel-item">Action</button>' },
       });
       expect(wrapper.find(".panel-item").exists()).toBe(false);
     });
 
     it("panel slot renders after first toggle to open", async () => {
-      const wrapper = mount(DropdownPopover, {
+      const wrapper = mountDropdown({
         slots: { panel: '<button class="panel-item">Action</button>' },
       });
       openToggle(wrapper);
@@ -245,7 +256,7 @@ describe("DropdownPopover.vue", () => {
 
     it("panel slot is unmounted after close animation", async () => {
       vi.useFakeTimers();
-      const wrapper = mount(DropdownPopover, {
+      const wrapper = mountDropdown({
         slots: { panel: '<button class="panel-item">Action</button>' },
       });
       openToggle(wrapper);
@@ -321,7 +332,7 @@ describe("DropdownPopover.vue", () => {
 
   it("setTimeout callback does not clear hasContent when dropdown was reopened within 150ms", async () => {
     vi.useFakeTimers();
-    const wrapper = mount(DropdownPopover, {
+    const wrapper = mountDropdown({
       slots: { panel: '<button class="panel-item">Action</button>' },
     });
     openToggle(wrapper);
@@ -338,7 +349,7 @@ describe("DropdownPopover.vue", () => {
   // --- onToggle close: focus-stealing guard false branch (line 140) ---
 
   it("onToggle close skips focus-steal when activeElement is outside trigger and panel", async () => {
-    const wrapper = mount(DropdownPopover, { attachTo: document.body });
+    const wrapper = mountDropdown({ attachTo: document.body });
     const external = document.createElement("button");
     document.body.appendChild(external);
     external.focus();
@@ -366,7 +377,7 @@ describe("DropdownPopover.vue", () => {
   // --- close() fallback (line 190) ---
 
   it("close() focuses triggerEl directly when no focusable descendant inside trigger", () => {
-    const wrapper = mount(DropdownPopover, {
+    const wrapper = mountDropdown({
       attachTo: document.body,
       slots: { default: "<span>not focusable</span>" },
     });
