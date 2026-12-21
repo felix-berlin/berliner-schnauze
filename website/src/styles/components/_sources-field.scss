@@ -1,7 +1,7 @@
 @use "@styles/mixins" as mx;
 
 // Optional sources of a contribution or word suggestion: a fieldset of rows (text input, link input, remove button) and an
-// add button. Parts: .legend, .optional, .hint, .source, .row-legend, .field, .label, .remove, .remove-cell, .add, .error.
+// add button. Public: --field-label-weight. Parts: .legend, .optional, .hint, .source, .row-legend, .field, .label, .remove, .remove-cell, .add, .error.
 @include mx.component("sources-field") {
   :scope {
     display: grid;
@@ -58,7 +58,6 @@
     color: var(--color-status-danger);
   }
 
-  // Plain variant (suggestion form): rows are fieldsets, no dashed rule, 44px tap targets.
   // Plain variant (suggestion form, handoff .vs__q): each source a framed fieldset with a small legend, title and link
   // side by side from 30rem, the remove button top right. Fields and links take the form's --input-*/--textlink-*.
   :scope[data-variant="plain"] {
@@ -79,18 +78,25 @@
       padding-inline: var(--space-1);
       margin-inline-start: calc(-1 * var(--space-1));
       font-size: var(--font-size-sm);
-      color: var(--color-text-muted);
+      color: var(--color-warm-muted);
+    }
+
+    .hint {
+      font-size: var(--font-size-md);
+      color: var(--color-warm-muted);
     }
 
     .label {
-      font-weight: var(--vorschlag-label-weight, var(--font-weight-bold));
+      font-size: var(--font-size-md);
+      font-weight: var(--field-label-weight, var(--font-weight-bold));
       color: var(--color-text-strong);
     }
 
     // The icon button is a c- root: this component positions its cell.
+    // Anchored to the bottom, level with the fields: a fieldset's containing block starts below its legend.
     .remove-cell {
       position: absolute;
-      inset-block-start: var(--space-1);
+      inset-block-end: calc(var(--space-3) + var(--space-1) / 2); // 44px button centred on the 48px field
       inset-inline-end: var(--space-1);
     }
 

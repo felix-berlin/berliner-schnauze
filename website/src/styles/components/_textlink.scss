@@ -7,7 +7,7 @@
 // lists). Variant hit-area: a 44px target around a small link without changing the layout (flex
 // rows, where the inline-link exception of WCAG 2.5.8 does not apply).
 // Public (the old :where() let parents override these): --textlink-gap, --textlink-mark-color (an
-// aria-hidden mark inside the link, e.g. an arrow), --textlink-display, --textlink-min-block-size, --textlink-padding-inline, --textlink-font-size, --textlink-color, --textlink-padding-start, --textlink-place-self
+// aria-hidden mark inside the link, e.g. an arrow), --textlink-display, --textlink-min-block-size, --textlink-padding-inline, --textlink-font-size, --textlink-font-weight, --textlink-color, --textlink-padding-start, --textlink-place-self
 // (a stretching flex/grid parent keeps the link at its own width with start), --textlink-decoration-style (dashed),
 // --textlink-decoration-color, --textlink-decoration-thickness, --textlink-underline-offset (analysis rows: solid orange line).
 @include mx.component("textlink") {
@@ -25,6 +25,7 @@
     background: none;
     color: var(--textlink-color, var(--_color));
     font: inherit;
+    font-weight: var(--textlink-font-weight, inherit);
     font-size: var(--textlink-font-size, var(--font-size-sm));
     gap: var(--textlink-gap, normal);
     letter-spacing: inherit;

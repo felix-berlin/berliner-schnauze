@@ -3,7 +3,7 @@
 
 // Accordion: thin wrappers around native <details>/<summary> (docs/accordion.md). Parts: .item (<details>), .trigger
 // (<summary>), .label, .extra (grey addition after the label), .icon, .content. State: [open] on .item.
-// Public (an unset one changes nothing): --accordion-rule (the line between items), --accordion-trigger-font-family,
+// Public (an unset one changes nothing): --accordion-rule (the rule above the first item and below every item), --accordion-trigger-font-family,
 // -font-weight, -font-size, -padding-block, -min-block-size, -color; --accordion-icon-align-self, -icon-padding, -icon-color;
 // --accordion-content-font-size, -line-height, -padding-block-start, -padding-block-end, -padding-inline-end, -text-wrap.
 @include mx.component("accordion") {

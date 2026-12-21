@@ -9,6 +9,7 @@
 @include mx.component("vorschlag-form") {
   :scope {
     --_pad-x: var(--space-4);
+    --_tracking: 0.4px; // handoff body tracking, the site default is 1px
     --_rule: 2px; // SPEC D2: the rule above "Wenn du mehr weißt"
     // Fields and text links are c- roots (outside this scope): they take the SPEC D3 look through their public properties.
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D3: 11px 14px, no token steps
@@ -18,7 +19,8 @@
     --input-border-width: 1.5px;
     --input-radius: var(--radius-sm);
     --input-hover-border-style: solid; // SPEC A: no dashed edge in this form
-    --input-letter-spacing: normal;
+    --input-letter-spacing: var(--_tracking);
+    --color: var(--color-text-strong); // handoff: typed text in the strong ink, not the body ink
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- fields fill their column
     --input-inline-size: 100%;
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D3: field height, 4px over the tap target
@@ -26,7 +28,8 @@
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D2: two lines of text plus padding
     --textarea-min-block-size: 68px;
     --textlink-color: var(--color-text-strong);
-    --textlink-font-size: inherit;
+    --textlink-font-size: var(--font-size-md);
+    --textlink-font-weight: var(--font-weight-bold);
     --textlink-decoration-style: solid;
     --textlink-decoration-color: var(--color-border-card);
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- handoff: underline 4px below the text
@@ -42,6 +45,8 @@
     min-block-size: 0;
     max-block-size: inherit;
     font-family: var(--font-family-body);
+    letter-spacing: var(--_tracking);
+    line-height: 1.5; // handoff: no token for a 1.5 body line height
     color: var(--color-text-body);
   }
 
@@ -105,7 +110,7 @@
 
   .intro {
     margin: 0;
-    color: var(--color-text-muted);
+    color: var(--color-warm-muted);
   }
 
   // Draft bar and duplicate hint: a quiet panel with an icon, not a banner.
@@ -129,8 +134,8 @@
 
     .small {
       margin-block-start: var(--space-1);
-      font-size: var(--font-size-sm);
-      color: var(--color-text-muted);
+      font-size: var(--font-size-md);
+      color: var(--color-warm-muted);
     }
   }
 
@@ -168,7 +173,20 @@
     gap: var(--space-4);
   }
 
+  // SPEC D2: "Wenn du mehr weißt" with a 2px rule above. Its field labels are 600, not 700 (--field-label-weight, read
+  // by vorschlag-field, -rows, -more and sources-field), and its three sections are an accordion: 48px rows, name 700
+  // plus a grey extra, rules between.
   .optional {
+    --field-label-weight: 600; // no token between regular and bold
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D2: summary height
+    --accordion-trigger-min-block-size: 48px;
+    --accordion-trigger-padding-block: 0;
+    --accordion-trigger-font-size: var(--font-size-md);
+    --accordion-trigger-font-weight: var(--font-weight-bold);
+    --accordion-trigger-color: var(--color-text-strong);
+    --accordion-content-padding-block-start: var(--space-2);
+    --accordion-content-padding-block-end: var(--space-4);
+
     display: grid;
     gap: var(--space-3);
     padding-block-start: var(--space-4);
@@ -180,29 +198,22 @@
 
     > .hint {
       margin: 0;
-      color: var(--color-text-muted);
-      font-size: var(--font-size-sm);
+      color: var(--color-warm-muted);
+      font-size: var(--font-size-md);
     }
-  }
-
-  // SPEC D2: the optional area's labels are 600, not 700 (read by vorschlag-field, -rows, -more), and the three
-  // sections as an accordion: 48px rows, name 700 plus a grey extra, rules between.
-  .optional {
-    --vorschlag-label-weight: 600; // no token between regular and bold
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D2: summary height
-    --accordion-trigger-min-block-size: 48px;
-    --accordion-trigger-padding-block: 0;
-    --accordion-trigger-font-size: var(--font-size-label);
-    --accordion-trigger-font-weight: var(--font-weight-bold);
-    --accordion-trigger-color: var(--color-text-strong);
-    --accordion-content-padding-block-start: var(--space-2);
-    --accordion-content-padding-block-end: var(--space-4);
   }
 
   .privacy {
     margin: 0;
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
+    font-size: var(--font-size-md);
+    color: var(--color-warm-muted);
+
+    // handoff: links in the strong ink with a soft solid underline
+    a {
+      color: var(--color-text-strong);
+      text-decoration: underline solid var(--color-border-card);
+      text-underline-offset: 4px; // handoff: 4px below the text
+    }
   }
 
   .actions {
@@ -234,8 +245,8 @@
     align-items: center;
     justify-content: center;
     margin: 0;
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
+    font-size: var(--font-size-md);
+    color: var(--color-warm-muted);
     text-align: center;
 
     &.offline {
@@ -249,6 +260,8 @@
     --button-min-block-size: 52px;
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D3: padding 0 28px, no token
     --button-padding: 0 28px;
+    --button-font-size: var(--font-size-lg); // handoff 17px
+    --textlink-font-size: var(--font-size-lg);
 
     display: grid;
     gap: var(--space-2);

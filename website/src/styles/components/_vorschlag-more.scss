@@ -1,12 +1,10 @@
 @use "@styles/mixins" as mx;
 
 // "Mehr zum Wort" in the suggestion form (SPEC D2): hint, fields, list rows and toggle pills (word type, article,
-// topics). Fields and links take the form's --input-*/--textlink-* properties. Parts: .hint, .pills, .legend, .pill,
+// topics). Fields and links take the form's --input-*/--textlink-* properties. Public: --field-label-weight. Parts: .hint, .pills, .legend, .pill,
 // .pair.
 @include mx.component("vorschlag-more") {
   :scope {
-    --_border: 1.5px solid var(--color-border-card); // SPEC D3 (--line), no width token
-
     container: vorschlag-more / inline-size;
     display: grid;
     gap: var(--space-4);
@@ -14,8 +12,8 @@
 
   .hint {
     margin: 0;
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
+    font-size: var(--font-size-md);
+    color: var(--color-warm-muted);
   }
 
   .pair {
@@ -42,8 +40,8 @@
     inline-size: 100%;
     padding: 0;
     margin-block-end: var(--space-1);
-    font-size: var(--font-size-label);
-    font-weight: var(--vorschlag-label-weight, var(--font-weight-bold));
+    font-size: var(--font-size-md);
+    font-weight: var(--field-label-weight, var(--font-weight-bold));
     color: var(--color-text-strong);
   }
 
@@ -53,7 +51,7 @@
     align-items: center;
     min-block-size: var(--size-tap-target);
     padding-inline: var(--space-3);
-    border: var(--_border);
+    border: var(--input-border-width) solid var(--input-border-color); // the form's SPEC D3 border
     border-radius: var(--radius-pill);
     cursor: pointer;
 

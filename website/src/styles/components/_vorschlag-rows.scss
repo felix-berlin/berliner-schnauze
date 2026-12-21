@@ -2,7 +2,7 @@
 
 // A list of single rows the visitor adds and removes (further meanings, further examples; at most LIST_MAX).
 // The fields and links are c- roots: they take the form's --input-* and --textlink-* properties.
-// Public: --vorschlag-label-weight. Parts: .legend, .row.
+// Public: --field-label-weight. Parts: .legend, .row.
 @include mx.component("vorschlag-rows") {
   :scope {
     --textlink-place-self: start;
@@ -17,8 +17,9 @@
 
   .legend {
     padding: 0;
-    font-size: var(--font-size-label);
-    font-weight: var(--vorschlag-label-weight, var(--font-weight-bold));
+    margin-block-end: var(--space-1); // a legend sits outside the grid gap
+    font-size: var(--font-size-md);
+    font-weight: var(--field-label-weight, var(--font-weight-bold));
     color: var(--color-text-strong);
   }
 
@@ -26,6 +27,6 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--size-tap-target);
     gap: var(--space-2);
-    align-items: start;
+    align-items: center; // a multi-line example keeps the remove button level with the row
   }
 }

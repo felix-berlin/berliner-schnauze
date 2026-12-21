@@ -73,28 +73,28 @@ rotates and the native `::details-content` slot fades in and out. Browsers with 
 `@starting-style` on the content does **not** work here: closed `<details>` content is hidden via
 `content-visibility`, so it never gets a "first style" to transition from.
 
-`c-accordion` is a migrated component (`mx.component`): its parts are `.item`, `.trigger`, `.label`, `.icon`
-and `.content`; the label, icon and content wrap their slots with `data-slot`. A parent restyles it only
+`c-accordion` is a migrated component (`mx.component`): its parts are `.item`, `.trigger`, `.label`, `.extra`,
+`.icon` and `.content`; the label text, `.extra`, `.icon` and `.content` wrap their slots with `data-slot`. A parent restyles it only
 through the public properties, set on its own element (they inherit):
 
-| Property                                  | Default                              |
-| ----------------------------------------- | ------------------------------------ |
-| `--accordion-rule`                        | `1px solid var(--color-border-card)` |
-| `--accordion-trigger-padding-block`       | `var(--space-3)`                     |
-| `--accordion-trigger-min-block-size`      | `auto`                               |
-| `--accordion-trigger-color`               | `inherit`                            |
-| `--accordion-trigger-font-family`         | `inherit`                            |
-| `--accordion-trigger-font-weight`         | `inherit`                            |
-| `--accordion-trigger-font-size`           | `inherit`                            |
-| `--accordion-icon-align-self`             | `auto`                               |
-| `--accordion-icon-padding`                | `0`                                  |
-| `--accordion-icon-color`                  | `inherit`                            |
-| `--accordion-content-padding-block-start` | `0`                                  |
-| `--accordion-content-padding-block-end`   | `var(--space-3)`                     |
-| `--accordion-content-padding-inline-end`  | `0`                                  |
-| `--accordion-content-font-size`           | `inherit`                            |
-| `--accordion-content-line-height`         | `inherit`                            |
-| `--accordion-content-text-wrap`           | `wrap`                               |
+| Property                                                    | Default                              |
+| ----------------------------------------------------------- | ------------------------------------ |
+| `--accordion-rule` (above the first item, below every item) | `1px solid var(--color-border-card)` |
+| `--accordion-trigger-padding-block`                         | `var(--space-3)`                     |
+| `--accordion-trigger-min-block-size`                        | `auto`                               |
+| `--accordion-trigger-color`                                 | `inherit`                            |
+| `--accordion-trigger-font-family`                           | `inherit`                            |
+| `--accordion-trigger-font-weight`                           | `inherit`                            |
+| `--accordion-trigger-font-size`                             | `inherit`                            |
+| `--accordion-icon-align-self`                               | `auto`                               |
+| `--accordion-icon-padding`                                  | `0`                                  |
+| `--accordion-icon-color`                                    | `inherit`                            |
+| `--accordion-content-padding-block-start`                   | `0`                                  |
+| `--accordion-content-padding-block-end`                     | `var(--space-3)`                     |
+| `--accordion-content-padding-inline-end`                    | `0`                                  |
+| `--accordion-content-font-size`                             | `inherit`                            |
+| `--accordion-content-line-height`                           | `inherit`                            |
+| `--accordion-content-text-wrap`                             | `wrap`                               |
 
 **Scope boundary:** an element with a `c-` class between `BaseAccordion` and its parts ends the
 accordion's style scope there. Never put a `c-` class on `AccordionItem` or `AccordionTrigger`, and never

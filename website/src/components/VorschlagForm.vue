@@ -60,7 +60,7 @@
             id="vorschlag-word"
             ref="wordEl"
             v-model="form.word"
-            class="c-input input"
+            class="c-input"
             type="text"
             autocomplete="off"
             required
@@ -95,7 +95,7 @@
               id="vorschlag-meaning"
               ref="meaningEl"
               v-model="form.meaning"
-              class="c-input input"
+              class="c-input"
               type="text"
               autocomplete="off"
               required
@@ -116,7 +116,7 @@
               <textarea
                 id="vorschlag-example"
                 v-model="form.example"
-                class="c-textarea input"
+                class="c-textarea"
                 rows="2"
                 :maxlength="SUGGESTED_EXAMPLE_MAX"
                 :aria-describedby="describedby"
@@ -202,7 +202,7 @@
       <div class="buttons">
         <a
           v-if="duplicate"
-          class="c-button send"
+          class="c-button"
           data-variant="primary"
           :href="`/wort/${duplicate.slug}`"
         >
@@ -210,7 +210,7 @@
         </a>
         <button
           v-else
-          class="c-button send"
+          class="c-button"
           data-variant="primary"
           type="submit"
           :disabled="sending"
