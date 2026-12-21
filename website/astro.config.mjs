@@ -460,7 +460,12 @@ export default defineConfig({
       org: SENTRY_ORG,
       project: SENTRY_PROJECT,
       authToken: SENTRY_AUTH_TOKEN,
-      sourcemaps: { disable: !uploadsArtifacts, filesToDeleteAfterUpload: ["dist/**/*.map"] },
+      release: { create: uploadsArtifacts, finalize: uploadsArtifacts, inject: uploadsArtifacts },
+      sourcemaps: {
+        upload: uploadsArtifacts,
+        injectDebugIds: uploadsArtifacts,
+        delete: ["dist/**/*.map"],
+      },
       bundleSizeOptimizations: { excludeDebugStatements: true },
     }),
     vue({

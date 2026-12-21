@@ -56,18 +56,18 @@
     "anki:push:sandbox": "infisical run -- env POLAR_SANDBOX=true .venv-anki/bin/python scripts/upload_anki_to_polar.py --version $npm_package_version-dev"
   },
   "devDependencies": {
-    "@infisical/cli": "0.45.14",
+    "@infisical/cli": "0.46.3",
     "@semantic-release/changelog": "8.0.0",
-    "@semantic-release/exec": "8.0.0",
+    "@semantic-release/exec": "8.0.1",
     "@semantic-release/git": "12.0.0",
-    "oxfmt": "0.80.0",
-    "oxlint": "1.95.0",
-    "oxlint-tsgolint": "7.0.2009",
-    "semantic-release": "26.0.2",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "semantic-release": "26.0.3",
     "typescript": "6.0.3"
   },
   "engines": {
-    "node": ">=26.0.0"
+    "node": ">=26.13.1"
   },
-  "packageManager": "pnpm@12.27.0"
+  "packageManager": "pnpm@12.30.1"
 }
