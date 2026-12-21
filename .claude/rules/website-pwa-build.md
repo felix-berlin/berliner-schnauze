@@ -16,7 +16,7 @@ paths:
 **Astro v7 / Vite 8**:
 
 - `compressHTML: true` is set explicitly — v7 changed the default to `'jsx'`, which strips spaces between inline elements.
-- `build.cssMinify: "esbuild"` stays: LightningCSS has a tokenizer bug with this project's bundled CSS (seen in 1.32.0: `Unexpected token Function("hsl")`, `Unexpected token IDHash(...)`, also on plain hex colors; converting `$danger` to hex did not help). Re-test on each LightningCSS upgrade.
+- `build.cssMinify: "esbuild"` stays. LightningCSS 1.32.0 failed on this project's bundled CSS (`Unexpected token Function("hsl")`, `Unexpected token IDHash(...)`, also on plain hex colors). 1.33.0 parses it (about 1.3 % smaller), but it drops the fallback of a `property: fallback; property: modern` pair when it cannot judge the modern value, which is the progressive-enhancement pattern of the browser policy: `backdrop-filter: blur(3px)` before `blur(light-dark(4px, 2px))` disappeared and the quick search lost its blur in Chromium (4 of 62 pixel comparisons of `visual-baseline.spec.ts` differ, the other 58 are identical; the `@layer` blocks are merged and `rgb()` becomes hex, which is harmless). Re-test on each LightningCSS upgrade: build with both minifiers and compare the `visual-baseline` screenshots pixel by pixel (point `snapshotPathTemplate` at a scratch folder, `--update-snapshots=all` with one build, run with the other).
 - `build.rolldownOptions` replaces the deprecated `build.rollupOptions` (Vite 8 moved from Rollup to Rolldown).
 - `Uint8Array<ArrayBuffer>` (not plain `Uint8Array`) is required for `PushManager.subscribe()` — TS 6 made `Uint8Array` generic.
 - `@vueuse/core` emits `INVALID_ANNOTATION` Rolldown warnings about `#__PURE__` positions — upstream issue, build still succeeds, ignore.
