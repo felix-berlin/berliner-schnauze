@@ -5,6 +5,7 @@ import {
   capitalizeFirstLetter,
   countLetters,
   findAnagrams,
+  findWordByHeadword,
   similarSoundingWords,
   similarWords,
   translateNlpTags,
@@ -201,5 +202,14 @@ describe("alphabeticNeighbors", () => {
     const result = alphabeticNeighbors(words, makeWord(5, "Feige"), 3);
     expect(result.after).toEqual([]);
     expect(result.before.map((w) => w.id)).toEqual([4, 3, 2]);
+  });
+});
+
+describe("findWordByHeadword", () => {
+  it("finds a headword case-insensitively, the last of duplicates, and reuses the index", () => {
+    const words = [makeWord(1, "Schnauze"), makeWord(2, "schnauze"), makeWord(3, "Molle")];
+    expect(findWordByHeadword(words, "SCHNAUZE")?.id).toBe(2);
+    expect(findWordByHeadword(words, "molle")?.id).toBe(3);
+    expect(findWordByHeadword(words, "nope")).toBeUndefined();
   });
 });

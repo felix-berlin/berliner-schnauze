@@ -24,6 +24,14 @@ describe("vt", () => {
     delete (document as { startViewTransition?: unknown }).startViewTransition;
   });
 
+  it("rethrows a non-abort error from updateCallbackDone", () => {
+    setMotion(false);
+    const boom = new Error("update failed");
+    const rejecting = { catch: (handler: (e: unknown) => void) => handler(boom) };
+    setStart(() => ({ ...transition(), updateCallbackDone: rejecting }));
+    expect(() => vt(vi.fn())).toThrow(boom);
+  });
+
   it("calls update synchronously without startViewTransition", () => {
     setMotion(false);
     const update = vi.fn();
