@@ -29,3 +29,6 @@ minimumReleaseAgeExclude:
   - astro-breadcrumbs
   - astro-matomo
   - js-yaml
+
+patchedDependencies:
+  astro-breadcrumbs@3.4.2: patches/astro-breadcrumbs@3.4.2.patch

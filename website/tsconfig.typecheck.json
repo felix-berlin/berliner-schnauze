@@ -1,0 +1,8 @@
+{
+  // Oxlint uses tsconfig.json without running content mappers.
+  "extends": "./tsconfig.json",
+  "contentMappers": [
+    { "package": "@astrojs/ts-content-mapper", "extensions": [".astro"] },
+    { "package": "@vue/content-mapper", "extensions": [".vue"], "include": ["src/**/*"] }
+  ]
+}

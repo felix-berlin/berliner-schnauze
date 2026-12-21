@@ -58,15 +58,7 @@
     },
     {
       "groupName": "lint and format",
-      "matchPackageNames": [
-        "oxlint",
-        "oxfmt",
-        "oxlint-*",
-        "stylelint",
-        "stylelint-*",
-        "typescript",
-        "vue-tsc"
-      ]
+      "matchPackageNames": ["oxlint", "oxfmt", "oxlint-*", "stylelint", "stylelint-*", "typescript"]
     },
     {
       "groupName": "icons",
@@ -113,8 +105,14 @@
       "automerge": false
     },
     {
-      "description": "astro check does not support TypeScript 7 yet (PR #1860); drop once astro check or @astrojs/ts-content-mapper supports it",
+      "description": "Root and CMS still use TypeScript 6; revisit when migrating the CMS build and workspace tooling",
       "matchPackageNames": ["typescript"],
+      "matchFileNames": ["package.json", "payload/package.json"],
+      "allowedVersions": "<7"
+    },
+    {
+      "description": "Vue's SFC compiler needs the TypeScript 6 JavaScript API; remove the alias when Vue supports the native API",
+      "matchDepNames": ["typescript6"],
       "allowedVersions": "<7"
     },
     {
