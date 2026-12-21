@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.19.3](https://github.com/felix-berlin/berliner-schnauze/compare/v6.19.2...v6.19.3) (2026-12-21)
+
+### Bug Fixes
+
+* **payload:** keep strict in tsconfig for next build ([180d493](https://github.com/felix-berlin/berliner-schnauze/commit/180d4934a2391b5bd2ec775ddfa5dc30d7e2dc6f))
+
 ## [6.19.2](https://github.com/felix-berlin/berliner-schnauze/compare/v6.19.1...v6.19.2) (2026-12-21)
 
 ### Bug Fixes
