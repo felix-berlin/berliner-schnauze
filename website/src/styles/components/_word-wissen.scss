@@ -25,7 +25,7 @@
   }
 
   .text {
-    line-height: 1.6;
+    line-height: var(--font-leading-relaxed);
 
     // The rich text brings its own paragraphs; the grid gap spaces the fact.
     :is(p, ul, ol) {

@@ -17,7 +17,6 @@
     display: grid;
     gap: var(--space-8);
     align-items: center;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC A: content width 1120px
     max-inline-size: 70rem;
     margin-inline: auto;
   }
@@ -31,7 +30,6 @@
 
   .broken {
     align-items: flex-start;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: reading width
     max-inline-size: 35rem;
     margin-inline: auto;
   }
@@ -45,7 +43,7 @@
   .lead {
     margin: 0;
     font-size: var(--font-size-lg);
-    line-height: 1.6; // mock
+    line-height: var(--font-leading-relaxed); // mock
   }
 
   .actions {
@@ -118,11 +116,10 @@
     }
 
     .title {
-      --_size: 3.5rem; // SPEC D: H1
+      --_size: var(--font-size-7xl);
     }
 
     .inner {
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- like the start: 1fr | 500px
       grid-template-columns: minmax(0, 1fr) 31.25rem;
       gap: var(--space-16);
     }

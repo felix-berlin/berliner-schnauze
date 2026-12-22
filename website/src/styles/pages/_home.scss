@@ -33,11 +33,9 @@
     clip-path: inset(0 -100vmax);
 
     @include mx.breakpoint("word") {
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3 tablet 80px, no space token
       --_pad: 80px;
     }
     @include mx.breakpoint("desktop") {
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3 desktop 96px, no space token
       --_pad: 96px;
     }
   }

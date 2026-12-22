@@ -7,7 +7,7 @@
 // markers carry data-usage.
 @include mx.component("home-poll") {
   :scope {
-    --_h2: 2.4rem; // SPEC §3 mobile h2, above the type scale
+    --_h2: var(--font-size-5xl);
     --_track: 2px; // eyebrow and card label letter spacing
     --_tile: 4.5rem; // 72px minimum tile height (SPEC §6)
     --_icon: 2.75rem; // 44px icon circle
@@ -67,7 +67,7 @@
     b {
       display: block;
       font-size: var(--font-size-4xl);
-      line-height: 1.1;
+      line-height: var(--font-leading-tight);
       color: var(--color-text-accent);
     }
 
@@ -256,11 +256,11 @@
   // From 728px container (= the 808px viewport minus the 40px tablet padding): tablet.
   @container home-poll (inline-size >= 45.5rem) {
     .inner {
-      gap: calc(var(--space-8) + var(--space-2)); // 40px (SPEC §3 tablet)
+      gap: var(--space-10);
     }
 
     h2 {
-      --_h2: 3rem; // SPEC §3 tablet h2
+      --_h2: var(--font-size-6xl);
     }
 
     .head {
@@ -280,7 +280,7 @@
     }
 
     h2 {
-      --_h2: 3.5rem; // SPEC §3 desktop h2
+      --_h2: var(--font-size-7xl);
     }
   }
 

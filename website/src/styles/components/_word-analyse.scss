@@ -5,7 +5,6 @@
 @include mx.component("word-analyse") {
   :scope {
     --_fold-inline: var(--space-5); // mock: 20px, between space-4 and space-6
-    --_title: 1.375rem; // SPEC §3: card heading 22px mobile, no token at that size
 
     display: block;
   }
@@ -28,7 +27,7 @@
     --accordion-trigger-color: var(--color-text-strong);
     --accordion-trigger-font-family: var(--font-condensed);
     --accordion-trigger-font-weight: 600; // SPEC §4.2: Fira 600
-    --accordion-trigger-font-size: var(--_title);
+    --accordion-trigger-font-size: var(--font-size-xl);
     --accordion-trigger-letter-spacing: var(--_tracking);
     --accordion-trigger-line-height: 1.1;
     --accordion-trigger-hover-background: var(--color-surface-chip);

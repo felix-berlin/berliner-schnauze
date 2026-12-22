@@ -6,30 +6,26 @@
   .o-vorschlag-page {
     --_max: 1144px; // SPEC F container width
     --_form: 640px; // SPEC F form column
-    --_bottom: 88px; // SPEC F bottom padding, no step
-    --_gap: 56px; // SPEC F column gap, no step
-    --_card-y: 28px; // SPEC F card padding, no step
 
     max-inline-size: var(--_max);
     margin-inline: auto;
     padding: var(--space-4) var(--space-4) var(--space-12);
 
     @include mx.breakpoint("word") {
-      padding: var(--space-6) var(--space-6) var(--_bottom);
+      padding: var(--space-6) var(--space-6) var(--space-22);
     }
 
     > .title {
       margin: var(--space-3) 0 var(--space-2);
       font-family: var(--font-condensed);
-      font-weight: 800; // Fira 800 (SPEC), no token between bold and black
+      font-weight: var(--font-weight-heavy);
       font-size: var(--font-size-4xl); // SPEC: 2.25rem on mobile
-      line-height: 0.95;
+      line-height: 1;
       text-transform: uppercase;
       color: var(--color-text-strong);
 
       @include mx.breakpoint("word") {
-        // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC: 3.5rem on desktop, no token
-        font-size: 3.5rem;
+        font-size: var(--font-size-7xl);
       }
     }
 
@@ -48,7 +44,7 @@
       @include mx.breakpoint("word") {
         // The form column may shrink, the side column keeps 14rem: at 808px the old `var(--_form) 1fr` overflowed the page.
         grid-template-columns: minmax(0, var(--_form)) minmax(14rem, 1fr);
-        gap: var(--_gap);
+        gap: var(--space-14);
       }
     }
 
@@ -59,16 +55,16 @@
       background: var(--color-surface-dialog);
 
       @include mx.breakpoint("word") {
-        padding: var(--_card-y) var(--space-8);
+        padding: var(--space-7) var(--space-8);
       }
     }
 
     .h2 {
       margin: 0 0 var(--space-3);
       font-family: var(--font-condensed);
-      font-weight: 800; // Fira 800 (SPEC), no token between bold and black
+      font-weight: var(--font-weight-heavy);
       font-size: var(--font-size-xl);
-      line-height: 1.15;
+      line-height: var(--font-leading-tight);
       color: var(--color-text-strong);
     }
 
@@ -99,7 +95,7 @@
         &::before {
           content: counter(step);
           font-family: var(--font-condensed);
-          font-weight: 800; // Fira 800 (SPEC), no token between bold and black
+          font-weight: var(--font-weight-heavy);
           color: var(--color-accent-solid);
         }
       }

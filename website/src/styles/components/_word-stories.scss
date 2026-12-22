@@ -21,8 +21,7 @@
     align-items: center;
     gap: var(--space-3) var(--space-4);
     // wortseite-v22 SPEC §6: no box in the box, one row with a rule below
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §6: 18px, no token
-    padding: 0 0 1.125rem;
+    padding: 0 0 var(--space-5);
     border-block-end: 1px solid var(--color-warm-community-line); // SPEC §6: d-bl 30 %
     // SPEC §8.1: the icon of the "Erzähl’s" button sits 2.5px higher, no token at that size
     --button-icon-translate: 0 -2.5px; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §8.1: optical offset
@@ -75,10 +74,8 @@
   }
 
   .item[data-linked] {
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §F: 12px overhang, no token
-    margin-inline: -0.75rem;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §F: 12px overhang, no token
-    padding-inline: 0.75rem;
+    margin-inline: calc(-1 * var(--space-3));
+    padding-inline: var(--space-3);
     background: var(--color-surface-tint-warm);
     outline-color: var(--color-accent-active);
     border-radius: var(--radius-sm);
@@ -87,7 +84,7 @@
   .linked-label {
     margin: 0 0 var(--space-1);
     font-size: var(--font-size-label);
-    font-weight: 600; // SPEC §F: 600, no weight token between regular and bold
+    font-weight: var(--font-weight-semibold);
     color: var(--color-text-strong);
   }
 
@@ -126,8 +123,7 @@
 
   // The reply form sits under its story, indented like the replies (SPEC §F).
   .reply-form {
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §F: margin 6px, no token
-    margin-inline-start: 0.375rem;
+    margin-inline-start: var(--space-2);
   }
 
   .own-list {
@@ -138,7 +134,7 @@
   .quote {
     margin: 0;
     font-size: var(--font-size-md);
-    line-height: 1.55;
+    line-height: var(--font-leading-normal);
     color: var(--color-text-strong);
     overflow-wrap: anywhere;
   }
@@ -156,8 +152,7 @@
 
   .reactions {
     display: inline-flex;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock .w18__rx: gap 14px, no token
-    gap: 14px;
+    gap: var(--space-4);
   }
 
   // Textlink with the orange line (SPEC §8.1).
@@ -168,7 +163,6 @@
     padding: 0;
     font-weight: var(--font-weight-bold);
     color: var(--color-text-strong);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §8.1: 2px orange line, no border-width token
     border-block-end: 2px solid var(--color-accent-active);
 
     &[aria-busy="true"] {

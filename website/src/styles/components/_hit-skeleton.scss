@@ -23,7 +23,7 @@
 
   .word {
     font-size: var(--font-size-xl); // 22px word line of the mock, nearest token
-    line-height: 1.2;
+    line-height: var(--font-leading-snug);
   }
 
   .rate {

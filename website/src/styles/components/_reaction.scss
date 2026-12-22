@@ -110,7 +110,7 @@
     }
 
     &[aria-pressed="true"] {
-      padding-inline: 0.7rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §15: 0 .7rem, no token
+      padding-inline: var(--space-3);
       border-color: var(--color-accent-active);
       background: transparent;
       color: var(--color-text-strong);

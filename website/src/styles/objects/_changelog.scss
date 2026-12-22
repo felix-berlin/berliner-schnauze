@@ -4,7 +4,7 @@
 // Fira 800 in the strong text colour: page title, years, months, section heads (SPEC A)
 @mixin condensed-heavy {
   font-family: var(--font-condensed);
-  font-weight: 800; // Fira 800, no token between bold and black
+  font-weight: var(--font-weight-heavy);
   color: var(--_strong);
 }
 
@@ -18,12 +18,6 @@
   .o-changelog {
     // SPEC lengths without a token step within 0.1rem: --_s<px> spacing, --_fs<px> font sizes, --_e<em> em lengths
     --_s60: 60px; // SPEC C: the technical summary is at least 60px
-    --_fs22: 1.375rem;
-    --_fs28: 1.75rem;
-    --_fs34: 2.125rem;
-    --_fs40: 2.5rem;
-    --_fs48: 3rem;
-    --_fs52: 3.25rem;
     --_fs80: 5rem;
     --_e0-3: 0.3em;
     --_e0-5: 0.5em;
@@ -34,15 +28,6 @@
     --_s1: 1px;
     --_s2: 2px;
     --_s3: 3px;
-    --_s5: 5px;
-    --_s6: 0.375rem;
-    --_s10: 0.625rem;
-    --_s14: 0.875rem;
-    --_s18: 1.125rem;
-    --_s22: 1.375rem;
-    --_s28: 1.75rem;
-    --_s40: 2.5rem;
-    --_s56: 3.5rem;
 
     @include mx.warm-shell;
 
@@ -55,8 +40,8 @@
     // Overview head (SPEC B „Kopf“)
     .title {
       margin: 0;
-      font-size: var(--_fs48);
-      line-height: 0.95;
+      font-size: var(--font-size-6xl);
+      line-height: 1;
       text-transform: uppercase;
 
       @include mx.breakpoint("word") {
@@ -76,13 +61,13 @@
       align-items: center;
       justify-content: space-between;
       gap: var(--space-2) var(--space-6);
-      margin-block-start: var(--_s22);
+      margin-block-start: var(--space-6);
     }
 
     .years {
       display: flex;
       flex-wrap: wrap;
-      gap: 0 var(--_s22);
+      gap: 0 var(--space-6);
       margin: 0;
       padding: 0;
       list-style: none;
@@ -91,7 +76,7 @@
         display: inline-flex;
         align-items: center;
         min-block-size: var(--size-tap-target);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
 
         &[aria-current="location"] {
           text-decoration-color: var(--_orange);
@@ -103,16 +88,16 @@
     // SPEC B: the one pill on the page
     .switch {
       display: inline-flex;
-      gap: var(--_s10);
+      gap: var(--space-3);
       align-items: center;
       min-block-size: var(--size-tap-target);
-      padding: 0 var(--_s14) 0 var(--space-2);
+      padding: 0 var(--space-4) 0 var(--space-2);
       border: 1.5px solid var(--_line);
       border-radius: var(--radius-pill);
       background: none;
       font: inherit;
       font-size: var(--font-size-md);
-      font-weight: 600;
+      font-weight: var(--font-weight-semibold);
       color: var(--_strong);
       cursor: pointer;
     }
@@ -152,20 +137,20 @@
 
     // Year, month, entry (SPEC B „Laufendes Jahr“)
     .year {
-      margin-block-start: var(--_s56);
+      margin-block-start: var(--space-14);
     }
 
     .year-head {
       display: flex;
-      gap: var(--_s14);
+      gap: var(--space-4);
       align-items: baseline;
       margin-block-end: var(--space-2);
-      padding-block-end: var(--_s10);
+      padding-block-end: var(--space-3);
       border-block-end: 2px solid var(--_strong);
 
       h2 {
         margin: 0;
-        font-size: var(--_fs40);
+        font-size: var(--font-size-5xl);
         line-height: 1;
       }
     }
@@ -178,19 +163,19 @@
     .month {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      padding: var(--_s18) 0 var(--space-2);
+      padding: var(--space-5) 0 var(--space-2);
       border-block-end: 1px solid var(--_line);
 
       @include mx.breakpoint("word") {
         grid-template-columns: 200px minmax(0, 1fr);
-        column-gap: var(--_s40);
+        column-gap: var(--space-10);
         padding-block-start: var(--space-6);
       }
 
       h3 {
         margin: var(--space-1) 0 var(--space-2);
-        font-size: var(--_fs22);
-        line-height: 1.1;
+        font-size: var(--font-size-xl);
+        line-height: var(--font-leading-tight);
       }
     }
 
@@ -205,18 +190,18 @@
       grid-template-columns: 54px minmax(0, 1fr); // SPEC B mobile
       column-gap: var(--space-3);
       align-items: baseline;
-      padding: var(--_s10) 0 var(--space-3);
+      padding: var(--space-3) 0 var(--space-3);
 
       @include mx.breakpoint("word") {
         grid-template-columns: 64px minmax(0, 1fr) auto;
-        column-gap: var(--_s18);
+        column-gap: var(--space-5);
       }
 
       h4 {
         margin: 0;
         font-size: var(--font-size-lg);
-        font-weight: 700;
-        line-height: 1.35;
+        font-weight: var(--font-weight-bold);
+        line-height: var(--font-leading-compact);
 
         a {
           text-decoration-line: none;
@@ -231,15 +216,15 @@
         grid-column: 2;
         margin: var(--_s2) 0 0;
         font-size: var(--font-size-md);
-        line-height: 1.5;
+        line-height: var(--font-leading-normal);
       }
 
       &[data-kind="major"] {
-        padding: var(--space-4) 0 var(--_s18);
+        padding: var(--space-4) 0 var(--space-5);
 
         .version {
-          font-weight: 800;
-          font-size: var(--_fs22);
+          font-weight: var(--font-weight-heavy);
+          font-size: var(--font-size-xl);
           color: var(--_strong);
 
           &::after {
@@ -247,14 +232,14 @@
             display: block;
             inline-size: 24px;
             block-size: 3px;
-            margin-block-start: var(--_s6);
+            margin-block-start: var(--space-2);
             background: var(--_orange);
           }
         }
 
         h4 {
           font-size: var(--font-size-xl); // SPEC B mobile: 1.25rem
-          line-height: 1.2;
+          line-height: var(--font-leading-snug);
 
           @include mx.breakpoint("word") {
             font-size: var(--font-size-2xl);
@@ -262,16 +247,16 @@
         }
 
         p {
-          margin-block-start: var(--_s6);
+          margin-block-start: var(--space-2);
           font-size: var(--font-size-lg);
         }
       }
 
       &[data-kind="patch"] {
-        padding: var(--_s6) 0 var(--space-2);
+        padding: var(--space-2) 0 var(--space-2);
 
         h4 {
-          font-weight: 600;
+          font-weight: var(--font-weight-semibold);
         }
       }
     }
@@ -279,7 +264,7 @@
     .version {
       font-family: var(--font-condensed);
       font-size: var(--font-size-md);
-      font-weight: 600;
+      font-weight: var(--font-weight-semibold);
       font-variant-numeric: tabular-nums;
       color: var(--_t3);
     }
@@ -301,8 +286,8 @@
 
     // Older years (SPEC B „Ältere Jahre“)
     .older-head {
-      margin: var(--_s56) 0 var(--space-1);
-      font-size: var(--_fs22);
+      margin: var(--space-14) 0 var(--space-1);
+      font-size: var(--font-size-xl);
     }
 
     // The accordions are restyled through their public --accordion-* properties; the slot content is styled here.
@@ -321,9 +306,9 @@
       --_instant: 0s;
       --accordion-content-duration: var(--_instant);
       --accordion-rule-start: none;
-      --accordion-trigger-gap: var(--_s14);
+      --accordion-trigger-gap: var(--space-4);
       --accordion-trigger-min-block-size: var(--space-16);
-      --accordion-extra-margin-inline-start: var(--_s14);
+      --accordion-extra-margin-inline-start: var(--space-4);
 
       // block: the slot wrapper's line box must not shift the centred text
       .year-number,
@@ -347,13 +332,13 @@
     .detail-title {
       max-inline-size: 18em;
       margin: 0;
-      font-size: var(--_fs34);
-      font-weight: 700;
-      line-height: 1.08;
+      font-size: var(--font-size-4xl);
+      font-weight: var(--font-weight-bold);
+      line-height: var(--font-leading-tight);
       letter-spacing: -0.2px;
 
       @include mx.breakpoint("word") {
-        font-size: var(--_fs52);
+        font-size: var(--font-size-7xl);
       }
     }
 
@@ -393,7 +378,7 @@
       max-inline-size: 34em;
       margin-block-start: var(--space-5);
       font-size: var(--font-size-lg);
-      line-height: 1.55;
+      line-height: var(--font-leading-normal);
       color: var(--_strong);
 
       @include mx.breakpoint("word") {
@@ -413,33 +398,33 @@
 
       a {
         display: inline-flex;
-        gap: var(--_s6);
+        gap: var(--space-2);
         align-items: center;
         min-block-size: var(--size-tap-target);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
       }
     }
 
     .body {
       max-inline-size: 640px;
-      margin-block-start: var(--_s28);
+      margin-block-start: var(--space-7);
 
       h2 {
         @include condensed-heavy;
 
         margin: var(--_e1-6) 0 var(--_e0-5);
         font-size: var(--font-size-2xl); // SPEC C mobile: 1.5rem
-        line-height: 1.1;
+        line-height: var(--font-leading-tight);
 
         @include mx.breakpoint("word") {
-          font-size: var(--_fs28);
+          font-size: var(--font-size-2xl);
         }
       }
 
       p,
       li {
         font-size: var(--font-size-lg);
-        line-height: 1.7;
+        line-height: var(--font-leading-loose);
       }
 
       ul,
@@ -458,7 +443,7 @@
     }
 
     code {
-      padding: var(--_s1) var(--_s5);
+      padding: var(--_s1) var(--space-1);
       border-radius: var(--radius-xs);
       background: var(--_card);
       font-family: var(--font-family-body);
@@ -468,7 +453,7 @@
 
     // SPEC C „Screenshots“: scaled down only, never cropped
     .shot {
-      margin: var(--_s28) 0;
+      margin: var(--space-7) 0;
 
       img {
         display: block;
@@ -482,7 +467,7 @@
       figcaption {
         margin-block-start: var(--space-2);
         font-size: var(--font-size-md);
-        line-height: 1.5;
+        line-height: var(--font-leading-normal);
         color: var(--_t3);
       }
     }
@@ -493,7 +478,7 @@
       --accordion-extra-margin-inline-start: auto;
 
       max-inline-size: 640px;
-      margin-block-start: var(--_s40);
+      margin-block-start: var(--space-10);
 
       .count {
         display: block;
@@ -504,7 +489,7 @@
         @include condensed-heavy;
 
         padding-inline-end: var(--space-3);
-        font-size: var(--_fs22);
+        font-size: var(--font-size-xl);
       }
 
       // The generated commit list under the written notes: a small title, its sections (h4) and the commit lists.
@@ -545,7 +530,7 @@
       li {
         margin: var(--_e0-3) 0;
         font-size: var(--font-size-base);
-        line-height: 1.6;
+        line-height: var(--font-leading-relaxed);
 
         &::marker {
           color: var(--_t3);
@@ -556,7 +541,7 @@
     .neighbours {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--_s10);
+      gap: var(--space-3);
       margin-block-start: var(--space-12);
 
       @include mx.breakpoint("word") {
@@ -567,7 +552,7 @@
       a {
         display: grid;
         gap: var(--_s2);
-        padding: var(--space-4) var(--_s18);
+        padding: var(--space-4) var(--space-5);
         border-radius: var(--radius-sm);
         background: var(--_card);
         text-decoration-line: none;
@@ -584,7 +569,7 @@
 
       b {
         font-size: var(--font-size-lg);
-        line-height: 1.35;
+        line-height: var(--font-leading-compact);
         color: var(--_strong);
       }
 
@@ -602,7 +587,7 @@
       align-items: center;
       min-block-size: var(--space-12); // SPEC C: at least 48px
       margin-block-start: var(--space-5);
-      font-weight: 600;
+      font-weight: var(--font-weight-semibold);
     }
 
     // Last, so it beats the display of .switch, .month and .entry (same specificity).

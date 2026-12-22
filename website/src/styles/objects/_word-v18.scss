@@ -31,24 +31,17 @@
     // SPEC §4.3 text link (überspringen, Zurück, Abbrechen ...): solid underline in body colour, not the site's dashed muted one.
     --link-color: var(--color-text-body);
     --link-decoration-style: solid;
-
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3: toc column is exactly 220px, no token
     --_toc-width: 220px;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3: wrap max width 1208px incl. padding
     --_max-width: 1208px;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3: anchors land 16px below the header (mobile, desktop)
     --_anchor: calc(var(--site-header-height) + var(--space-4));
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3: tablet anchors clear the header and the tab bar (header + 72px)
     --_anchor-bar: calc(var(--site-header-height) + 4.5rem);
 
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     max-inline-size: var(--_max-width);
     // mock .w10: tracking .5px (the site default is 1px) and the 17px of .w16; controls reset to 0 below
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock page tracking, no token
     letter-spacing: 0.5px;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock .w16 text size 17px, no token
-    font-size: 1.0625rem;
+    font-size: var(--font-size-lg);
     // SPEC §3: 96px below the content on mobile (the sticky bar covers the end)
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3: 96px, no space token that large
     padding: var(--space-4) var(--space-4) 6rem;
@@ -177,7 +170,7 @@
   // Community surface (SPEC §6): "Sagste det noch?" and Jeschichten on one tinted surface, its label 30px above it.
   .o-word-v18 .community {
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §6/§11: 36px around, 40px above on mobile
-    margin-block: 2.5rem 2.25rem;
+    margin-block: var(--space-10) 2.25rem;
 
     @include mx.breakpoint("word-page") {
       margin-block-start: 2.25rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §6: 36px
@@ -187,15 +180,14 @@
   .o-word-v18 .community-label {
     margin: 0 0 var(--space-2);
     font-family: var(--font-condensed);
-    font-size: 1.0625rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §6: 17px, no token
-    font-weight: 600; // SPEC §6: Fira 600, no weight token between regular and bold
-    letter-spacing: 0.3px; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §6, no token
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.3px;
     color: var(--d-bl-text);
   }
 
   .o-word-v18 .surface {
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §6: 32px 24px 30px, no token for 30px
-    --word-section-padding: var(--space-8) var(--space-6) 1.875rem;
+    --word-section-padding: var(--space-8) var(--space-6) var(--space-8);
     --word-section-rule: none;
 
     border-radius: var(--radius-md);
@@ -205,12 +197,10 @@
       --word-section-padding: var(--space-6) var(--space-4) var(--space-6);
     }
     @include mx.breakpoint("word-page") {
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §10: tablet 24px 20px 26px
-      --word-section-padding: var(--space-6) var(--space-5) 1.625rem;
+      --word-section-padding: var(--space-6) var(--space-5) var(--space-7);
     }
     @include mx.breakpoint("desktop") {
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §6: 32px 24px 30px
-      --word-section-padding: var(--space-8) var(--space-6) 1.875rem;
+      --word-section-padding: var(--space-8) var(--space-6) var(--space-8);
     }
 
     // SPEC §6: the Jeschichten half starts with a 1px rule.
@@ -235,8 +225,7 @@
     --textlink-underline-offset: 4px; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §8, no token
 
     margin: 0;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §8: 20px 0 4px, no token for 20px
-    padding: 1.25rem 0 var(--space-1); // the rule above is the one below "War ditt hilfreich?"
+    padding: var(--space-5) 0 var(--space-1);
     font-size: var(--font-size-md);
     color: var(--color-text-muted);
 

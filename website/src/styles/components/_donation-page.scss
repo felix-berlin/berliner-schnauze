@@ -8,9 +8,9 @@
   :scope {
     --_rule: 1px solid var(--color-border-card);
     --_gap: var(--space-12); // 48px between sections on mobile
-    --_h1: 2.5rem; // SPEC D
-    --_h2: 1.75rem; // SPEC C
-    --_value: 3.25rem; // SPEC E
+    --_h1: var(--font-size-5xl);
+    --_h2: var(--font-size-2xl);
+    --_value: var(--font-size-7xl);
     --_tilt: -1deg;
 
     container: donation-page / inline-size;
@@ -23,20 +23,18 @@
   h2 {
     margin: 0;
     font-family: var(--font-condensed);
-    font-weight: 800; // Fira 800, no weight token above bold
+    font-weight: var(--font-weight-heavy);
     color: var(--color-text-strong);
   }
 
   h1 {
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D: 40px / 64px, no token step
     font-size: var(--_h1);
-    line-height: 0.98;
+    line-height: 1;
   }
 
   h2 {
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 28px / 36px, no token step
     font-size: var(--_h2);
-    line-height: 1.05;
+    line-height: var(--font-leading-tight);
   }
 
   p {
@@ -124,7 +122,6 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D: 64px button, no token step
     min-block-size: 4rem;
     max-inline-size: 27.5rem; // 440px
     margin-block-start: var(--space-3);
@@ -157,7 +154,7 @@
   .pay-icon {
     inline-size: 2.5rem;
     block-size: 2.5rem;
-    background: rgb(255 255 255 / 16%); // stylelint-disable-line color-function-notation, function-disallowed-list -- SPEC D: white 16 % on the orange button
+    background: rgb(255 255 255 / 16%); // stylelint-disable-line function-disallowed-list -- SPEC D: white 16 % on the orange button
     color: inherit;
   }
 
@@ -282,16 +279,15 @@
     }
 
     .num {
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC E: 52px / 72px, no token step
       font-size: var(--_value);
-      font-weight: 800;
+      font-weight: var(--font-weight-heavy);
       line-height: 1;
     }
 
     .unit {
       font-family: var(--font-condensed);
       font-size: var(--font-size-xl);
-      font-weight: 600;
+      font-weight: var(--font-weight-semibold);
     }
   }
 
@@ -301,7 +297,7 @@
     inline-size: 100%;
     max-inline-size: 21.25rem; // 340px
     rotate: var(--_tilt);
-    filter: drop-shadow(0 4px 6px rgb(0 0 0 / 18%)); // stylelint-disable-line color-function-notation, function-disallowed-list -- the bon's Paper Lift as drop-shadow
+    filter: drop-shadow(0 4px 6px rgb(0 0 0 / 18%)); // stylelint-disable-line function-disallowed-list -- the bon's Paper Lift as drop-shadow
   }
 
   .bon {
@@ -418,13 +414,13 @@
   .closing {
     font-family: var(--font-condensed);
     font-size: var(--font-size-xl);
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
     color: var(--color-text-strong);
   }
 
   @container donation-page (inline-size >= 48rem) {
     h1 {
-      --_h1: 4rem;
+      --_h1: var(--font-size-8xl);
     }
 
     h2 {

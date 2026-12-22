@@ -19,7 +19,7 @@
     --_ring: var(--color-warm-ground);
 
     position: relative;
-    padding: 0 0 16px;
+    padding: 0 0 var(--space-4);
 
     &[data-type="gleich"] {
       --_lc: var(--color-line-gleich);
@@ -37,11 +37,11 @@
 
   .label {
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
     align-items: center;
-    margin: 0 0 8px;
+    margin: 0 0 var(--space-2);
     font-size: var(--font-size-base);
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
     line-height: 22px;
     color: var(--color-text-muted);
   }
@@ -56,7 +56,7 @@
 
   .wrap {
     position: relative;
-    margin-inline-start: 6px;
+    margin-inline-start: var(--space-2);
   }
 
   .stations {
@@ -74,7 +74,7 @@
     align-content: start;
     min-inline-size: 0;
     margin: 0;
-    padding: 2px 0 12px 26px;
+    padding: 2px 0 var(--space-3) var(--space-7);
 
     &::before {
       position: absolute;
@@ -172,7 +172,7 @@
 
       .row {
         grid-column: 2;
-        padding: 4px 0 22px;
+        padding: var(--space-1) 0 var(--space-6);
 
         // The hub (Umsteigepunkt): a ring per line in the first column, a vertical join to the next one.
         &::before {
@@ -215,7 +215,7 @@
 
       .wrap {
         margin-inline-start: 0;
-        padding-inline-end: 26px;
+        padding-inline-end: var(--space-7);
       }
 
       .wrap[data-rows="2"] .stations {
@@ -240,7 +240,7 @@
 
       .station {
         flex: 0 0 25%;
-        padding: 24px 14px 0 0;
+        padding: var(--space-6) var(--space-4) 0 0;
 
         &::before {
           inset: 6px 0 auto;

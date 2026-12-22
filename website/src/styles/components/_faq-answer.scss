@@ -7,7 +7,7 @@
     --_in: 300ms; // SPEC §16 answer h19-up
 
     max-inline-size: 64ch;
-    line-height: 1.7;
+    line-height: var(--font-leading-loose);
   }
 
   :scope > :first-child {

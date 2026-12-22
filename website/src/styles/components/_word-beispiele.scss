@@ -26,10 +26,9 @@
   .sentence {
     margin: 0;
     // mock .w16 .w10__ex q: 22px (SPEC §4.2 says 20px; the mock is the measured ground truth), no token
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock example sentence 22px
-    font-size: 1.375rem;
+    font-size: var(--font-size-xl);
     font-style: italic;
-    line-height: 1.4;
+    line-height: var(--font-leading-compact);
     color: var(--color-text-strong);
 
     q {
@@ -39,7 +38,7 @@
 
   .plain {
     margin: 0;
-    line-height: 1.6;
+    line-height: var(--font-leading-relaxed);
   }
 
   .by {
@@ -53,8 +52,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §15: gap 6px 14px, no token
-    gap: 6px 14px;
+    gap: var(--space-2) var(--space-4);
   }
 
   // "+ Einsprechen" (SPEC §15, mock .w17__vadd): muted text with a dashed underline, aria-disabled (focusable), does
@@ -64,7 +62,7 @@
     align-items: center;
     gap: var(--space-1);
     min-block-size: var(--size-tap-target);
-    padding: 0 0 0 0.2rem; // stylelint-disable-line declaration-property-value-disallowed-list -- mock .w17__vadd, no token
+    padding: 0 0 0 var(--space-1);
     border: 0;
     background: none;
     font: inherit;
@@ -74,13 +72,13 @@
 
     &:focus-visible {
       outline: 2px solid var(--color-accent-active);
-      outline-offset: 3px; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §18: 3px offset
+      outline-offset: 3px;
     }
 
     .label {
       text-decoration: underline dashed;
       text-decoration-thickness: 1px;
-      text-underline-offset: 4px; // stylelint-disable-line declaration-property-value-disallowed-list -- mock .w17__vadd, no token
+      text-underline-offset: 4px;
     }
   }
 }

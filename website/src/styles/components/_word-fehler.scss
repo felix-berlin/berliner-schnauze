@@ -28,7 +28,7 @@
 
   .text {
     margin: 0;
-    line-height: 1.5;
+    line-height: var(--font-leading-normal);
     color: var(--color-text-body);
 
     b {

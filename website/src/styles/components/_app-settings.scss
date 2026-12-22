@@ -6,8 +6,6 @@
 @include mx.component("app-settings") {
   :scope {
     --_rule: 1px solid var(--color-border-card);
-    --_note: 0.9375rem; // SPEC C, between --font-size-md and --font-size-base
-    --_h2: 1.5rem; // SPEC C: 24px / 28px
     --_row: 0.875rem; // SPEC C: 14px
     // Ink instead of orange: only „Speichern“ may be an orange surface (SPEC A).
     --button-border-color: var(--color-border-card);
@@ -20,7 +18,7 @@
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: 4px under the text
     --textlink-underline-offset: 0.25em;
 
-    line-height: 1.55; // mock
+    line-height: var(--font-leading-normal); // mock
     container: app-settings / inline-size;
   }
 
@@ -36,10 +34,9 @@
   h2 {
     margin: 0 0 var(--_row);
     font-family: var(--font-condensed);
-    font-weight: 800; // Fira 800, no weight token above bold
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 24px / 28px, no token step
-    font-size: var(--_h2);
-    line-height: 1.1;
+    font-weight: var(--font-weight-heavy);
+    font-size: var(--font-size-2xl);
+    line-height: var(--font-leading-tight);
     text-transform: none;
     color: var(--color-text-strong);
   }
@@ -53,8 +50,7 @@
   .note {
     display: block;
     max-inline-size: 38em;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 15px, no token step
-    font-size: var(--_note);
+    font-size: var(--font-size-md);
     color: var(--color-warm-muted);
     overflow-wrap: anywhere;
   }
@@ -70,8 +66,7 @@
     list-style: none;
 
     > li {
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 15px, no token step
-      --textlink-font-size: var(--_note);
+      --textlink-font-size: var(--font-size-md);
       --textlink-font-weight: var(--font-weight-bold);
 
       display: grid;
@@ -123,8 +118,7 @@
     gap: var(--space-2);
     align-items: center;
     margin-block-start: var(--space-2);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 15px, no token step
-    font-size: var(--_note);
+    font-size: var(--font-size-md);
     color: var(--color-warm-muted);
 
     select {
@@ -236,7 +230,7 @@
     display: block;
     font-weight: var(--font-weight-bold);
     font-size: var(--font-size-lg);
-    line-height: 1.1;
+    line-height: var(--font-leading-tight);
   }
 
   .line {
@@ -268,9 +262,8 @@
     align-items: center;
     min-block-size: var(--size-tap-target);
     margin-block-start: var(--space-1);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: 15px, no token step
-    font-size: var(--_note);
-    line-height: 1.2;
+    font-size: var(--font-size-md);
+    line-height: var(--font-leading-snug);
     color: var(--color-text-strong);
 
     input {
@@ -348,8 +341,6 @@
     }
 
     h2 {
-      --_h2: 1.75rem;
-
       margin: 0;
     }
 

@@ -12,7 +12,6 @@
     --_flip: 340ms;
     --_flip-delay: 140ms;
     --_fly: 380ms;
-    --_word: 2.25rem; // SPEC F
     --_icon: 1.625rem; // mock 26px
 
     display: grid;
@@ -78,16 +77,16 @@
   }
 
   .word {
-    font-size: var(--_word);
+    font-size: var(--font-size-4xl);
     font-weight: var(--font-weight-bold);
-    line-height: 1.15;
+    line-height: var(--font-leading-tight);
     overflow-wrap: anywhere;
     hyphens: auto;
   }
 
   .fact {
     font-size: var(--font-size-xl);
-    line-height: 1.4;
+    line-height: var(--font-leading-compact);
   }
 
   .delta {
@@ -119,7 +118,7 @@
     align-items: center;
     justify-content: center;
     padding: var(--space-4);
-    font-size: var(--_word);
+    font-size: var(--font-size-4xl);
     font-weight: var(--font-weight-bold);
     color: var(--color-text-strong);
     text-align: center;

@@ -7,8 +7,8 @@
 // the bubble exist only from the tablet width on hover devices.
 @include mx.component("home-topics") {
   :scope {
-    --_h2: 2.4rem; // SPEC §3 mobile h2, above the type scale
-    --_name: 1.75rem; // SPEC §4.5 mobile topic name, between the 2xl and 3xl steps
+    --_h2: var(--font-size-5xl);
+    --_name: var(--font-size-2xl);
     --_shift: 12px; // hover shift of name and examples (SPEC §7)
     --_bubble-radius: 18px; // SPEC §4.6 exception for the speech bubble
     --_bubble-max: 20rem; // 320px bubble width (mock)
@@ -124,11 +124,11 @@
       grid-template-columns: 1fr auto;
       column-gap: var(--space-8);
       align-items: end;
-      margin-block-end: calc(var(--space-8) + var(--space-2)); // 40px (mock)
+      margin-block-end: var(--space-10);
     }
 
     h2 {
-      --_h2: 3rem; // SPEC §3 tablet h2
+      --_h2: var(--font-size-6xl);
     }
 
     .eyebrow,
@@ -195,7 +195,7 @@
         font-size: var(--font-size-xl);
         font-style: italic;
         font-weight: var(--font-weight-bold);
-        line-height: 1.2;
+        line-height: var(--font-leading-snug);
         color: var(--color-text-on-accent);
         opacity: 0;
         pointer-events: none;
@@ -234,11 +234,11 @@
   // From 952px container (= the 1000px viewport minus the 24px desktop padding).
   @container home-topics (inline-size >= 59.5rem) {
     h2 {
-      --_h2: 3.5rem; // SPEC §3 desktop h2
+      --_h2: var(--font-size-7xl);
     }
 
     .name {
-      --_name: 4.25rem; // SPEC §4.5 desktop topic name
+      --_name: var(--font-size-8xl);
     }
   }
 

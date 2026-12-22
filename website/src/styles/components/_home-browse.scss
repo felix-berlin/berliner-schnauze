@@ -48,7 +48,7 @@
       align-items: center;
       min-block-size: var(--_chip);
       color: var(--color-text-accent);
-      font-weight: 600; // SPEC §16: 600, no weight token between regular and bold
+      font-weight: var(--font-weight-semibold);
       text-decoration: none;
 
       @include butler-mx.hover {

@@ -38,7 +38,7 @@
 
     span {
       font-size: var(--font-size-sm);
-      line-height: 1.35;
+      line-height: var(--font-leading-compact);
       text-align: end;
     }
   }

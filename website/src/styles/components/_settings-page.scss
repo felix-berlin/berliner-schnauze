@@ -4,7 +4,7 @@
 // .island. Two columns inside the islands start at the same 48rem (808px viewport).
 @include mx.component("settings-page") {
   :scope {
-    --_h1: 2.5rem; // mock: 40px / 64px
+    --_h1: var(--font-size-5xl);
     --_reserve: 48rem; // room for the client-only island, so the footer does not jump
 
     container: settings-page / inline-size;
@@ -18,8 +18,7 @@
   h1 {
     margin: var(--space-4) 0 0;
     font-family: var(--font-condensed);
-    font-weight: 800; // Fira 800, no weight token above bold
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: 40px / 64px, no token step
+    font-weight: var(--font-weight-heavy);
     font-size: var(--_h1);
     line-height: 1;
     letter-spacing: -0.5px;
@@ -30,7 +29,7 @@
   .lede {
     margin: var(--space-3) 0 0;
     max-inline-size: 36em;
-    line-height: 1.6;
+    line-height: var(--font-leading-relaxed);
   }
 
   .island {
@@ -40,7 +39,7 @@
 
   @container settings-page (inline-size >= 48rem) {
     h1 {
-      --_h1: 4rem;
+      --_h1: var(--font-size-8xl);
     }
 
     .lede {

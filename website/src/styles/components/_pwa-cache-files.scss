@@ -5,7 +5,7 @@
   :scope {
     --_indent: 0;
 
-    line-height: 1.55; // mock
+    line-height: var(--font-leading-normal); // mock
     margin-inline-start: var(--_indent);
     margin-block-end: var(--space-2);
     border-radius: var(--radius-sm);

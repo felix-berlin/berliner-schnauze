@@ -6,14 +6,7 @@
 // Children (c-search-field, c-alphabet-register, c-hit-list, c-search-empty, c-hit-skeleton) are placed by the grid.
 @include mx.component("search-app") {
   :scope {
-    --_h1: 1.75rem; // SPEC §3 mobile h1 28px
-    --_h1-wide: 2rem; // SPEC §3 desktop h1 32px
-    --_intro: 0.9375rem; // SPEC §3 mobile intro 15px
-    --_meta: 0.9375rem; // SPEC §3 meta line 15px
-    --_section: 1.5rem; // SPEC §4 section title 24px
     --_kbd: 1.375rem; // SPEC mock .s1__kbd 22px key cap
-
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3: 1208px wrap minus 2 × 24px padding
     --_max: 72.5rem;
 
     container: search-app / inline-size;
@@ -28,7 +21,7 @@
     align-content: start;
     gap: var(--space-4);
     padding-block: var(--space-6) var(--space-16);
-    letter-spacing: 0.3px; // stylelint-disable-line declaration-property-value-disallowed-list -- mock .s1 tracking, no token
+    letter-spacing: 0.3px;
   }
 
   .head {
@@ -38,7 +31,7 @@
     h1 {
       margin: 0;
       font-family: var(--font-condensed);
-      font-size: var(--_h1);
+      font-size: var(--font-size-2xl);
       font-weight: var(--font-weight-black);
       line-height: 1;
       text-transform: uppercase;
@@ -47,7 +40,7 @@
 
     p {
       margin: 0;
-      font-size: var(--_intro);
+      font-size: var(--font-size-md);
       color: var(--color-warm-quiet);
     }
   }
@@ -58,7 +51,7 @@
     justify-content: space-between;
     gap: var(--space-4);
     margin-block-start: calc(var(--space-1) * -1); // 12px under the field (grid gap 16px)
-    font-size: var(--_meta);
+    font-size: var(--font-size-md);
     color: var(--color-warm-quiet);
 
     p {
@@ -106,7 +99,7 @@
     h2 {
       margin: 0;
       font-family: var(--font-condensed);
-      font-size: var(--_section);
+      font-size: var(--font-size-2xl);
       font-weight: var(--font-weight-bold);
       color: var(--color-text-strong);
     }
@@ -151,7 +144,7 @@
     }
 
     .head h1 {
-      font-size: var(--_h1-wide);
+      font-size: var(--font-size-3xl);
     }
 
     .head p {

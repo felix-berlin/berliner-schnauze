@@ -9,7 +9,6 @@
     --_width: 23.75rem; // SPEC §7.2 380px
     --_width-tablet: 22.5rem; // SPEC §3.1 360px
     --_gap: var(--space-2); // mock: 8px under the chip
-    --_title: 1.25rem; // SPEC §7.2 title 20px
     --_done: 2.5rem; // mock .s1__ok 40px
     --_fade: 180ms; // SPEC §11 popover 180ms
     --_drop: translateY(-6px); // SPEC §11
@@ -75,7 +74,7 @@
   .title {
     margin: 0 0 var(--space-1);
     font-family: var(--font-condensed);
-    font-size: var(--_title);
+    font-size: var(--font-size-xl);
     // TODO(suche): SPEC §7.2 says Fira 600; there is no 600 weight token, so 700 for now.
     font-weight: var(--font-weight-bold);
     color: var(--color-text-strong);
@@ -84,7 +83,7 @@
   .intro {
     margin: 0 0 var(--space-4);
     font-size: var(--font-size-md);
-    line-height: 1.45;
+    line-height: var(--font-leading-compact);
     color: var(--color-warm-quiet);
   }
 

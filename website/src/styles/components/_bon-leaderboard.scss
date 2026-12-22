@@ -14,7 +14,6 @@
   }
 
   .inner {
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC A: content width 1120px
     max-inline-size: 70rem;
     margin-inline: auto;
   }
@@ -202,10 +201,8 @@
     gap: var(--space-2);
 
     b {
-      --_size: 3.5rem; // mock
-
       font-family: var(--font-condensed);
-      font-size: var(--_size);
+      font-size: var(--font-size-7xl);
       font-weight: var(--font-weight-black);
       line-height: 1;
       color: var(--color-text-strong);
@@ -243,7 +240,7 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    line-height: 1.35;
+    line-height: var(--font-leading-compact);
 
     small {
       font-size: var(--font-size-sm);
@@ -253,12 +250,11 @@
 
   @container bon-leaderboard (inline-size >= 50.5rem) {
     .title {
-      --_size: 3.5rem; // SPEC D: H1
+      --_size: var(--font-size-7xl);
     }
 
     .columns {
       display: grid;
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC H: raster 1fr | 300px
       grid-template-columns: minmax(0, 1fr) 18.75rem;
       gap: var(--space-16);
       align-items: start;

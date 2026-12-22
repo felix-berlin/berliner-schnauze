@@ -162,11 +162,9 @@
     --_reach: calc((var(--size-tap-target) - var(--_h)) / 2);
 
     position: relative;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock .w17__vb: gap .45rem, no token
-    gap: 0.45rem;
+    gap: var(--space-2);
     min-block-size: var(--_h);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock .w17__vb: padding 0 .6rem 0 0
-    padding: 0 0.6rem 0 0;
+    padding: 0 var(--space-2) 0 0;
     border: 0;
     background: none;
     color: var(--color-text-strong);
@@ -279,7 +277,6 @@
     flex-shrink: 0;
     inline-size: 2.75rem; // mock .w17__ic: 44px
     block-size: 2.75rem;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock .w17__ic: 1.5px dashed ring
     border: 1.5px dashed var(--color-border-card);
     border-radius: var(--radius-pill);
     color: var(--color-accent-icon);
@@ -296,8 +293,7 @@
 
     b {
       color: inherit;
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock .w17__tile title: 17px, no token
-      font-size: 1.0625rem;
+      font-size: var(--font-size-lg);
     }
 
     span {

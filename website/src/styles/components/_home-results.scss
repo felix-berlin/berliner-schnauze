@@ -11,13 +11,12 @@
 // .map[data-wave="ready|in|done"], .tip[data-side="below"], .age[data-variant="dying|growing"], .age i[data-state="on"].
 @include mx.component("home-results") {
   :scope {
-    --_h2: 2.4rem; // SPEC §3 mobile h2, above the type scale
+    --_h2: var(--font-size-5xl);
     --_tab: var(--font-size-2xl); // 1.5rem tabs and h3 (SPEC §4.5), nearest step
     --_track: 2px; // eyebrow and rank label letter spacing (mock)
     --_under: -1px; // the tab line sits on the tablist's 1px border
     --_tab-line: 250ms; // SPEC §16 tab line
     --_age-dot: 7px; // SPEC §11.2
-    --_age-gap: 7px; // SPEC §11.2 gap between the columns
     --_dot-gap: 2px; // SPEC §11.2 gap between the dots of a column
     --_map: 38.75rem; // 620px max map width on tablet (mock)
     --_pop: 500ms; // SPEC §16 map dots: how long one dot takes to appear (the wave's soft edge)
@@ -68,7 +67,7 @@
   .tabs {
     display: flex;
     gap: var(--space-6);
-    margin-block-end: calc(var(--space-8) + var(--space-2)); // 40px to the content (SPEC §11)
+    margin-block-end: var(--space-10);
     border-block-end: 1px solid var(--_line);
   }
 
@@ -246,7 +245,7 @@
 
   .ages .cols {
     display: grid;
-    gap: calc(var(--space-8) + var(--space-2)); // 40px (SPEC §3 mobile)
+    gap: var(--space-10);
   }
 
   .list {
@@ -300,7 +299,7 @@
 
   .age {
     display: flex;
-    gap: var(--_age-gap);
+    gap: var(--space-2);
     align-items: flex-end;
   }
 
@@ -335,11 +334,11 @@
   // From 728px container (= the 808px viewport minus the 40px tablet padding): tablet.
   @container home-results (inline-size >= 45.5rem) {
     h2 {
-      --_h2: 3rem; // SPEC §3 tablet h2
+      --_h2: var(--font-size-6xl);
     }
 
     .districts {
-      gap: calc(var(--space-8) + var(--space-2)); // 40px (mock)
+      gap: var(--space-10);
     }
 
     .ages .cols {
@@ -350,7 +349,7 @@
   // From 952px container (= the 1000px viewport minus the 24px desktop padding): two columns.
   @container home-results (inline-size >= 59.5rem) {
     h2 {
-      --_h2: 3.5rem; // SPEC §3 desktop h2
+      --_h2: var(--font-size-7xl);
     }
 
     .districts {

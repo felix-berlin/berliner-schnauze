@@ -16,7 +16,9 @@ Full design and tables: `docs/superpowers/specs/2026-11-13-design-system-design.
 - Tier 1 primitive: raw values (`color.orange.600`, `color.ink.100`-`1000` plus `m` mixes, `color.danger|success|gold`, `space.*`, `font.*`, `radius.*`, `duration.*`, `z.*`). Never used in components.
 - Tier 2 semantic: meaning per theme (`color.surface.*`, `color.text.*`, `color.status.*`, `shadow.*`). The only colour tier components may use. Non-colour tokens (space, font, radius, duration, ease, z) are used directly.
 - Tier 3 component: custom properties inside a component. Private `--_name`, public `--<component>-name` (a parent may set it).
-- `--_` properties may hold raw lengths (one-line comment why: no token step within 0.1rem, `clamp()`, one-off width), never a raw colour or primitive; a `--_` may alias a semantic token, or hold a one-off colour only with a colour-inventory disable comment.
+- `--_` properties may hold raw lengths (one-line comment why: no token within the tolerance below, `clamp()`, one-off width), never a raw colour or primitive; a `--_` may alias a semantic token, or hold a one-off colour only with a colour-inventory disable comment.
+- **Tolerance** (mocks are rounded to the scale): font sizes, margins, paddings and gaps up to 2px off a token use the token, headings up to about 10 %; a tie takes the larger step. A larger gap that occurs in three or more places becomes a new token, a single one stays private with its reason. Never rounded: sizes with a function (touch target, icon, image, card, breakpoint), borders and lengths up to 3px.
+- Font weights are `--font-weight-regular|semibold|bold|heavy|black` (600 and 800 are Fira only), line heights `--font-leading-tight|snug|compact|normal|relaxed|loose` or `1`.
 - Public custom properties (`--<component>-name`, page-level ones) are linted like the property they feed: a raw length or duration needs a token or a `stylelint-disable-next-line declaration-property-value-disallowed-list -- <reason>`.
 - Touch targets: `var(--size-tap-target)` (44px); a textlink list gets `data-variant="tap"` (combine: `data-variant="inline tap"`) instead of setting `--textlink-min-block-size`.
 

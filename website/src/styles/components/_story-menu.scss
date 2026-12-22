@@ -6,8 +6,7 @@
 @include mx.component("story-menu") {
   :scope {
     min-inline-size: 13.75rem; // SPEC §F: at least 220px
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §F: padding 6px, no token
-    padding: 0.375rem;
+    padding: var(--space-2);
     color: var(--color-surface-paper);
     background: var(--color-text-strong); // SPEC §F: ink-strong sheet, page-coloured text (flips with the theme)
     border-radius: var(--radius-sm);

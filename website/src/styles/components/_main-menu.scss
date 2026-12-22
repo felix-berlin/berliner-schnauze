@@ -13,7 +13,7 @@
     --_current: 3px; // SPEC D2
 
     container: main-menu / inline-size;
-    letter-spacing: 0.4px; // stylelint-disable-line declaration-property-value-disallowed-list -- mock value, no token
+    letter-spacing: 0.4px;
   }
 
   ul {
@@ -44,7 +44,7 @@
     overflow-x: auto;
     // scroll alternative: swipe, and arrow keys with the focused letter scrolled into view
     scrollbar-width: none;
-    // stylelint-disable-next-line function-disallowed-list, declaration-property-value-disallowed-list -- mask alpha (SPEC D1: 30%), not a colour
+    // stylelint-disable-next-line function-disallowed-list -- mask alpha (SPEC D1: 30%), not a colour
     mask-image: linear-gradient(90deg, var(--color-text-strong) 88%, rgb(0 0 0 / 30%));
 
     a {
@@ -56,8 +56,8 @@
       border-radius: var(--radius-xs);
       outline-offset: -2px; // the scrolling list would clip a ring outside the letter
       font-family: var(--font-condensed);
-      font-size: 1.375rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC D1
-      font-weight: 800;
+      font-size: var(--font-size-xl);
+      font-weight: var(--font-weight-heavy);
 
       @include butler-mx.hover {
         background: var(--color-text-strong);
@@ -82,9 +82,9 @@
   .word {
     display: block;
     font-family: var(--font-condensed);
-    font-size: 1.75rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC D2
-    font-weight: 800;
-    line-height: 1.1;
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-heavy);
+    line-height: var(--font-leading-tight);
     letter-spacing: 0;
   }
 
@@ -120,8 +120,8 @@
     background: var(--color-nav-new);
     color: var(--color-nav-on-new);
     font-size: var(--font-size-md);
-    font-weight: 600;
-    letter-spacing: 0.3px; // stylelint-disable-line declaration-property-value-disallowed-list -- mock value
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.3px;
     vertical-align: middle;
   }
 
@@ -130,7 +130,7 @@
     color: var(--color-warm-muted);
     font-family: var(--font-family-body);
     font-size: var(--font-size-md);
-    line-height: 1.4;
+    line-height: var(--font-leading-compact);
   }
 
   .suggest {
@@ -181,19 +181,19 @@
     align-items: center;
     gap: var(--space-2);
     min-block-size: var(--_row);
-    font-size: 1.0625rem; // stylelint-disable-line declaration-property-value-disallowed-list -- mock value, 17px
+    font-size: var(--font-size-lg);
 
     @include butler-mx.hover {
       span {
         text-decoration: underline;
-        text-underline-offset: 4px; // stylelint-disable-line declaration-property-value-disallowed-list -- mock value
+        text-underline-offset: 4px;
       }
     }
   }
 
   .links a[aria-current] span {
     text-decoration: underline var(--_current) solid var(--color-nav-current);
-    text-underline-offset: 6px; // stylelint-disable-line declaration-property-value-disallowed-list -- mock value
+    text-underline-offset: 6px;
   }
 
   .app {
@@ -221,7 +221,7 @@
       --_letter: 2.875rem; // 46px
 
       margin-block-end: var(--space-2);
-      // stylelint-disable-next-line function-disallowed-list, declaration-property-value-disallowed-list -- mask alpha, not a colour
+      // stylelint-disable-next-line function-disallowed-list -- mask alpha, not a colour
       mask-image: linear-gradient(90deg, var(--color-text-strong) 92%, rgb(0 0 0 / 30%));
     }
 
@@ -240,7 +240,7 @@
     }
 
     .word {
-      font-size: 1.875rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC D2
+      font-size: var(--font-size-3xl);
     }
 
     .desc {
@@ -301,7 +301,7 @@
     }
 
     .word {
-      font-size: 2.125rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC D2
+      font-size: var(--font-size-4xl);
     }
 
     .words a[aria-current] .desc {

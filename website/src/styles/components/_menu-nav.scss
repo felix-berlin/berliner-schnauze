@@ -26,7 +26,7 @@
     display: flex;
     align-items: center;
     padding-inline: var(--_pad);
-    font-size: 1.0625rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC C: 17px, no token
+    font-size: var(--font-size-lg);
     text-decoration: none;
     white-space: nowrap;
 
@@ -65,7 +65,7 @@
 
   @container site-header (inline-size >= 50.5rem) {
     .controls {
-      --_gap: 10px; // SPEC C
+      --_gap: var(--space-3);
     }
   }
 

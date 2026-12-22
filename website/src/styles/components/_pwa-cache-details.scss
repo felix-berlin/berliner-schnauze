@@ -3,7 +3,7 @@
 // „Technische Details“ on /settings/cache: term and value, side by side from 48rem.
 @include mx.component("pwa-cache-details") {
   :scope {
-    line-height: 1.55; // mock
+    line-height: var(--font-leading-normal); // mock
     display: grid;
     gap: 0 var(--space-6);
     margin: var(--space-3) 0 0;

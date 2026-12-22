@@ -315,6 +315,7 @@
     }
   },
   "space": {
+    "$type": "dimension",
     "1": {
       "$value": {
         "value": 0.25,
@@ -351,9 +352,21 @@
         "unit": "rem"
       }
     },
+    "7": {
+      "$value": {
+        "value": 1.75,
+        "unit": "rem"
+      }
+    },
     "8": {
       "$value": {
         "value": 2,
+        "unit": "rem"
+      }
+    },
+    "10": {
+      "$value": {
+        "value": 2.5,
         "unit": "rem"
       }
     },
@@ -363,13 +376,24 @@
         "unit": "rem"
       }
     },
+    "14": {
+      "$value": {
+        "value": 3.5,
+        "unit": "rem"
+      }
+    },
     "16": {
       "$value": {
         "value": 4,
         "unit": "rem"
       }
     },
-    "$type": "dimension"
+    "22": {
+      "$value": {
+        "value": 5.5,
+        "unit": "rem"
+      }
+    }
   },
   "font": {
     "size": {
@@ -439,6 +463,30 @@
           "value": 2.25,
           "unit": "rem"
         }
+      },
+      "5xl": {
+        "$value": {
+          "value": 2.5,
+          "unit": "rem"
+        }
+      },
+      "6xl": {
+        "$value": {
+          "value": 3,
+          "unit": "rem"
+        }
+      },
+      "7xl": {
+        "$value": {
+          "value": 3.5,
+          "unit": "rem"
+        }
+      },
+      "8xl": {
+        "$value": {
+          "value": 4,
+          "unit": "rem"
+        }
       }
     },
     "family": {
@@ -455,11 +503,38 @@
       "regular": {
         "$value": 400
       },
+      "semibold": {
+        "$value": 600
+      },
       "bold": {
         "$value": 700
       },
+      "heavy": {
+        "$value": 800
+      },
       "black": {
         "$value": 900
+      }
+    },
+    "leading": {
+      "$type": "number",
+      "tight": {
+        "$value": 1.1
+      },
+      "snug": {
+        "$value": 1.25
+      },
+      "compact": {
+        "$value": 1.4
+      },
+      "normal": {
+        "$value": 1.5
+      },
+      "relaxed": {
+        "$value": 1.6
+      },
+      "loose": {
+        "$value": 1.7
       }
     }
   },

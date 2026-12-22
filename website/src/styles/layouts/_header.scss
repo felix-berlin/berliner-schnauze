@@ -52,7 +52,7 @@
 
     font-family: var(--font-condensed);
     font-size: var(--_size);
-    font-weight: 800;
+    font-weight: var(--font-weight-heavy);
     letter-spacing: 0;
     line-height: 1;
     text-decoration: none;
@@ -60,7 +60,7 @@
     color: var(--color-text-strong);
 
     @include mx.breakpoint("word") {
-      --_size: 2.125rem; // 34px
+      --_size: var(--font-size-4xl);
     }
   }
 

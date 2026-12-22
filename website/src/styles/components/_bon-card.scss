@@ -12,7 +12,7 @@
     --_hint: 2s;
     --_hint-delay: 0.6s;
     --_height: 19.5rem; // SPEC E3 mobile 312px
-    --_word: 2.375rem; // SPEC E3 mobile
+    --_word: var(--font-size-5xl);
     --_edge: 9px; // mock: offset of one card of the stack
     --_step: 7px; // mock
 
@@ -154,7 +154,7 @@
     .face,
     .slot {
       --_height: 20.625rem; // SPEC E3 330px
-      --_word: 3rem;
+      --_word: var(--font-size-6xl);
     }
   }
 }

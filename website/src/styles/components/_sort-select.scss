@@ -8,21 +8,19 @@
 @include mx.component("sort-select") {
   :scope {
     --_height: 2.5rem; // SPEC §6.3 pill 40px
-    --_text: 0.9375rem; // mock .s1__sort 15px
     --_arrow: 5px; // mock select chevron
-    --_arrow-room: 22px; // SPEC §17 padding 0 22px 0 4px: room for the chevron
 
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    font-size: var(--_text);
+    font-size: var(--font-size-md);
     color: var(--color-warm-quiet);
   }
 
   select {
     min-block-size: var(--sort-select-height, var(--_height));
     padding-block: 0;
-    padding-inline: var(--space-1) var(--_arrow-room);
+    padding-inline: var(--space-1) var(--space-6);
     border: 0;
     border-radius: var(--radius-sm);
     background-color: transparent;
@@ -35,7 +33,7 @@
     background-size: var(--_arrow) var(--_arrow);
     background-repeat: no-repeat;
     font: inherit;
-    font-weight: 600; // SPEC §17: 600, no weight token between regular and bold
+    font-weight: var(--font-weight-semibold);
     color: var(--color-text-strong);
     appearance: none;
     cursor: pointer;

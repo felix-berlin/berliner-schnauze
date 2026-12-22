@@ -7,7 +7,7 @@
 // data-filled="false"; --i (its index) drives the stagger. Colours: mx.usage-fill.
 @include mx.component("usage-dots") {
   :scope {
-    --_gap: 5px; // mock gap between the dots, no space token that small
+    --_gap: var(--space-1);
     --_pop: 320ms;
     --_pop-ease: cubic-bezier(0.3, 1.5, 0.6, 1);
     --_stagger: 7ms;

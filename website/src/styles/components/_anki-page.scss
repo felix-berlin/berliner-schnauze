@@ -6,8 +6,8 @@
 @include mx.component("anki-page") {
   :scope {
     --_gap: var(--space-12); // 48px between sections on mobile
-    --_h1: 2.5rem; // SPEC D
-    --_h2: 1.75rem; // SPEC C
+    --_h1: var(--font-size-5xl);
+    --_h2: var(--font-size-2xl);
     --_anchor: calc(var(--site-header-height) + var(--space-4)); // jump targets land below the sticky header
     --_rule: 1px solid var(--color-border-card);
 
@@ -23,22 +23,20 @@
   h2 {
     margin: 0;
     font-family: var(--font-condensed);
-    font-weight: 800; // Fira 800, no weight token above bold
+    font-weight: var(--font-weight-heavy);
     color: var(--color-text-strong);
     text-transform: none;
     text-wrap: balance;
   }
 
   h1 {
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D: 40px / 56px, no token step
     font-size: var(--_h1);
     line-height: 1;
   }
 
   h2 {
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 28px / 36px, no token step
     font-size: var(--_h2);
-    line-height: 1.05;
+    line-height: var(--font-leading-tight);
     scroll-margin-block-start: var(--_anchor);
   }
 
@@ -192,7 +190,7 @@
 
   @container anki-page (inline-size >= 48rem) {
     h1 {
-      --_h1: 3.5rem;
+      --_h1: var(--font-size-7xl);
     }
 
     h2 {

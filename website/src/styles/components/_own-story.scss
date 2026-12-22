@@ -26,7 +26,7 @@
 
   .text {
     margin: 0;
-    line-height: 1.55;
+    line-height: var(--font-leading-normal);
     color: var(--color-text-strong);
     overflow-wrap: anywhere;
   }

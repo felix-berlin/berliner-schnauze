@@ -30,7 +30,7 @@
 
     p {
       margin-block: 0 var(--space-3);
-      line-height: 1.55; // mock
+      line-height: var(--font-leading-normal); // mock
     }
   }
 
@@ -62,9 +62,7 @@
     color: var(--color-text-strong);
 
     i {
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: a tiny card
       inline-size: 2.375rem;
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: a tiny card
       block-size: 3.125rem;
 
       @include mx.flashcard-outline;

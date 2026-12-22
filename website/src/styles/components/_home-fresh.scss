@@ -8,9 +8,8 @@
 @include mx.component("home-fresh") {
   :scope {
     --_head: var(--color-text-strong); // read by mx.home-tabs
-    --_h2: 2.4rem; // SPEC §3 mobile h2, above the type scale
+    --_h2: var(--font-size-5xl);
     --_tab: var(--font-size-2xl); // 1.5rem tabs and h3 (SPEC §4.5), nearest step
-    --_rank: 1.75rem; // SPEC §10 rank digits, between the 2xl and 3xl steps
     --_dot: 8px;
     --_under: -1px; // the tab line sits on the tablist's 1px border
     --_tab-line: 250ms; // SPEC §16 tab line
@@ -40,7 +39,7 @@
 
   .cols {
     display: grid;
-    gap: calc(var(--space-8) + var(--space-2)); // 40px (SPEC §3 mobile)
+    gap: var(--space-10);
   }
 
   h3 {
@@ -139,7 +138,7 @@
 
   .rank {
     font-family: var(--font-condensed);
-    font-size: var(--_rank);
+    font-size: var(--font-size-2xl);
     font-weight: var(--font-weight-black);
     font-variant-numeric: tabular-nums;
     color: var(--color-warm-quiet);
@@ -220,7 +219,7 @@
     }
 
     h2 {
-      --_h2: 3rem; // SPEC §3 tablet h2
+      --_h2: var(--font-size-6xl);
     }
 
     .cols {
@@ -247,7 +246,7 @@
     }
 
     h2 {
-      --_h2: 3.5rem; // SPEC §3 desktop h2
+      --_h2: var(--font-size-7xl);
     }
   }
 

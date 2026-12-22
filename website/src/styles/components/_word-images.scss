@@ -47,6 +47,6 @@
     background: var(--color-warm-scrim);
     color: var(--color-text-on-overlay);
     font-size: var(--font-size-label);
-    line-height: 1.4;
+    line-height: var(--font-leading-compact);
   }
 }
