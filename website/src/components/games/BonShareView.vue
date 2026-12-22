@@ -7,8 +7,8 @@
     data-content-piece="Spielergebnis"
     data-content-target="/games/berliner-oder-nicht"
   >
-    <div v-if="payload" class="crumbs">
-      <BonCrumbs page="Geteiltes Ergebnis" />
+    <div v-if="payload" class="crumbs" data-slot>
+      <slot name="crumbs" />
     </div>
 
     <div v-if="payload" class="inner">
@@ -58,7 +58,6 @@
 <script setup lang="ts">
 import type { BonSharePayload } from "@utils/bonShare";
 
-import BonCrumbs from "@components/games/BonCrumbs.vue";
 import BerlinerBaer from "@components/kalle/BerlinerBaer.vue";
 import { useContentTracking } from "@composables/useContentTracking";
 import { decodeShareHash } from "@utils/bonShare";

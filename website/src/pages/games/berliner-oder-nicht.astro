@@ -1,4 +1,5 @@
 ---
+import '@styles/plugins/astro-breadcrumbs.scss';
 import { jsonLd } from '@utils/helpers';
 import BerlinerOderNicht from '@components/games/BerlinerOderNicht.vue';
 import BonStartSections from '@components/games/BonStartSections.astro';
@@ -8,6 +9,7 @@ import { logRouteError } from '@utils/logError.ts';
 import { BON_FRAGMENT_SCRIPT } from '@utils/bonFragment.ts';
 import Layout from '@layouts/Layout.astro';
 import { SITE_URL } from 'astro:env/client';
+import { Breadcrumbs } from 'astro-breadcrumbs';
 import '@styles/objects/_dot-ground.scss';
 
 // Without the data the page still works: no trial card, no „Diese Woche vorn“.
@@ -28,6 +30,11 @@ const page = {
   },
   title: 'Berliner oder nich? Das Spiel zum Berliner Dialekt | Berliner Schnauze',
 };
+
+const crumbs = [
+  { href: '/', text: 'Start' },
+  { href: '/games/berliner-oder-nicht', text: 'Berliner oder nich?' },
+];
 
 const gameSchema = jsonLd({
   '@context': 'https://schema.org',
@@ -51,6 +58,9 @@ const gameSchema = jsonLd({
   </Fragment>
 
   <BerlinerOderNicht client:load probe={stats?.bon.card}>
+    <Breadcrumbs slot='crumbs' ariaLabel='Brotkrumen' crumbs={crumbs} schemaJsonScript={false}>
+      <span aria-hidden='true' slot='separator'>/</span>
+    </Breadcrumbs>
     <BonStartSections top={top} />
   </BerlinerOderNicht>
 </Layout>

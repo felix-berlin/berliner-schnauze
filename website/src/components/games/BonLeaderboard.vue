@@ -1,7 +1,9 @@
 <template>
   <div class="c-bon-leaderboard">
     <div class="inner">
-      <BonCrumbs page="Rangliste" />
+      <div data-slot>
+        <slot name="crumbs" />
+      </div>
       <header class="header">
         <h1 class="title">Rangliste</h1>
         <p class="lead">{{ totalLabel }}</p>
@@ -182,7 +184,6 @@
 <script setup lang="ts">
 import type { LeaderboardReply, Period, PublicEntry } from "@services/bonLeaderboardApi";
 
-import BonCrumbs from "@components/games/BonCrumbs.vue";
 import BonName from "@components/games/BonName.vue";
 import BonRedeem from "@components/games/BonRedeem.vue";
 import { fetchLeaderboard, reportName } from "@services/bonLeaderboardApi";

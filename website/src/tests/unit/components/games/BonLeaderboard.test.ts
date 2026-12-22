@@ -80,7 +80,10 @@ const chips = (w: ReturnType<typeof mount>) => w.findAll('[aria-label="Zeitraum"
 const mounted: { unmount: () => void }[] = [];
 const mountBoard = async (data: LeaderboardReply = reply()) => {
   fetchMock.mockResolvedValue(data);
-  const wrapper = mount(BonLeaderboard, { attachTo: document.body });
+  const wrapper = mount(BonLeaderboard, {
+    attachTo: document.body,
+    slots: { crumbs: "<nav>Brotkrumen</nav>" },
+  });
   mounted.push(wrapper);
   await flushPromises();
   return wrapper;
@@ -99,7 +102,7 @@ describe("BonLeaderboard", () => {
 
   it("renders the header with the week as default period", async () => {
     const w = await mountBoard();
-    expect(w.get('nav[aria-label="Brotkrumen"] [aria-current="page"]').text()).toBe("Rangliste");
+    expect(w.get("nav").text()).toBe("Brotkrumen");
     expect(w.get("h1").text()).toBe("Rangliste");
     expect(w.text()).toContain("340 Leute haben diese Woche gespielt. Es zählt die beste Runde.");
     expect(chips(w).map((b) => b.text())).toEqual(["Diese Woche", "Dieser Monat", "Insgesamt"]);

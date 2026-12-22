@@ -1,7 +1,15 @@
 ---
+import '@styles/plugins/astro-breadcrumbs.scss';
 import BonLeaderboard from '@components/games/BonLeaderboard.vue'
 import Layout from '@layouts/Layout.astro'
 import '@styles/objects/_dot-ground.scss'
+import { Breadcrumbs } from 'astro-breadcrumbs';
+
+const crumbs = [
+  { href: '/', text: 'Start' },
+  { href: '/games/berliner-oder-nicht', text: 'Berliner oder nich?' },
+  { href: '/games/berliner-oder-nicht/rangliste', text: 'Rangliste' },
+];
 
 const page = {
   seo: {
@@ -13,5 +21,9 @@ const page = {
 ---
 
 <Layout bodyClasses='o-dot-ground' content={page} footerCallout='none'>
-  <BonLeaderboard client:load />
+  <BonLeaderboard client:load>
+    <Breadcrumbs slot='crumbs' ariaLabel='Brotkrumen' crumbs={crumbs} schemaJsonScript={false}>
+      <span aria-hidden='true' slot='separator'>/</span>
+    </Breadcrumbs>
+  </BonLeaderboard>
 </Layout>

@@ -1,7 +1,15 @@
 ---
+import '@styles/plugins/astro-breadcrumbs.scss';
 import BonShareView from '@components/games/BonShareView.vue'
 import Layout from '@layouts/Layout.astro'
 import '@styles/objects/_dot-ground.scss'
+import { Breadcrumbs } from 'astro-breadcrumbs';
+
+const crumbs = [
+  { href: '/', text: 'Start' },
+  { href: '/games/berliner-oder-nicht', text: 'Berliner oder nich?' },
+  { href: '/games/berliner-oder-nicht/share', text: 'Geteiltes Ergebnis' },
+];
 
 const page = {
   seo: {
@@ -15,5 +23,9 @@ const page = {
 ---
 
 <Layout bodyClasses='o-dot-ground' content={page} footerCallout='none'>
-  <BonShareView client:only="vue" />
+  <BonShareView client:only="vue">
+    <Breadcrumbs slot='crumbs' ariaLabel='Brotkrumen' crumbs={crumbs} schemaJsonScript={false}>
+      <span aria-hidden='true' slot='separator'>/</span>
+    </Breadcrumbs>
+  </BonShareView>
 </Layout>

@@ -1,8 +1,9 @@
 <template>
   <div class="c-berliner-oder-nicht">
     <div class="inner">
-      <div v-if="view === 'intro' || view === 'over'" class="crumbs">
-        <BonCrumbs />
+      <!-- Hidden, not removed: the server-rendered trail comes in as a slot. -->
+      <div class="crumbs" data-slot :hidden="view !== 'intro' && view !== 'over'">
+        <slot name="crumbs" />
       </div>
 
       <BonStart
@@ -72,7 +73,6 @@
 import type { BonCard as TrialCard } from "payload-app/home-stats-load";
 
 import BonCard from "@components/games/BonCard.vue";
-import BonCrumbs from "@components/games/BonCrumbs.vue";
 import BonFeedback from "@components/games/BonFeedback.vue";
 import BonHUD from "@components/games/BonHUD.vue";
 import BonResult from "@components/games/BonResult.vue";
