@@ -236,4 +236,4 @@ Von Felix am 22. Dezember 2026 entschieden, offen ist nichts mehr.
 | `tests/e2e/global-header.spec.ts`, `quick-search.spec.ts`, `index.spec.ts` | Titel „Wort-Index“, „nich?“, neuer Abstand, neue Fälle |
 | `tests/unit/components/header/MainMenu.test.ts`, `MainMenuButton.test.ts`, `ColorModePicker.test.ts` | An den neuen Aufbau anpassen |
 
-Bilder in `assets/`: Header und offenes Menü für Desktop hell und dunkel, Tablet hell, Handy hell und dunkel. Das Scrollverhalten zeigt `design/KopfV1Scrollen.dc.html`.
+Die Bilder aus `assets/` liegen nicht im Repo (Handoff-Zip): Header und offenes Menü für Desktop hell und dunkel, Tablet hell, Handy hell und dunkel. Das Scrollverhalten zeigt `design/KopfV1Scrollen.dc.html`.
