@@ -16,8 +16,6 @@
   }
 
   .o-changelog {
-    @include mx.warm-tokens;
-
     // SPEC lengths without a token step within 0.1rem: --_s<px> spacing, --_fs<px> font sizes, --_e<em> em lengths
     --_s60: 60px; // SPEC C: the technical summary is at least 60px
     --_fs22: 1.375rem;
@@ -45,61 +43,13 @@
     --_s28: 1.75rem;
     --_s40: 2.5rem;
     --_s56: 3.5rem;
-    --_s88: 5.5rem;
-    --focus-ring-color: var(--_orange); // SPEC E
-    --focus-ring-style: solid;
 
-    box-sizing: border-box;
-    max-inline-size: 1144px; // SPEC B: container
-    margin-inline: auto;
-    padding: var(--space-4) var(--space-4) var(--_s56); // SPEC B mobile: 16px 16px 56px
-    letter-spacing: 0.4px;
-    line-height: 1.6;
-    color: var(--color-text-body);
-
-    @include mx.breakpoint("word") {
-      padding: var(--_s28) var(--space-6) var(--_s88); // SPEC B: 28px 24px 88px
-    }
-
-    :focus-visible {
-      outline: 2px solid var(--_orange); // SPEC E
-      outline-offset: 3px;
-    }
-
-    a {
-      color: var(--_strong);
-      text-decoration-line: underline;
-      text-decoration-color: var(--_line);
-      text-underline-offset: 4px;
-
-      &:hover {
-        text-decoration-color: currentcolor;
-      }
-    }
-
-    h1,
-    h2,
-    h3,
-    h4 {
-      font-family: var(--font-family-body);
-      color: var(--_strong);
-      letter-spacing: 0;
-    }
+    @include mx.warm-shell;
 
     .fx {
       @include condensed-heavy;
 
       letter-spacing: 0.2px;
-    }
-
-    .c-breadcrumbs {
-      margin-block: 0 var(--_s28);
-      font-size: var(--font-size-md);
-      color: var(--_t3);
-
-      a {
-        color: var(--_t3);
-      }
     }
 
     // Overview head (SPEC B „Kopf“)

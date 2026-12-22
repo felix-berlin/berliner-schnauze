@@ -6,23 +6,9 @@
 // Parts: .icons (stacked icons), .icon (.menu, .close: swapped by [aria-expanded]), .label.
 @include mx.component("header-control") {
   :scope {
-    --_size: 46px; // SPEC C: symbol button, no token
-    --_icon: 20px; // one-off icon size
+    @include mx.header-button;
 
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    inline-size: var(--_size);
-    block-size: var(--_size);
-    padding: 0;
-    border: 1px solid transparent;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--color-text-strong);
-    font-size: var(--font-size-base);
     font-weight: var(--font-weight-bold);
-    cursor: pointer;
 
     @include butler-mx.hover {
       background: var(--color-warm-sheet);

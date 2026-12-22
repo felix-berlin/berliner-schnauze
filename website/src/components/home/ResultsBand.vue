@@ -106,9 +106,10 @@ import type { District, HomeStats } from "payload-app/home-stats-load";
 import geometryJson from "@assets/berlin-bezirke-punkte.json";
 import AgeDots from "@components/home/AgeDots.vue";
 import DotMap from "@components/home/DotMap.vue";
+import { useTabs } from "@composables/useTabs.ts";
 import { toGeometry } from "@utils/dotMap.ts";
 import { routeToWord } from "@utils/helpers.ts";
-import { computed, ref, useId, useTemplateRef } from "vue";
+import { computed } from "vue";
 
 // MIN_GROUP is applied server-side: a district below it has value null, an age group null, a word is missing.
 const props = defineProps<{
@@ -117,11 +118,6 @@ const props = defineProps<{
 }>();
 
 const geometry = toGeometry(geometryJson);
-
-type Key = "district" | "age";
-const uid = useId();
-const active = ref<Key>("district");
-const tabEls = useTemplateRef<HTMLButtonElement[]>("tabEls");
 
 const ranked = computed(() =>
   props.districts
@@ -140,30 +136,10 @@ const ageCols = computed(() =>
   ].filter((l) => l.words.length),
 );
 
-const tabs = computed(() =>
-  [
-    { key: "district" as Key, label: "Nach Bezirk", show: hasDistricts.value },
-    { key: "age" as Key, label: "Nach Alter", show: hasAges.value },
-  ].filter((t) => t.show),
-);
-// A dropped tab can never stay selected.
-const current = computed(() =>
-  tabs.value.some((t) => t.key === active.value) ? active.value : tabs.value[0]?.key,
-);
-
-const onKey = (e: KeyboardEvent, i: number) => {
-  const last = tabs.value.length - 1;
-  const next = {
-    ArrowLeft: i ? i - 1 : last,
-    ArrowRight: i < last ? i + 1 : 0,
-    End: last,
-    Home: 0,
-  }[e.key];
-  if (next === undefined) return;
-  e.preventDefault();
-  active.value = tabs.value[next]!.key;
-  tabEls.value?.[next]?.focus();
-};
+const { active, current, onKey, tabs, uid } = useTabs<"district" | "age">("district", () => [
+  { key: "district", label: "Nach Bezirk", show: hasDistricts.value },
+  { key: "age", label: "Nach Alter", show: hasAges.value },
+]);
 </script>
 
 <style lang="scss">

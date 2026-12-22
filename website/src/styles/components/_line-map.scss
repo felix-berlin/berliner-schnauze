@@ -151,15 +151,12 @@
   }
 
   .more {
+    @include mx.text-button;
+
     justify-self: start;
-    min-block-size: var(--size-tap-target);
     padding: 0;
-    font: inherit;
     color: var(--color-text-strong);
     text-decoration: underline;
-    background: none;
-    border: 0;
-    cursor: pointer;
   }
 
   // Horizontal: from 36rem of column width, until the list is opened.

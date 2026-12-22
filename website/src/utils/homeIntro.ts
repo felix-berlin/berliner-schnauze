@@ -1,13 +1,7 @@
+import { escapeHtml } from "payload-app/lexical-html";
+
 // Words the intro sentence links when they exist as published words (SPEC startseite-v20 §5 item 1).
 const LINKED = ["Atze", "Zicke"];
-
-const escapeHtml = (s: string): string =>
-  s
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 
 /** `{count}` in a CMS text becomes the de-DE formatted live word count. */
 export const withCount = (text: string, wordCount: number): string =>

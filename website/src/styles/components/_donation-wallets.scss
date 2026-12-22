@@ -28,18 +28,15 @@
   }
 
   .more {
+    @include mx.text-button;
+
     display: flex;
     align-items: center;
     gap: var(--space-1);
-    min-block-size: var(--size-tap-target);
     padding: 0;
-    border: 0;
-    background: none;
     color: var(--color-warm-muted);
-    font: inherit;
     font-size: var(--font-size-label);
     text-decoration: underline;
-    cursor: pointer;
 
     &[aria-expanded="true"] svg {
       rotate: 180deg;

@@ -28,12 +28,9 @@
   }
 
   h2 {
+    @include mx.home-title;
+
     margin: 0 0 var(--space-6);
-    font-family: var(--font-condensed);
-    font-size: var(--_h2);
-    font-weight: var(--font-weight-black);
-    line-height: 0.95;
-    text-transform: uppercase;
     color: var(--color-text-strong);
   }
 
@@ -58,14 +55,7 @@
       font-size: var(--font-size-xl);
 
       &::first-letter {
-        float: inline-start;
-        margin-block-start: var(--space-1);
-        margin-inline-end: var(--space-2);
-        font-family: var(--font-condensed);
-        font-size: var(--_drop);
-        font-weight: var(--font-weight-black);
-        line-height: 0.82;
-        color: var(--color-text-strong);
+        @include mx.drop-cap;
       }
     }
 

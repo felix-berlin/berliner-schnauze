@@ -8,11 +8,16 @@ vi.mock("@layouts/Layout.astro", async () => {
   const { default: MockLayout } = await import("../helpers/MockLayout.astro");
   return { default: MockLayout };
 });
-vi.mock("@utils/helpers.ts", async (importOriginal) => ({
-  ...(await importOriginal<object>()),
+vi.mock("@utils/helpers.ts", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@utils/helpers.ts")>();
   // The container has no `site`.
-  canonicalUrl: (path: string) => `https://site.example${path}`,
-}));
+  return {
+    ...original,
+    breadcrumbJsonLd: (crumbs: { href: string; text: string }[]) =>
+      original.breadcrumbJsonLd(crumbs, new URL("https://site.example")),
+    canonicalUrl: (path: string) => `https://site.example${path}`,
+  };
+});
 vi.mock("@services/payload.ts", () => ({
   getPayloadClient: vi.fn(),
   mediaFileUrl: (name: string) => `https://cms.example/${name}`,

@@ -179,15 +179,12 @@
   }
 
   .again {
-    min-block-size: var(--size-tap-target);
-    border: 0;
-    background: none;
-    font: inherit;
+    @include mx.text-button;
+
     font-size: var(--font-size-md);
     color: var(--color-text-strong);
     text-decoration: underline;
     text-underline-offset: 0.25em;
-    cursor: pointer;
   }
 
   // The box starts behind the lower edge of the deck; the flying card dives behind the fronts.

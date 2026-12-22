@@ -1,3 +1,5 @@
+@use "breakpoint" as *;
+
 // The warm paper page of Magazin v1, shared by „Was ist neu“ v1: ground with the site's dot grid, card, --t3,
 // line, orange and strong text. Both objects read these through their --_ aliases.
 
@@ -14,4 +16,79 @@
   --_line: var(--color-border-card);
   --_orange: var(--color-accent-active); // orange 500 in both themes
   --_strong: var(--color-text-strong);
+}
+
+// The page shell of the objects on this ground (Themen, Magazin, „Was ist neu“): tokens, focus ring, container,
+// links, headings and breadcrumbs. On the object root.
+@mixin warm-shell {
+  @include warm-tokens;
+
+  --focus-ring-color: var(--_orange);
+  --focus-ring-style: solid;
+  --_shell-top: 1.75rem; // 28px, also below the breadcrumbs
+  --_shell-end: 3.5rem;
+
+  box-sizing: border-box;
+  max-inline-size: 1144px; // container width of the three specs
+  margin-inline: auto;
+  padding: var(--space-4) var(--space-4) var(--_shell-end);
+  letter-spacing: 0.4px; // mock page tracking
+  line-height: 1.6;
+  color: var(--color-text-body);
+
+  @include breakpoint("word") {
+    --_shell-end: 5.5rem;
+
+    padding: var(--_shell-top) var(--space-6) var(--_shell-end);
+  }
+
+  :focus-visible {
+    outline-offset: 3px;
+  }
+
+  a {
+    color: var(--_strong);
+    text-decoration-line: underline;
+    text-decoration-color: var(--_line);
+    text-underline-offset: 4px;
+
+    &:hover {
+      text-decoration-color: currentcolor;
+    }
+  }
+
+  // The design system sets Fraktur on headings.
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-family-body);
+    color: var(--_strong);
+    letter-spacing: 0;
+  }
+
+  .c-breadcrumbs {
+    margin-block: 0 var(--_shell-top);
+    font-size: var(--font-size-md);
+    color: var(--_t3);
+
+    a {
+      color: var(--_t3);
+    }
+  }
+}
+
+// „Anzeige“ mark beside an affiliate link.
+@mixin ad-tag {
+  display: inline-block;
+  padding: 0 var(--space-1);
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-condensed);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 0.3px;
+  color: var(--_t3);
+  white-space: nowrap;
 }

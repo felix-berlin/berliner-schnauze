@@ -246,27 +246,18 @@
   }
 
   .reset {
-    min-block-size: var(--size-tap-target);
+    @include mx.text-button;
+
     padding-inline: var(--space-1);
-    border: 0;
-    background: none;
-    font: inherit;
     color: var(--color-text-strong);
     text-decoration: underline;
     text-underline-offset: 3px;
-    cursor: pointer;
   }
 
   .show {
+    @include mx.solid-button;
+
     flex: 1;
     min-block-size: var(--_show);
-    padding-inline: var(--space-4);
-    border: 1px solid transparent; // visible in forced colors
-    border-radius: var(--radius-sm);
-    background: var(--color-accent-solid);
-    font: inherit;
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text-on-accent);
-    cursor: pointer;
   }
 }

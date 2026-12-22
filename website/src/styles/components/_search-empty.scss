@@ -88,26 +88,9 @@
   }
 
   .action {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-block-size: var(--size-tap-target);
-    padding-inline: var(--space-4);
-    border: 1.5px solid var(--color-accent-active);
-    border-radius: var(--radius-sm);
-    background: none;
-    font: inherit;
-    font-weight: var(--font-weight-bold);
-    text-decoration: none;
-    color: var(--color-text-strong);
-    cursor: pointer;
-    transition: background-color var(--duration-fast) var(--ease-standard);
+    @include mx.outline-button;
 
-    svg {
-      inline-size: var(--space-5);
-      block-size: var(--space-5);
-      color: var(--color-accent-active);
-    }
+    text-decoration: none;
 
     @include butler-mx.hover {
       background: var(--color-warm-card2);

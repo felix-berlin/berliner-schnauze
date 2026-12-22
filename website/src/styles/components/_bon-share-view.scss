@@ -86,17 +86,7 @@
   @include mx.flashcard-stack;
 
   .card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-8) var(--space-5);
-    text-align: center;
-    color: var(--color-text-strong);
-
-    @include mx.flashcard-outline;
-    @include mx.flashcard-face;
+    @include mx.flashcard;
 
     p {
       margin: 0;

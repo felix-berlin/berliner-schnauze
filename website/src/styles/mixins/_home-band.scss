@@ -1,0 +1,98 @@
+@use "@sass-butler/mixins" as butler-mx;
+
+// Shared parts of the start page bands (docs/design/startseite-v20/SPEC.md §4): each band sets its sizes itself.
+
+// Band heading; --_h2 is its size.
+@mixin home-title {
+  font-family: var(--font-condensed);
+  font-size: var(--_h2);
+  font-weight: var(--font-weight-black);
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+// The struck-through question above it.
+@mixin home-eyebrow {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-lg);
+  color: var(--color-warm-quiet);
+
+  s {
+    text-decoration-color: var(--color-accent-active);
+    text-decoration-thickness: 2px;
+  }
+}
+
+// „Zum Wort-Index“, „Alle Themen“ beside the heading.
+@mixin home-all-link {
+  justify-self: start;
+  margin-block-start: var(--space-3);
+  font-size: var(--font-size-md);
+  white-space: nowrap;
+  color: var(--color-text-strong);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  transition:
+    color var(--duration-fast) var(--ease-standard),
+    text-decoration-color var(--duration-fast) var(--ease-standard);
+
+  @include butler-mx.hover {
+    color: var(--color-text-accent);
+    text-decoration-color: var(--color-accent-active);
+    text-decoration-thickness: 2px;
+  }
+}
+
+// The h3 and the tabs of composables/useTabs.ts; reads --_tab (size), --_under (line offset) and --_head (active colour).
+@mixin home-tabs {
+  h3,
+  [role="tab"] {
+    font-family: var(--font-condensed);
+    font-size: var(--_tab);
+    font-weight: 600; // SPEC §4.5 Fira 600, no weight token between regular and bold
+  }
+
+  [role="tab"] {
+    position: relative;
+    padding: var(--space-2) 0 var(--space-3);
+    border: 0;
+    background: none;
+    color: var(--color-warm-quiet);
+    cursor: pointer;
+    transition: color var(--duration-fast) var(--ease-standard);
+
+    // A border on the pseudo-element (not a background) survives forced colours.
+    &::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 var(--_under);
+      border-block-end: 3px solid var(--color-accent-active);
+      transform: scaleX(0);
+      transform-origin: left;
+    }
+
+    &[aria-selected="true"] {
+      color: var(--_head);
+
+      &::after {
+        transform: none;
+      }
+    }
+
+    @include butler-mx.hover {
+      color: var(--_head);
+    }
+  }
+}
+
+// On ::first-letter, so the word stays whole for screen readers; --_drop is its size.
+@mixin drop-cap {
+  float: inline-start;
+  margin-block-start: var(--space-1);
+  margin-inline-end: var(--space-2);
+  font-family: var(--font-condensed);
+  font-size: var(--_drop);
+  font-weight: var(--font-weight-black);
+  line-height: 0.82;
+  color: var(--color-text-strong);
+}

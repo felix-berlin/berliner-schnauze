@@ -7,11 +7,16 @@ vi.mock("@layouts/Layout.astro", async () => {
   const { default: MockLayout } = await import("../helpers/MockLayout.astro");
   return { default: MockLayout };
 });
-vi.mock("@utils/helpers.ts", async (importOriginal) => ({
-  ...(await importOriginal<object>()),
+vi.mock("@utils/helpers.ts", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@utils/helpers.ts")>();
   // The container has no `site`.
-  canonicalUrl: (path: string) => `https://site.example${path}`,
-}));
+  return {
+    ...original,
+    breadcrumbJsonLd: (crumbs: { href: string; text: string }[]) =>
+      original.breadcrumbJsonLd(crumbs, new URL("https://site.example")),
+    canonicalUrl: (path: string) => `https://site.example${path}`,
+  };
+});
 vi.mock("@utils/defaultOgImage", () => ({ defaultOgImage: async () => "https://og.example/x" }));
 vi.mock("astro:assets", async () => ({
   Font: (await import("../helpers/MockLayout.astro")).default,

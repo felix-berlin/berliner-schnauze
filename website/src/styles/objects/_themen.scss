@@ -25,8 +25,6 @@
   }
 
   .o-themen {
-    @include mx.warm-tokens;
-
     // SPEC lengths without a token step within 0.1rem: --_s<px> spacing, --_fs<px> font sizes, --_b<px> borders
     --_page: var(--color-warm-ground);
     --_b1: 1px;
@@ -49,49 +47,10 @@
     --_s28: 1.75rem;
     --_s40: 2.5rem;
     --_s44: 2.75rem;
-    --_s56: 3.5rem;
-    --_s88: 5.5rem;
     --_rail: 6rem; // SPEC B4: letter column 96px
     --_count: 11.25rem; // SPEC C: count column 180px
-    --focus-ring-color: var(--_orange); // SPEC E
-    --focus-ring-style: solid;
 
-    box-sizing: border-box;
-    max-inline-size: 1144px; // SPEC B: container width
-    margin-inline: auto;
-    padding: var(--space-4) var(--space-4) var(--_s56); // SPEC B mobile: 16px 16px 56px
-    letter-spacing: 0.4px; // mock page tracking
-    line-height: 1.6;
-    color: var(--color-text-body);
-
-    @include mx.breakpoint("word") {
-      padding: var(--_s28) var(--space-6) var(--_s88); // SPEC B: 28px 24px 88px
-    }
-
-    :focus-visible {
-      outline-offset: 3px; // SPEC E
-    }
-
-    a {
-      color: var(--_strong);
-      text-decoration-line: underline;
-      text-decoration-color: var(--_line);
-      text-underline-offset: 4px;
-
-      &:hover {
-        text-decoration-color: currentcolor;
-      }
-    }
-
-    // SPEC A: the design system sets Fraktur on h1–h4.
-    h1,
-    h2,
-    h3,
-    h4 {
-      font-family: var(--font-family-body);
-      color: var(--_strong);
-      letter-spacing: 0;
-    }
+    @include mx.warm-shell;
 
     // Fira 800 (SPEC A): H1, H2, letters, the typical sentence, words in the cards.
     .struct {
@@ -114,18 +73,8 @@
     }
 
     // B1 head
-    .c-breadcrumbs {
-      margin-block: 0 var(--_s28);
-      font-size: var(--font-size-md);
-      color: var(--_t3);
-
-      li {
-        white-space: nowrap; // SPEC B1: „›“ never wraps alone
-      }
-
-      a {
-        color: var(--_t3);
-      }
+    .c-breadcrumbs li {
+      white-space: nowrap; // SPEC B1: „›“ never wraps alone
     }
 
     .title {
@@ -775,17 +724,7 @@
     }
 
     .ad-tag {
-      display: inline-block;
-      padding: 0 var(--space-1);
-      border: var(--_b1) solid currentcolor;
-      border-radius: var(--radius-xs);
-      font-family: var(--font-condensed);
-      font-size: var(--font-size-xs);
-      font-weight: 600;
-      line-height: 1.45;
-      letter-spacing: 0.3px;
-      color: var(--_t3);
-      white-space: nowrap;
+      @include mx.ad-tag;
     }
 
     .ad-note {

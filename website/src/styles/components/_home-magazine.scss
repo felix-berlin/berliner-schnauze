@@ -119,14 +119,7 @@
     mask-image: linear-gradient(180deg, var(--color-text-strong) 55%, transparent);
 
     &::first-letter {
-      float: inline-start;
-      margin-block-start: var(--space-1);
-      margin-inline-end: var(--space-2);
-      font-family: var(--font-condensed);
-      font-size: var(--_drop);
-      font-weight: var(--font-weight-black);
-      line-height: 0.82;
-      color: var(--color-text-strong);
+      @include mx.drop-cap;
     }
   }
 

@@ -302,15 +302,12 @@
 
   // v23 SPEC B: text button behind the 5th of 7 or more meanings; 44px touch target, no pill.
   .more {
-    min-block-size: var(--size-tap-target);
+    @include mx.text-button;
+
     padding: 0;
-    font: inherit;
     font-size: var(--font-size-md);
     color: var(--color-text-strong);
     text-decoration: underline;
-    background: none;
-    border: 0;
-    cursor: pointer;
   }
 
   .oton {

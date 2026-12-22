@@ -28,23 +28,13 @@
   }
 
   .eyebrow {
-    margin: 0 0 var(--space-1);
-    font-size: var(--font-size-lg);
-    color: var(--color-warm-quiet);
-
-    s {
-      text-decoration-color: var(--color-accent-active);
-      text-decoration-thickness: 2px;
-    }
+    @include mx.home-eyebrow;
   }
 
   h2 {
+    @include mx.home-title;
+
     margin: 0;
-    font-family: var(--font-condensed);
-    font-size: var(--_h2);
-    font-weight: var(--font-weight-black);
-    line-height: 0.95;
-    text-transform: uppercase;
     color: var(--color-text-strong);
   }
 

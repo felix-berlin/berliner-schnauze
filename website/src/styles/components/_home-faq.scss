@@ -21,12 +21,9 @@
   }
 
   h2 {
+    @include mx.home-title;
+
     margin: 0 0 var(--space-6);
-    font-family: var(--font-condensed);
-    font-size: var(--_h2);
-    font-weight: var(--font-weight-black);
-    line-height: 0.95;
-    text-transform: uppercase;
     color: var(--color-text-strong);
   }
 
