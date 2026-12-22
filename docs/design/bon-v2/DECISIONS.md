@@ -22,6 +22,7 @@ Decided by Felix on 2026-12-22. Where this file and `SPEC.md` differ, this file 
 ## Added after the SPEC (2026-12-22)
 
 - The trial card on the start plays the existing how-to-play hint of a run's first card (wiggle and swiping hand, 3 s, gone on first touch, none with reduced motion).
+- The mock screenshots (`assets/`, named in SPEC and PROMPT) are not kept in the repo.
 
 ## Pull requests
 
