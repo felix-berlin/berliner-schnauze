@@ -83,6 +83,14 @@ onMounted(() => {
     script.defer = true;
     document.head.appendChild(script);
   }
-  script.addEventListener("error", () => fail("script-blocked"), { once: true });
+  const failedScript = script;
+  script.addEventListener(
+    "error",
+    () => {
+      failedScript.remove(); // a dead tag never fires again: the next widget must load a new one
+      fail("script-blocked");
+    },
+    { once: true },
+  );
 });
 </script>
