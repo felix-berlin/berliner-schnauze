@@ -26,7 +26,8 @@ Felix, 22. Dezember 2026. Ergänzt `SPEC.md`; bei Widerspruch gilt diese Datei.
 - `website/src/components/VorschlagField.vue` und Styles: optionale Angaben `optional` und `alert`, Farbe des Fehlertexts von außen setzbar. Das Vorschlagsformular bleibt unverändert.
 - `website/src/styles/base/_inputs.scss`, `_accordion.scss`, `docs/accordion.md`: Farbe des eingeschalteten Schalters und Seite des Pfeils von außen setzbar, Vorgaben unverändert.
 - Verweise auf ersetzte Komponenten in `website/CLAUDE.md`, `.claude/rules/website-pwa-build.md` und `docs/`.
-- `website/src/lib/vorschlag/queue.ts`, `website/src/components/VorschlagSync.vue`: Warteschlange in einem Schritt leeren und wieder füllen; ein gelöschter Vorschlag geht auch dann nicht mehr raus, wenn das Verschicken schon läuft.
+- `website/src/services/searchIndex.ts`: nur ein Kommentar zur neuen Frist der Wortliste.
+- `website/src/lib/vorschlag/queue.ts`, `offline.ts`, `website/src/components/VorschlagSync.vue`: Warteschlange in einem Schritt leeren und wieder füllen; ein gelöschter Vorschlag geht auch dann nicht mehr raus, wenn das Verschicken schon läuft.
 
 ## Bei der Umsetzung festgelegt
 
