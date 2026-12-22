@@ -12,6 +12,7 @@ const entry = (
   translations: string[],
   alternativeWords: string[] = [],
 ) => ({
+  alternatives: [],
   berlinerischWordTypes: [],
   dateTs: 0,
   modifiedTs: 0,
@@ -63,6 +64,21 @@ describe("getWordDb", () => {
     await expect(getWordDb()).rejects.toThrow("offline");
     expect((await getWordDb()).size).toBe(INDEX.length);
     expect(fetchSearchIndex).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("buildWordDb", () => {
+  it("lets other work run during a long build and still indexes every entry", async () => {
+    const { buildWordDb } = await load();
+    const many = Array.from({ length: 3000 }, (_, i) =>
+      entry(`w${i}`, `Wort${i}`, [`Bedeutung ${i}`]),
+    );
+    let turns = 0;
+    const timer = setInterval(() => turns++);
+    const db = await buildWordDb(many);
+    clearInterval(timer);
+    expect(turns).toBeGreaterThan(0);
+    expect((await search(db, { exact: true, term: "Wort2999" })).count).toBe(1);
   });
 });
 

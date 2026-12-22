@@ -116,10 +116,13 @@ const server = createServer((req, res) => {
 const port = Number(process.env.PORT ?? 4321);
 server.listen(port, process.env.HOST ?? "0.0.0.0", () => {
   console.log(`Listening on :${port}`);
-  // Load the words (~3 s) and render the homepage once now, not on the first visitors' requests after a deploy.
+  // Load the words (~3 s), render the homepage and the word list and build the full-text index (any query does) once
+  // now, not on the first visitors' requests after a deploy.
   const warm = (path) => fetch(`http://127.0.0.1:${port}${path}`).then((r) => r.arrayBuffer());
   warm("/api/search/index.json")
     .then(() => warm("/"))
+    .then(() => warm("/wort"))
+    .then(() => warm("/wort?q=kiez"))
     .catch(() => {});
 });
 

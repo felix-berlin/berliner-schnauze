@@ -4,13 +4,14 @@ import { runSearch } from "@lib/search/run";
 import { parseState } from "@lib/search/url";
 import { BEZIRK_NAMES } from "@lib/bezirkNames";
 import { getServerWordDb } from "@services/serverWordDb.ts";
+import { getSearchIndexEntries } from "@/pages/api/search/index.json.ts";
 import { fetchAllThemen } from "@services/payload/themen.ts";
 import { getTrendRanks } from "@services/payload/trending.ts";
 import { pickWordOfTheDay } from "@utils/wordOfTheDay.ts";
 
 // Awaiting here holds back the shell; the data is memoized (60 s / 5 min), so only the first request per window pays.
-const [{ db, entries }, themen, trendRanks] = await Promise.all([
-  getServerWordDb(),
+const [entries, themen, trendRanks] = await Promise.all([
+  getSearchIndexEntries(),
   fetchAllThemen(),
   getTrendRanks(),
 ]);
@@ -27,6 +28,8 @@ const state = parseState(Astro.url.searchParams, {
   themes: themes.map((t) => t.slug),
 });
 const ctx = { trendRanks, wotd: pickWordOfTheDay(entries, new Date())?.slug };
+// Only a typed query needs the full-text index; the plain list and the filters do not.
+const db = state.q ? await getServerWordDb(entries) : undefined;
 const result = await runSearch(db, entries, state, ctx);
 
 const LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ"];

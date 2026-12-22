@@ -166,6 +166,15 @@ describe("runSearch", () => {
   });
 });
 
+describe("runSearch without a full-text index", () => {
+  it("lists and filters all words when there is no query", async () => {
+    const state = st({ themes: ["b"] });
+    expect(await runSearch(undefined, entries, state, ctx)).toEqual(
+      await runSearch(db, entries, state, ctx),
+    );
+  });
+});
+
 describe("semanticCandidates", () => {
   it("returns filtered candidates up to the limit", async () => {
     const all = await semanticCandidates(db, entries, st({ q: "zappel im kopf" }));

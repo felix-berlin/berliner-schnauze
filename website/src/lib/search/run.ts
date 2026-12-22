@@ -90,8 +90,9 @@ function withLetters(hits: RankedHit[]): ListRow[] {
   return rows;
 }
 
+/** `db` may be missing for a state without a query; with one it orders the hits of a tier. */
 export async function runSearch(
-  db: WordDb,
+  db: WordDb | undefined,
   entries: SearchEntry[],
   s: SearchState,
   ctx: SearchContext,
@@ -116,7 +117,9 @@ export async function runSearch(
   }
 
   // Orama only supplies scores for tie-breaking; membership comes from the tiers.
-  const { hits: found } = await search(db, { ...FULL_TEXT, limit: entries.length, term: q });
+  const { hits: found } = db
+    ? await search(db, { ...FULL_TEXT, limit: entries.length, term: q })
+    : { hits: [] };
   const scores = new Map(
     found.map((h) => [(h.document as unknown as SearchEntry).slug, h.score] as const),
   );

@@ -5,11 +5,37 @@ import { fold, normalize, soundex, terms } from "./query";
 /** Fuzzy (sounds-like) hits only show when there are fewer real hits than this. */
 export const FUZZY_BELOW = 5;
 
-/** True if every search word is a prefix of a word in the text: "stink fü" covers "stinkende Füße". */
-const coversTerm = (text: string, qTerms: string[]) => {
-  const parts = terms(text);
-  return qTerms.every((t) => parts.some((part) => part.startsWith(t)));
+type Field = { parts: string[]; text: string };
+type Fields = { translations: Field[]; words: Field[] };
+
+const toField = (raw: string): Field => {
+  const text = fold(normalize(raw));
+  return { parts: terms(text), text };
 };
+
+// The normalized texts of an entry, prepared once: normalizing ~6000 entries per keystroke was most of a search.
+const fieldsByEntry = new WeakMap<SearchEntry, Fields>();
+const fieldsOf = (entry: SearchEntry): Fields => {
+  let fields = fieldsByEntry.get(entry);
+  if (!fields) {
+    const { berlinerisch, translations } = entry.wordProperties;
+    // Optional at runtime: the service worker may still serve an index cached before this field existed.
+    const { alternativeWords = [] } = entry.wordProperties as Partial<
+      SearchEntry["wordProperties"]
+    >;
+    fields = {
+      translations: translations.map(toField),
+      // An alternative spelling ("Schisslaweng" for "Cislaweng") ranks like the headword itself; the best one wins.
+      words: [berlinerisch, ...alternativeWords].map(toField),
+    };
+    fieldsByEntry.set(entry, fields);
+  }
+  return fields;
+};
+
+/** True if every search word is a prefix of a word in the text: "stink fü" covers "stinkende Füße". */
+const coversTerm = ({ parts }: Field, qTerms: string[]) =>
+  qTerms.every((t) => parts.some((part) => part.startsWith(t)));
 
 /** `q` must be normalized. null = no match. */
 export function tierOf(
@@ -21,17 +47,13 @@ export function tierOf(
   if (!q || !qTerms.length) return null;
   q = fold(q);
   qTerms = qTerms.map(fold);
-  const { berlinerisch, translations } = entry.wordProperties;
-  // Optional at runtime: the service worker may still serve an index cached before this field existed.
-  const { alternativeWords = [] } = entry.wordProperties as Partial<SearchEntry["wordProperties"]>;
-  // An alternative spelling ("Schisslaweng" for "Cislaweng") ranks like the headword itself; the best one wins.
-  const words = [berlinerisch, ...alternativeWords].map((w) => fold(normalize(w)));
-  if (words.some((w) => w === q)) return 0;
-  if (words.some((w) => w.startsWith(q))) return 1;
+  const { translations, words } = fieldsOf(entry);
+  if (words.some((w) => w.text === q)) return 0;
+  if (words.some((w) => w.text.startsWith(q))) return 1;
   // includes: "Splitterbrötchen" for "brötchen"
-  if (words.some((w) => w.includes(q) || coversTerm(w, qTerms))) return 2;
-  if (translations.some((t) => fold(normalize(t)) === q)) return 3;
-  if (translations.some((t) => coversTerm(fold(normalize(t)), qTerms))) return 4;
+  if (words.some((w) => w.text.includes(q) || coversTerm(w, qTerms))) return 2;
+  if (translations.some((t) => t.text === q)) return 3;
+  if (translations.some((t) => coversTerm(t, qTerms))) return 4;
   return entry.form.soundex && entry.form.soundex === qSoundex ? 5 : null;
 }
 
