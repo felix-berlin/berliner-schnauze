@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.8.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.7.0...v7.8.0) (2026-12-22)
+
+### Bug Fixes
+
+* **header:** add the header nav and scroll modules left out of the commit ([93c4a6a](https://github.com/felix-berlin/berliner-schnauze/commit/93c4a6a15324352e161dfffc27998cf663ddb396))
+* **header:** address review findings of kopf v1 ([b96be57](https://github.com/felix-berlin/berliner-schnauze/commit/b96be571a90f5b2e0e0c5f3f79bc337a607f8884))
+* **header:** keep the suggest button off the alphabet rule ([03eab7d](https://github.com/felix-berlin/berliner-schnauze/commit/03eab7d914568ad5ca39ea14dfbde61006bf4612))
+
+### Features
+
+* **header:** rebuild header and main menu (kopf v1) ([24d01f4](https://github.com/felix-berlin/berliner-schnauze/commit/24d01f4e210e88ea61754089875047ff635b208d))
+
 # [7.7.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.6.0...v7.7.0) (2026-12-22)
 
 ### Bug Fixes
