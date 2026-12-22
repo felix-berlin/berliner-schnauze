@@ -2,6 +2,7 @@ import type { SearchState } from "@lib/search/state";
 import type { SearchEntry } from "@lib/search/types";
 import type { WordDb } from "@services/wordSearchDb";
 
+import { prepareRanking } from "@lib/search/rank";
 import { semanticCandidates } from "@lib/search/run";
 import { fetchSearchIndex } from "@services/searchIndex.ts";
 import { getWordDb } from "@services/wordSearchDb";
@@ -25,10 +26,16 @@ export function useSearchIndex(onReady: () => void) {
   async function load() {
     loadError.value = false;
     try {
-      const pending = Promise.all([fetchSearchIndex(), getWordDb()]);
+      const pending = (async () => {
+        const [entries, { db }] = await Promise.all([
+          fetchSearchIndex() as Promise<SearchEntry[]>,
+          getWordDb(),
+        ]);
+        await prepareRanking(entries);
+        index.value = { db, entries };
+      })();
       loading = pending;
-      const [entries, { db }] = await pending;
-      index.value = { db, entries: entries as SearchEntry[] };
+      await pending;
       onReady();
     } catch (error) {
       if (navigator.onLine) reportError(error); // offline is expected, not a bug

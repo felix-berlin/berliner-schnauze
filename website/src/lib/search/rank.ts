@@ -1,3 +1,5 @@
+import { inSlices } from "@utils/inSlices.ts";
+
 import type { ListRow, RankedHit, SearchEntry, Tier } from "./types";
 
 import { fold, normalize, soundex, terms } from "./query";
@@ -32,6 +34,10 @@ const fieldsOf = (entry: SearchEntry): Fields => {
   }
   return fields;
 };
+
+/** Prepares all entries ahead of the first search, which would otherwise do it in one piece (~200 ms on a phone). */
+export const prepareRanking = (entries: SearchEntry[]): Promise<void> =>
+  inSlices(entries, (batch) => batch.forEach(fieldsOf));
 
 /** True if every search word is a prefix of a word in the text: "stink fü" covers "stinkende Füße". */
 const coversTerm = ({ parts }: Field, qTerms: string[]) =>
