@@ -5,8 +5,6 @@ export default [
   "src/styles/components/_berliner-oder-nicht.scss",
   "src/styles/components/_color-mode-picker.scss",
   "src/styles/components/_confirm-dialog.scss",
-  "src/styles/components/_donation-page.scss",
-  "src/styles/components/_donation-wallets.scss",
   "src/styles/components/_form.scss",
   "src/styles/components/_pwa-cache.scss",
   "src/styles/components/_searchbar.scss",

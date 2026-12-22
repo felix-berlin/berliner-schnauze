@@ -1,0 +1,385 @@
+---
+import '@styles/plugins/astro-breadcrumbs.scss';
+import '@styles/components/_donation-page.scss';
+import '@styles/objects/_dot-ground.scss';
+
+import { AccordionContent, AccordionItem, AccordionTrigger, BaseAccordion } from '@components/accordion';
+import DonationWallets from '@components/DonationWallets.vue';
+import Layout from '@layouts/Layout.astro';
+import {
+  isPaypal,
+  mainPlatform,
+  paypalHref,
+} from '@lib/support.ts';
+import { fetchFundingData } from '@services/payload/site.ts';
+import { fetchSupportContent } from '@services/payload/supportPage.ts';
+import DonationBackground from '@components/donation/DonationBackground.astro';
+import { defaultOgImage } from '@utils/defaultOgImage';
+import { canonicalUrl, jsonLd, seoData } from '@utils/helpers.ts';
+import { Breadcrumbs } from 'astro-breadcrumbs';
+import { getImage } from 'astro:assets';
+import { SITE_URL } from 'astro:env/client';
+import CardIcon from '~icons/lucide/credit-card';
+import CoffeeIcon from '~icons/lucide/coffee';
+import ExternalIcon from '~icons/lucide/external-link';
+import HeartIcon from '~icons/lucide/heart';
+import PlusIcon from '~icons/lucide/plus';
+import ReportIcon from '~icons/lucide/message-square-warning';
+import ShareIcon from '~icons/lucide/share-2';
+import StarIcon from '~icons/lucide/star';
+
+const [{ platforms, wallets }, content] = await Promise.all([
+  fetchFundingData(),
+  fetchSupportContent(),
+]);
+const { texts, amounts, faqs, landscape, portrait } = content;
+
+// Keyed by name; a platform unknown to the code gets the heart and only its CMS subtitle (SPEC I).
+const platformMeta: Record<string, { icon: typeof HeartIcon; subtitle: string }> = {
+  'Buy me a coffee': { icon: CoffeeIcon, subtitle: 'Einen Kaffee ausgeben' },
+  'GitHub Sponsors': { icon: HeartIcon, subtitle: 'Einmalig oder monatlich' },
+  'Ko-fi': { icon: CoffeeIcon, subtitle: 'Einen Kaffee spendieren, auch monatlich' },
+  PayPal: { icon: CardIcon, subtitle: 'Einmalig, über dein PayPal-Konto' },
+};
+const meta = (name: string) => platformMeta[name] ?? { icon: HeartIcon, subtitle: '' };
+
+const main = mainPlatform(platforms);
+const mainIsPaypal = main !== undefined && isPaypal(main.link);
+const others = platforms.filter((platform) => platform !== main);
+const MainIcon = main ? meta(main.name).icon : HeartIcon;
+const mainName = mainIsPaypal ? 'PayPal' : main?.name;
+const amountLabel = (amount?: number) =>
+  amount ? `${amount.toLocaleString('de-DE')} € mit PayPal geben` : `Mit ${mainName} geben`;
+const preselected = mainIsPaypal ? amounts.find((a) => a.preselected)?.amount : undefined;
+const mainHref = main && paypalHref(main.link, preselected);
+const mainSubtitle = main && (main.subtitle ?? meta(mainIsPaypal ? 'PayPal' : main.name).subtitle);
+
+// Art direction: a 4:5 portrait from 808px on, the uncut landscape below (SPEC D).
+const PORTRAIT_WIDTH = 440;
+const portraitImage =
+  portrait &&
+  (await getImage({
+    fit: 'cover',
+    format: 'avif',
+    height: (PORTRAIT_WIDTH * 5) / 4,
+    src: portrait.url,
+    width: PORTRAIT_WIDTH,
+    widths: [PORTRAIT_WIDTH, PORTRAIT_WIDTH * 2],
+  }));
+const ratio = (image: { height: number; width: number }, width: number) =>
+  Math.round((width * image.height) / image.width);
+const landscapeImage =
+  landscape &&
+  (await getImage({
+    format: 'avif',
+    height: ratio(landscape, 780),
+    src: landscape.url,
+    width: 780,
+    widths: [390, 780, 1170, 1560],
+  }));
+const picture = portraitImage ?? landscapeImage;
+
+const ogSource = landscape ?? portrait;
+const opengraphImage = ogSource
+  ? {
+      alt: texts.imageAlt,
+      height: '630',
+      sourceUrl: new URL(
+        (await getImage({ fit: 'cover', format: 'jpeg', height: 630, src: ogSource.url, width: 1200 })).src,
+        SITE_URL,
+      ).href,
+      type: 'image/jpeg',
+      width: '1200',
+    }
+  : await defaultOgImage(texts.seoTitle);
+
+const page = {
+  seo: {
+    canonical: canonicalUrl('/unterstuetzen', Astro.site),
+    opengraphDescription: texts.seoDescription,
+    opengraphImage,
+    opengraphType: 'website',
+  },
+  title: texts.seoTitle,
+};
+const crumbs = [
+  { href: '/', text: 'Start' },
+  { href: '/unterstuetzen', text: 'Unterstützen' },
+];
+const breadcrumbJson = jsonLd({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map(({ href, text }, i) => ({
+    '@type': 'ListItem',
+    item: { '@id': canonicalUrl(href, Astro.site), name: text },
+    position: i + 1,
+  })),
+});
+
+const help = [
+  { href: '/wort-vorschlagen', icon: PlusIcon, text: texts.suggestText, title: texts.suggestTitle },
+  {
+    external: true,
+    href: 'https://github.com/felix-berlin/berliner-schnauze/issues/new',
+    icon: ReportIcon,
+    text: texts.reportText,
+    title: texts.reportTitle,
+  },
+  { icon: ShareIcon, share: true, text: texts.shareText, title: texts.shareTitle },
+  {
+    external: true,
+    href: 'https://github.com/felix-berlin/berliner-schnauze',
+    icon: StarIcon,
+    text: texts.starText,
+    title: texts.starTitle,
+  },
+];
+Astro.cache?.set({ maxAge: 60, swr: 300 });
+---
+
+<Layout
+  bodyClasses='o-dot-ground'
+  content={seoData(page)}
+  footerCallout='none'
+  footerSupport={false}
+>
+  <div class='c-donation-page'>
+    <Breadcrumbs ariaLabel='Brotkrumen' crumbs={crumbs} schemaJsonScript={false}>
+      <span aria-hidden='true' slot='separator'>/</span>
+    </Breadcrumbs>
+
+    <div class='head' data-variant={picture ? undefined : 'single'}>
+      <div class='lead'>
+        <h1>{texts.title}</h1>
+        <p class='intro'>{texts.intro}</p>
+
+        {
+          mainIsPaypal && (
+            <fieldset class='amounts'>
+              <legend>{texts.amountsLegend}</legend>
+              <div class='pills'>
+                {[...amounts, { amount: undefined, name: texts.otherAmountLabel }].map(({ amount, name }) => (
+                  <label class='pill'>
+                    <input
+                      checked={amount !== undefined && amount === preselected}
+                      class='u-sr-only js-amount'
+                      data-href={paypalHref(main.link, amount)}
+                      data-label={amountLabel(amount)}
+                      name='amount'
+                      type='radio'
+                    />
+                    <span>
+                      {name}
+                      {amount !== undefined && <strong class='num'>{amount.toLocaleString('de-DE')} €</strong>}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )
+        }
+
+        {
+          main && (
+            <a
+              class='pay js-pay'
+              data-platform={main.name}
+              href={mainHref}
+              rel='noopener'
+              target='_blank'
+            >
+              <span class='pay-icon'>
+                <MainIcon aria-hidden='true' height='20' width='20' />
+              </span>
+              <span class='pay-text'>
+                <strong class='js-pay-label'>{amountLabel(preselected)}</strong>
+                {mainSubtitle && <small>{mainSubtitle}</small>}
+              </span>
+              <ExternalIcon aria-hidden='true' height='18' width='18' />
+              <span class='u-sr-only'>(öffnet neue Seite)</span>
+            </a>
+          )
+        }
+
+        {
+          others.length > 0 && (
+            <>
+              <p class='platforms-intro' id='platforms-intro'>
+                {texts.platformsIntro}
+              </p>
+              <ul aria-labelledby='platforms-intro' class='platforms u-list-reset'>
+                {others.map((platform) => {
+                  const { icon: Icon, subtitle } = meta(platform.name);
+                  const line = platform.subtitle ?? subtitle;
+                  return (
+                    <li>
+                      <a data-platform={platform.name} href={platform.link} rel='noopener' target='_blank'>
+                        <span class='box'>
+                          <Icon aria-hidden='true' height='18' width='18' />
+                        </span>
+                        <span class='platform-text'>
+                          <strong>{platform.name}</strong>
+                          {line && <small>{line}</small>}
+                        </span>
+                        <ExternalIcon aria-hidden='true' height='16' width='16' />
+                        <span class='u-sr-only'>(öffnet neue Seite)</span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )
+        }
+
+        {
+          wallets.length > 0 && (
+            <p class='crypto-link'>
+              {texts.cryptoLinkLead} <a href='#krypto'>{texts.cryptoLinkText}</a>
+            </p>
+          )
+        }
+      </div>
+
+      {
+        picture && (
+          <figure class='figure'>
+            <picture>
+              {landscapeImage && portraitImage && (
+                <source
+                  height={landscapeImage.attributes.height}
+                  media='(max-width: 807px)'
+                  sizes='100vw'
+                  srcset={landscapeImage.srcSet.attribute}
+                  type='image/avif'
+                  width={landscapeImage.attributes.width}
+                />
+              )}
+              <img
+                alt={texts.imageAlt}
+                fetchpriority='high'
+                height={picture.attributes.height}
+                sizes={portraitImage ? `${PORTRAIT_WIDTH}px` : '100vw'}
+                src={picture.src}
+                srcset={picture.srcSet.attribute}
+                width={picture.attributes.width}
+              />
+            </picture>
+            <figcaption>{texts.imageCaption}</figcaption>
+          </figure>
+        )
+      }
+    </div>
+
+    <DonationBackground {content} />
+
+    {
+      wallets.length > 0 && (
+        <section aria-labelledby='heading-crypto' class='block' id='krypto'>
+          <h2 id='heading-crypto'>{texts.cryptoHeading}</h2>
+          <p class='sub'>{texts.cryptoSubline}</p>
+          <DonationWallets client:visible wallets={wallets} />
+          <p class='warning'>{texts.cryptoWarning}</p>
+        </section>
+      )
+    }
+
+    <section aria-labelledby='heading-help' class='block'>
+      <h2 id='heading-help'>{texts.helpHeading}</h2>
+      <p class='sub'>{texts.helpSubline}</p>
+      <ul class='help u-list-reset'>
+        {
+          help.map(({ external, href, icon: Icon, share, text, title }) => (
+            <li>
+              <span class='box'>
+                <Icon aria-hidden='true' height='18' width='18' />
+              </span>
+              <div>
+                {share ? (
+                  <button class='action js-share' type='button'>
+                    {title}
+                  </button>
+                ) : (
+                  <a class='action' href={href} rel={external ? 'noopener' : undefined} target={external ? '_blank' : undefined}>
+                    {title}
+                    {external && <span class='u-sr-only'> (öffnet neue Seite)</span>}
+                  </a>
+                )}
+                <p>{text}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section aria-labelledby='heading-faq' class='block'>
+      <h2 id='heading-faq'>{texts.faqHeading}</h2>
+      <div class='faq'>
+        <BaseAccordion>
+          {
+            faqs.map(({ answer, question }) => (
+              <AccordionItem>
+                <AccordionTrigger level={3}>{question}</AccordionTrigger>
+                <AccordionContent>
+                  <p>{answer}</p>
+                </AccordionContent>
+              </AccordionItem>
+            ))
+          }
+        </BaseAccordion>
+      </div>
+    </section>
+
+    <p class='closing'>{texts.closing}</p>
+  </div>
+
+  <script set:html={breadcrumbJson} type='application/ld+json' />
+</Layout>
+
+<script>
+  import { createToastNotify } from '@stores/toastNotify.ts';
+  import { trackEvent } from '@utils/analytics';
+
+  const syncPay = () => {
+    const chosen = document.querySelector<HTMLInputElement>('.js-amount:checked');
+    const link = document.querySelector<HTMLAnchorElement>('.js-pay');
+    const label = link?.querySelector('.js-pay-label');
+    if (!chosen || !link || !label) return;
+    link.href = chosen.dataset['href'] ?? link.href;
+    label.textContent = chosen.dataset['label'] ?? '';
+  };
+
+  const share = async () => {
+    const url = new URL('/', location.origin).href;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: 'Berliner Schnauze', url });
+        return;
+      } catch (error) {
+        // The visitor closed the sheet: nothing to do. Any other failure falls back to copying.
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      createToastNotify({ status: 'success', title: 'Link kopiert' });
+    } catch {
+      createToastNotify({ status: 'error', text: url, title: 'Kopieren ging nich' });
+    }
+  };
+
+  // Delegated once per tab: survives client navigations without rewiring.
+  document.addEventListener('change', (event) => {
+    if ((event.target as Element).matches('.js-amount')) syncPay();
+  });
+  document.addEventListener('click', (event) => {
+    const target = event.target as Element;
+    if (target.closest('.js-share')) void share();
+    const platform = target.closest<HTMLElement>('.c-donation-page [data-platform]');
+    if (platform) trackEvent('Donation', 'open-platform', platform.dataset['platform'] ?? '');
+  });
+  // The browser restores the chosen radio on back navigation.
+  document.addEventListener('astro:page-load', syncPay);
+  window.addEventListener('pageshow', syncPay);
+</script>

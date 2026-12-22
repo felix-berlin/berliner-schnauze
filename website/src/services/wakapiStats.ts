@@ -11,11 +11,14 @@ interface CachedStats {
   fetchedAt: number;
   hours: number;
   minutes: number;
+  since?: string;
 }
 
 export interface WakapiStats {
   hours: number;
   minutes: number;
+  /** First day Wakapi counted (`YYYY-MM-DD`). */
+  since?: string;
 }
 
 const CACHE_FILE = join(process.cwd(), ".astro/wakapi-stats.json");
@@ -43,34 +46,38 @@ function writeCache(stats: CachedStats) {
   }
 }
 
-// The e2e server renders a fixed line instead of live hours, so footer and Anki screenshots do not drift.
-const E2E_STATS: WakapiStats = { hours: 120, minutes: 0 };
+// The e2e server renders a fixed line instead of live hours, so footer, Anki and /unterstuetzen screenshots do not drift.
+const E2E_STATS: WakapiStats = { hours: 120, minutes: 0, since: "2022-10-28" };
 
 async function loadStats(): Promise<WakapiStats> {
   if (isE2eServer()) return E2E_STATS;
   if (!WAKAPI_API_KEY) return { hours: 0, minutes: 0 };
 
   const cached = readCache();
-  if (cached) return { hours: cached.hours, minutes: cached.minutes };
+  if (cached) return { hours: cached.hours, minutes: cached.minutes, since: cached.since };
 
   // Use the cached WakaTime-compat all-time endpoint. /api/summary?interval=any
   // is not a valid interval and triggers an unbounded aggregation that never
   // completes within the fetch timeout; this endpoint is precomputed (~500ms).
-  const json = await fetchJson<{ data?: { total_seconds?: number } }>(
+  const json = await fetchJson<{
+    data?: { range?: { start_date?: string }; total_seconds?: number };
+  }>(
     `${WAKAPI_HOST}/api/compat/wakatime/v1/users/current/all_time_since_today?project=berliner-schnauze`,
     { Authorization: `Bearer ${Buffer.from(WAKAPI_API_KEY).toString("base64")}` },
     "Wakapi stats",
   );
-  if (!json) {
+  const totalSeconds = json?.data?.total_seconds;
+  if (!json || typeof totalSeconds !== "number") {
+    // A failed request is already logged by fetchJson.
+    if (json) console.warn("[wakapi] response without total_seconds");
     writeCache({ failed: true, fetchedAt: Date.now(), hours: 0, minutes: 0 });
     return { hours: 0, minutes: 0 };
   }
-
-  const totalSeconds = json.data?.total_seconds ?? 0;
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
-  writeCache({ fetchedAt: Date.now(), hours, minutes });
-  return { hours, minutes };
+  const since = json.data?.range?.start_date;
+  writeCache({ fetchedAt: Date.now(), hours, minutes, since });
+  return { hours, minutes, since };
 }
 
 // The footer renders on every page: refresh hourly instead of re-reading and re-parsing the cache file

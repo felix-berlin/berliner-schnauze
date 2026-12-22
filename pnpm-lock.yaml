@@ -492,6 +492,9 @@ importers:
       jsdom:
         specifier: 31.3.0
         version: 31.3.0
+      jsqr:
+        specifier: ^1.4.0
+        version: 1.4.0
       postcss-html:
         specifier: 2.0.1
         version: 2.0.1(postcss@8.5.35)
@@ -6920,6 +6923,9 @@ packages:
   jsox@1.2.121:
     resolution: {integrity: sha512-9Ag50tKhpTwS6r5wh3MJSAvpSof0UBr39Pto8OnzFT32Z/pAbxAsKHzyvsyMEHVslELvHyO/4/jaQELHk8wDcw==}
     hasBin: true
+
+  jsqr@1.4.0:
+    resolution: {integrity: sha512-dxLob7q65Xg2DvstYkRpkYtmKm2sPJ9oFhrhmudT1dZvNFFTlroai3AWSpLey/w5vMcLBXRgOJsbXpdN9HzU/A==}
 
   kareem@3.4.1:
     resolution: {integrity: sha512-UlgCAFNAdk/HLSsbfkmbH8pJqpEN52Ek8RG53Ys1i3Q3gbCQruSrWpplZlgIGyDHX/LNoLW97ei3OG43s7UhUA==}
@@ -16152,6 +16158,8 @@ snapshots:
   jsonpointer@5.0.1: {}
 
   jsox@1.2.121: {}
+
+  jsqr@1.4.0: {}
 
   kareem@3.4.1: {}
 

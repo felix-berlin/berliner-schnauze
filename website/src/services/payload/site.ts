@@ -3,8 +3,9 @@ import type { Affiliate, Config } from "payload-app";
 import { ttl } from "@services/cache.ts";
 import { getPayloadClient } from "@services/payload.ts";
 
-const global = <S extends keyof Config["globals"]>(slug: S) =>
-  ttl(60_000, async () => (await getPayloadClient()).findGlobal({ depth: 0, slug }));
+/** A global, cached for a minute. `depth: 1` where uploads are needed as documents. */
+export const global = <S extends keyof Config["globals"]>(slug: S, depth = 0) =>
+  ttl(60_000, async () => (await getPayloadClient()).findGlobal({ depth, slug }));
 
 const navigation = global("navigation");
 const affiliate = global("affiliate");
@@ -47,6 +48,8 @@ export const fetchAffiliateData = async (): Promise<AffiliateData> => {
 export interface FundingPlatform {
   link: string;
   name: string;
+  primary?: boolean | undefined;
+  subtitle?: string | undefined;
 }
 
 export interface FundingWallet {
@@ -55,18 +58,23 @@ export interface FundingWallet {
 }
 
 export interface FundingData {
-  /** Short promises atop /spenden ("Keene Werbung", ...). */
-  highlights: string[];
   platforms: FundingPlatform[];
   wallets: FundingWallet[];
 }
 
 export const fetchFundingData = async (): Promise<FundingData> => {
-  const { donationHighlights, platforms, wallets } = await company();
+  const { platforms, wallets } = await company();
   return {
-    highlights: donationHighlights ?? [],
-    platforms: (platforms ?? []).map(({ link, name }) => ({ link, name })),
-    wallets: (wallets ?? []).map(({ address, chains }) => ({ address, chains: chains ?? [] })),
+    platforms: (platforms ?? []).map(({ link, name, primary, subtitle }) => ({
+      link: link.trim(),
+      name,
+      primary: primary || undefined,
+      subtitle: subtitle?.trim() || undefined,
+    })),
+    wallets: (wallets ?? []).map(({ address, chains }) => ({
+      address: address.trim(),
+      chains: chains ?? [],
+    })),
   };
 };
 

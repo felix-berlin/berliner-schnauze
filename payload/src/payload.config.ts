@@ -30,6 +30,7 @@ import { CacheStamp } from "./globals/CacheStamp";
 import { Company } from "./globals/Company";
 import { Home } from "./globals/Home";
 import { Navigation } from "./globals/Navigation";
+import { SupportPage } from "./globals/SupportPage";
 import { WordPage } from "./globals/WordPage";
 import { withCacheStamp, withCacheStampGlobal } from "./hooks/cacheStamp";
 import { withIndexNow } from "./hooks/indexNow";
@@ -82,7 +83,7 @@ export default buildConfig({
     .map(withIndexNow)
     .map(withCacheStamp),
   globals: [
-    ...[Navigation, Affiliate, Company, Home, Anki, WordPage].map(withDrafts),
+    ...[Navigation, Affiliate, Company, Home, Anki, WordPage, SupportPage].map(withDrafts),
     CacheStamp,
   ].map(withCacheStampGlobal),
   editor: lexicalEditor({

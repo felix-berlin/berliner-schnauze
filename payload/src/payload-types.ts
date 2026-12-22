@@ -156,6 +156,7 @@ export interface Config {
     home: Home;
     anki: Anki;
     'word-page': WordPage;
+    'support-page': SupportPage;
     'cache-stamp': CacheStamp;
     'payload-jobs-stats': PayloadJobsStat;
   };
@@ -166,6 +167,7 @@ export interface Config {
     home: HomeSelect<false> | HomeSelect<true>;
     anki: AnkiSelect<false> | AnkiSelect<true>;
     'word-page': WordPageSelect<false> | WordPageSelect<true>;
+    'support-page': SupportPageSelect<false> | SupportPageSelect<true>;
     'cache-stamp': CacheStampSelect<false> | CacheStampSelect<true>;
     'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
@@ -1236,6 +1238,16 @@ export interface PayloadMcpApiKey {
      */
     update?: boolean | null;
   };
+  supportPage?: {
+    /**
+     * Allow clients to find support-page global.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to update support-page global.
+     */
+    update?: boolean | null;
+  };
   'payload-mcp-tool'?: {
     /**
      * Veröffentlicht den gespeicherten neuesten Entwurf jedes Dokuments unverändert (words, posts, changelogs, themen, word-types, pages; bis 100 ids). Nur nach ausdrücklicher Freigabe genau dieser Dokumente durch den Owner.
@@ -2103,6 +2115,12 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         find?: T;
         update?: T;
       };
+  supportPage?:
+    | T
+    | {
+        find?: T;
+        update?: T;
+      };
   'payload-mcp-tool'?:
     | T
     | {
@@ -2273,12 +2291,17 @@ export interface Affiliate {
 export interface Company {
   id: number;
   /**
-   * Spenden-Plattformen (Footer und /spenden).
+   * Spenden-Plattformen (/unterstuetzen).
    */
   platforms?:
     | {
         name: string;
         link: string;
+        subtitle?: string | null;
+        /**
+         * Der große Knopf auf /unterstuetzen, ohne Markierung PayPal.
+         */
+        primary?: boolean | null;
         id?: string | null;
       }[]
     | null;
@@ -2293,7 +2316,7 @@ export interface Company {
       }[]
     | null;
   /**
-   * Kurze Versprechen oben auf /spenden, z. B. „Keene Werbung“.
+   * Ungenutzt seit /unterstuetzen; wird in einem späteren Release gelöscht.
    */
   donationHighlights?: string[] | null;
   socialMedia?:
@@ -2471,6 +2494,87 @@ export interface WordPage {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "support-page".
+ */
+export interface SupportPage {
+  id: number;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  title?: string | null;
+  intro?: string | null;
+  amountsLegend?: string | null;
+  amounts?:
+    | {
+        name: string;
+        amount: number;
+        preselected?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  otherAmountLabel?: string | null;
+  platformsIntro?: string | null;
+  cryptoLinkLead?: string | null;
+  cryptoLinkText?: string | null;
+  imagePortrait?: (number | null) | Media;
+  imageLandscape?: (number | null) | Media;
+  imageCaption?: string | null;
+  imageAlt?: string | null;
+  backgroundHeading?: string | null;
+  backgroundSubline?: string | null;
+  hoursLabel?: string | null;
+  /**
+   * {seit} = „ seit Oktober 2022“
+   */
+  hoursNote?: string | null;
+  /**
+   * {start} = Projektstart
+   */
+  costsLabel?: string | null;
+  /**
+   * {monate} = angefangene Monate
+   */
+  costsNote?: string | null;
+  /**
+   * Posten auf dem Kassenbon, Euro pro Monat.
+   */
+  costs?:
+    | {
+        label: string;
+        amount: number;
+        id?: string | null;
+      }[]
+    | null;
+  costsAsOf?: string | null;
+  projectStart?: string | null;
+  bonThanks?: string | null;
+  cryptoHeading?: string | null;
+  cryptoSubline?: string | null;
+  cryptoWarning?: string | null;
+  helpHeading?: string | null;
+  helpSubline?: string | null;
+  suggestTitle?: string | null;
+  suggestText?: string | null;
+  reportTitle?: string | null;
+  reportText?: string | null;
+  shareTitle?: string | null;
+  shareText?: string | null;
+  starTitle?: string | null;
+  starText?: string | null;
+  faqHeading?: string | null;
+  faqs?:
+    | {
+        question: string;
+        answer: string;
+        id?: string | null;
+      }[]
+    | null;
+  closing?: string | null;
+  _status?: ('draft' | 'published') | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "cache-stamp".
  */
 export interface CacheStamp {
@@ -2575,6 +2679,8 @@ export interface CompanySelect<T extends boolean = true> {
     | {
         name?: T;
         link?: T;
+        subtitle?: T;
+        primary?: T;
         id?: T;
       };
   wallets?:
@@ -2685,6 +2791,75 @@ export interface AnkiSelect<T extends boolean = true> {
  */
 export interface WordPageSelect<T extends boolean = true> {
   storyPrompt?: T;
+  _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "support-page_select".
+ */
+export interface SupportPageSelect<T extends boolean = true> {
+  seoTitle?: T;
+  seoDescription?: T;
+  title?: T;
+  intro?: T;
+  amountsLegend?: T;
+  amounts?:
+    | T
+    | {
+        name?: T;
+        amount?: T;
+        preselected?: T;
+        id?: T;
+      };
+  otherAmountLabel?: T;
+  platformsIntro?: T;
+  cryptoLinkLead?: T;
+  cryptoLinkText?: T;
+  imagePortrait?: T;
+  imageLandscape?: T;
+  imageCaption?: T;
+  imageAlt?: T;
+  backgroundHeading?: T;
+  backgroundSubline?: T;
+  hoursLabel?: T;
+  hoursNote?: T;
+  costsLabel?: T;
+  costsNote?: T;
+  costs?:
+    | T
+    | {
+        label?: T;
+        amount?: T;
+        id?: T;
+      };
+  costsAsOf?: T;
+  projectStart?: T;
+  bonThanks?: T;
+  cryptoHeading?: T;
+  cryptoSubline?: T;
+  cryptoWarning?: T;
+  helpHeading?: T;
+  helpSubline?: T;
+  suggestTitle?: T;
+  suggestText?: T;
+  reportTitle?: T;
+  reportText?: T;
+  shareTitle?: T;
+  shareText?: T;
+  starTitle?: T;
+  starText?: T;
+  faqHeading?: T;
+  faqs?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  closing?: T;
   _status?: T;
   updatedAt?: T;
   createdAt?: T;

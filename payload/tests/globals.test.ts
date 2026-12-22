@@ -128,4 +128,35 @@ describe("globals round-trip", () => {
     expect(doc.wallets?.[0]).toMatchObject(data.wallets[0]!);
     expect(doc.socialMedia?.[0]).toMatchObject(data.socialMedia[0]!);
   });
+
+  it("support-page starts with the SPEC defaults and company platforms keep subtitle and primary", async () => {
+    const payload = await getTestPayload();
+    await payload.updateGlobal({
+      slug: "support-page",
+      data: { costs: [{ label: "Server", amount: 2.5 }] },
+    });
+    const page = await payload.findGlobal({ slug: "support-page" });
+    expect(page.title).toBe("Haste ma ’nen Euro?");
+    expect(page.projectStart).toContain("2022-01-22");
+    expect(page.costs?.[0]).toMatchObject({ label: "Server", amount: 2.5 });
+
+    const platform = {
+      name: "Ko-fi",
+      link: "https://ko-fi.com/x",
+      subtitle: "Kaffee",
+      primary: true,
+    };
+    await payload.updateGlobal({ slug: "company", data: { platforms: [platform] } });
+    const company = await payload.findGlobal({ slug: "company" });
+    expect(company.platforms?.[0]).toMatchObject(platform);
+  });
+
+  it("company refuses a link without https and an address with stray characters", async () => {
+    const payload = await getTestPayload();
+    const save = (data: object) => payload.updateGlobal({ slug: "company", data });
+    for (const link of ["paypal.me/x", "http://paypal.me/x", "https://"])
+      await expect(save({ platforms: [{ name: "PayPal", link }] })).rejects.toThrow();
+    for (const address of ["bc1qtest ", "bc1q\ntest", "bc1q\u200btest"])
+      await expect(save({ wallets: [{ address, chains: ["Bitcoin"] }] })).rejects.toThrow();
+  });
 });

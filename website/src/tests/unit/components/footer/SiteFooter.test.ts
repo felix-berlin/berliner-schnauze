@@ -68,6 +68,13 @@ const textOf = (html: string) => {
 };
 
 describe("SiteFooter", () => {
+  it("drops the support column on request and keeps the other two", async () => {
+    const html = await render({ mode: "sign", support: false });
+    expect(textOf(html)).not.toContain("Unterstütz dit Projekt");
+    expect(html).toContain('data-variant="two"');
+    expect(html).not.toContain('href="/unterstuetzen"');
+  });
+
   it("links to the internal pages, the support page, settings and the legal pages", async () => {
     const html = await render({ mode: "sign" });
     for (const href of [
@@ -76,7 +83,7 @@ describe("SiteFooter", () => {
       "/games/berliner-oder-nicht",
       "/magazin",
       "/wort-vorschlagen",
-      "/spenden",
+      "/unterstuetzen",
       "/changelog",
       "/impressum",
       "/datenschutz",

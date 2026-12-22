@@ -28,7 +28,7 @@ test.describe("Footer v21", () => {
       "/games/berliner-oder-nicht",
       "/magazin",
       "/wort-vorschlagen",
-      "/spenden",
+      "/unterstuetzen",
       "/changelog",
       "/impressum",
       "/datenschutz",
@@ -57,6 +57,19 @@ test.describe("Footer v21", () => {
       "Unterstütz dit Projekt",
       "Über ditt Wörterbuch",
     ]);
+  });
+
+  test("has no support column on /unterstuetzen, two columns, and the word sign", async ({
+    page,
+  }) => {
+    await page.goto("/unterstuetzen");
+    await expect(footer(page).getByRole("heading", { level: 2 })).toHaveText([
+      "Kiek ooch ma hier",
+      "Über ditt Wörterbuch",
+    ]);
+    await expect(page.locator(".c-footer-callout")).toHaveCount(0);
+    await footer(page).scrollIntoViewIfNeeded();
+    await expect(sign(page)).toBeVisible();
   });
 
   test("Noch eens swaps the word, keeps the focus and the height", async ({ page }) => {

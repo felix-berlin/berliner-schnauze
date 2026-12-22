@@ -14,7 +14,7 @@ import { berlinDay } from "../lib/wordStats";
 import { PNG_4X3, WAV } from "./fixtures";
 import { seedHome } from "./homeSeed";
 import { seedHomeStats } from "./homeStatsSeed";
-import { affiliate, company, navigation } from "./siteData";
+import { affiliate, company, navigation, supportPage } from "./siteData";
 
 export const E2E_WORD_SLUGS = [
   "aasen",
@@ -755,6 +755,10 @@ export async function seedE2e(payload: Payload): Promise<void> {
 
   await payload.updateGlobal({ data: navigation as never, slug: "navigation" });
   await payload.updateGlobal({ data: company as never, slug: "company" });
+  await payload.updateGlobal({
+    data: { ...supportPage, imagePortrait: media.id, imageLandscape: media.id } as never,
+    slug: "support-page",
+  });
   // The first book is the one of "bewegung-gehen", the first thema of the full word "abjang" (the footer book card).
   await payload.updateGlobal({
     data: {

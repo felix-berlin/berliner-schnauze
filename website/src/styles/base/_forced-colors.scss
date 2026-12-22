@@ -14,7 +14,8 @@
 
     [aria-pressed="true"],
     [aria-current]:not([aria-current="false"]),
-    [aria-selected="true"] {
+    [aria-selected="true"],
+    .c-donation-page input:checked + span {
       outline: 2px solid Highlight;
       outline-offset: -2px;
     }

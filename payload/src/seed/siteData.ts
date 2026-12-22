@@ -34,7 +34,7 @@ export const navigation = {
     },
     {
       title: "Projekt unterstützen",
-      link: "/spenden",
+      link: "/unterstuetzen",
       rel: null,
       description: null,
     },
@@ -97,6 +97,17 @@ export const navigation = {
       description: null,
     },
   ],
+};
+
+/** Invented costs for /unterstuetzen; the texts come from the field defaults. */
+export const supportPage = {
+  costs: [
+    { label: "Server", amount: 9 },
+    { label: "Domain", amount: 2 },
+    { label: "Backups", amount: 1 },
+  ],
+  costsAsOf: "2026-12-01",
+  projectStart: "2022-01-22",
 };
 
 export const company = {

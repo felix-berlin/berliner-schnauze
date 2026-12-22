@@ -3,13 +3,6 @@
 // Wort vorschlagen as a page (handoff/vorschlag-v1/SPEC.md F): breadcrumb, H1, intro and a grid of the form card and
 // the side column; below 808px ("word") one column. Parts: .title, .lede, .grid, .card, .side, .h2, .steps.
 @layer objects {
-  // The beige ground with a dot grid behind the page (SPEC F); the card on it is white.
-  .o-vorschlag-ground {
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC F: 22px dot grid, no token
-    background: var(--color-surface-ground)
-      radial-gradient(var(--color-surface-dot) 1.1px, transparent 1.2px) 0 0 / 22px 22px;
-  }
-
   .o-vorschlag-page {
     --_max: 1144px; // SPEC F container width
     --_form: 640px; // SPEC F form column

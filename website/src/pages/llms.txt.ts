@@ -112,7 +112,7 @@ export const GET: APIRoute = async ({ site: origin }) => {
       "/wort-vorschlagen",
       "fehlendes Wort oder fehlende Redewendung melden",
     ),
-    link("Spenden", "/spenden", "das Projekt unterstützen"),
+    link("Spenden", "/unterstuetzen", "das Projekt unterstützen"),
     "",
     "## Optional",
     "",

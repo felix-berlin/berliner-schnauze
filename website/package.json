@@ -89,6 +89,7 @@
     "browserslist-useragent-regexp": "5.0.1",
     "eslint-plugin-astro": "3.2.3",
     "jsdom": "31.3.0",
+    "jsqr": "^1.4.0",
     "postcss-html": "2.0.1",
     "postcss-preset-env": "11.6.3",
     "postcss-scss": "4.0.9",

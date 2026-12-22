@@ -36,6 +36,26 @@ beforeEach(() => {
 });
 
 describe("getWakapiStats", () => {
+  it("passes the start date on, also from the cache", async () => {
+    fetchJson.mockResolvedValue({
+      data: { range: { start_date: "2022-10-28" }, total_seconds: 3600 },
+    });
+    expect((await loadStats())?.since).toBe("2022-10-28");
+    expect(JSON.parse(writeFileSync.mock.calls[0]?.[1] as string)).toMatchObject({
+      since: "2022-10-28",
+    });
+    vi.resetModules();
+    readFileSync.mockReturnValue(
+      JSON.stringify({ fetchedAt: Date.now(), hours: 1, minutes: 0, since: "2023-01-01" }),
+    );
+    expect((await loadStats())?.since).toBe("2023-01-01");
+  });
+
+  it("serves an old cache file without a start date", async () => {
+    readFileSync.mockReturnValue(JSON.stringify({ fetchedAt: Date.now(), hours: 7, minutes: 1 }));
+    expect((await loadStats())?.since).toBeUndefined();
+  });
+
   it("returns zeros without an API key", async () => {
     mockKey("");
 
@@ -46,7 +66,7 @@ describe("getWakapiStats", () => {
   it("returns the fixed e2e hours on the e2e server without calling Wakapi", async () => {
     mockKey("secret", "1");
 
-    expect(await loadStats()).toEqual({ hours: 120, minutes: 0 });
+    expect(await loadStats()).toEqual({ hours: 120, minutes: 0, since: "2022-10-28" });
     expect(fetchJson).not.toHaveBeenCalled();
   });
 

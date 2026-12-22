@@ -1,0 +1,8 @@
+@use "@styles/mixins" as mx;
+
+// Body class of /wort-vorschlagen and /unterstuetzen: the beige ground with the site's dot grid.
+@layer objects {
+  .o-dot-ground {
+    @include mx.warm-ground;
+  }
+}

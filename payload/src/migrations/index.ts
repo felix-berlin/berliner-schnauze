@@ -59,6 +59,7 @@ import * as migration_20261216_123004_changelogs from './20261216_123004_changel
 import * as migration_20261216_140904_changelog_hero_image from './20261216_140904_changelog_hero_image';
 import * as migration_20261220_204951_themen_h1 from './20261220_204951_themen_h1';
 import * as migration_20261221_170910_suggestions_more_word_fields from './20261221_170910_suggestions_more_word_fields';
+import * as migration_20261222_010718_company_support_page from './20261222_010718_company_support_page';
 
 export const migrations = [
   {
@@ -364,6 +365,11 @@ export const migrations = [
   {
     up: migration_20261221_170910_suggestions_more_word_fields.up,
     down: migration_20261221_170910_suggestions_more_word_fields.down,
-    name: '20261221_170910_suggestions_more_word_fields'
+    name: '20261221_170910_suggestions_more_word_fields',
+  },
+  {
+    up: migration_20261222_010718_company_support_page.up,
+    down: migration_20261222_010718_company_support_page.down,
+    name: '20261222_010718_company_support_page'
   },
 ];

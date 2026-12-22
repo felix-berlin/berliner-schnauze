@@ -5,9 +5,3 @@
   border-start-end-radius: var(--radius-sm);
   border-end-end-radius: var(--radius-sm);
 }
-
-// Tinted chip/card with dashed orange hairline (donation page, wallets).
-@mixin paper-chip {
-  background: var(--color-surface-chip);
-  border: 1px dashed var(--color-surface-placeholder); // colour inventory R13 → R12
-}

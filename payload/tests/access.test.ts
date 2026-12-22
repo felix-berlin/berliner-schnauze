@@ -29,6 +29,7 @@ const lockedGlobals = [
   "home",
   "anki",
   "word-page",
+  "support-page",
   "cache-stamp",
 ] as const;
 

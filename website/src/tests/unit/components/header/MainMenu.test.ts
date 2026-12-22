@@ -63,7 +63,7 @@ describe("MainMenu.vue", () => {
   it("drops the discover column when no CMS item has a description", async () => {
     const MainMenu = (await import("@components/header/MainMenu.vue")).default;
     const wrapper = mount(MainMenu, {
-      props: { menuItems: [{ link: "/spenden", title: "Spenden" }] },
+      props: { menuItems: [{ link: "/unterstuetzen", title: "Spenden" }] },
     });
     expect(wrapper.text()).not.toContain("Entdecken");
   });
@@ -115,7 +115,7 @@ describe("MainMenu.vue", () => {
       "/games/berliner-oder-nicht",
       "/magazin",
       "/settings",
-      "/spenden",
+      "/unterstuetzen",
       "/wort",
       "/wort-vorschlagen",
     ];

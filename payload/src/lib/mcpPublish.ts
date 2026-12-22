@@ -24,6 +24,7 @@ export const MCP_GLOBALS = [
   "company",
   "navigation",
   "affiliate",
+  "support-page",
 ] as const;
 /** What each editable global holds, for the tool descriptions in `mcp.ts`; the type keeps it in step with `MCP_GLOBALS`. */
 export const MCP_GLOBAL_LABELS: Record<(typeof MCP_GLOBALS)[number], string> = {
@@ -33,6 +34,7 @@ export const MCP_GLOBAL_LABELS: Record<(typeof MCP_GLOBALS)[number], string> = {
   company: "Plattformen, Spenden, Social Links",
   navigation: "Navigation",
   affiliate: "Buchempfehlungen",
+  "support-page": "Spendenseite (/unterstuetzen)",
 };
 type DocCollection = (typeof MCP_DOC_COLLECTIONS)[number];
 

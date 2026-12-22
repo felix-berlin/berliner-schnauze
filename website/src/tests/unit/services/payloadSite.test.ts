@@ -52,6 +52,20 @@ describe("fetchMenu", () => {
 });
 
 describe("fetchFundingData", () => {
+  it("keeps subtitle and primary of a platform and drops empty ones", async () => {
+    findGlobal.mockResolvedValue({
+      platforms: [
+        { link: "https://ko-fi.com/x", name: "Ko-fi", primary: true, subtitle: " Kaffee " },
+        { link: "https://paypal.me/x", name: "PayPal", primary: false, subtitle: "" },
+      ],
+    });
+    const { fetchFundingData } = await load();
+    expect((await fetchFundingData()).platforms).toEqual([
+      { link: "https://ko-fi.com/x", name: "Ko-fi", primary: true, subtitle: "Kaffee" },
+      { link: "https://paypal.me/x", name: "PayPal" },
+    ]);
+  });
+
   it("passes platforms and wallets through without the row ids", async () => {
     findGlobal.mockResolvedValue({
       donationHighlights: ["Keene Werbung"],
@@ -60,7 +74,6 @@ describe("fetchFundingData", () => {
     });
     const { fetchFundingData } = await load();
     expect(await fetchFundingData()).toEqual({
-      highlights: ["Keene Werbung"],
       platforms: [{ link: "https://ko-fi.com/x", name: "Ko-fi" }],
       wallets: [{ address: "0xA", chains: ["Ethereum", "Base"] }],
     });
@@ -69,7 +82,7 @@ describe("fetchFundingData", () => {
   it("returns empty arrays when the global is empty", async () => {
     findGlobal.mockResolvedValue({ platforms: null, wallets: null });
     const { fetchFundingData } = await load();
-    expect(await fetchFundingData()).toEqual({ highlights: [], platforms: [], wallets: [] });
+    expect(await fetchFundingData()).toEqual({ platforms: [], wallets: [] });
   });
 });
 
@@ -140,5 +153,14 @@ describe("fetchAffiliateData", () => {
     findGlobal.mockResolvedValue({});
     const { fetchAffiliateData } = await load();
     expect(await fetchAffiliateData()).toEqual({ books: [], disclaimers: [] });
+  });
+});
+
+describe("fetchSupportContent", () => {
+  it("reads the global with its images populated", async () => {
+    findGlobal.mockResolvedValue({ title: "Aus dem CMS" });
+    const { fetchSupportContent } = await import("@services/payload/supportPage.ts");
+    expect((await fetchSupportContent()).texts.title).toBe("Aus dem CMS");
+    expect(findGlobal).toHaveBeenCalledWith({ depth: 1, slug: "support-page" });
   });
 });

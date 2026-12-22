@@ -1,0 +1,93 @@
+---
+// „Was dahintersteckt“: hours, projected costs and the bon. Its own component, so that the page streams without
+// waiting for Wakapi. Styled by the page (`_donation-page.scss`, .background).
+import type { SupportContent } from '@services/payload/supportPage.ts';
+
+import { euro, formatDate, monthlyCosts, projectedCosts, sinceSuffix, startedMonths } from '@lib/support.ts';
+import { getWakapiStats } from '@services/wakapiStats.ts';
+
+interface Props {
+  content: SupportContent;
+}
+
+const { costs, costsAsOf, projectStart, texts } = Astro.props.content;
+const { hours, since } = await getWakapiStats();
+
+const months = startedMonths(projectStart, new Date());
+const showBackground = hours > 0 || costs.length > 0;
+const hoursText = hours.toLocaleString('de-DE');
+const fill = (text: string) =>
+  text
+    .replace('{seit}', sinceSuffix(since))
+    .replace('{start}', formatDate(projectStart, { day: 'numeric', month: 'long', year: 'numeric' }))
+    .replace('{monate}', String(months));
+---
+
+{
+  showBackground && (
+    <section aria-labelledby='heading-background' class='background' data-variant={costs.length ? undefined : 'single'}>
+      <div>
+        <h2 id='heading-background'>{texts.backgroundHeading}</h2>
+        <p class='sub'>{texts.backgroundSubline}</p>
+        <dl class='stats'>
+          {hours > 0 && (
+            <div>
+              <dt>{texts.hoursLabel}</dt>
+              <dd class='figure-value'>
+                <span class='num'>{hoursText}</span> <span class='unit'>Stunden</span>
+              </dd>
+              <dd>{fill(texts.hoursNote)}</dd>
+            </div>
+          )}
+          {costs.length > 0 && months > 0 && (
+            <div>
+              <dt>{fill(texts.costsLabel)}</dt>
+              <dd class='figure-value'>
+                <span class='num'>{projectedCosts(costs, months).toLocaleString('de-DE')}</span>{' '}
+                <span class='unit'>Euro</span>
+              </dd>
+              <dd>{fill(texts.costsNote)}</dd>
+            </div>
+          )}
+        </dl>
+      </div>
+
+      {costs.length > 0 && (
+        <div class='bon-shadow'>
+          <div class='bon'>
+            <table>
+              <caption>
+                <strong>Berliner Schnauze</strong>
+                <span>Kosten pro Monat</span>
+              </caption>
+              <tbody>
+                {costs.map(({ amount, label }) => (
+                  <tr>
+                    <th scope='row'>{label}</th>
+                    <td>{euro(amount)}</td>
+                  </tr>
+                ))}
+                <tr class='sum'>
+                  <th scope='row'>Summe</th>
+                  <td>{euro(monthlyCosts(costs))} €</td>
+                </tr>
+                {hours > 0 && (
+                  <tr class='time'>
+                    <th scope='row'>Zeit, {hoursText} Std</th>
+                    <td>
+                      0,00 €<span class='u-sr-only'>, nicht berechnet</span>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+            <p class='bon-foot'>
+              {costsAsOf && <span>Stand {formatDate(costsAsOf, { month: '2-digit', year: 'numeric' })}</span>}
+              <span>{texts.bonThanks}</span>
+            </p>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
