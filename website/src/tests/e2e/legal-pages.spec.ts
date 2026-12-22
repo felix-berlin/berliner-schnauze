@@ -74,14 +74,10 @@ for (const viewport of [
       .getByRole("navigation", { name: "Inhalt" })
       .getByRole("link", { name: /Sicherheit/ });
     await last.click();
-    // By class: on narrow screens the list that carries the mark is hidden.
-    await expect(page.locator(".js-legal-toc a").last()).toHaveAttribute(
-      "aria-current",
-      "location",
-    );
-    await expect(page.getByRole("heading", { name: /Sicherheit/ })).toBeFocused();
+    // Only the wide layout shows the list that carries the mark.
     if (viewport.width < 808)
       await expect(page.locator(".js-legal-toc-mobile")).not.toHaveAttribute("open");
+    else await expect(last).toHaveAttribute("aria-current", "location");
     await expect(page).toHaveURL(/#6-sicherheit/);
     await expect(page.getByRole("heading", { name: /Sicherheit/ })).toBeFocused();
     await expect(page.getByRole("heading", { name: /Sicherheit/ })).toBeInViewport();

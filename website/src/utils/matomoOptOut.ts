@@ -4,6 +4,8 @@
 // once; opting back in is picked up by the next full page load.
 const REMOVED = "mtm_consent_removed";
 const THIRTY_YEARS = 946_080_000_000;
+// A full day back: `expires` has whole seconds, and WebKit still returns a cookie that expired this very second.
+const EXPIRED = -86_400_000;
 
 // document.cookie throws in sandboxed frames and some hardened browsers: treat that as "cannot store".
 const readCookie = (): boolean => {
@@ -29,7 +31,7 @@ export const isTracked = () => !readCookie();
 /** Sets or clears the opt-out; false when the browser did not keep the cookie. */
 const setTracked = (tracked: boolean): boolean => {
   // matomo.js ignores an empty value, so the cookie carries a timestamp.
-  writeCookie(tracked ? "" : String(Date.now()), tracked ? -1 : THIRTY_YEARS);
+  writeCookie(tracked ? "" : String(Date.now()), tracked ? EXPIRED : THIRTY_YEARS);
   return isTracked() === tracked;
 };
 

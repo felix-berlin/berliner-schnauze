@@ -84,4 +84,16 @@ describe("matomo opt-out", () => {
     document.dispatchEvent(new Event("astro:page-load"));
     expect(document.querySelectorAll("#matomo-opt-out input")).toHaveLength(1);
   });
+
+  // WebKit keeps a cookie whose expiry is the current second, which `now - 1ms` becomes in `expires`.
+  it("expires the cookie well in the past when tracking is switched on again", () => {
+    const written: string[] = [];
+    vi.spyOn(document, "cookie", "set").mockImplementation((value) => void written.push(value));
+    const root = document.createElement("div");
+    renderMatomoOptOut(root);
+    root.querySelector("input")!.dispatchEvent(new Event("change"));
+    const expires = /expires=([^;]+)/.exec(written[0]!)![1]!;
+    expect(Date.now() - Date.parse(expires)).toBeGreaterThan(3_600_000);
+    vi.restoreAllMocks();
+  });
 });
