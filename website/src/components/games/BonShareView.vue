@@ -7,6 +7,10 @@
     data-content-piece="Spielergebnis"
     data-content-target="/games/berliner-oder-nicht"
   >
+    <div v-if="payload" class="crumbs">
+      <BonCrumbs page="Geteiltes Ergebnis" />
+    </div>
+
     <div v-if="payload" class="inner">
       <div class="text">
         <h1 class="title">{{ payload.playerName || "Jemand" }} fordert dich raus</h1>
@@ -54,6 +58,7 @@
 <script setup lang="ts">
 import type { BonSharePayload } from "@utils/bonShare";
 
+import BonCrumbs from "@components/games/BonCrumbs.vue";
 import BerlinerBaer from "@components/kalle/BerlinerBaer.vue";
 import { useContentTracking } from "@composables/useContentTracking";
 import { decodeShareHash } from "@utils/bonShare";

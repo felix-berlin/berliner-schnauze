@@ -8,6 +8,11 @@
     container: bon-share-view / inline-size;
   }
 
+  .crumbs {
+    max-inline-size: 70rem;
+    margin-inline: auto;
+  }
+
   .inner {
     display: grid;
     gap: var(--space-8);
