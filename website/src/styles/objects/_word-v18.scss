@@ -84,12 +84,8 @@
   }
 
   .o-word-v18 .toc {
-    @include butler-mx.feature("motion") {
-      transition: inset-block-start var(--site-header-motion);
-    }
-  }
+    @include mx.follows-header;
 
-  .o-word-v18 .toc {
     display: none;
 
     @include mx.breakpoint("word-page") {

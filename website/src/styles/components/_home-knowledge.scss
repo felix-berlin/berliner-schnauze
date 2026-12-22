@@ -285,9 +285,7 @@
       position: sticky;
       inset-block-start: calc(var(--site-header-offset) + var(--space-4)); // below the sticky header
 
-      @include butler-mx.feature("motion") {
-        transition: inset-block-start var(--site-header-motion);
-      }
+      @include mx.follows-header;
 
       align-self: start;
       max-block-size: calc(100dvh - var(--site-header-offset) - 2 * var(--space-4));

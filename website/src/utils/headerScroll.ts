@@ -3,6 +3,7 @@
 
 const ALWAYS_VISIBLE = 80; // px from the top
 const HIDE_AFTER = 8; // px of downward movement
+const SCROLL_KEYS = new Set([" ", "ArrowDown", "ArrowUp", "End", "Home", "PageDown", "PageUp"]);
 export const HEADER_TOGGLE_EVENT = "site-header:toggle";
 
 export function initHeaderScroll(header: HTMLElement): void {
@@ -27,7 +28,13 @@ export function initHeaderScroll(header: HTMLElement): void {
   // :focus-visible alone is not enough: WebKit draws a focus restored after a tap or click that way too.
   let pointer = false;
   window.addEventListener("pointerdown", () => (pointer = true), { capture: true, passive: true });
-  window.addEventListener("keydown", () => (pointer = false), { capture: true });
+  window.addEventListener(
+    "keydown",
+    (event) => {
+      if (!SCROLL_KEYS.has(event.key)) pointer = false; // scrolling by key says nothing about the focus
+    },
+    { capture: true },
+  );
 
   // Menu open, quick search open or keyboard focus inside: stay.
   const held = () =>
@@ -42,7 +49,7 @@ export function initHeaderScroll(header: HTMLElement): void {
       last = y;
       down = delta > 0 ? down + delta : 0;
       if (y <= ALWAYS_VISIBLE || delta < 0) set(false);
-      else if (down >= HIDE_AFTER && !held()) set(true);
+      else if (down >= HIDE_AFTER && header.dataset.state !== "hidden" && !held()) set(true);
     },
     { passive: true },
   );
@@ -55,7 +62,6 @@ export function initHeaderScroll(header: HTMLElement): void {
   document.addEventListener("astro:page-load", () => {
     last = scrollTop();
     down = 0;
-    delete header.dataset.state;
-    root.style.removeProperty("--site-header-offset");
+    set(false);
   });
 }

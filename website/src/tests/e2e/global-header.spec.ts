@@ -424,7 +424,8 @@ test.describe("Header: Aufbau und Markierung", () => {
       // How far the target sits below what covers the top; negative while the jump is still running.
       const clearance = async () => {
         const top = (await page.locator("#bedeutung").boundingBox())!.y;
-        const bar = width === 834 ? (await page.locator(".o-word-v18 > .toc").boundingBox())! : null;
+        const bar =
+          width === 834 ? (await page.locator(".o-word-v18 > .toc").boundingBox())! : null;
         return top - (bar ? bar.y + bar.height : await headerBottom(page));
       };
       await expect.poll(clearance).toBeGreaterThanOrEqual(0);

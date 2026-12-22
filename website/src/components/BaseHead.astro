@@ -1,4 +1,5 @@
 ---
+import { THEME_COLORS } from "@utils/themeColors";
 import SetColorMode from '@components/SetColorMode.astro';
 import { Font, fontData } from 'astro:assets';
 import { ClientRouter } from 'astro:transitions';
@@ -30,8 +31,8 @@ const hasFraktur = /^\/(unterstuetzen|anki|themen|magazin|changelog|games)(\/|$)
 <meta content='light dark' name='color-scheme' />
 <!-- Chromium: follow the OS text size. Never set font-size on html/:root, or the scale is lost. -->
 <meta content='scale' name='text-scale' />
-<meta content='#efe6db' media='(prefers-color-scheme: light)' name='theme-color' />
-<meta content='#1b2127' media='(prefers-color-scheme: dark)' name='theme-color' />
+<meta content={THEME_COLORS.light} media='(prefers-color-scheme: light)' name='theme-color' />
+<meta content={THEME_COLORS.dark} media='(prefers-color-scheme: dark)' name='theme-color' />
 <link href={IMAGOR_HOST} rel='preconnect' />
 <SetColorMode />
 

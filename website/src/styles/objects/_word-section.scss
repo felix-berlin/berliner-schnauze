@@ -1,4 +1,3 @@
-@use "@sass-butler/mixins" as butler-mx;
 @use "@styles/mixins" as mx;
 
 // Section of the word page (SectionCard.astro, wortseite-v22 SPEC §3.1, §5): no card, a 1px rule on top, the header
@@ -54,9 +53,7 @@
       inset-block-start: calc(var(--site-header-offset) + var(--space-4));
       align-self: start;
 
-      @include butler-mx.feature("motion") {
-        transition: inset-block-start var(--site-header-motion);
-      }
+      @include mx.follows-header;
     }
   }
 

@@ -144,11 +144,6 @@ describe("MainMenu.vue", () => {
     open(wrapper);
     await wrapper.vm.$nextTick();
     expect(wrapper.find(".words a[href='/wort']").attributes("aria-current")).toBe("true");
-    history.replaceState(null, "", "/changelog");
-    document.dispatchEvent(new Event("astro:page-load"));
-    await wrapper.vm.$nextTick();
-    expect(wrapper.find(".links a").attributes("aria-current")).toBe("page");
-    expect(wrapper.find(".words a[href='/wort']").attributes("aria-current")).toBeUndefined();
   });
 
   it("closes before a navigation swaps the page", async () => {

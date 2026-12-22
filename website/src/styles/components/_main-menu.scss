@@ -263,7 +263,8 @@
     .app {
       inline-size: 100%;
     }
-
+  }
+  @container main-menu (50.5rem <= inline-size < 64rem) {
     .modes {
       --color-mode-picker-icon-display: none;
     }
@@ -305,10 +306,6 @@
 
     .words a[aria-current] .desc {
       margin-block-start: 0;
-    }
-
-    .modes {
-      --color-mode-picker-icon-display: block;
     }
   }
 }

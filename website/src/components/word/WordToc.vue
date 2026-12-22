@@ -169,7 +169,9 @@ useEventListener(globalThis.window, HEADER_TOGGLE_EVENT, measureTocTop);
 useEventListener(
   () => root.value?.closest<HTMLElement>(".o-word-v18 > .toc"),
   "transitionend",
-  measureTocTop,
+  (event: Event) => {
+    if (event.target === event.currentTarget) measureTocTop(); // not the ones bubbling up from inside
+  },
 );
 
 // Tablet bar: keep the active tab in view. block "nearest" so the page itself never scrolls.

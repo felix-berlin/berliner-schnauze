@@ -6,7 +6,7 @@
     data-content-piece="Navigation"
     data-content-target="#"
   >
-    <DropdownPopover ref="popover" name="main-menu" :offset="0" theme="nav" @toggle="onToggle">
+    <DropdownPopover ref="popover" name="main-menu" theme="nav" @toggle="onToggle">
       <template #default="{ triggerProps }">
         <MainMenuButton v-bind="triggerProps" />
       </template>
@@ -151,9 +151,6 @@ function onToggle(open: boolean) {
 }
 // Back and forward navigate without a click in the menu: it would stay over the new page.
 useEventListener(defaultDocument, "astro:before-swap", () => popover.value?.hide());
-useEventListener(defaultDocument, "astro:page-load", () => {
-  path.value = location.pathname;
-});
 
 // Also for a link to the page you are on (a letter on /wort).
 function closeOnLink(event: MouseEvent) {

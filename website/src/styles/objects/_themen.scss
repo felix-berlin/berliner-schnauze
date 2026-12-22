@@ -465,9 +465,7 @@
       position: sticky;
       inset-block-start: var(--site-header-offset, 0);
 
-      @include butler-mx.feature("motion") {
-        transition: inset-block-start var(--site-header-motion);
-      }
+      @include mx.follows-header;
 
       z-index: var(--z-sticky);
       display: flex;
@@ -616,9 +614,7 @@
           position: sticky;
           inset-block-start: calc(var(--site-header-offset) + var(--_bar) + var(--space-4));
 
-          @include butler-mx.feature("motion") {
-            transition: inset-block-start var(--site-header-motion);
-          }
+          @include mx.follows-header;
 
           align-self: start;
           margin: 0;

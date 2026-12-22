@@ -1,0 +1,8 @@
+@use "@sass-butler/mixins" as butler-mx;
+
+// For a sticky part offset by --site-header-offset: it moves with the header instead of jumping.
+@mixin follows-header {
+  @include butler-mx.feature("motion") {
+    transition: inset-block-start var(--site-header-motion);
+  }
+}

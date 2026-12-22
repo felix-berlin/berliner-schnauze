@@ -64,6 +64,10 @@ describe("initHeaderScroll", () => {
     window.dispatchEvent(new Event("pointerdown"));
     scrollTo(500);
     expect(hidden()).toBe(true);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown" }));
+    scrollTo(490);
+    scrollTo(600);
+    expect(hidden()).toBe(true); // scrolling by key is no keyboard focus
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));
     scrollTo(490);
     scrollTo(600);

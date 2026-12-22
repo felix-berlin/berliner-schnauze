@@ -1,5 +1,4 @@
 @use "@styles/mixins" as mx;
-@use "@sass-butler/mixins" as butler-mx;
 
 // Magazin v1 (docs/design/magazin-v1/SPEC.md): overview (MagazinOverview.astro) and article (MagazinArticle.astro).
 // The layout follows the viewport: below 808px mobile; "word" (808) adds the margin column, "desktop" (1000, SPEC E)
@@ -396,9 +395,7 @@
         position: sticky;
         inset-block-start: var(--_toc-top);
 
-        @include butler-mx.feature("motion") {
-          transition: inset-block-start var(--site-header-motion);
-        }
+        @include mx.follows-header;
 
         grid-column: 1;
         grid-row: 1 / span 20;
