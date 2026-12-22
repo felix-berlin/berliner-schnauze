@@ -22,7 +22,8 @@
       "@/*": ["./src/*"],
       "@payload-config": ["./src/payload.config.ts"]
     },
-    "target": "ES2025"
+    "target": "ES2025",
+    "esModuleInterop": true
   },
   "include": [
     "next-env.d.ts",
