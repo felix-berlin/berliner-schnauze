@@ -323,6 +323,24 @@ describe("VorschlagForm", () => {
     expect(w.findComponent(TurnStile).exists()).toBe(true);
   });
 
+  it("loads the captcha when an earlier draft is opened: it may be sent without any input", async () => {
+    const w = mountForm();
+    await fillValid(w);
+    w.unmount();
+    mounted.splice(0);
+
+    const other = mountForm({ word: "Anderes" });
+    expect(other.findComponent(TurnStile).exists()).toBe(false);
+    const open = other.findAll("button").find((b) => b.text() === "Entwurf öffnen")!;
+    await open.trigger("click");
+    expect(other.findComponent(TurnStile).exists()).toBe(true);
+
+    // A sendable draft that is restored at the start needs it at once.
+    other.unmount();
+    mounted.splice(0);
+    expect(mountForm().findComponent(TurnStile).exists()).toBe(true);
+  });
+
   it("asks to try again when the captcha has no token yet", async () => {
     const w = mountForm({}, { TurnStile: true });
     await fillValid(w);
