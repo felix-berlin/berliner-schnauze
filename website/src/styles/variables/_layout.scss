@@ -1,28 +1,9 @@
 @use "@sass-butler/functions" as butler-fn;
 
-// Breakpoint Vars
-$xxs: butler-fn.px-to-rem(375); // Smartphone Portrait
-$xs: butler-fn.px-to-rem(568); // Smartphone Landscape
-$sm: butler-fn.px-to-rem(768); // Tablet Portrait
-$md: butler-fn.px-to-rem(1024); // Tablet Landscape
-$lg: butler-fn.px-to-rem(1260); // Kleinerer Desktop
-$xlg: butler-fn.px-to-rem(1440); // Widescreen
-$fhd: butler-fn.px-to-rem(1920); // Full HD
-$uhd: butler-fn.px-to-rem(2560); // UHD
-
 // Breakpoint Map
 $custom-breakpoints: (
   "word": butler-fn.px-to-rem(808), // Start page tablet (docs/design/startseite-v20/SPEC.md §3)
   "word-page": butler-fn.px-to-rem(768), // Word page: tab bar, images move into the hero (iPad portrait gets the tablet layout)
   "desktop": butler-fn.px-to-rem(1000), // Start page: desktop layout (docs/design/startseite-v20/SPEC.md §3)
-  "xxs": $xxs,
-  "xs": $xs,
-  "sm": $sm,
-  "md": $md,
-  "lg": $lg,
-  "xlg": $xlg,
-  "fhd": $fhd,
-  "uhd": $uhd,
+  "md": butler-fn.px-to-rem(1024), // Tablet landscape
 );
-
-$body-max-width: 1366px;

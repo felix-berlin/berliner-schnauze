@@ -4,6 +4,8 @@ Status: approved by the user (2026-11-13). Replaces the draft `docs/design/desig
 
 Paths are relative to `website/` unless they start with `docs/` or `.claude/`. Visual language (palette, Postcard Rule, voice) stays in `DESIGN.md`; page specs stay in `docs/design/wortseite/SPEC.md` and `docs/design/bon/SPEC.md`.
 
+> **Status 2026-12-22:** the migration is complete. The `legacy` layer, `stylelint.legacy-files.mjs`, the alias file and the global reduced-motion reset are gone, and the root default is `color-scheme: light dark`. The passages about them below are history; the current rules are in `.claude/rules/website-styles.md`.
+
 ## 1. Intent
 
 A new visual design is being built. It follows the word page, the BON game and (roughly, less tidy) the Anki page. Before the redesign spreads, the styles get one foundation that lasts: every value comes from a token, the cascade order is fixed, components cannot leak into each other, and a linter refuses anything that bypasses this. A cheaper model must be able to build a component correctly from this document alone.

@@ -89,7 +89,9 @@
       }
 
       &:active {
-        scale: 0.96;
+        @include butler-mx.feature("motion") {
+          scale: 0.96;
+        }
       }
     }
   }

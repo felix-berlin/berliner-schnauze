@@ -27,21 +27,6 @@
     }
   }
 
-  // Safety net: no animation or transition runs for users who opted out of motion
-  @include butler-mx.feature("no-motion") {
-    *,
-    ::before,
-    ::after {
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- the sanctioned reduced-motion reset (spec §6): 0.01ms, not 0, so animationend still fires
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- same reset, transitionend still fires
-      transition-duration: 0.01ms !important;
-      // same reset: jumps instead of smooth scrolling (a keyword, so no rule to disable)
-      scroll-behavior: auto !important;
-    }
-  }
-
   // A jump target lands just below the sticky header (MainHeader keeps --site-header-height current).
   :target {
     scroll-margin-block-start: calc(var(--site-header-height) + var(--space-4));

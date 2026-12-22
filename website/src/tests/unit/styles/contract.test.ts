@@ -3,19 +3,9 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 
 import { sassAliases } from "../../../../sass-aliases.mjs";
-import legacyFiles from "../../../../stylelint.legacy-files.mjs";
 
 // Design system spec §6/§11: what stylelint cannot see about the cascade layers.
-const LAYERS = [
-  "reset",
-  "tokens",
-  "vendor",
-  "base",
-  "legacy",
-  "objects",
-  "components",
-  "utilities",
-];
+const LAYERS = ["reset", "tokens", "vendor", "base", "objects", "components", "utilities"];
 const STATEMENT = `@layer ${LAYERS.join(", ")};`;
 
 const website = new URL("../../../../", import.meta.url).pathname;
@@ -121,7 +111,7 @@ const topLevelPreludes = (inner: string) => {
   return out;
 };
 
-/** Violations of the §7.1 component rules in a migrated components/_<name>.scss. */
+/** Violations of the §7.1 component rules in a components/_<name>.scss. */
 const componentProblems = (code: string, name: string) => {
   const rest = body(code);
   if (rest === "") return []; // barrel or mixin-only partial: no CSS
@@ -195,7 +185,7 @@ const scriptClasses = (source: string) =>
     ...source.matchAll(/(?:className\s*=\s*|classList\.(?:add|toggle)\()\s*["'`]([\w\s-]+)["'`]/g),
   ].flatMap((m) => m[1]!.split(/\s+/));
 
-/** Dark-mode class hooks outside legacy; each exception names its reason. */
+/** Dark-mode class hooks; each exception names its reason. */
 const DARK_ALLOWED = [
   {
     file: "src/styles/base/_colors.scss",
@@ -224,17 +214,17 @@ const styleFiles = srcFiles.filter(
     !/\/styles\/(mixins|variables|tokens)\//.test(p) &&
     !p.endsWith("/app.scss"),
 );
-const migratedComponents = styleFiles
-  .filter((p) => p.includes("/styles/components/") && !legacyFiles.includes(rel(p)))
+const components = styleFiles
+  .filter((p) => p.includes("/styles/components/"))
   .map((path) => ({ name: basename(path, ".scss").slice(1), path }));
 
 const expectedLayer = (path: string) => {
   const r = relative(join(src, "styles"), path);
-  if (legacyFiles.includes(rel(path))) return "legacy";
   if (r === "base/_reset.scss") return "reset";
   if (r.startsWith("base/")) return "base";
   if (r.startsWith("utilities/")) return "utilities";
   if (r.startsWith("components/")) return "components";
+  if (r.startsWith("plugins/")) return "vendor";
   return "objects"; // objects, layouts, pages
 };
 
@@ -281,7 +271,7 @@ describe("style layer contract", () => {
     };
     expect(check(readFileSync(join(src, "styles/app.scss"), "utf8"))).toBe(true);
     expect(check('@use "base"; .rogue { color: red }')).toBe(false);
-    expect(check('@use "base"; @layer legacy { .a { color: red } }')).toBe(false);
+    expect(check('@use "base"; @layer rogue { .a { color: red } }')).toBe(false);
   });
 
   it("uses only the layer names of the spec", () => {
@@ -309,8 +299,8 @@ describe("style layer contract", () => {
     expect(rulesInStyleBlocks(`<style is:inline>${STATEMENT}</style>`)).toHaveLength(0);
   });
 
-  it("keeps migrated component files to one mx.component block of the §7.1 rules", () => {
-    const bad = migratedComponents.flatMap(({ name, path }) =>
+  it("keeps component files to one mx.component block of the §7.1 rules", () => {
+    const bad = components.flatMap(({ name, path }) =>
       componentProblems(read(path), name).map((e) => `${rel(path)}: ${e}`),
     );
     expect(bad).toEqual([]);
@@ -349,7 +339,7 @@ describe("style layer contract", () => {
     const sources = srcFiles.filter((p) => /\.(vue|astro|ts)$/.test(p));
     const tags = sources.flatMap((p) => (p.endsWith(".ts") ? [] : tagClasses(read(p))));
     const used = new Set([...tags.flat(), ...sources.flatMap((p) => scriptClasses(read(p)))]);
-    const bad = migratedComponents.flatMap(({ name, path }) => {
+    const bad = components.flatMap(({ name, path }) => {
       const parts = partClasses(read(path));
       const dead = parts.filter((c) => !used.has(c)).map((c) => `.${c} is on no element`);
       const onRoot = parts
@@ -370,11 +360,8 @@ describe("style layer contract", () => {
     ]);
   });
 
-  it("allows dark-mode hooks only in legacy files, bar the two named exceptions", () => {
-    const bad = styleFiles
-      .filter((p) => !legacyFiles.includes(rel(p)))
-      .filter((p) => hasDarkHook(read(p), rel(p)))
-      .map(rel);
+  it("allows only the two named dark-mode hooks", () => {
+    const bad = styleFiles.filter((p) => hasDarkHook(read(p), rel(p))).map(rel);
     expect(bad).toEqual([]);
     expect(hasDarkHook("@include butler-mx.dark-mode-class { a: b }", "x.scss")).toBe(true);
     expect(hasDarkHook("@include mx.dark-mode-override { a: b }", "x.scss")).toBe(true);
@@ -398,10 +385,6 @@ describe("style layer contract", () => {
     ).toBe(true);
     expect(hasDarkHook(".dark-grey { a: b }", "x.scss")).toBe(false);
   });
-
-  it("lists only legacy files that exist", () => {
-    expect(legacyFiles.filter((p) => !existsSync(join(website, p)))).toEqual([]);
-  });
 });
 
 // Modern web guidance alignment (plan 2026-11-21): document-level colour scheme.
@@ -412,10 +395,9 @@ describe("colour scheme contract", () => {
     );
   });
 
-  it("keeps 'light' as the root default while legacy files still depend on the .dark class", () => {
-    // Without JS no .dark class is set; "light dark" would make the tokens dark but the legacy overrides light.
+  it("follows the system scheme without JS", () => {
     const colors = read(join(src, "styles/base/_colors.scss"));
-    expect(colors).toMatch(/html\s*\{\s*color-scheme:\s*light;/);
+    expect(colors).toMatch(/html\s*\{\s*color-scheme:\s*light dark;/);
   });
 
   it("tints native controls with the accent token", () => {
@@ -435,7 +417,6 @@ describe("colour scheme contract", () => {
 
   it("allows scrollbar-width other than auto only next to a named scroll alternative", () => {
     const bad = styleFiles
-      .filter((p) => !legacyFiles.includes(rel(p)))
       .filter((p) =>
         read(p)
           .split("\n")
@@ -449,13 +430,11 @@ describe("colour scheme contract", () => {
     expect(bad).toEqual([]);
   });
 
-  it("guards animations and spatial transitions of migrated files for reduced motion", () => {
+  it("guards animations and spatial transitions for reduced motion", () => {
     const motion =
       /^\s*(animation(-name)?:\s*(?!none)|transition:\s*(transform|translate|scale|rotate)\b)/m;
     const guard = /feature\("(no-)?motion"\)|prefers-reduced-motion/;
-    // _inputs: the switch thumb shares one transition list with colour transitions, covered by the base net.
     const unguarded = styleFiles
-      .filter((p) => !legacyFiles.includes(rel(p)) && !p.endsWith("base/_inputs.scss"))
       .filter((p) => motion.test(read(p)) && !guard.test(read(p)))
       .map(rel);
     expect(unguarded).toEqual([]);
@@ -471,22 +450,8 @@ describe("colour scheme contract", () => {
     expect(rootSize.map(rel)).toEqual([]);
   });
 
-  it("sets no px font sizes in migrated styles", () => {
-    const bad = styleFiles
-      .filter((p) => !legacyFiles.includes(rel(p)))
-      .filter((p) => /font-size:\s*[\d.]+px/.test(read(p)))
-      .map(rel);
+  it("sets no px font sizes", () => {
+    const bad = styleFiles.filter((p) => /font-size:\s*[\d.]+px/.test(read(p))).map(rel);
     expect(bad).toEqual([]);
-  });
-
-  // Tripwire: fails once the legacy list is empty, so the two deferred steps are not forgotten.
-  it("flags the follow-ups that become due when the legacy list is empty", () => {
-    const due =
-      "Legacy list is empty. Now: (1) set the root color-scheme in base/_colors.scss to 'light dark', " +
-      "(2) remove the global 0.01ms reduced-motion net in base/_body.scss and its rule-file sentence, " +
-      "(3) delete this test and the root-default test above. " +
-      "See docs/superpowers/plans/2026-11-21-design-system-modern-web-alignment.md, 'Outcome and follow-ups'.";
-    if (legacyFiles.length === 0) throw new Error(due);
-    expect(legacyFiles.length).toBeGreaterThan(0);
   });
 });

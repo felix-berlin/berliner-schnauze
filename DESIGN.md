@@ -33,11 +33,6 @@ components:
   section-card:
     backgroundColor: "#ffffff"
     rounded: "4px"
-  badge:
-    backgroundColor: "#fad0b0"
-    textColor: "#2b333b"
-    typography: "{typography.label}"
-    rounded: "4px"
 ---
 
 # Design System: Berliner Schnauze
@@ -75,7 +70,7 @@ The palette reads as a hand-labeled dossier: warm orange annotations and a rare 
 
 ### Neutral
 
-- **Ink Base** (`#2b333b`): the structural dark. Body text ink in light mode, and the source color for every dark-mode surface tint (the `color.ink.*` primitives, `--color-ink-200m` … `--color-ink-600m`, are fixed mixes off this same value; legacy alias `--new-blue-*`). Never used as a bright UI accent — it's the paper's ink, not a highlight.
+- **Ink Base** (`#2b333b`): the structural dark. Body text ink in light mode, and the source color for every dark-mode surface tint (the `color.ink.*` primitives, `--color-ink-200m` … `--color-ink-600m`, are fixed mixes off this same value). Never used as a bright UI accent — it's the paper's ink, not a highlight.
 - **Grey** (`#4e545a` / `#373c40`): secondary text, dashed border color on hero/card containers.
 - **White** (`#f9f9f9` / `#f5f5f5` / `#faf6fa`): page and card backgrounds.
 - **Cream** (`#e3e3d2`): dark-mode body text color — a warm off-white standing in for pure white, keeping dark mode from feeling stark.
@@ -148,19 +143,14 @@ The global header (`MainHeader.astro`) is a single row: wordmark · header links
 ### Section Cards
 
 - **Corner Style:** 4px radius on the top corners only (`4px 4px 0 0`) — a tab/label feel, not a fully rounded card.
-- **Background:** white in light mode, ink-tint (`--new-blue-400`) in dark mode.
+- **Background:** white in light mode, ink-tint in dark mode.
 - **Shadow Strategy:** Paper Lift (see Elevation).
 - **Border:** 1px **dashed** grey border; header/footer dividers are also dashed, never solid.
 - **Distinctive behavior:** CSS `counter()` auto-numbers cards (`decimal-leading-zero`); an `--unnumbered` modifier swaps the number for an em dash.
 
-### Badges / Tags
-
-- **Style:** Currywurst-200 background, Currywurst-300 border, 4px radius, uppercase label type (0.7rem, `letter-spacing: 0.05em`). Used for word-of-the-day marker, word-type (Wortart), and grammar tags — functional metadata chips, not decorative eyebrows.
-
 ### Stat Boxes / Callouts
 
 - **Stat box:** Currywurst-tinted background, dashed Currywurst-200 border, 4px radius.
-- **Infotext callout:** the one deliberate exception to "no colored side-stripes" — a 3px solid Currywurst-300 `border-inline-start` marks source/citation blocks specifically. This is a single, named, intentional use; it is not a general card-border pattern (see Do's and Don'ts).
 
 ### Links
 
@@ -184,7 +174,7 @@ The word-hero title's `<dfn>` gets a dashed repeating-linear-gradient underline 
 ### Don't:
 
 - **Don't** flatten the Schnauze voice into generic SaaS/dictionary-app neutrality — no flat corporate blue-on-white, no personality-free empty/error states.
-- **Don't** add new colored `border-left`/`border-inline-start` accent stripes beyond the one named exception (the infotext citation callout). One more and it stops being a deliberate signal.
+- **Don't** add colored `border-left`/`border-inline-start` accent stripes.
 - **Don't** use the ink-base navy (`#2b333b`) as a bright UI accent — it's structural ink and dark-mode surface only.
 - **Don't** invent a new shadow value for a "raised" component — reuse Paper Lift exactly.
 - **Don't** round content button corners — flat/square is the button shape; the 2–4px radius scale is for header controls, floating panels, cards, badges, and stat boxes, and never exceeds 4px.

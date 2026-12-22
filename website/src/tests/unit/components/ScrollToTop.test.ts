@@ -102,7 +102,7 @@ describe("ScrollToTop.vue", () => {
 
     await wrapper.find("button").trigger("click");
     expect(window.scrollTo).toHaveBeenCalledWith({
-      behavior: "smooth",
+      behavior: "auto",
       top: 0,
     });
   });

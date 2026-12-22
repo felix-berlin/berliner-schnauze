@@ -33,22 +33,9 @@
       },
       "on-active": {
         "$value": "{color.white.pure}"
-      },
-      "emphasis": {
-        "$value": "{color.ink.400m}"
-      },
-      "badge": {
-        "$value": "{color.ink.400m}"
       }
     },
     "surface": {
-      "hero": {
-        "$value": {
-          "colorSpace": "srgb",
-          "components": [0.996471, 0.975294, 0.952941],
-          "hex": "#fef9f3"
-        }
-      },
       "sheet": {
         "$value": "{color.white.pure}"
       },
@@ -60,20 +47,6 @@
           "colorSpace": "srgb",
           "components": [0.969804, 0.923137, 0.915294],
           "hex": "#f7ebe9"
-        }
-      },
-      "callout": {
-        "$value": {
-          "colorSpace": "srgb",
-          "components": [0.992941, 0.950588, 0.905882],
-          "hex": "#fdf2e7"
-        }
-      },
-      "badge": {
-        "$value": {
-          "colorSpace": "srgb",
-          "components": [0.988235, 0.889412, 0.814118],
-          "hex": "#fce3d0"
         }
       },
       "wash": {
@@ -138,26 +111,11 @@
           "hex": "#e8a183"
         }
       },
-      "range-track": {
-        "$value": "{color.ink.600m}"
-      },
-      "range-track-alt": {
-        "$value": "{color.grey.200}"
-      },
       "selection": {
         "$value": "{color.red.200}"
       },
       "skeleton": {
         "$value": "{color.white.100}"
-      },
-      "placeholder": {
-        "$value": "{color.orange.200}"
-      },
-      "inverse": {
-        "$value": "{color.ink.200m}"
-      },
-      "chrome": {
-        "$value": "{color.orange.200}"
       },
       "wash-strong": {
         "$value": {
@@ -195,14 +153,6 @@
           "components": [1.0, 1.0, 1.0],
           "hex": "#ffffff"
         }
-      },
-      "dot": {
-        "$value": {
-          "colorSpace": "srgb",
-          "components": [0.168627, 0.2, 0.231373],
-          "hex": "#2b333b",
-          "alpha": 0.1
-        }
       }
     },
     "skeleton": {
@@ -220,14 +170,6 @@
           "components": [0.168627, 0.2, 0.231373],
           "hex": "#2b333b",
           "alpha": 0.16
-        }
-      },
-      "card-base": {
-        "$value": {
-          "colorSpace": "srgb",
-          "components": [0.168627, 0.2, 0.231373],
-          "hex": "#2b333b",
-          "alpha": 0.07
         }
       },
       "blue-base": {
@@ -284,14 +226,8 @@
           "hex": "#eeb8a2"
         }
       },
-      "fieldset": {
-        "$value": "{color.grey.200}"
-      },
       "accent": {
         "$value": "{color.orange.300}"
-      },
-      "accent-soft": {
-        "$value": "{color.orange.200}"
       },
       "rim": {
         "$value": "{color.cream.500}"
@@ -611,14 +547,6 @@
       }
     },
     "ipa": {
-      "outline": {
-        "$value": {
-          "colorSpace": "srgb",
-          "components": [0.235294, 0.262745, 0.294118],
-          "hex": "#3c434b",
-          "alpha": 0.35
-        }
-      },
       "initial": {
         "$value": {
           "colorSpace": "srgb",

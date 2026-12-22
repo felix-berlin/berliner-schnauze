@@ -180,9 +180,13 @@
       background: var(--_thumb-bg, var(--color-border-check)); // colour inventory R39
       transform: translate(var(--_thumb-x, 0), -50%);
       border-radius: var(--_round);
-      transition:
-        transform var(--duration-transition-transform) var(--timing-transition-transform),
-        opacity var(--duration-transition-opacity);
+      transition: opacity var(--duration-transition-opacity);
+
+      @include butler-mx.feature("motion") {
+        transition:
+          transform var(--duration-transition-transform) var(--timing-transition-transform),
+          opacity var(--duration-transition-opacity);
+      }
     }
 
     &:checked {

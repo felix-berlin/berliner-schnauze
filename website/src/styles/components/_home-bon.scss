@@ -116,7 +116,10 @@
     &:active {
       // stylelint-disable-next-line declaration-property-value-disallowed-list -- the band is orange in both themes: no flipping token fits
       background: var(--color-orange-200);
-      transform: scale(0.98);
+
+      @include butler-mx.feature("motion") {
+        transform: scale(0.98);
+      }
     }
   }
 
