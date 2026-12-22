@@ -1,6 +1,3 @@
-@use "@styles/mixins" as mx;
-@use "@sass-butler/mixins" as butler-mx;
-
 @layer base {
   h1,
   h2,
@@ -24,38 +21,6 @@
     color: inherit;
     cursor: pointer;
     text-decoration: var(--decoration-text, none);
-  }
-
-  .c-content {
-    a {
-      --decoration-text: underline dashed from-font;
-
-      text-underline-position: from-font;
-
-      @include mx.breakpoint("xs") {
-        --decoration-text: none;
-
-        @include butler-mx.hover {
-          --decoration-text: underline dashed from-font;
-        }
-      }
-    }
-  }
-
-  // Type scale v3 (v18 handoff SPEC §4): the only sizes besides the headword.
-  :where(.t-label) {
-    margin: 0;
-    font-size: var(--font-size-xs);
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--color-text-muted);
-  }
-
-  :where(.t-em) {
-    font-size: var(--font-size-xl);
-    line-height: 1.35;
-    color: var(--color-text-strong);
   }
 
   :where(.t-small) {

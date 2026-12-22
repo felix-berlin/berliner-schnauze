@@ -4,53 +4,9 @@
       opacity: 0;
     }
   }
-  @keyframes shine {
-    from {
-      transform: translateX(-100%);
-    }
-
-    to {
-      transform: translateX(100%);
-    }
-  }
   @keyframes c-shimmer {
     to {
       background-position: -200% 0;
-    }
-  }
-
-  // Word feedback poll: a step slides in by its own --_shift (word-feedback-card).
-  @keyframes word-feedback-step-in {
-    from {
-      opacity: 0;
-      transform: translateX(var(--_shift));
-    }
-  }
-
-  // Linked comment: wash and outline fade out (comment).
-  @keyframes comment-wash {
-    to {
-      opacity: 0;
-    }
-  }
-  @keyframes comment-outline {
-    to {
-      outline-color: transparent;
-    }
-  }
-
-  // Confetti pieces fall and fade (confetti).
-  @keyframes make-it-rain {
-    0% {
-      opacity: 0;
-    }
-
-    50% {
-      opacity: 1;
-    }
-
-    100% {
-      translate: 0 200px;
     }
   }
 

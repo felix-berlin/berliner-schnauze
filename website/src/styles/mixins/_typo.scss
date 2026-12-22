@@ -1,12 +1,3 @@
-// Small uppercase label above a value or section ("eyebrow"), muted ink.
-@mixin eyebrow {
-  font-size: var(--font-size-2xs);
-  font-weight: var(--font-weight-bold);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--color-text-muted);
-}
-
 // Muted 13px note under a card body (the `.foot` part of the word page cards).
 @mixin foot-note {
   margin: 0;

@@ -5,11 +5,10 @@ import { describe, expect, it } from "vitest";
 const read = (p: string) => readFileSync(p, "utf8");
 
 describe("v18 label class", () => {
-  it("is c-word-label, so the global form label of base/_inputs.scss keeps its look", () => {
+  it("is c-word-label", () => {
     const scss = read("src/styles/components/_word-label.scss");
     expect(scss).toContain('mx.component("word-label")');
     expect(scss).not.toMatch(/\.c-label\b/);
-    expect(read("src/styles/base/_inputs.scss")).toContain(".c-label");
   });
 
   it("is the only label class the v18 components use", () => {

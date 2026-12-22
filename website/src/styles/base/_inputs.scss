@@ -1,7 +1,7 @@
 @use "@sass-butler/mixins" as butler-mx;
 
 @layer base {
-  // Native checkbox, radio, range and progress take the brand accent (browser-ui-theming guide).
+  // Native controls take the brand accent (browser-ui-theming guide).
   html {
     accent-color: var(--color-accent-solid);
   }
@@ -34,22 +34,12 @@
     letter-spacing: 1px;
     background-color: var(--color-background);
     appearance: none;
+    border: var(--width-border) var(--style-border, solid) var(--color-border);
     border-radius: var(--input-radius, 0);
+    padding: var(--spacing-inner);
     color: var(--color, var(--color-text-body));
     transition-property: border-color, color, background-color, box-shadow, outline-color;
     transition-duration: var(--_transition-duration);
-
-    /* stylelint-disable selector-class-pattern -- c-input--* modifiers are Vue markup; they become type selectors with the form component migration */
-    &:not(.c-input--range) {
-      /* stylelint-enable selector-class-pattern */
-      border: var(--width-border) var(--style-border, solid) var(--color-border);
-    }
-
-    /* stylelint-disable selector-class-pattern -- c-input--* modifiers are Vue markup; they become type selectors with the form component migration */
-    &:not(.c-input--file, .c-input--range) {
-      /* stylelint-enable selector-class-pattern */
-      padding: var(--spacing-inner);
-    }
 
     &:disabled {
       --color-background: var(--color-background-disabled);
@@ -71,13 +61,11 @@
     }
   }
 
-  // Shared states for the text-like fields only (no checkbox, radio, range, file or colour).
+  // Shared states for the text-like fields only (no checkbox).
   // :where() keeps them at class + pseudo specificity, so component overrides win.
   /* stylelint-disable selector-class-pattern -- c-input--* modifiers are Vue markup; they become type selectors with the form component migration */
   .c-textarea,
-  .c-input:where(
-    :not(.c-input--checkbox, .c-input--radio, .c-input--range, .c-input--file, .c-input--color)
-  ) {
+  .c-input:where(:not(.c-input--checkbox)) {
     /* stylelint-enable selector-class-pattern */
     @include butler-mx.hover {
       &:where(:not(:focus, :disabled)) {
@@ -101,9 +89,7 @@
   }
 
   /* stylelint-disable selector-class-pattern -- c-input--* modifiers are Vue markup; they become type selectors with the form component migration */
-  .c-input:where(
-    :not(.c-input--checkbox, .c-input--radio, .c-input--range, .c-input--file, .c-input--color)
-  ) {
+  .c-input:where(:not(.c-input--checkbox)) {
     /* stylelint-enable selector-class-pattern */
     // Public, inherited from a parent (the field is a c- root, so a component cannot style it):
     // --input-inline-size, --input-max-inline-size, --input-text-align, --input-text-transform,
@@ -130,37 +116,12 @@
     resize: vertical;
   }
 
-  .c-label {
-    font-weight: 700;
-  }
-
-  /* stylelint-disable selector-class-pattern -- c-input--* modifiers are Vue markup; they become type selectors with the form component migration */
-  .c-textarea--error .c-textarea {
-    /* stylelint-enable selector-class-pattern */
-    --color-border: var(--color-status-danger);
-    --color-border-active: var(--color-status-danger);
-  }
-
-  /* stylelint-disable selector-class-pattern -- c-input--* modifiers are Vue markup; they become type selectors with the form component migration */
-  .c-input--number,
-  .c-input--email,
-  .c-input--tel {
-    /* stylelint-enable selector-class-pattern */
-    --spacing-inner-vertical: var(--space-3);
-    --spacing-inner-horizontal: calc(var(--spacing-inner-vertical) * 2);
-
-    padding: var(--spacing-inner-vertical) var(--spacing-inner-horizontal);
-  }
-
   .c-select {
-    --spacing-inner-vertical: var(--space-4);
-    --spacing-inner-horizontal: calc(var(--spacing-inner-vertical) * 2);
     --size-font: var(--font-size-base);
     --spacing-inner: var(--space-3) calc(var(--space-4) * 4.5) var(--space-3) var(--space-4);
     --color-background: var(--color-control-bg);
     --color-border: var(--color-border-control);
 
-    padding: var(--spacing-inner-vertical) var(--spacing-inner-horizontal);
     font-size: var(--size-font);
     font-weight: 500;
     cursor: pointer;
@@ -179,14 +140,7 @@
   }
 
   /* stylelint-disable selector-class-pattern -- c-input--* modifiers are Vue markup; they become type selectors with the form component migration */
-  .c-input--color {
-    /* stylelint-enable selector-class-pattern */
-    padding: 0;
-  }
-
-  /* stylelint-disable selector-class-pattern -- c-input--* modifiers are Vue markup; they become type selectors with the form component migration */
-  .c-input--checkbox,
-  .c-input--radio {
+  .c-input--checkbox {
     /* stylelint-enable selector-class-pattern */
     --_duration-short: 0.2s; // no token between --duration-fast and --duration-base
     --_focus-shadow: 0 0 0 var(--box-shadow-focus); // spread ring: 0 0 0 + width/colour from --box-shadow-focus
@@ -210,7 +164,6 @@
     position: relative;
     margin: 0;
     cursor: var(--cursor);
-    border: var(--width-border) solid var(--color-border);
     transition:
       background var(--duration-base),
       border-color var(--duration-base),
@@ -261,18 +214,6 @@
       box-shadow: var(--_focus-shadow);
     }
 
-    &:not(.c-switch) {
-      inline-size: 21px;
-
-      &::after {
-        opacity: var(--opacity, 0);
-      }
-
-      &:checked {
-        --opacity: 1;
-      }
-    }
-
     & + label {
       --_font-size: 0.875rem; // between --font-size-sm and --font-size-md
       --_gap: 4px; // px on purpose, next to the 21px box
@@ -284,31 +225,6 @@
       vertical-align: top;
       cursor: var(--cursor);
       margin-inline-start: var(--_gap);
-    }
-  }
-
-  /* stylelint-disable selector-class-pattern -- c-input--* modifiers are Vue markup; they become type selectors with the form component migration */
-  .c-input--checkbox {
-    /* stylelint-enable selector-class-pattern */
-    &:not(.c-switch) {
-      &::after {
-        --_mark-width: 5px; // check mark drawn for the 21px box
-        --_mark-height: 9px;
-        --_mark-x: 7px;
-        --_mark-y: 4px;
-
-        inline-size: var(--_mark-width);
-        block-size: var(--_mark-height);
-        inset-inline-start: var(--_mark-x);
-        inset-block-start: var(--_mark-y);
-        transform: rotate(var(--rotate, 20deg));
-        border: solid var(--color-inner-active);
-        border-width: 0 2px 2px 0;
-      }
-
-      &:checked {
-        --rotate: 43deg;
-      }
     }
   }
 
@@ -369,126 +285,5 @@
     --height: 1.875rem;
 
     flex: none;
-  }
-
-  /* stylelint-disable selector-class-pattern -- c-input--* modifiers are Vue markup; they become type selectors with the form component migration */
-  .c-input--radio {
-    /* stylelint-enable selector-class-pattern */
-    --_round: 50%; // a circle; --radius-pill would make a capsule
-
-    border-radius: var(--_round);
-
-    &::after {
-      inline-size: 19px;
-      block-size: 19px;
-      border-radius: var(--_round);
-      background: var(--color-inner-active);
-      opacity: 0;
-      transform: scale(var(--scale, 0.7));
-    }
-
-    &:checked {
-      --scale: 0.5;
-    }
-  }
-
-  /* stylelint-disable selector-class-pattern -- c-input--* modifiers are Vue markup; they become type selectors with the form component migration */
-  .c-input--range {
-    /* stylelint-enable selector-class-pattern */
-    --_round: 50%; // a circle; --radius-pill would make a capsule
-    --_thumb-offset: calc(-1 * (var(--height-track) + 0.05rem)); // centres the thumb on the track
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- range track size, no token scale for heights
-    --height-track: 0.3rem;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- range thumb size, no token scale for heights
-    --size-thumb: 1rem;
-
-    appearance: none;
-    background-color: transparent; // Mozilla need this
-
-    &::-webkit-slider-runnable-track {
-      background-color: var(--color-surface-range-track);
-      inline-size: 100%;
-      block-size: var(--height-track);
-    }
-
-    &::-moz-range-thumb {
-      background-color: var(--color-accent-active);
-      inline-size: var(--size-thumb);
-      block-size: var(--size-thumb);
-      margin-block-start: var(--_thumb-offset);
-      border-radius: var(--_round);
-      border-color: transparent; // Mozilla need this
-      border-width: 0; // Mozilla need this
-      appearance: none;
-    }
-
-    &::-moz-range-track {
-      background-color: var(--color-surface-range-track-alt);
-      inline-size: 100%;
-      block-size: var(--height-track);
-    }
-
-    &::-webkit-slider-thumb {
-      background-color: var(--color-accent-active);
-      inline-size: var(--size-thumb);
-      block-size: var(--size-thumb);
-      margin-block-start: var(--_thumb-offset);
-      border-radius: var(--_round);
-      appearance: none;
-    }
-  }
-
-  /* stylelint-disable selector-class-pattern -- c-input--* modifiers are Vue markup; they become type selectors with the form component migration */
-  .c-input--file {
-    /* stylelint-enable selector-class-pattern */
-    &:not(:disabled) {
-      cursor: pointer;
-
-      @include butler-mx.hover {
-        &::file-selector-button {
-          --width-border: 0;
-
-          border-inline-end-width: 1px;
-        }
-      }
-    }
-
-    &::file-selector-button {
-      --width-border: 0;
-
-      margin-inline-end: var(--space-4);
-      border-inline-end-width: 1px;
-      border-color: inherit;
-      border-start-end-radius: 0;
-      border-end-end-radius: 0;
-    }
-  }
-
-  .c-fieldset {
-    --spacing-after: var(--space-8);
-    --spacing-inner: var(--space-8);
-    --spacing-legend: calc(var(--spacing-inner) / 2);
-    --color-border: var(--color-border-fieldset);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- border width, no token scale for widths
-    --width-border: 2px;
-    --style-border: solid;
-
-    padding: var(--spacing-inner);
-    margin-block-end: var(--spacing-after);
-    border: var(--width-border) var(--style-border) var(--color-border);
-
-    legend {
-      font-weight: 600;
-      padding: 0 var(--spacing-legend);
-      margin-inline-start: calc(-1 * var(--spacing-legend));
-    }
-  }
-
-  .u-check {
-    display: block;
-
-    &:not(:last-of-type) {
-      margin-block-end: var(--space-4);
-    }
   }
 }
