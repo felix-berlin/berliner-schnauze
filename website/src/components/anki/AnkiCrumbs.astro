@@ -1,0 +1,19 @@
+---
+import '@styles/components/_anki-crumbs.scss';
+
+/** Breadcrumbs of the Anki pages with 44px targets; the last entry is the current page. */
+interface Props {
+  crumbs: { href?: string; text: string }[];
+}
+const { crumbs } = Astro.props;
+---
+
+<nav aria-label='Brotkrumen' class='c-anki-crumbs'>
+  <ol class='u-list-reset' role='list'>
+    {
+      crumbs.map(({ href, text }, i) => (
+        <li>{href && i < crumbs.length - 1 ? <a href={href}>{text}</a> : <span aria-current='page'>{text}</span>}</li>
+      ))
+    }
+  </ol>
+</nav>

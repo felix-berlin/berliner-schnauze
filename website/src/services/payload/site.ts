@@ -1,7 +1,15 @@
 import type { Affiliate, Config } from "payload-app";
 
 import { ttl } from "@services/cache.ts";
-import { getPayloadClient } from "@services/payload.ts";
+import { getPayloadClient, mediaUrl } from "@services/payload.ts";
+import {
+  ANKI_AUDIENCES,
+  ANKI_FAQS,
+  ANKI_FULL_FEATURES,
+  ANKI_LITE_FEATURES,
+  ANKI_TEXTS,
+  type AnkiTextKey,
+} from "payload-app/anki-page";
 
 /** A global, cached for a minute. `depth: 1` where uploads are needed as documents. */
 export const global = <S extends keyof Config["globals"]>(slug: S, depth = 0) =>
@@ -11,7 +19,7 @@ const navigation = global("navigation");
 const affiliate = global("affiliate");
 const company = global("company");
 const home = global("home");
-const anki = global("anki");
+const anki = global("anki", 1);
 const wordPage = global("word-page");
 
 export interface MenuItem {
@@ -89,33 +97,69 @@ export const fetchSocialMenu = async (): Promise<SocialMenuItem[]> =>
 export const fetchHomeGlobal = home;
 
 export interface AnkiContent {
+  audiences: { text: string; who: string }[];
   faqs: { a: string; q: string }[];
   fullFeatures: string[];
+  image: { height: number; url: string; width: number } | undefined;
   liteFeatures: string[];
-  steps: { num: string; text: string; title: string }[];
+  texts: Record<AnkiTextKey, string>;
 }
 
-/** The texts of /anki; `{liteWords}` and `{totalWords}` in the features become the given counts. */
-export const fetchAnkiContent = async (counts: {
+/**
+ * Texts and image of /anki, the SPEC default for every empty field. `{liteWords}`, `{totalWords}`, `{missingWords}` and
+ * `{price}` become the given values; without a price a text that names it is replaced by its `…NoPrice` twin or the
+ * default, and a feature or FAQ row that names it is dropped.
+ */
+export const fetchAnkiContent = async (values: {
   liteWords: string;
+  missingWords: string;
+  price: string | undefined;
   totalWords: string;
 }): Promise<AnkiContent> => {
-  const { faqs, fullFeatures, liteFeatures, steps } = await anki();
-  const fill = (rows: { text: string }[] | null | undefined) =>
-    (rows ?? []).map(({ text }) =>
-      text
-        .replaceAll("{liteWords}", counts.liteWords)
-        .replaceAll("{totalWords}", counts.totalWords),
+  const data = await anki();
+  const fill = (text: string) =>
+    text.replaceAll(
+      /\{(liteWords|missingWords|price|totalWords)\}/g,
+      (_, key: keyof typeof values) => values[key] ?? "",
     );
+  const keys = Object.keys(ANKI_TEXTS) as AnkiTextKey[];
+  const raw = Object.fromEntries(
+    keys.map((key) => [key, data[key]?.trim() || ANKI_TEXTS[key]]),
+  ) as Record<AnkiTextKey, string>;
+  // Without a price no text may name it: filling would leave a broken sentence.
+  const lacksPrice = (text: string) => !values.price && text.includes("{price}");
+  const pick = (key: AnkiTextKey) => {
+    if (!lacksPrice(raw[key])) return raw[key];
+    const twin = `${key}NoPrice` as AnkiTextKey;
+    console.warn(`[anki] no price, replacing "${key}"`);
+    return [raw[twin], ANKI_TEXTS[twin], ANKI_TEXTS[key]].find((t) => t && !lacksPrice(t)) ?? "";
+  };
+  const texts = Object.fromEntries(keys.map((key) => [key, fill(pick(key))])) as Record<
+    AnkiTextKey,
+    string
+  >;
+
+  const rows = <T>(stored: T[] | null | undefined, fallback: T[]) =>
+    stored?.length ? stored : fallback;
+  const media = data.image;
+  const url = mediaUrl(media);
+  const image =
+    url && typeof media === "object" && media?.width && media.height
+      ? { height: media.height, url, width: media.width }
+      : undefined;
+  if (media && !image) console.warn("[anki] image set but unusable (no URL or dimensions)");
+  const features = (list: { text: string }[]) =>
+    list.filter(({ text }) => !lacksPrice(text)).map(({ text }) => fill(text));
+
   return {
-    faqs: (faqs ?? []).map(({ answer, question }) => ({ a: answer, q: question })),
-    fullFeatures: fill(fullFeatures),
-    liteFeatures: fill(liteFeatures),
-    steps: (steps ?? []).map(({ text, title }, i) => ({
-      num: String(i + 1).padStart(2, "0"),
-      text,
-      title,
-    })),
+    audiences: rows(data.audiences, ANKI_AUDIENCES).map(({ text, who }) => ({ text, who })),
+    faqs: rows(data.faqs, ANKI_FAQS)
+      .filter(({ answer, question }) => !lacksPrice(`${question} ${answer}`))
+      .map(({ answer, question }) => ({ a: fill(answer), q: fill(question) })),
+    fullFeatures: features(rows(data.fullFeatures, ANKI_FULL_FEATURES)),
+    image,
+    liteFeatures: features(rows(data.liteFeatures, ANKI_LITE_FEATURES)),
+    texts,
   };
 };
 

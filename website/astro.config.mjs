@@ -205,7 +205,7 @@ export default defineConfig({
     },
     {
       // Berlin draws the 1 like an I („Art. 2I“): the legal pages take their digits from Fira Sans. Set only
-      // in front of the body font there, so no other page loads it.
+      // in front of the body font there and on /anki, so no other page loads it.
       provider: fontProviders.local(),
       name: "Ziffern",
       cssVariable: "--font-ziffern",
@@ -449,6 +449,12 @@ export default defineConfig({
       }),
       // Polar checkout URL for the Full Anki deck. Unset until the product goes live.
       ANKI_DECK_FULL_CHECKOUT: envField.string({
+        context: "client",
+        access: "public",
+        optional: true,
+      }),
+      // Polar customer portal (https://polar.sh/<org>/portal), linked on /anki/danke. Unset: no link.
+      ANKI_DECK_PORTAL_URL: envField.string({
         context: "client",
         access: "public",
         optional: true,

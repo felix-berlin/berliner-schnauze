@@ -1,0 +1,32 @@
+@use "@styles/mixins" as mx;
+
+// Line on top, orange card stack (20 × 16px) and a sentence with a bold lead. The parent sets --anki-note-margin.
+@include mx.component("anki-note") {
+  :scope {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    gap: var(--space-4);
+    max-inline-size: 46em;
+    margin-block-start: var(--anki-note-margin, var(--space-8));
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--color-border-card);
+  }
+
+  p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  b {
+    color: var(--color-text-strong);
+  }
+
+  .swatch {
+    block-size: 1rem;
+    margin-block-start: var(--space-1);
+    background: repeating-linear-gradient(
+      var(--color-accent-active) 0 3px,
+      var(--color-accent-solid) 3px 4px
+    );
+  }
+}

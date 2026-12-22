@@ -480,6 +480,22 @@
       }
     },
     "warm": {
+      "flashcard": {
+        "$value": "{color.white.pure}"
+      },
+      "flashcard-edge": {
+        "$value": "{color.grey.100}"
+      },
+      "stack": {
+        "$value": "{color.white.pure}"
+      },
+      "stack-edge": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.74902, 0.682353, 0.592157],
+          "hex": "#bfae97"
+        }
+      },
       "ground": {
         "$value": {
           "colorSpace": "srgb",

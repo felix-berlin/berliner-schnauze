@@ -3,7 +3,8 @@
 
 // Footer v21 closing callout above the dark band (docs/superpowers/specs/2026-11-22-footer-v21-design.md; handoff
 // SPEC §4). One look for the app and the Anki callout. Parts: .inner (the split; carries the padding because the root
-// is the container) of .text (.title, .lead) and .actions (one c-button).
+// is the container) of .text (.title, .lead) and .actions (one c-button; the Anki callout adds a second text link, .lite, and marks
+// numbers in the lead with .digits).
 // Variant "book" (FooterCalloutBook, mock FooterV21 slot buch): cover left, text right; extra parts .cover, .label,
 // .disclosure; "book plain" has no cover. Variant is a word list, so match with ~=.
 @include mx.component("footer-callout") {
@@ -58,8 +59,28 @@
     line-height: 1.5;
   }
 
+  // /anki: its digits come from Fira Sans, the font file is loaded by the page.
+  .digits {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- digit font first, body font as fallback
+    font-family: var(--font-ziffern, var(--font-family-body)), var(--font-family-body);
+  }
+
   .actions {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-5);
+  }
+
+  .lite {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--size-tap-target);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-strong);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
   }
 
   // Book: the cover column replaces the app/Anki "text | action" split, the title keeps 3.5rem down to mobile.

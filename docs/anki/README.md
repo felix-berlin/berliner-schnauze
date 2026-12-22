@@ -96,7 +96,9 @@ Things to know about AnkiWeb (terms last updated 2018-10-17, read 2026-09-21):
    against the Polar sandbox with the last `pnpm anki:build` output.
 2. Set the shareable checkout link as `ANKI_DECK_FULL_CHECKOUT` in Infisical (public, client-side —
    see `astro.config.mjs`). While it is unset, the page shows "Kommt bald" instead of a buy button.
-3. Do not commit the Full `.apkg` to the repository.
+3. Optionally set the Polar customer portal as `ANKI_DECK_PORTAL_URL` in Infisical (`/anki/danke` links it). Both
+   values are inlined at build time, so they apply from the next release image.
+4. Do not commit the Full `.apkg` to the repository.
 
 Check fees and VAT handling on the Polar pricing pages yourself before deciding.
 

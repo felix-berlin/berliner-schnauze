@@ -1,0 +1,12 @@
+---
+/** A CMS text whose [bracketed words] become links, in order; the targets are fixed by the page. */
+interface Props {
+  hrefs: string[];
+  text: string;
+}
+const { hrefs, text } = Astro.props;
+// Odd entries are the bracketed words.
+const parts = text.split(/\[([^\]]+)\]/);
+---
+
+{parts.map((part, i) => (i % 2 && hrefs[(i - 1) / 2] ? <a href={hrefs[(i - 1) / 2]}>{part}</a> : part))}

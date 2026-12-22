@@ -1,0 +1,284 @@
+@use "@styles/mixins" as mx;
+
+// Shell of /anki (docs/design/anki-v1): one column below 48rem content width (808px viewport), two above. Parts: .hero
+// (.intro, .actions with .jump, .fine), .block, .dialect (.figure, .text), .explainer (.text), .faq (.list). The
+// plans and the steps are their own components. data-variant="single": no card or no image.
+@include mx.component("anki-page") {
+  :scope {
+    --_gap: var(--space-12); // 48px between sections on mobile
+    --_h1: 2.5rem; // SPEC D
+    --_h2: 1.75rem; // SPEC C
+    --_anchor: calc(var(--site-header-height) + var(--space-4)); // jump targets land below the sticky header
+    --_rule: 1px solid var(--color-border-card);
+
+    container: anki-page / inline-size;
+    max-inline-size: 65rem; // 1040px content width
+    margin-inline: auto;
+    padding-block: var(--space-4) calc(var(--space-12) + var(--space-2));
+    // Berlin draws the 1 like an I: digits come from Fira Sans.
+    font-family: var(--font-ziffern), var(--font-family-body);
+  }
+
+  h1,
+  h2 {
+    margin: 0;
+    font-family: var(--font-condensed);
+    font-weight: 800; // Fira 800, no weight token above bold
+    color: var(--color-text-strong);
+    text-transform: none;
+    text-wrap: balance;
+  }
+
+  h1 {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D: 40px / 56px, no token step
+    font-size: var(--_h1);
+    line-height: 1;
+  }
+
+  h2 {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 28px / 36px, no token step
+    font-size: var(--_h2);
+    line-height: 1.05;
+    scroll-margin-block-start: var(--_anchor);
+  }
+
+  p {
+    margin: 0;
+  }
+
+  p a,
+  .jump {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  .block {
+    margin-block-start: var(--_gap);
+    scroll-margin-block-start: var(--_anchor);
+  }
+
+  .hero {
+    display: grid;
+    gap: var(--space-8);
+    align-items: center;
+    margin-block-start: var(--space-4);
+  }
+
+  .intro {
+    margin-block-start: var(--space-4);
+    max-inline-size: 32em;
+  }
+
+  .actions {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: 52px buttons, no token step
+    --button-min-block-size: 3.25rem;
+
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+    margin-block-start: var(--space-6);
+  }
+
+  .jump {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--size-tap-target);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .fine {
+    margin-block-start: var(--space-4);
+    font-size: var(--font-size-md);
+    color: var(--color-warm-muted);
+    text-wrap: balance;
+  }
+
+  // The image comes right after the heading, on mobile across the whole width.
+  .dialect {
+    display: grid;
+    gap: var(--space-5);
+
+    &[data-variant="single"] {
+      max-inline-size: 38em;
+    }
+  }
+
+  .figure {
+    margin: 0 calc(var(--page-gutter) * -1);
+
+    img {
+      display: block;
+      inline-size: 100%;
+      block-size: auto;
+    }
+
+    figcaption {
+      padding-inline: var(--page-gutter);
+      margin-block-start: var(--space-2);
+      font-size: var(--font-size-label);
+      font-style: italic;
+      color: var(--color-warm-muted);
+    }
+  }
+
+  .text {
+    p + p {
+      margin-block-start: var(--space-4);
+    }
+
+    h3 {
+      margin: var(--space-6) 0 var(--space-2);
+      font-family: var(--font-family-body);
+      font-weight: var(--font-weight-bold);
+      text-transform: none;
+      font-size: var(--font-size-lg);
+      color: var(--color-text-strong);
+    }
+
+    h2 + p {
+      margin-block-start: var(--space-4);
+    }
+
+    dl {
+      margin: 0 0 var(--space-4);
+      border-block-start: var(--_rule);
+
+      div {
+        padding-block: var(--space-2);
+        border-block-end: var(--_rule);
+      }
+    }
+
+    dt {
+      font-weight: var(--font-weight-bold);
+      color: var(--color-text-strong);
+    }
+
+    dd {
+      margin: 0;
+    }
+  }
+
+  .explainer {
+    display: grid;
+    gap: var(--space-8);
+    align-items: center;
+
+    .text {
+      max-inline-size: 34em;
+    }
+  }
+
+  .sync {
+    margin-block-start: var(--space-6);
+    font-size: var(--font-size-md);
+    color: var(--color-warm-muted);
+  }
+
+  .faq {
+    .list {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC H: 56px row, no token step
+      --accordion-trigger-min-block-size: 3.5rem;
+      --accordion-trigger-font-weight: var(--font-weight-bold);
+      --accordion-trigger-color: var(--color-text-strong);
+      --accordion-content-padding-inline-end: var(--space-8);
+      --accordion-content-text-wrap: pretty;
+
+      margin-block-start: var(--space-4);
+    }
+  }
+
+  @container anki-page (inline-size >= 48rem) {
+    h1 {
+      --_h1: 3.5rem;
+    }
+
+    h2 {
+      --_h2: var(--font-size-4xl);
+    }
+
+    .block {
+      --_gap: 4.5rem; // SPEC C 72px
+    }
+
+    .hero {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-8) calc(var(--space-8) + var(--space-2));
+
+      &[data-variant="single"] {
+        grid-template-columns: minmax(0, 40rem);
+      }
+    }
+
+    .actions {
+      flex-flow: row wrap;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    .jump {
+      padding-inline: var(--space-3);
+    }
+
+    .dialect {
+      grid-template-columns: 31.25rem minmax(0, 1fr); // SPEC F 500px
+      grid-template-rows: auto 1fr;
+      gap: var(--space-5) var(--space-16);
+
+      &[data-variant="single"] {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      h2 {
+        grid-column: -2;
+      }
+
+      .text {
+        grid-column: -2;
+      }
+    }
+
+    .figure {
+      grid-row: 1 / -1;
+      grid-column: 1;
+      align-self: center;
+      margin: 0;
+      rotate: -1.2deg;
+
+      img {
+        border: var(--_rule);
+        border-radius: var(--radius-sm);
+        box-shadow: var(--shadow-paper-lift);
+      }
+
+      figcaption {
+        padding-inline: var(--space-1);
+        rotate: 1.2deg;
+      }
+    }
+
+    .explainer {
+      grid-template-columns: minmax(0, 1fr) 29.5rem; // SPEC G 472px
+      gap: var(--space-16);
+    }
+
+    .faq {
+      display: grid;
+      grid-template-columns: 16.25rem minmax(0, 1fr); // SPEC H 260px
+      gap: var(--space-16);
+      align-items: start;
+
+      .list {
+        margin-block-start: 0;
+      }
+    }
+  }
+  @container anki-page (inline-size >= 65rem) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr) 33.75rem; // SPEC D 540px
+      gap: calc(var(--space-12) + var(--space-2));
+    }
+  }
+}
