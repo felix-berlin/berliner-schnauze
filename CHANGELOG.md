@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.4.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.3.0...v7.4.0) (2026-12-22)
+
+### Bug Fixes
+
+* **anki:** address the review findings on /anki and /anki/danke ([71c99bd](https://github.com/felix-berlin/berliner-schnauze/commit/71c99bdcd9a733d459c9e0d8faf680bffc7afb20))
+* **anki:** center the dictionary button on the thank-you page ([68ae9e8](https://github.com/felix-berlin/berliner-schnauze/commit/68ae9e8cee4063b05efb139c80bfd21c963c866b))
+
+### Features
+
+* **anki:** rebuild /anki with practice card, deck comparison and CMS texts ([1110343](https://github.com/felix-berlin/berliner-schnauze/commit/1110343ad1484d7c65fc3246e7cad36f96c87923))
+* **anki:** rebuild /anki/danke around the Polar mail ([45c75f3](https://github.com/felix-berlin/berliner-schnauze/commit/45c75f340374ea2d23662a26edb8a7b701dba58f))
+
 # [7.3.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.2.1...v7.3.0) (2026-12-22)
 
 ### Bug Fixes
