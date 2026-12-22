@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.2.1](https://github.com/felix-berlin/berliner-schnauze/compare/v7.2.0...v7.2.1) (2026-12-22)
+
+### Bug Fixes
+
+* style the imprint headings and "Auch wichtig" like the design ([3a7b17e](https://github.com/felix-berlin/berliner-schnauze/commit/3a7b17e6f403f087b43f317526ee7dd339aa9083))
+
 # [7.2.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.1.0...v7.2.0) (2026-12-22)
 
 ### Bug Fixes
