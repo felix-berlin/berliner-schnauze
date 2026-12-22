@@ -9,10 +9,10 @@ import Check from 'virtual:icons/lucide/check';
 // Matomo braucht die Zahl als Ereigniswert (= Umsatz des Ziels).
 const price = await getPolarFullDeckPriceAmount();
 
-const page = { seo: { robots: 'noindex' }, title: 'Danke für Deinen Kauf - Berliner Schnauze' };
+const page = { seo: { robots: 'noindex' }, title: 'Danke für deinen Kauf | Berliner Schnauze' };
 
 const steps = [
-  'Polar schickt Dir eine Mail mit dem Download-Link. Schau zur Not im Spam-Ordner nach.',
+  'Polar schickt dir eine Mail mit dem Download-Link. Schau zur Not im Spam-Ordner nach.',
   'Lad die Full-Datei (.apkg) runter und öffne sie mit Anki.',
   'Anki ergänzt nur die fehlenden Wörter. Dein Lernstand bleibt, doppelte Karten gibt’s keine.',
 ];
@@ -23,7 +23,7 @@ const steps = [
     <span class='stamp'><Check width='34' height='34' stroke-width='3' /></span>
     <h1 id='anki-thanks-title' class='title'>Danke, dit hat geklappt!</h1>
     <p class='lead'>
-      Mit Deinem Kauf hältst Du die Schnauze am Laufen. Und so kommst Du an Dein Deck:
+      Mit deinem Kauf hältst du die Schnauze am Laufen. Und so kommst du an dein Deck:
     </p>
     <ol class='steps'>
       {steps.map((step) => <li>{step}</li>)}

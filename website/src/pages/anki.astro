@@ -1,42 +1,30 @@
 ---
+import '@styles/plugins/astro-breadcrumbs.scss';
 import '@styles/components/_button.scss';
+import '@styles/components/_anki-page.scss';
+import '@styles/components/_anki-plan.scss';
+import '@styles/components/_anki-steps.scss';
+import '@styles/objects/_dot-ground.scss';
 // Polar-Checkout-Link. Solange nicht gesetzt, wird kein Kauf-Button gezeigt.
 import { ANKI_DECK_FULL_CHECKOUT, SITE_URL } from 'astro:env/client';
+import { getImage, Font } from 'astro:assets';
+import { Breadcrumbs } from 'astro-breadcrumbs';
 import { fetchAllWords, translationTexts } from '@services/payload/words.ts';
 import { fetchAnkiContent } from '@services/payload/site.ts';
 import { getPolarFullDeckPrice, getPolarFullDeckPriceAmount } from '@services/polar.ts';
 import { getLiteDeckDownloadUrl } from '@services/githubRelease.ts';
-import { routeToWord, shuffle, jsonLd } from '@utils/helpers.ts';
+import { canonicalUrl, jsonLd, seoData, shuffle } from '@utils/helpers.ts';
 import { stripTags } from '@utils/article.ts';
-import FooterCalloutAnki from '@components/footer/FooterCalloutAnki.astro';
-import Layout from '@layouts/Layout.astro';
 import { defaultOgImage } from '@utils/defaultOgImage';
-import AnkiFlashcardDemo from '@components/anki/AnkiFlashcardDemo.vue';
-import AnkiLetterCoverage from '@components/anki/AnkiLetterCoverage.vue';
+import Layout from '@layouts/Layout.astro';
+import FooterCalloutAnki from '@components/footer/FooterCalloutAnki.astro';
+import AnkiCalendar from '@components/anki/AnkiCalendar.astro';
 import AnkiFaq from '@components/anki/AnkiFaq.vue';
-import AnkiDevHours from '@components/anki/AnkiDevHours.astro';
-import Layers from 'virtual:icons/lucide/layers';
-import ArrowUpRight from 'virtual:icons/lucide/arrow-up-right';
-import Download from 'virtual:icons/lucide/download';
-import Globe from 'virtual:icons/lucide/globe';
-import Plus from 'virtual:icons/lucide/plus';
-import FolderGit2 from 'virtual:icons/lucide/folder-git-2';
-import RefreshCw from 'virtual:icons/lucide/refresh-cw';
-import Windows from 'virtual:icons/mdi/microsoft-windows';
-import Apple from 'virtual:icons/simple-icons/apple';
-import Linux from 'virtual:icons/simple-icons/linux';
-import Android from 'virtual:icons/simple-icons/android';
-
-
-const page = {
-  seo: {
-    opengraphDescription:
-      'Berlinerisch lernen mit Anki: Lite-Deck kostenlos laden oder das komplette Full-Deck mit allen Wörtern und Beispielen kaufen. Einmal zahlen, Updates inklusive.',
-    opengraphImage: await defaultOgImage('Berliner Schnauze – Anki-Deck zum Berlinerisch lernen'),
-    opengraphType: 'website',
-  },
-  title: 'Berlinerisch lernen: Anki-Karteikarten - Berliner Schnauze',
-};
+import AnkiFlashcardDemo from '@components/anki/AnkiFlashcardDemo.vue';
+import AnkiLinkText from '@components/anki/AnkiLinkText.astro';
+import CheckIcon from '~icons/lucide/check';
+import DownloadIcon from '~icons/lucide/download';
+import ExternalIcon from '~icons/lucide/external-link';
 
 const [LITE_URL, allWords, PRICE, PRICE_AMOUNT] = await Promise.all([
   getLiteDeckDownloadUrl(),
@@ -54,22 +42,20 @@ const deckWords = allWords.filter(
 );
 const TOTAL_WORDS = deckWords.length;
 
-// Gleiche Gruppierung wie `group` in scripts/build_anki_decks.py: abgeleitete wordGroup, leer -> Sonstige.
-const wordsPerLetter = Object.groupBy(
-  deckWords,
-  (w) => w.derived.wordGroup.trim().toUpperCase() || 'Sonstige',
-);
-const LETTER_COUNTS = Object.fromEntries(
-  Object.entries(wordsPerLetter).map(([letter, words]) => [letter, words?.length ?? 0]),
-);
-const LETTERS = Object.keys(LETTER_COUNTS)
-  .filter((l) => l !== 'Sonstige')
-  .sort((a, b) => a.localeCompare(b, 'de'));
-// Gleiche Auswahl wie `select_lite()` in scripts/build_anki_decks.py: max(1, ceil(10 %)) pro Buchstabe.
-const LITE_WORDS = Object.values(wordsPerLetter).reduce(
-  (sum, words) => sum + Math.max(1, Math.ceil((words?.length ?? 0) / 10)),
-  0,
-);
+// Gleiche Auswahl wie `select_lite()` in scripts/build_anki_decks.py: max(1, ceil(10 %)) pro Buchstabe,
+// Gruppierung wie `group` dort (abgeleitete wordGroup, leer -> Sonstige).
+const LITE_WORDS = Object.values(
+  Object.groupBy(deckWords, (w) => w.derived.wordGroup.trim().toUpperCase() || 'Sonstige'),
+).reduce((sum, words) => sum + Math.max(1, Math.ceil((words?.length ?? 0) / 10)), 0);
+
+const fmt = (n: number) => n.toLocaleString('de-DE');
+
+const { audiences, faqs, fullFeatures, image, liteFeatures, texts } = await fetchAnkiContent({
+  liteWords: fmt(LITE_WORDS),
+  missingWords: fmt(TOTAL_WORDS - LITE_WORDS),
+  price: PRICE,
+  totalWords: fmt(TOTAL_WORDS),
+});
 
 // Ohne Preis (kein Token) kein Product-Markup.
 const productSchema =
@@ -90,365 +76,380 @@ const productSchema =
     },
   });
 
-const fmt = (n: number) => n.toLocaleString('de-DE');
-
-// Demo-Karten: Wörter mit Übersetzung und Beispielsatz, pro Aufruf zufällig gezogen.
+// Demo-Karten: Wörter mit Beispielsatz, die auf die Karte passen (SPEC D), pro Aufruf zufällig gezogen.
 const DEMO_CARDS = shuffle(
   deckWords.flatMap((w) => {
-    const example = stripTags(w.examples[0]?.example ?? '');
-    const texts = translationTexts(w);
-    if (!example || texts.length === 0) return [];
-    return [
-      {
-        example,
-        href: routeToWord(w.slug),
-        meaning: texts.slice(0, 2).map(stripTags).join(', '),
-        title: w.berlinerisch,
-      },
-    ];
+    const title = stripTags(w.berlinerisch).trim();
+    const example = stripTags(w.examples[0]?.example ?? '').trim();
+    const meaning = translationTexts(w).map(stripTags).filter(Boolean).slice(0, 2).join(', ');
+    if (!example || !meaning || title.length > 24 || meaning.length > 60 || example.length > 90)
+      return [];
+    return [{ article: w.article?.trim() || undefined, example, meaning, title }];
   }),
-).slice(0, 6);
+).slice(0, 5);
 
-const intervals = ['Heute', '1 Tag', '3 Tage', '1 Woche', '3 Wochen', '2 Monate'];
-
-const platforms = [
-  { icons: [Windows, Apple, Linux], meta: 'Windows, macOS, Linux', name: 'Anki Desktop' },
-  { icons: [Android], meta: 'Android', name: 'AnkiDroid' },
-  { icons: [Apple], meta: 'iPhone & iPad', name: 'AnkiMobile' },
-  { icons: [Globe], meta: 'Im Browser & Sync', name: 'AnkiWeb' },
+// Stapelvergleich (SPEC E): 39 Lagen Full, die Lite liegt orange unten drin. Feste Versätze in Prozent.
+const LAYERS = 39;
+const OFFSETS = [
+  1.4, 0.6, 0.9, 1.4, 0.4, 0.8, 0.9, 1.5, 0.1, 0.1, 0.5, 1.3, 1.3, 0.2, 1.5, 0.8, 1.5, 1.5, 0.1, 1.6,
+  0.8, 0.2, 0.7, 0.1, 1.2, 0.9, 0.2, 0.4, 0.8, 1.2, 0.4, 0.2, 0.6, 0.1, 0.5, 1.4, 0.3, 0.5, 1.2,
+];
+const liteLayers = TOTAL_WORDS
+  ? Math.max(1, Math.round((LAYERS * LITE_WORDS) / TOTAL_WORDS))
+  : 0;
+const stacks = [
+  { layers: liteLayers, name: 'Lite', words: LITE_WORDS },
+  { layers: LAYERS, name: 'Full', words: TOTAL_WORDS },
 ];
 
-const { faqs, fullFeatures, liteFeatures, steps } = await fetchAnkiContent({
-  liteWords: fmt(LITE_WORDS),
-  totalWords: fmt(TOTAL_WORDS),
+const devices = [
+  { name: 'Windows, macOS, Linux', note: 'kostenlos' },
+  { name: 'Android', note: 'kostenlos' },
+  { name: 'iPhone und iPad', note: 'kostet einmalig' },
+  { name: 'Im Browser', note: 'zum Weiterlernen' },
+];
+
+const PICTURE_WIDTH = 500;
+const picture =
+  image &&
+  (await getImage({
+    format: 'avif',
+    height: Math.round((PICTURE_WIDTH * image.height) / image.width),
+    src: image.url,
+    width: PICTURE_WIDTH,
+    widths: [390, PICTURE_WIDTH, 780, PICTURE_WIDTH * 2],
+  }));
+
+const buyLabel = PRICE ? `Full-Deck kaufen, ${PRICE}` : 'Full-Deck kaufen';
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+const page = {
+  seo: {
+    canonical: canonicalUrl('/anki', Astro.site),
+    opengraphDescription: texts.seoDescription,
+    opengraphImage: await defaultOgImage('Berliner Schnauze: Anki-Deck zum Berlinerisch lernen'),
+    opengraphType: 'website',
+  },
+  title: texts.seoTitle,
+};
+const crumbs = [
+  { href: '/', text: 'Start' },
+  { href: '/anki', text: 'Anki-Deck' },
+];
+const breadcrumbJson = jsonLd({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map(({ href, text }, i) => ({
+    '@type': 'ListItem',
+    item: { '@id': canonicalUrl(href, Astro.site), name: text },
+    position: i + 1,
+  })),
 });
 Astro.cache?.set({ maxAge: 300, swr: 600 });
 ---
 
-<Layout content={page}>
+<Layout bodyClasses='o-dot-ground' content={seoData(page)}>
   <Fragment slot='head'>
-    {productSchema && <script set:html={productSchema} type='application/ld+json' />}
+    <Font cssVariable='--font-ziffern' />
+    <script is:inline set:html={breadcrumbJson} type='application/ld+json' />
+    {productSchema && <script is:inline set:html={productSchema} type='application/ld+json' />}
   </Fragment>
-  <div class='o-anki'>
-    <!-- HERO -->
-    <section class='o-anki-section o-anki-hero' aria-labelledby='anki-hero-title'>
-      <div class='c-anki-heading' data-variant='hero'>
-        <div class='eyebrow'>
-          <Layers width='18' height='18' />
-          <span>Neu ᛫ Dit Anki-Deck</span>
-        </div>
-        <h1 id='anki-hero-title' class='title'>
-          Jeden Tag 'n paar Karten. Bald quatschst Du wie'n Ur-Berliner.
-        </h1>
-        <p class='lead'>
-          Der Berliner-Jargon als Karteikarten für Anki. Fang kostenlos mit der <strong>Lite</strong
-          >
-          an — und wenn Du Blut geleckt hast, holst Du Dir die <strong>Full</strong> mit dem kompletten
-          Wortschatz. Ohne Neuanfang, ohne Dopplungen.
-        </p>
+
+  <div class='c-anki-page'>
+    <Breadcrumbs ariaLabel='Brotkrumen' crumbs={crumbs} schemaJsonScript={false}>
+      <span aria-hidden='true' slot='separator'>/</span>
+    </Breadcrumbs>
+
+    <section
+      aria-labelledby='anki-title'
+      class='hero'
+      data-variant={DEMO_CARDS.length ? undefined : 'single'}
+    >
+      <div>
+        <h1 id='anki-title'>{texts.title}</h1>
+        <p class='intro'><AnkiLinkText hrefs={['#anki']} text={texts.intro} /></p>
         <div class='actions'>
           {
-            ANKI_DECK_FULL_CHECKOUT && (
+            LITE_URL ? (
               <a
-                class='c-button' data-variant='primary center-icon raised xl'
-                href={ANKI_DECK_FULL_CHECKOUT} data-track='Click Buy Full|hero'
-                target='_blank'
-                rel='noopener'
+                class='c-button'
+                data-variant='primary center-icon xl soft'
+                href={LITE_URL}
+                data-lite
+                data-track='Download Lite|hero'
+                download
               >
-                <span>Full-Deck kaufen{PRICE && ` ᛫ ${PRICE}`}</span>
-                <ArrowUpRight width='20' height='20' />
-              </a>
-            )
-          }
-          {
-            LITE_URL && (
-              <a class='c-button' data-variant='paper center-icon xl' href={LITE_URL} data-track='Download Lite|hero' download>
-                <Download width='20' height='20' />
+                <DownloadIcon aria-hidden='true' height='18' width='18' />
                 <span>Lite kostenlos laden</span>
               </a>
-            )
-          }
-        </div>
-        <div class='meta'>
-          <span>{fmt(TOTAL_WORDS)} Wörter in der Full</span>
-          <span>᛫</span>
-          <span>Lite: {fmt(LITE_WORDS)} Wörter quer durch A–Z</span>
-        </div>
-      </div>
-
-      <AnkiFlashcardDemo cards={DEMO_CARDS} client:visible />
-    </section>
-
-    <!-- WAS IST ANKI -->
-    <section
-      id='anki'
-      class='o-anki-section o-anki-band'
-      aria-labelledby='anki-explainer-title'
-    >
-      <div class='o-anki-intro'>
-        <div class='c-anki-heading'>
-          <div class='eyebrow'>Für alle, die's nich kennen</div>
-          <h2 id='anki-explainer-title' class='title'>Wat is'n eigentlich Anki?</h2>
-        </div>
-        <div class='c-anki-heading' data-variant='intro'>
-          <p class='lead'>
-            Anki ist eine kostenlose Karteikarten-App. Der Clou: Sie merkt sich, was Du schon kannst
-            und was nicht — und zeigt Dir jede Karte genau dann wieder, <strong
-              >kurz bevor Du sie vergessen würdest</strong
-            >. Das nennt sich verteilte Wiederholung (Spaced Repetition). Ein paar Minuten am Tag
-            reichen, und die Wörter bleiben hängen.
-          </p>
-        </div>
-      </div>
-
-      <div class='c-anki-steps'>
-        {
-          steps.map((s) => (
-            <div class='step'>
-              <div class='head'>
-                <span class='num'>{s.num}</span>
-                <h3 class='title'>{s.title}</h3>
-              </div>
-              <p class='text'>{s.text}</p>
-            </div>
-          ))
-        }
-      </div>
-
-      <div class='c-anki-timeline'>
-        <div class='head'>
-          <h3 class='title'>Wat Du gut kannst, siehste immer seltener</h3>
-          <span class='caption'>Beispielhafte Abstände bei „Gut“</span>
-        </div>
-        <div class='row'>
-          <div class='line'></div>
-          {
-            intervals.map((iv) => (
-              <div class='point'>
-                <span class='dot' />
-                <span class='label'>{iv}</span>
-              </div>
-            ))
-          }
-        </div>
-      </div>
-
-      <div class='c-anki-platforms'>
-        <div class='head'>
-          <div class='c-anki-heading' data-variant='card'>
-            <div class='eyebrow'>Läuft überall</div>
-            <h3 class='title'>Lern am Schreibtisch, wiederhol in der U-Bahn.</h3>
-          </div>
-          <div class='c-anki-heading' data-variant='loose'>
-            <p class='lead'>
-              Anki gibt's für Rechner, Handy und Browser. Mit einem AnkiWeb-Konto synchronisiert sich
-              Dein Lernstand zwischen allen Geräten — Du machst einfach da weiter, wo Du uffgehört
-              hast.
-            </p>
-            <div class='cta'>
-              <a
-                class='c-button' data-variant='paper center-icon'
-                href='https://apps.ankiweb.net/'
-                data-track='Click Anki App|download'
-                target='_blank'
-                rel='noopener'
-              >
-                <Download width='20' height='20' /><span>Anki herunterladen</span>
-                <ArrowUpRight width='18' height='18' />
-              </a>
-            </div>
-          </div>
-        </div>
-        <div class='tiles'>
-          {
-            platforms.map(({ icons, name, meta }) => (
-              <a
-                class='tile'
-                href='https://apps.ankiweb.net/'
-                data-track={`Click Anki App|${name}`}
-                target='_blank'
-                rel='noopener'
-              >
-                <div class='icons'>
-                  {icons.map((Icon) => (
-                    <Icon width='28' height='28' />
-                  ))}
-                </div>
-                <div class='name'>{name}</div>
-                <div class='meta'>{meta}</div>
-              </a>
-            ))
-          }
-        </div>
-        <div class='foot'>
-          <RefreshCw width='16' height='16' />
-          <span>Ein Lernstand, alle Geräte ᛫ Sync über AnkiWeb</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- LITE VS FULL -->
-    <section id='preise' class='o-anki-section' aria-labelledby='anki-pricing-title'>
-      <div class='c-anki-heading' data-variant='narrow'>
-        <div class='eyebrow'>Lite oder Full</div>
-        <h2 id='anki-pricing-title' class='title'>
-          Erst mal reinschnuppern — oder gleich ditt volle Programm.
-        </h2>
-      </div>
-
-      <div class='o-anki-plans'>
-        <div class='c-anki-plan'>
-          <div class='head'>
-            <h3 class='name'>Lite</h3>
-            <div class='price'>
-              <strong>0 €</strong><span>direkt hier laden</span>
-            </div>
-          </div>
-          <ul class='features'>
-            {liteFeatures.map((f) => <li>{f}</li>)}
-          </ul>
-          <div class='cta'>
-            {
-              LITE_URL ? (
-                <a class='c-button' data-variant='paper center-icon xl' href={LITE_URL} data-track='Download Lite|pricing' download>
-                  <Download width='20' height='20' /><span>Lite runterladen (.apkg)</span>
-                </a>
-              ) : (
-                <span class='note'>Download derzeit nicht verfügbar.</span>
-              )
-            }
-            <span class='note'>
-              Datei doppelklicken — Anki importiert das Deck automatisch. Kostenlos und ohne
-              Anmeldung.
-            </span>
-          </div>
-        </div>
-
-        <div class='c-anki-plan' data-variant='full'>
-          <span class='badge'>Dit volle Programm</span>
-          <div class='head'>
-            <h3 class='name'>Full</h3>
-            <div class='price'>
-              {PRICE && <strong>{PRICE}</strong>}<span>einmalig ᛫ Updates inklusive</span>
-            </div>
-          </div>
-          <ul class='features'>
-            {fullFeatures.map((f) => <li>{f}</li>)}
-          </ul>
-          <div class='cta'>
-            {
-              ANKI_DECK_FULL_CHECKOUT ? (
+            ) : (
+              ANKI_DECK_FULL_CHECKOUT && (
                 <a
-                  class='c-button' data-variant='primary center-icon xl'
-                  href={ANKI_DECK_FULL_CHECKOUT} data-track='Click Buy Full|pricing'
+                  class='c-button'
+                  data-variant='primary center-icon xl soft'
+                  href={ANKI_DECK_FULL_CHECKOUT}
+                  data-track='Click Buy Full|hero'
                   target='_blank'
                   rel='noopener'
                 >
-                  <span>Full-Deck kaufen{PRICE && ` ᛫ ${PRICE}`}</span>
-                  <ArrowUpRight width='20' height='20' />
+                  <span>{buyLabel}</span>
+                  <ExternalIcon aria-hidden='true' height='18' width='18' />
+                  <span class='u-sr-only'>(öffnet neue Seite)</span>
                 </a>
-              ) : (
-                <span class='note'>Kommt bald.</span>
               )
+            )
+          }
+          <a class='jump' href='#preise'>Lite oder Full?</a>
+        </div>
+        {(LITE_URL || ANKI_DECK_FULL_CHECKOUT) && <p class='fine'>{texts.heroNote}</p>}
+      </div>
+      {
+        DEMO_CARDS.length > 0 && (
+          <AnkiFlashcardDemo
+            cards={DEMO_CARDS}
+            liteUrl={LITE_URL || undefined}
+            liteWords={fmt(LITE_WORDS)}
+            client:visible
+          />
+        )
+      }
+    </section>
+
+    <section aria-labelledby='anki-plans-title' class='block' id='preise'>
+      <h2 id='anki-plans-title'>{texts.plansHeading}</h2>
+
+      <div class='c-anki-plan'>
+        <div
+          aria-label={`Zwei Kartenstapel im Vergleich: Lite mit ${fmt(LITE_WORDS)} Karten, Full mit ${fmt(TOTAL_WORDS)} Karten`}
+          class='stacks'
+          role='img'
+        >
+          {
+            stacks.map(({ layers, name, words }) => (
+              <div class='stack'>
+                <p>
+                  <span class='plan-name'>{name}</span>
+                  <b>{fmt(words)}</b> Karten
+                </p>
+                {Array.from({ length: layers }, (_, i) => (
+                  <span
+                    class='layer'
+                    data-kind={i >= layers - liteLayers ? 'lite' : undefined}
+                    style={`--_offset: ${OFFSETS[i]}%`}
+                  />
+                ))}
+              </div>
+            ))
+          }
+        </div>
+
+        <div class='plans'>
+          <div class='plan'>
+            <h3>Lite</h3>
+            <p class='price'><b>0 €</b>, {texts.liteNote}</p>
+            <ul class='u-list-reset' role='list'>
+              {
+                liteFeatures.map((feature) => (
+                  <li>
+                    <CheckIcon aria-hidden='true' height='18' width='18' />
+                    <span>{feature}</span>
+                  </li>
+                ))
+              }
+            </ul>
+            <div class='cta'>
+              {
+                LITE_URL ? (
+                  <a
+                    class='c-button'
+                    data-variant='outline'
+                    href={LITE_URL}
+                    data-lite
+                    data-track='Download Lite|pricing'
+                    download
+                  >
+                    <DownloadIcon aria-hidden='true' height='18' width='18' />
+                    <span>Lite kostenlos laden</span>
+                  </a>
+                ) : (
+                  <p class='missing'>Download derzeit nicht verfügbar.</p>
+                )
+              }
+            </div>
+            <p class='fineprint'></p>
+          </div>
+
+          <div class='plan'>
+            <h3>Full</h3>
+            <p class='price'>
+              {
+                PRICE ? (
+                  <>
+                    <b>{PRICE}</b>, {texts.fullNote}
+                  </>
+                ) : (
+                  capitalize(texts.fullNote)
+                )
+              }
+            </p>
+            <ul class='u-list-reset' role='list'>
+              {
+                fullFeatures.map((feature) => (
+                  <li>
+                    <CheckIcon aria-hidden='true' height='18' width='18' />
+                    <span>{feature}</span>
+                  </li>
+                ))
+              }
+            </ul>
+            <div class='cta'>
+              {
+                ANKI_DECK_FULL_CHECKOUT ? (
+                  <a
+                    class='c-button'
+                    data-variant='primary center-icon xl soft'
+                    href={ANKI_DECK_FULL_CHECKOUT}
+                    data-track='Click Buy Full|pricing'
+                    target='_blank'
+                    rel='noopener'
+                  >
+                    <span>{buyLabel}</span>
+                    <ExternalIcon aria-hidden='true' height='18' width='18' />
+                    <span class='u-sr-only'>(öffnet neue Seite)</span>
+                  </a>
+                ) : (
+                  <p class='missing'>Kommt bald.</p>
+                )
+              }
+            </div>
+            <p class='fineprint'>{ANKI_DECK_FULL_CHECKOUT && texts.fullFineprint}</p>
+          </div>
+        </div>
+
+        <div class='upgrade'>
+          <span aria-hidden='true' class='swatch'></span>
+          <p><b>{texts.upgradeLead}</b> {texts.upgradeText}</p>
+        </div>
+        <p class='support'>
+          <AnkiLinkText hrefs={['/unterstuetzen']} text={texts.supportNote} />
+        </p>
+      </div>
+    </section>
+
+    <section
+      aria-labelledby='anki-dialect-title'
+      class='block dialect'
+      data-variant={picture ? undefined : 'single'}
+    >
+      <h2 id='anki-dialect-title'>{texts.dialectHeading}</h2>
+      {
+        picture && (
+          <figure class='figure'>
+            <img
+              alt={texts.imageAlt}
+              decoding='async'
+              height={picture.attributes.height}
+              loading='lazy'
+              sizes={`(max-width: 807px) 100vw, ${PICTURE_WIDTH}px`}
+              src={picture.src}
+              srcset={picture.srcSet.attribute}
+              width={picture.attributes.width}
+            />
+            <figcaption>{texts.imageCaption}</figcaption>
+          </figure>
+        )
+      }
+      <div class='text'>
+        <p>{texts.dialectText}</p>
+        <p><AnkiLinkText hrefs={['/wort']} text={texts.sourceText} /></p>
+        <h3>{texts.audienceHeading}</h3>
+        <dl>
+          {
+            audiences.map(({ text, who }) => (
+              <div>
+                <dt>{who}</dt>
+                <dd>{text}</dd>
+              </div>
+            ))
+          }
+        </dl>
+        <p>
+          <AnkiLinkText
+            hrefs={['/themen', '/games/berliner-oder-nicht']}
+            text={texts.browseText}
+          />
+        </p>
+      </div>
+    </section>
+
+    <section aria-labelledby='anki-explainer-title' class='block explainer' id='anki'>
+      <div class='text'>
+        <h2 id='anki-explainer-title'>{texts.ankiHeading}</h2>
+        <p>{texts.ankiText}</p>
+        <p>{texts.repetitionText}</p>
+        <p>{texts.paceText}</p>
+      </div>
+      <AnkiCalendar />
+    </section>
+
+    <section aria-labelledby='anki-start-title' class='block' id='los'>
+      <h2 id='anki-start-title' tabindex='-1'>{texts.startHeading}</h2>
+      <ol class='c-anki-steps u-list-reset' role='list'>
+        <li>
+          <h3><span aria-hidden='true' class='num'>1</span> {texts.getAnkiTitle}</h3>
+          <ul class='u-list-reset' role='list'>
+            {
+              devices.map(({ name, note }) => (
+                <li>
+                  <a
+                    data-track={`Click Anki App|${name}`}
+                    href='https://apps.ankiweb.net/'
+                    rel='noopener'
+                    target='_blank'
+                  >
+                    <b>{name}</b>
+                    <small>{note}</small>
+                    <ExternalIcon aria-hidden='true' height='18' width='18' />
+                    <span class='u-sr-only'>(öffnet neue Seite)</span>
+                  </a>
+                </li>
+              ))
             }
-            <span class='note'>
-              Sichere Bezahlung über Polar — Du wirst weitergeleitet. Damit unterstützt Du ein
-              Open-Source-Projekt.
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <AnkiLetterCoverage
-        letters={LETTERS}
-        letterCounts={LETTER_COUNTS}
-        liteWords={LITE_WORDS}
-        totalWords={TOTAL_WORDS}
-        client:visible
-      />
+          </ul>
+        </li>
+        <li>
+          <h3><span aria-hidden='true' class='num'>2</span> {texts.loadDeckTitle}</h3>
+          {
+            LITE_URL ? (
+              <>
+                <p>{texts.loadDeckText}</p>
+                <a
+                  class='download'
+                  data-lite
+                  data-track='Download Lite|steps'
+                  download
+                  href={LITE_URL}
+                >
+                  <DownloadIcon aria-hidden='true' height='18' width='18' />
+                  Lite kostenlos laden
+                </a>
+              </>
+            ) : (
+              <p>Lade das Deck über den Link aus deiner Kauf-Mail.</p>
+            )
+          }
+        </li>
+        <li>
+          <h3><span aria-hidden='true' class='num'>3</span> {texts.openFileTitle}</h3>
+          <p>{texts.openFileText}</p>
+        </li>
+      </ol>
+      <p class='sync'>{texts.syncNote}</p>
     </section>
 
-    <!-- UPGRADE -->
-    <section class='o-anki-section o-anki-split' aria-labelledby='anki-upgrade-title'>
-      <div class='c-anki-heading' data-variant='loose sm'>
-        <div class='eyebrow'>Klein anfangen, später uffstocken</div>
-        <h2 id='anki-upgrade-title' class='title'>
-          Mit Lite loslegen — die Full passt nahtlos drauf.
-        </h2>
-        <p class='lead'>
-          Du musst Dich nich gleich entscheiden. Lern mit der Lite, so lange Du willst. Wenn Du
-          später die Full importierst, erkennt Anki die Karten, die Du schon hast: Dein
-          Lernfortschritt bleibt, doppelte Karten gibt's keine — nur die fehlenden Wörter kommen
-          dazu.
-        </p>
-      </div>
-      <div class='c-anki-upgrade'>
-        <div class='row'>
-          <div class='row-head'>
-            <strong>Deine Lite</strong><span>{fmt(LITE_WORDS)} Karten ᛫ Fortschritt bleibt</span>
-          </div>
-          <div class='bar'>
-            <div class='learned'></div>
-            <div class='rest'></div>
-          </div>
-        </div>
-        <div class='plus'>
-          <Plus width='18' height='18' /><span>Full importieren</span>
-        </div>
-        <div class='row'>
-          <div class='row-head'>
-            <strong>Danach</strong><span>{fmt(TOTAL_WORDS)} Karten ᛫ 0 Dopplungen</span>
-          </div>
-          <div class='bar'>
-            <div class='learned'></div>
-            <div class='new'></div>
-          </div>
-          <div class='legend'>
-            <span class='item'
-              ><span class='swatch' data-kind='learned'></span> schon gelernt</span
-            >
-            <span class='item'
-              ><span class='swatch' data-kind='new'></span>{fmt(TOTAL_WORDS - LITE_WORDS)} neue
-              Wörter</span
-            >
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- OPEN SOURCE -->
-    <section class='o-anki-section o-anki-split' aria-labelledby='anki-opensource-title'>
-      <div class='c-anki-heading' data-variant='loose sm'>
-        <div class='eyebrow'>Open Source</div>
-        <h2 id='anki-opensource-title' class='title'>
-          Dein Kauf hält die Schnauze am Laufen.
-        </h2>
-        <p class='lead'>
-          Berliner Schnauze ist ein Open-Source-Projekt — der komplette Code liegt offen auf GitHub.
-          Mit der Full unterstützt Du direkt die Weiterentwicklung: neue Wörter, neue Features,
-          Server und viele Stunden Arbeit nach Feierabend.
-        </p>
-        <div class='cta'>
-          <a
-            class='c-button' data-variant='paper center-icon'
-            href='https://github.com/felix-berlin/berliner-schnauze'
-            data-track='Click GitHub|anki'
-            target='_blank'
-            rel='noopener'
-          >
-            <FolderGit2 width='20' height='20' /><span>Quellcode auf GitHub</span>
-          </a>
-        </div>
-      </div>
-      <AnkiDevHours />
-    </section>
-
-    <!-- FAQ -->
-    <section class='o-anki-section o-anki-band o-anki-faq' aria-labelledby='anki-faq-title'>
-      <div class='o-anki-faq-inner'>
-        <div class='c-anki-heading' data-variant='sm'>
-          <h2 id='anki-faq-title' class='title'>Noch Fragen, wa?</h2>
-        </div>
+    <section aria-labelledby='anki-faq-title' class='block faq'>
+      <h2 id='anki-faq-title'>{texts.faqHeading}</h2>
+      <div class='list'>
         <AnkiFaq faqs={faqs} />
       </div>
     </section>
@@ -457,35 +458,49 @@ Astro.cache?.set({ maxAge: 300, swr: 600 });
   <FooterCalloutAnki
     slot='footer-callout'
     checkoutUrl={ANKI_DECK_FULL_CHECKOUT}
+    liteUrl={LITE_URL || undefined}
     price={PRICE}
-    wordCount={TOTAL_WORDS}
+    text={texts.calloutText}
   />
 </Layout>
 
 <script>
+  import { createToastNotify } from '@stores/toastNotify.ts';
   import { trackEvent } from '@utils/analytics';
 
-  // Ein Listener für alle Klicks mit `data-track="Aktion|Name"` (auch in Vue-Inseln) und die
-  // FAQ-Fragen (statisches <details>, ohne Hydration). Klick auf <summary> kommt vor dem
-  // Toggle: ein noch geschlossenes <details> öffnet sich gerade.
+  const goToSteps = () => {
+    const section = document.getElementById('los');
+    if (!section) return;
+    const smooth = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+    section.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
+    // Later than the toast: closing, it hands the focus it held to the next toast.
+    setTimeout(() => section.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }));
+    trackEvent('Anki', 'Lite Next Steps', 'toast');
+  };
+
+  // Delegated once per tab, also for the links inside the Vue island and the footer callout. The script outlives a
+  // client navigation, so it only acts on /anki.
   document.addEventListener('click', (e) => {
+    if (!location.pathname.startsWith('/anki')) return;
     const target = e.target as Element;
-    const track = target.closest<HTMLElement>('[data-track]')?.dataset.track;
+    // A plain <a download>: the toast only follows the click and never holds the download back.
+    if (target.closest('[data-lite]')) {
+      createToastNotify({
+        actions: [{ label: 'So geht’s weiter', onClick: goToSteps }],
+        id: 'anki-lite',
+        status: 'success',
+        text: 'Die Datei liegt gleich in deinen Downloads. Jetzt fehlt nur noch Anki.',
+        title: 'Deck wird jeladen',
+      });
+    }
+
+    const track = target.closest<HTMLElement>('[data-track]')?.dataset['track'];
     if (track) return trackEvent('Anki', ...(track.split('|') as [string, string]));
 
+    // Click on <summary> comes before the toggle: a still closed <details> is opening.
     const summary = target.closest<HTMLElement>('.c-anki-faq summary');
     if (summary && !(summary.parentElement as HTMLDetailsElement).open) {
       trackEvent('Anki', 'FAQ Open', (summary.textContent ?? '').trim());
     }
   });
 </script>
-
-<style lang='scss' is:global>
-  @use '@styles/pages/anki';
-  @use '@styles/components/anki-heading';
-  @use '@styles/components/anki-steps';
-  @use '@styles/components/anki-timeline';
-  @use '@styles/components/anki-platforms';
-  @use '@styles/components/anki-plan';
-  @use '@styles/components/anki-upgrade';
-</style>

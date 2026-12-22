@@ -477,6 +477,30 @@
       }
     },
     "warm": {
+      "flashcard": {
+        "$value": "{color.ink.500}"
+      },
+      "flashcard-edge": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.364706, 0.411765, 0.458824],
+          "hex": "#5d6975"
+        }
+      },
+      "stack": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.364706, 0.411765, 0.458824],
+          "hex": "#5d6975"
+        }
+      },
+      "stack-edge": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.180392, 0.211765, 0.247059],
+          "hex": "#2e363f"
+        }
+      },
       "ground": {
         "$value": {
           "colorSpace": "srgb",

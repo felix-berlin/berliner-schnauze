@@ -1,183 +1,305 @@
 @use "@styles/mixins" as mx;
 @use "@sass-butler/mixins" as butler-mx;
 
-// Demo card of the Anki page hero: two rotated papers behind the card, the hint below the stack so
-// the papers cannot cover it. Parts: .stack, .paper (.back, .front), .card (.head, .body with .word
-// and .answer, then .foot or .ratings), .hint. A .rating button carries data-kind (again, hard,
-// good, easy); it is a part, not a c-button, because its two labels are styled here.
+// Practice card of /anki (SPEC D): .deck (two .edge strips under the .card), .box (four .compartment, each the .sorted
+// cards peeking over its .front) and the .say line. A .front is a div until the card is turned, then a button. The card
+// carries data-state="flying" with --_to while it is sorted in. The deck keeps one height, so nothing below moves.
 @include mx.component("anki-flashcard") {
   :scope {
-    --_card-min: 25rem; // one-off card height
-    --_word-size: clamp(2.5rem, 2rem + 2vw, 3.5rem); // fluid headword, above the type scale
-    --_rating-gap: 2px; // one-off: no space step within 0.1rem
-  }
+    --_height: 20.25rem; // SPEC D mobile 324px
+    --_word: 2.25rem; // SPEC D mobile
+    --_inset: 14px; // SPEC D: card narrower than the box
+    --_step: 7px; // SPEC D: offset of the edges and of one sorted card
+    --_front: 4.75rem; // SPEC D 76px
+    --_flight-y: 17rem; // SPEC D 272px
+    --_flight: 420ms; // SPEC D, no duration token
+    --_curve: cubic-bezier(0.5, 0, 0.75, 0.4); // SPEC D
+    --_reveal: 280ms; // SPEC D, no duration token
 
-  .stack {
+    container: anki-flashcard / inline-size;
     position: relative;
-    padding: var(--space-6) var(--space-3) var(--space-3);
+    isolation: isolate;
+    inline-size: 100%;
+    max-inline-size: 33.75rem; // SPEC D 540px
   }
 
-  .paper {
+  p {
+    margin: 0;
+  }
+
+  .deck {
+    position: relative;
+    block-size: var(--_height);
+  }
+
+  .edge,
+  .card {
     position: absolute;
-    background: var(--color-surface-skeleton); // colour inventory R10
-    border: 1px dashed var(--color-surface-placeholder); // colour inventory R12
-    box-shadow: var(--shadow-paper-lift);
+    border: 1px solid var(--color-warm-flashcard-edge);
     border-radius: var(--radius-sm);
   }
 
-  .back {
-    inset: var(--space-8) var(--space-6) 0;
-    rotate: 3deg;
-  }
+  .edge {
+    inset-block: var(--space-2) 0;
+    background: var(--color-surface-field);
 
-  .front {
-    inset: var(--space-8) var(--space-5) var(--space-1);
-    rotate: -2deg;
-  }
+    &[data-depth="1"] {
+      inset-inline: calc(var(--_inset) + var(--space-2));
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D: offsets from the card step
+      inset-block-end: calc(2 * var(--_step) - 2px);
+    }
 
-  .card {
-    @include mx.paper-card;
-
-    position: relative;
-    min-block-size: var(--_card-min);
-    display: flex;
-    flex-direction: column;
-  }
-
-  .head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: var(--space-2) var(--space-4);
-    border-block-end: 1px dashed var(--color-border-accent-soft); // colour inventory R6
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
-
-    span:first-child {
-      font-weight: var(--font-weight-bold);
+    &[data-depth="2"] {
+      inset-inline: calc(var(--_inset) + var(--space-4));
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D: offsets from the card step
+      inset-block-end: calc(var(--_step) - 2px);
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- stacking inside the isolated card, no layer token step
+      z-index: -1;
     }
   }
 
-  .body {
+  .card {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- stacking inside the isolated card, no layer token step
+    z-index: 1;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D: room for the two edges
+    inset: 0 var(--_inset) calc(4 * var(--_step) - 2px);
+    display: flex;
+    flex-direction: column;
+    background: var(--color-warm-flashcard);
+    box-shadow: var(--shadow-paper-lift);
+
+    @include butler-mx.feature("motion") {
+      &[data-state="flying"] {
+        translate: var(--_to) var(--_flight-y);
+        scale: 0.23;
+        transition:
+          translate var(--_flight) var(--_curve),
+          scale var(--_flight) var(--_curve);
+      }
+    }
+  }
+
+  .count {
+    padding: var(--space-3) var(--space-4) 0;
+    font-size: var(--font-size-md);
+    color: var(--color-warm-muted);
+
+    b {
+      font-family: var(--font-condensed);
+    }
+  }
+
+  .face {
     flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--space-4);
-    padding: var(--space-8) var(--space-6);
+    min-block-size: 0;
+    padding-inline: var(--space-4);
     text-align: center;
   }
 
+  .article {
+    min-block-size: 1.5em; // stays reserved without an article
+    color: var(--color-text-accent);
+  }
+
   .word {
-    font-family: var(--font-family-body);
+    padding-block-end: var(--space-1);
+    border-block-end: 2px dashed var(--color-accent-active);
+    font-size: var(--_word);
     font-weight: var(--font-weight-bold);
-    font-size: var(--_word-size);
-    line-height: 1.1;
-    text-decoration: underline dashed from-font;
-    text-decoration-color: var(--color-accent-active); // colour inventory R2
-    text-underline-position: from-font;
+    line-height: 1.15;
+    color: var(--color-text-strong);
+    overflow-wrap: anywhere;
   }
 
   .answer {
-    inline-size: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-3);
-    border-block-start: 1px dashed var(--color-surface-inverse); // colour inventory R14
-    padding-block-start: var(--space-4);
+    margin-block-start: var(--space-3);
+
+    @include butler-mx.feature("motion") {
+      transition:
+        opacity var(--_reveal) ease-out,
+        translate var(--_reveal) ease-out;
+
+      @starting-style {
+        opacity: 0;
+        translate: 0 -8px;
+      }
+    }
   }
 
   .meaning {
     font-size: var(--font-size-xl);
     font-weight: var(--font-weight-bold);
-    color: var(--color-text-accent); // colour inventory R17
+    line-height: 1.35;
   }
 
   .example {
-    font-size: var(--font-size-base);
+    margin-block-start: var(--space-2);
     font-style: italic;
-    line-height: 1.5;
-    max-inline-size: 26em;
-    text-wrap: pretty;
+    line-height: 1.4;
   }
 
-  .foot {
-    --button-display: flex;
-    --button-padding: var(--space-3);
-    --button-font-size: var(--font-size-lg);
-
-    padding: var(--space-4);
-    border-block-start: 1px dashed var(--color-border-accent-soft); // colour inventory R6
-  }
-
-  .ratings {
-    padding: var(--space-4);
-    border-block-start: 1px dashed var(--color-border-accent-soft); // colour inventory R6
+  .act {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-2);
+    place-items: center;
+    min-block-size: 3.875rem; // room of the button and of the question after turning
+    padding: 0 var(--space-4) var(--space-4);
+    font-size: var(--font-size-md);
+    text-align: center;
+    color: var(--color-warm-muted);
   }
 
-  // Same look as the paper button (c-button data-variant="paper").
-  .rating {
+  .flip {
+    --button-border-color: var(--color-text-strong);
+  }
+
+  .done {
+    flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--_rating-gap);
-    padding: var(--space-1);
-    font-weight: var(--font-weight-bold);
-    color: var(--color-control-text);
-    background: var(--color-surface-field); // colour inventory R23
-    border: 1px solid var(--color-border-control);
-    cursor: pointer;
-    transition:
-      border-color var(--duration-base) var(--ease-standard),
-      box-shadow var(--duration-base) var(--ease-standard);
+    justify-content: center;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-6);
+    text-align: center;
 
-    @include butler-mx.hover {
-      border-style: dashed;
-      box-shadow: var(--shadow-hover-glow);
+    .headline {
+      font-family: var(--font-condensed);
+      font-size: var(--_word);
+      font-weight: 800; // Fira 800, no weight token above bold
+      line-height: 1;
+      color: var(--color-text-strong);
+    }
+
+    p {
+      max-inline-size: 24em;
     }
   }
 
-  .interval {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
+  .again {
+    min-block-size: var(--size-tap-target);
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--font-size-md);
+    color: var(--color-text-strong);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+    cursor: pointer;
   }
 
-  .label {
-    font-weight: var(--font-weight-bold);
+  // The box starts behind the lower edge of the deck; the flying card dives behind the fronts.
+  .box {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0 var(--space-1);
+    margin-block-start: calc(-1 * var(--space-6));
+    padding-inline: var(--space-1);
+    border-radius: var(--radius-sm);
+    background: linear-gradient(var(--color-surface-tint), var(--color-surface-tint)) 0
+      var(--space-6) / 100% 100% no-repeat;
   }
 
-  .rating[data-kind="again"] .label {
-    color: var(--color-status-danger);
+  .compartment {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-inline-size: 0;
+    padding-block-start: var(--space-16);
   }
 
-  .rating[data-kind="hard"] .label {
-    color: var(--color-text-body);
+  .sorted {
+    position: absolute;
+    inset-inline: var(--space-2);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D: offsets from the card step
+    inset-block-end: calc(var(--_front) - 6px);
+    block-size: calc(var(--_cards) * var(--_step) + min(var(--_cards), 1) * 2 * var(--_step));
+    border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+    background: repeating-linear-gradient(
+      var(--color-warm-flashcard-edge) 0 1px,
+      var(--color-warm-flashcard) 1px var(--_step)
+    );
   }
 
-  .rating[data-kind="good"] .label {
-    color: var(--color-status-success);
+  .front {
+    position: relative;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- stacking inside the isolated card, no layer token step
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    inline-size: 100%;
+    min-block-size: var(--_front);
+    padding: var(--space-1);
+    border: 1px solid var(--color-warm-flashcard-edge);
+    border-block-start-width: 3px;
+    border-radius: 0 0 var(--radius-xs) var(--radius-xs);
+    background: var(--color-surface-field);
+    font: inherit;
+    font-size: var(--font-size-md);
+    line-height: 1.3;
+    text-align: center;
+    color: var(--color-text-strong);
+
+    // Read, not seen: an inline element, so the name stays „Gut, in 3 Tagen“ (absolute positioning adds a space).
+    .comma {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- visually hidden but inline
+      font-size: 0;
+    }
+
+    .when {
+      font-size: var(--font-size-sm);
+      color: var(--color-warm-muted);
+    }
   }
 
-  .rating[data-kind="easy"] .label {
-    color: var(--color-text-accent); // colour inventory R17
+  button.front {
+    background: var(--color-warm-flashcard);
+    border-block-start-color: var(--color-accent-active);
+    cursor: pointer;
+
+    @include butler-mx.hover {
+      border-color: var(--color-accent-solid);
+      background: var(--color-accent-solid);
+      color: var(--color-text-on-accent);
+
+      .when {
+        color: var(--color-text-on-accent);
+      }
+    }
+
+    &:focus-visible {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- stacking inside the isolated card, no layer token step
+      z-index: 3;
+    }
   }
 
-  .hint {
-    margin: var(--space-4) 0 0;
+  .say {
+    margin-block-start: var(--space-3);
+    min-block-size: 3.2em; // two lines on narrow screens, so the page below stays put
     font-size: var(--font-size-md);
     text-align: center;
-    color: var(--color-text-muted);
+    color: var(--color-warm-muted);
+  }
 
-    a {
-      color: inherit;
-      font-weight: 600;
-      text-decoration: underline dashed;
-      text-underline-offset: 0.2em;
+  @container anki-flashcard (inline-size >= 30rem) {
+    .deck {
+      --_height: 21.875rem; // SPEC D 350px
+    }
+
+    .word,
+    .done .headline {
+      --_word: 2.75rem;
+    }
+
+    .say {
+      min-block-size: 1.6em;
     }
   }
 }

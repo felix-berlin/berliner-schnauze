@@ -12,6 +12,11 @@
       outline-offset: 2px;
     }
 
+    // /anki: the compartments that can be pressed.
+    .c-anki-flashcard button.front {
+      border-block-start-color: Highlight;
+    }
+
     [aria-pressed="true"],
     [aria-current]:not([aria-current="false"]),
     [aria-selected="true"],

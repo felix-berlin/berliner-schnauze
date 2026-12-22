@@ -1,109 +1,211 @@
 @use "@styles/mixins" as mx;
 
-// Pricing card (Lite or Full, data-variant="full" for the highlighted one): .badge, .head (.name,
-// .price), .features (a list), .cta (button or note, then .note).
+// Lite or Full on /anki (SPEC E): .stacks (two card stacks of 4px .layer strips, data-kind="lite" in orange), .plans
+// (two .plan on a subgrid, so both buttons sit on one line), .upgrade with its .swatch and .support.
 @include mx.component("anki-plan") {
   :scope {
-    --_badge-line: var(--color-border-rim);
-    --_glow: 0 0 24px 0 var(--color-surface-wash-strong); // colour inventory R19, merged into R18
+    --_layer: 4px; // SPEC E, one card
+    --_count: 2.5rem; // SPEC E mobile
 
-    @include mx.paper-card;
-
-    position: relative;
-    display: flex;
-    flex-direction: column;
+    container: anki-plan / inline-size;
+    margin-block-start: var(--space-6);
   }
 
-  :scope[data-variant="full"] {
-    border: 2px solid var(--color-accent-active); // colour inventory R2
-    box-shadow: var(--shadow-paper-lift), var(--_glow);
-  }
-
-  .badge {
-    position: absolute;
-    inset-block-start: calc(-1 * var(--space-3));
-    inset-inline-end: var(--space-6);
-    padding: var(--space-1) var(--space-3);
-    background: var(--color-accent-active); // colour inventory R2
-    color: var(--color-text-on-accent); // colour inventory R3
-    font-size: var(--font-size-2xs);
-    font-weight: var(--font-weight-bold);
-    border: 1px dashed var(--_badge-line);
-  }
-
-  .head {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding: var(--space-6);
-    border-block-end: 1px dashed var(--color-border-accent-soft); // colour inventory R6
-  }
-
-  :scope[data-variant="full"] .head {
-    background: var(--color-surface-chip); // colour inventory R32, merged into R30
-  }
-
-  .name {
-    font-family: var(--font-family-display);
-    font-weight: var(--font-weight-regular);
-    font-size: var(--font-size-3xl);
+  p {
     margin: 0;
   }
 
-  :scope[data-variant="full"] .name {
-    color: var(--color-text-accent); // colour inventory R17
+  .stacks,
+  .plans {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--space-5);
+  }
+
+  .stacks {
+    border-block-end: 3px solid var(--color-text-strong);
+  }
+
+  .stack {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+
+    p {
+      margin-block-end: var(--space-2);
+      color: var(--color-warm-muted);
+    }
+
+    b {
+      display: block;
+      font-family: var(--font-condensed);
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC E: 40px / 56px, no token step
+      font-size: var(--_count);
+      font-weight: 800; // Fira 800, no weight token above bold
+      line-height: 1;
+      color: var(--color-text-strong);
+    }
+  }
+
+  .plan-name {
+    display: block;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-strong);
+  }
+
+  .layer {
+    display: block;
+    inline-size: 82%;
+    block-size: var(--_layer);
+    margin-inline-start: var(--_offset);
+    border-block-end: 1px solid var(--color-warm-stack-edge);
+    background: var(--color-warm-stack);
+
+    &[data-kind="lite"] {
+      border-block-end-color: var(--color-accent-solid);
+      background: var(--color-accent-active);
+    }
+  }
+
+  .plans {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8) var(--space-5);
+  }
+
+  .plan {
+    padding-block-start: var(--space-5);
+
+    h3 {
+      margin: 0;
+      font-family: var(--font-condensed);
+      font-size: var(--font-size-3xl);
+      font-weight: 800;
+      line-height: 1.1;
+      color: var(--color-text-strong);
+    }
   }
 
   .price {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-2);
+    font-size: var(--font-size-lg);
 
-    strong {
-      font-size: var(--font-size-4xl);
-      font-weight: var(--font-weight-black);
-    }
-
-    span {
-      color: var(--color-text-muted);
+    b {
+      font-family: var(--font-condensed);
+      font-size: var(--font-size-xl);
+      color: var(--color-text-strong);
     }
   }
 
-  .features {
-    flex: 1;
+  ul {
+    margin-block: var(--space-4) var(--space-5);
+  }
+
+  li {
     display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    padding: var(--space-6);
+    gap: var(--space-2);
+    padding-block: var(--space-1);
 
-    li {
-      display: flex;
-      align-items: flex-start;
-      gap: var(--space-3);
-      font-size: var(--font-size-base);
-      line-height: 1.4;
-    }
-
-    li::before {
-      content: "✓";
-      color: var(--color-accent-active); // colour inventory R2
-      font-weight: var(--font-weight-black);
+    svg {
+      flex: none;
+      margin-block-start: var(--space-1);
+      color: var(--color-text-accent);
     }
   }
 
   .cta {
     --button-display: flex;
-    --button-font-size: var(--font-size-base); // the xl button with body-size text
+    --button-flex: 1;
+    --button-font-size: var(--font-size-base);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: 52px buttons, no token step
+    --button-min-block-size: 3.25rem;
+    --button-padding: var(--space-1) var(--space-4);
+    --button-border-color: var(--color-border-card);
 
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    padding: 0 var(--space-6) var(--space-6);
   }
 
-  .note {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
-    text-align: center;
+  .missing {
+    color: var(--color-warm-muted);
+  }
+
+  .fineprint {
+    margin-block-start: var(--space-3);
+    font-size: var(--font-size-md);
+    color: var(--color-warm-muted);
+  }
+
+  .upgrade {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    gap: var(--space-4);
+    max-inline-size: 46em;
+    margin-block-start: var(--space-8);
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--color-border-card);
+
+    b {
+      color: var(--color-text-strong);
+    }
+  }
+
+  .swatch {
+    block-size: 1rem;
+    margin-block-start: var(--space-1);
+    background: repeating-linear-gradient(
+      var(--color-accent-active) 0 3px,
+      var(--color-accent-solid) 3px var(--_layer)
+    );
+  }
+
+  .support a {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  .support {
+    max-inline-size: 49em;
+    margin-block-start: var(--space-4);
+    padding-inline-start: var(--space-8);
+    font-size: var(--font-size-md);
+    color: var(--color-warm-muted);
+  }
+
+  @container anki-plan (inline-size >= 48rem) {
+    .stacks,
+    .plans {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: var(--space-16);
+    }
+
+    .stack b {
+      --_count: 3.5rem;
+
+      display: inline;
+      margin-inline-end: var(--space-2);
+    }
+
+    .plan-name {
+      display: none;
+    }
+
+    // Five rows shared by both plans: name, price, points, button, small print.
+    .plans {
+      grid-template-rows: repeat(5, auto);
+      row-gap: 0;
+    }
+
+    .plan {
+      display: grid;
+      grid-row: span 5;
+      grid-template-rows: subgrid;
+      justify-items: start;
+      align-content: start;
+    }
+
+    .cta {
+      --button-flex: none;
+
+      flex-direction: row;
+    }
   }
 }

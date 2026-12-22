@@ -1,0 +1,71 @@
+@use "@styles/mixins" as mx;
+
+// Spaced-repetition calendar of /anki: .title, .grid (two weeks per row, an <i> as gap after seven days, a day with
+// data-state="due" numbered), .legend and .note.
+@include mx.component("anki-calendar") {
+  :scope {
+    --_cell-gap: 3px; // SPEC G mobile, no space token
+    --_week-gap: var(--space-2);
+
+    container: anki-calendar / inline-size;
+  }
+
+  .title {
+    margin: 0 0 var(--space-3);
+    font-family: var(--font-family-body);
+    text-transform: none;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-strong);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) var(--_week-gap) repeat(7, minmax(0, 1fr));
+    gap: var(--_cell-gap);
+
+    span {
+      display: grid;
+      place-items: center;
+      aspect-ratio: 1;
+      border-radius: var(--radius-xs);
+      background: var(--color-surface-tint);
+      font-family: var(--font-condensed);
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    span[data-state="due"] {
+      background: var(--color-accent-solid);
+      color: var(--color-text-on-accent);
+    }
+  }
+
+  .legend {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    gap: var(--space-1) var(--space-8);
+    margin: var(--space-4) 0 0;
+    font-size: var(--font-size-md);
+
+    b {
+      margin-inline-end: var(--space-1);
+      font-family: var(--font-condensed);
+      font-size: var(--font-size-lg);
+      color: var(--color-text-accent);
+    }
+  }
+
+  .note {
+    margin: var(--space-4) 0 0;
+    font-size: var(--font-size-md);
+    color: var(--color-warm-muted);
+  }
+
+  @container anki-calendar (inline-size >= 26rem) {
+    .grid {
+      --_cell-gap: var(--space-1);
+    }
+  }
+}

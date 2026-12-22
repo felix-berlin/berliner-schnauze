@@ -103,26 +103,53 @@ describe("fetchSocialMenu", () => {
 });
 
 describe("fetchAnkiContent", () => {
-  it("numbers the steps, fills the word counts and maps the faqs", async () => {
+  const values = { liteWords: "600", missingWords: "5.334", price: "5,99 €", totalWords: "5.934" };
+
+  it("fills the placeholders in texts, features and faqs", async () => {
     findGlobal.mockResolvedValue({
-      faqs: [{ answer: "Ja.", question: "Brauch ich Anki?" }],
+      faqs: [{ answer: "{liteWords} sind drin.", question: "Brauch ich Anki?" }],
       fullFeatures: [{ text: "Alle {totalWords} Wörter" }],
+      image: { height: 1000, url: "/api/media/file/kasten.webp", width: 1200 },
       liteFeatures: [{ text: "{liteWords} Wörter" }],
-      steps: [
-        { text: "Wort sehen", title: "Karte" },
-        { text: "Umdrehen", title: "Aufdecken" },
-      ],
+      title: "Aus dem CMS",
     });
     const { fetchAnkiContent } = await load();
-    expect(await fetchAnkiContent({ liteWords: "600", totalWords: "5.934" })).toEqual({
-      faqs: [{ a: "Ja.", q: "Brauch ich Anki?" }],
-      fullFeatures: ["Alle 5.934 Wörter"],
-      liteFeatures: ["600 Wörter"],
-      steps: [
-        { num: "01", text: "Wort sehen", title: "Karte" },
-        { num: "02", text: "Umdrehen", title: "Aufdecken" },
-      ],
+    const content = await fetchAnkiContent(values);
+    expect(content.faqs).toEqual([{ a: "600 sind drin.", q: "Brauch ich Anki?" }]);
+    expect(content.fullFeatures).toEqual(["Alle 5.934 Wörter"]);
+    expect(content.liteFeatures).toEqual(["600 Wörter"]);
+    expect(content.image).toEqual({
+      height: 1000,
+      url: "https://cms.example/api/media/file/kasten.webp",
+      width: 1200,
     });
+    expect(content.texts.title).toBe("Aus dem CMS");
+    expect(content.texts.heroNote).toBe(
+      "Die Lite hat 600 Wörter, die Full alle 5.934 für einmalig 5,99 €.",
+    );
+    expect(content.texts.upgradeText).toContain("5.334 Wörter, die noch fehlen");
+  });
+
+  it("shows the SPEC defaults for empty fields", async () => {
+    findGlobal.mockResolvedValue({ audiences: [], faqs: null, title: "  " });
+    const { fetchAnkiContent } = await load();
+    const content = await fetchAnkiContent(values);
+    expect(content.texts.title).toBe("Berlinerisch lernen, Karte für Karte");
+    expect(content.audiences).toHaveLength(3);
+    expect(content.faqs).toHaveLength(7);
+    expect(content.liteFeatures[0]).toBe("600 Wörter, quer durch alle Buchstaben");
+    expect(content.image).toBeUndefined();
+  });
+
+  it("uses the texts without price when Polar gives none", async () => {
+    findGlobal.mockResolvedValue({ plansHeading: "Ab {price}" });
+    const { fetchAnkiContent } = await load();
+    const { texts } = await fetchAnkiContent({ ...values, price: undefined });
+    expect(texts.heroNote).toBe("Die Lite hat 600 Wörter, die Full alle 5.934.");
+    expect(texts.seoDescription).toContain("alle 5.934 Wörter kaufen.");
+    expect(texts.calloutText.startsWith("5.934 Wörter Berliner Schnauze. ")).toBe(true);
+    expect(texts.plansHeading).toBe("Ab ");
+    expect(JSON.stringify(texts)).not.toContain("undefined");
   });
 });
 

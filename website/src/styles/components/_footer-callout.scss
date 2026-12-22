@@ -58,8 +58,28 @@
     line-height: 1.5;
   }
 
+  // /anki: its digits come from Fira Sans, the font file is loaded by the page.
+  .digits {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- digit font first, body font as fallback
+    font-family: var(--font-ziffern, var(--font-family-body)), var(--font-family-body);
+  }
+
   .actions {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-5);
+  }
+
+  .lite {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--size-tap-target);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-strong);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
   }
 
   // Book: the cover column replaces the app/Anki "text | action" split, the title keeps 3.5rem down to mobile.

@@ -2447,15 +2447,32 @@ export interface Home {
  */
 export interface Anki {
   id: number;
-  steps?:
-    | {
-        title: string;
-        text: string;
-        id?: string | null;
-      }[]
-    | null;
+  seoTitle?: string | null;
   /**
-   * {liteWords} und {totalWords} werden durch die aktuellen Wortzahlen ersetzt.
+   * Platzhalter: {liteWords}, {totalWords}, {missingWords}, {price}.
+   */
+  seoDescription?: string | null;
+  /**
+   * Platzhalter: {liteWords}, {totalWords}, {missingWords}, {price}.
+   */
+  seoDescriptionNoPrice?: string | null;
+  title?: string | null;
+  /**
+   * [Wörter in eckigen Klammern] werden zum Link, das Ziel ist fest.
+   */
+  intro?: string | null;
+  /**
+   * Platzhalter: {liteWords}, {totalWords}, {missingWords}, {price}.
+   */
+  heroNote?: string | null;
+  /**
+   * Platzhalter: {liteWords}, {totalWords}, {missingWords}, {price}.
+   */
+  heroNoteNoPrice?: string | null;
+  plansHeading?: string | null;
+  liteNote?: string | null;
+  /**
+   * Platzhalter: {liteWords}, {totalWords}, {missingWords}, {price}.
    */
   liteFeatures?:
     | {
@@ -2463,8 +2480,9 @@ export interface Anki {
         id?: string | null;
       }[]
     | null;
+  fullNote?: string | null;
   /**
-   * {liteWords} und {totalWords} werden durch die aktuellen Wortzahlen ersetzt.
+   * Platzhalter: {liteWords}, {totalWords}, {missingWords}, {price}.
    */
   fullFeatures?:
     | {
@@ -2472,10 +2490,71 @@ export interface Anki {
         id?: string | null;
       }[]
     | null;
+  fullFineprint?: string | null;
+  upgradeLead?: string | null;
+  /**
+   * Platzhalter: {liteWords}, {totalWords}, {missingWords}, {price}.
+   */
+  upgradeText?: string | null;
+  /**
+   * [Wörter in eckigen Klammern] werden zum Link, das Ziel ist fest.
+   */
+  supportNote?: string | null;
+  dialectHeading?: string | null;
+  dialectText?: string | null;
+  /**
+   * [Wörter in eckigen Klammern] werden zum Link, das Ziel ist fest.
+   */
+  sourceText?: string | null;
+  audienceHeading?: string | null;
+  audiences?:
+    | {
+        who: string;
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * [Wörter in eckigen Klammern] werden zum Link, das Ziel ist fest.
+   */
+  browseText?: string | null;
+  image?: (number | null) | Media;
+  imageCaption?: string | null;
+  imageAlt?: string | null;
+  ankiHeading?: string | null;
+  ankiText?: string | null;
+  repetitionText?: string | null;
+  paceText?: string | null;
+  startHeading?: string | null;
+  getAnkiTitle?: string | null;
+  loadDeckTitle?: string | null;
+  loadDeckText?: string | null;
+  openFileTitle?: string | null;
+  openFileText?: string | null;
+  syncNote?: string | null;
+  faqHeading?: string | null;
+  /**
+   * Platzhalter: {liteWords}, {totalWords}, {missingWords}, {price}.
+   */
   faqs?:
     | {
         question: string;
         answer: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Platzhalter: {liteWords}, {totalWords}, {missingWords}, {price}.
+   */
+  calloutText?: string | null;
+  /**
+   * Platzhalter: {liteWords}, {totalWords}, {missingWords}, {price}.
+   */
+  calloutTextNoPrice?: string | null;
+  steps?:
+    | {
+        title: string;
+        text: string;
         id?: string | null;
       }[]
     | null;
@@ -2759,30 +2838,73 @@ export interface HomeSelect<T extends boolean = true> {
  * via the `definition` "anki_select".
  */
 export interface AnkiSelect<T extends boolean = true> {
-  steps?:
-    | T
-    | {
-        title?: T;
-        text?: T;
-        id?: T;
-      };
+  seoTitle?: T;
+  seoDescription?: T;
+  seoDescriptionNoPrice?: T;
+  title?: T;
+  intro?: T;
+  heroNote?: T;
+  heroNoteNoPrice?: T;
+  plansHeading?: T;
+  liteNote?: T;
   liteFeatures?:
     | T
     | {
         text?: T;
         id?: T;
       };
+  fullNote?: T;
   fullFeatures?:
     | T
     | {
         text?: T;
         id?: T;
       };
+  fullFineprint?: T;
+  upgradeLead?: T;
+  upgradeText?: T;
+  supportNote?: T;
+  dialectHeading?: T;
+  dialectText?: T;
+  sourceText?: T;
+  audienceHeading?: T;
+  audiences?:
+    | T
+    | {
+        who?: T;
+        text?: T;
+        id?: T;
+      };
+  browseText?: T;
+  image?: T;
+  imageCaption?: T;
+  imageAlt?: T;
+  ankiHeading?: T;
+  ankiText?: T;
+  repetitionText?: T;
+  paceText?: T;
+  startHeading?: T;
+  getAnkiTitle?: T;
+  loadDeckTitle?: T;
+  loadDeckText?: T;
+  openFileTitle?: T;
+  openFileText?: T;
+  syncNote?: T;
+  faqHeading?: T;
   faqs?:
     | T
     | {
         question?: T;
         answer?: T;
+        id?: T;
+      };
+  calloutText?: T;
+  calloutTextNoPrice?: T;
+  steps?:
+    | T
+    | {
+        title?: T;
+        text?: T;
         id?: T;
       };
   _status?: T;

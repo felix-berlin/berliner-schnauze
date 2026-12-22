@@ -1,0 +1,41 @@
+---
+import '@styles/components/_anki-calendar.scss';
+
+// Cumulated gaps of a word always rated „Gut“ (SPEC G), counted from day 0.
+const reviews = [
+  { day: 0, label: 'heute' },
+  { day: 1, label: 'einen Tag später' },
+  { day: 4, label: 'drei Tage später' },
+  { day: 11, label: 'eine Woche später' },
+  { day: 32, label: 'drei Wochen später' },
+  { day: 92, label: 'zwei Monate später' },
+];
+const days = Array.from({ length: 98 }, (_, day) => reviews.findIndex((r) => r.day === day));
+---
+
+<div class='c-anki-calendar'>
+  <h3 class='title'>Ein Wort, drei Monate, sechsmal dran</h3>
+  <div class='grid' aria-hidden='true'>
+    {
+      days.map((review, day) => (
+        <>
+          {day % 14 === 7 && <i />}
+          <span data-state={review >= 0 ? 'due' : undefined}>{review >= 0 ? review + 1 : ''}</span>
+        </>
+      ))
+    }
+  </div>
+  <ol class='legend u-list-reset'>
+    {
+      reviews.map(({ label }, i) => (
+        <li>
+          <b>{i + 1}</b> {label}
+        </li>
+      ))
+    }
+  </ol>
+  <p class='note'>
+    Jedes Kästchen ist ein Tag, jede Zeile zwei Wochen. Beispiel für ein Wort, das du immer mit
+    „Gut“ einsortierst.
+  </p>
+</div>

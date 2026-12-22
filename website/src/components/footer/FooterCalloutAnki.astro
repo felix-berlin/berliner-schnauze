@@ -1,14 +1,18 @@
 ---
-import ArrowUpRight from '~icons/lucide/arrow-up-right';
+import DownloadIcon from '~icons/lucide/download';
+import ExternalIcon from '~icons/lucide/external-link';
 
 interface Props {
-  /** Full-deck checkout link; without it there is no button. */
-  checkoutUrl?: string;
-  price?: string;
-  wordCount: number;
+  /** Full-deck checkout link; without it there is no buy button. */
+  checkoutUrl?: string | undefined;
+  /** Free Lite download; without it there is no text link. */
+  liteUrl?: string | undefined;
+  price?: string | undefined;
+  /** Lead text of the CMS, placeholders already filled. */
+  text: string;
 }
 
-const { checkoutUrl, price, wordCount } = Astro.props;
+const { checkoutUrl, liteUrl, price, text } = Astro.props;
 const titleId = 'footer-callout-anki';
 ---
 
@@ -16,25 +20,31 @@ const titleId = 'footer-callout-anki';
   <div class='inner u-max-body-width'>
     <div class='text'>
       <h2 id={titleId} class='title'>Na los, ab uff die Karten.</h2>
-      <p class='lead'>
-        {wordCount.toLocaleString('de-DE')} Wörter Berliner Schnauze{price && ` für ${price}`}. Weniger als 'ne
-        Currywurst mit Pommes — und neue Wörter kriegste ohne Aufpreis nachgeliefert.
-      </p>
+      <p class='lead digits'>{text}</p>
     </div>
     {
-      checkoutUrl && (
+      (checkoutUrl || liteUrl) && (
         <div class='actions'>
-          <a
-            class='c-button'
-            data-variant='primary center-icon raised xl'
-            href={checkoutUrl}
-            data-track='Click Buy Full|farewell'
-            target='_blank'
-            rel='noopener'
-          >
-            <span>Full-Deck kaufen{price && ` ᛫ ${price}`}</span>
-            <ArrowUpRight width='20' height='20' />
-          </a>
+          {checkoutUrl && (
+            <a
+              class='c-button'
+              data-variant='primary center-icon xl soft'
+              href={checkoutUrl}
+              data-track='Click Buy Full|farewell'
+              target='_blank'
+              rel='noopener'
+            >
+              <span>{price ? `Full-Deck kaufen, ${price}` : 'Full-Deck kaufen'}</span>
+              <ExternalIcon aria-hidden='true' width='18' height='18' />
+              <span class='u-sr-only'>(öffnet neue Seite)</span>
+            </a>
+          )}
+          {liteUrl && (
+            <a class='lite' href={liteUrl} data-lite data-track='Download Lite|farewell' download>
+              <DownloadIcon aria-hidden='true' width='18' height='18' />
+              Lite kostenlos laden
+            </a>
+          )}
         </div>
       )
     }
