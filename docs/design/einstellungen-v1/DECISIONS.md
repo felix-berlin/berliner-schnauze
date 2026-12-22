@@ -1,5 +1,7 @@
 # Entscheidungen: Einstellungen v1
 
+Die in SPEC und PROMPT genannten Ordner `assets/` und `design/` liegen nicht im Repo.
+
 Felix, 22. Dezember 2026. Ergänzt `SPEC.md`; bei Widerspruch gilt diese Datei.
 
 ## Offene Punkte aus SPEC Abschnitt K
