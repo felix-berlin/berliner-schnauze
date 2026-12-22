@@ -68,6 +68,12 @@ test.describe("mobile", () => {
     await expect(page.locator(".c-anki-steps li").first()).toBeInViewport({ ratio: 1 });
     await expect(page.locator(".c-anki-thanks .stamp")).toBeVisible();
     await expect(page.getByText("Full", { exact: true })).toBeHidden();
+    // The full-width button centers its label.
+    expect(
+      await page
+        .getByRole("link", { name: "Zum Wörterbuch" })
+        .evaluate((el) => getComputedStyle(el).justifyContent),
+    ).toBe("center");
   });
 
   test("has 44px targets and no sideways scroll at 320px", async ({ page }) => {
