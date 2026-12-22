@@ -195,35 +195,41 @@ test.describe("Hauptmenü", () => {
     await expect(page.locator("html")).not.toHaveCSS("overflow", "hidden");
   });
 
-  test("bei 1280 × 480 ist alles erreichbar, die Seite dahinter steht", async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(isMobile, "needs a mouse wheel (not supported in mobile WebKit)");
-    await page.setViewportSize({ height: 480, width: 1280 });
-    await page.goto("/magazin");
-    await openMenu(page);
+  // 640 × 400 CSS pixels is what 200% zoom leaves of 1280 × 800.
+  for (const [width, height] of [
+    [1280, 480],
+    [640, 400],
+  ])
+    test(`bei ${width} × ${height} ist alles erreichbar, die Seite dahinter steht`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, "needs a mouse wheel (not supported in mobile WebKit)");
+      await page.setViewportSize({ height, width });
+      await page.goto("/magazin");
+      await openMenu(page);
 
-    const box = (await panel(page).boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(481);
-    await panel(page).getByRole("radio", { name: "Dunkel" }).focus();
-    await expect(panel(page).getByTitle("Dunkel")).toBeInViewport();
-    await page.mouse.move(640, 300);
-    await page.mouse.wheel(0, 600);
-    await page.waitForTimeout(300); // nothing to wait for: the page must stay where it is
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  });
+      const box = (await panel(page).boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(height + 1);
+      await panel(page).getByRole("radio", { name: "Dunkel" }).focus();
+      await expect(panel(page).getByTitle("Dunkel")).toBeInViewport();
+      await page.mouse.move(width / 2, height / 2);
+      await page.mouse.wheel(0, 600);
+      await page.waitForTimeout(300); // nothing to wait for: the page must stay where it is
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    });
 
-  test("kein waagerechtes Scrollen bei 320px, offen und zu", async ({ page }) => {
-    await page.setViewportSize({ height: 640, width: 320 });
-    await page.goto("/magazin");
-    const overflow = () =>
-      page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(await overflow()).toBeLessThanOrEqual(0);
-    await openMenu(page);
-    expect(await overflow()).toBeLessThanOrEqual(0);
-    expect(await panel(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
-  });
+  for (const width of [320, 390, 834, 1280])
+    test(`kein waagerechtes Scrollen bei ${width}px, offen und zu`, async ({ page }) => {
+      await page.setViewportSize({ height: 640, width });
+      await page.goto("/magazin");
+      const overflow = () =>
+        page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(await overflow()).toBeLessThanOrEqual(0);
+      await openMenu(page);
+      expect(await overflow()).toBeLessThanOrEqual(0);
+      expect(await panel(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    });
 });
 
 test.describe("Header beim Scrollen", () => {
@@ -431,6 +437,38 @@ test.describe("Header: Aufbau und Markierung", () => {
         return top - (bar ? bar.y + bar.height : await headerBottom(page));
       };
       await expect.poll(clearance).toBeGreaterThanOrEqual(0);
+    });
+  }
+
+  for (const path of [
+    "/datenschutz",
+    "/themen/essen-trinken",
+    "/magazin/berlinerisch-fuer-anfaenger",
+  ]) {
+    test(`Sprungziele auf ${path} liegen unter dem Header frei`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(path);
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      // Every in-page target: jumping up to it shows the header, which must not cover it.
+      const ids = await page
+        .locator('main a[href^="#"]')
+        .evaluateAll((links) => [...new Set(links.map((l) => l.getAttribute("href")!.slice(1)))]);
+      const covered: string[] = [];
+      let checked = 0;
+      for (const id of ids.filter(Boolean).reverse()) {
+        const gap = await page.evaluate(async (target) => {
+          const el = document.getElementById(target);
+          if (!el || el.getClientRects().length === 0) return null;
+          el.scrollIntoView();
+          await new Promise((done) => setTimeout(done, 100));
+          const header = document.querySelector(".o-header")!.getBoundingClientRect();
+          return el.getBoundingClientRect().top - Math.max(0, header.bottom);
+        }, id);
+        if (gap !== null) checked += 1;
+        if (gap !== null && gap < -1) covered.push(`${id}: ${gap}`);
+      }
+      expect(checked).toBeGreaterThan(0);
+      expect(covered).toEqual([]);
     });
   }
 
