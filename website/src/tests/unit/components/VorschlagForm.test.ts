@@ -69,11 +69,6 @@ const fillValid = async (w: VueWrapper) => {
   await field(w, "Berliner Wort oder Redewendung").setValue("Kiezkram");
   await field(w, "Bedeutung auf Hochdeutsch").setValue("Bedeutung");
 };
-// The captcha widget mounts on the first input inside the form and its stub hands out a token at once.
-const withCaptcha = async (w: VueWrapper) => {
-  await w.find("input").trigger("input");
-  await flushPromises();
-};
 const toast = () => vi.mocked(createToastNotify).mock.calls.at(-1)![0];
 
 describe("VorschlagForm", () => {
@@ -208,7 +203,6 @@ describe("VorschlagForm", () => {
     const w = mountForm();
     await field(w, "Berliner Wort oder Redewendung").setValue("Beispielwort");
     await field(w, "Bedeutung auf Hochdeutsch").setValue("Bedeutung");
-    await w.find("input").trigger("input");
     await flushPromises();
     await w.find("form").trigger("submit");
     await flushPromises();
@@ -239,7 +233,6 @@ describe("VorschlagForm", () => {
     await field(w, "E-Mail").setValue("kalle@example.org");
     const tick = w.findAll("label").find((l) => l.text() === "In diesem Browser merken")!;
     await tick.find("input").setValue(remember);
-    await w.find("input").trigger("input");
     await flushPromises();
     await w.find("form").trigger("submit");
     await flushPromises();
@@ -257,7 +250,6 @@ describe("VorschlagForm", () => {
     const w = mountForm();
     await field(w, "Berliner Wort oder Redewendung").setValue("Beispielwort");
     await field(w, "Bedeutung auf Hochdeutsch").setValue("Bedeutung");
-    await w.find("input").trigger("input");
     await flushPromises();
     await w.find("form").trigger("submit");
     await flushPromises();
@@ -353,7 +345,7 @@ describe("VorschlagForm", () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError("offline"));
     const w = mountForm();
     await fillValid(w);
-    await withCaptcha(w);
+    await flushPromises();
     await w.find("form").trigger("submit");
     await flushPromises();
     expect(enqueue).toHaveBeenCalledOnce();
@@ -365,7 +357,7 @@ describe("VorschlagForm", () => {
     vi.mocked(enqueue).mockRejectedValueOnce(new Error("blocked"));
     const w = mountForm();
     await fillValid(w);
-    await withCaptcha(w);
+    await flushPromises();
     await w.find("form").trigger("submit");
     await flushPromises();
     expect(toast().text).toContain("nicht zwischengespeichert");
@@ -379,7 +371,7 @@ describe("VorschlagForm", () => {
     } as Response);
     const w = mountForm();
     await fillValid(w);
-    await withCaptcha(w);
+    await flushPromises();
     await w.find("form").trigger("submit");
     await flushPromises();
     expect(toast().actions).toEqual([]);
@@ -394,7 +386,7 @@ describe("VorschlagForm", () => {
     } as Response);
     const w = mountForm();
     await fillValid(w);
-    await withCaptcha(w);
+    await flushPromises();
     await w.find("form").trigger("submit");
     await flushPromises();
     expect(toast().text).toContain("konnte nicht verschickt werden");
@@ -411,7 +403,7 @@ describe("VorschlagForm", () => {
     } as Response);
     const w = mountForm();
     await fillValid(w);
-    await withCaptcha(w);
+    await flushPromises();
     await w.find("form").trigger("submit");
     await flushPromises();
     (document.activeElement as HTMLElement | null)?.blur();
@@ -427,7 +419,7 @@ describe("VorschlagForm", () => {
     } as Response);
     const w = mountForm({ view: "modal" });
     await fillValid(w);
-    await withCaptcha(w);
+    await flushPromises();
     await w.find("form").trigger("submit");
     await flushPromises();
     expect(closeVorschlag).toHaveBeenCalledOnce();

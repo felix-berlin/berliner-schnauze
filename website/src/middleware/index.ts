@@ -62,7 +62,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (legacyHtml) return movedPermanently(`/wort/${legacyHtml[1]}`);
 
   // The e2e server is exempt inside `rateLimited` itself.
-  const rule = rateLimitRule(context.url.pathname, context.request.method, context.url.search);
+  const rule = rateLimitRule(context.url.pathname + context.url.search, context.request.method);
   const wait = rule
     ? rateLimited(
         clientIp(context.request.headers.get("x-forwarded-for"), context.clientAddress),

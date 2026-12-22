@@ -6,8 +6,6 @@ type Rule = {
   prefix: string;
   windowMs: number;
   key?: string;
-  /** Only this exact path, and only with a query string. */
-  query?: true;
 };
 
 /**
@@ -41,7 +39,7 @@ const RULES: Rule[] = [
   { max: 60, method: "POST", prefix: "/api/word-pulse", windowMs: 60_000 },
   { max: 60, method: "GET", prefix: "/api/trending", windowMs: 60_000 },
   // A query skips the page cache; the live search in the browser never asks the server. Generous: a school shares one address.
-  { max: 120, prefix: "/wort", query: true, windowMs: 60_000 },
+  { max: 120, prefix: "/wort?", windowMs: 60_000 },
 ];
 
 // shortcut: in memory, one process; a second web container would need a shared store.
@@ -50,12 +48,8 @@ const MAX_KEYS = 100_000;
 let lastPrune = 0;
 
 /** The rule for a request, if its route is limited. */
-export const rateLimitRule = (pathname: string, method: string, search = ""): Rule | undefined =>
-  RULES.find(
-    (r) =>
-      (r.query ? pathname === r.prefix && search !== "" : pathname.startsWith(r.prefix)) &&
-      (!r.method || r.method === method),
-  );
+export const rateLimitRule = (path: string, method: string): Rule | undefined =>
+  RULES.find((r) => path.startsWith(r.prefix) && (!r.method || r.method === method));
 
 /**
  * Fixed window: counts a hit for `client` on `rule` and returns the seconds to wait when it is over the limit,

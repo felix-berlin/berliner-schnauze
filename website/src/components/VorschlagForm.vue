@@ -445,7 +445,6 @@ const submit = async (): Promise<void> => {
   if (!online.value) return void (await finish("queued", () => enqueue(payload)));
 
   if (!turnstileToken.value) {
-    captchaOn.value = true;
     createToastNotify(captchaWaitToast(captchaFailed.value));
     return;
   }

@@ -23,19 +23,19 @@ export function useSearchIndex(onReady: () => void) {
   const online = useOnline();
   let loading: Promise<unknown> | undefined;
 
+  async function fill() {
+    const [entries, { db }] = await Promise.all([
+      fetchSearchIndex() as Promise<SearchEntry[]>,
+      getWordDb(),
+    ]);
+    await prepareRanking(entries);
+    index.value = { db, entries };
+  }
+
   async function load() {
     loadError.value = false;
     try {
-      const pending = (async () => {
-        const [entries, { db }] = await Promise.all([
-          fetchSearchIndex() as Promise<SearchEntry[]>,
-          getWordDb(),
-        ]);
-        await prepareRanking(entries);
-        index.value = { db, entries };
-      })();
-      loading = pending;
-      await pending;
+      await (loading = fill());
       onReady();
     } catch (error) {
       if (navigator.onLine) reportError(error); // offline is expected, not a bug
