@@ -103,6 +103,20 @@ describe("seedE2e", () => {
     expect(docs[0]?.derived?.soundexCode).toBeTruthy();
   });
 
+  it("gives the imprint a picture and the privacy page none", async () => {
+    const { docs } = await payload.find({
+      collection: "pages",
+      depth: 0,
+      draft: true,
+      sort: "slug",
+      where: { slug: { in: SEEDED.pages } },
+    });
+    expect(docs.map((d) => [d.slug, !!d.image])).toEqual([
+      ["datenschutz", false],
+      ["impressum", true],
+    ]);
+  });
+
   it("seeds votes for abjang so the word-page badge has a share", async () => {
     const { docs } = await payload.find({
       collection: "words",

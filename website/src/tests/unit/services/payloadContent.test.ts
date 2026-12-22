@@ -290,4 +290,13 @@ describe("fetchPageBySlug", () => {
       expect.objectContaining({ collection: "pages", where: { slug: { equals: "impressum" } } }),
     );
   });
+
+  it("gives the image an absolute url, and none when the media is not populated", async () => {
+    const { fetchPageBySlug } = await import("@services/payload/pages.ts");
+    const page = (image: unknown) => ({ docs: [{ content: state(), id: 1, image }] });
+    find.mockResolvedValue(page({ id: 2, url: "/api/media/file/a.png" }));
+    expect((await fetchPageBySlug("impressum"))?.image?.url).toMatch(/^https?:\/\/.+a\.png$/);
+    find.mockResolvedValue(page(2));
+    expect((await fetchPageBySlug("impressum"))?.image).toBeUndefined();
+  });
 });

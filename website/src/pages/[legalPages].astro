@@ -1,30 +1,182 @@
 ---
-import "@styles/objects/_legal-pages.scss";
-import MatomoOptOut from "@components/MatomoOptOut.astro";
-import Layout from "@layouts/Layout.astro";
-import { fetchPageBySlug } from "@services/payload/pages.ts";
-import { metaToSeo } from "@services/payload/seo.ts";
+import '@styles/components/_legal-pages.scss';
+import '@styles/objects/_dot-ground.scss';
+import '@styles/plugins/astro-breadcrumbs.scss';
+import BerlinerBaer from '@components/kalle/BerlinerBaer.vue';
+import LegalToc from '@components/legal/LegalToc.astro';
+import MatomoOptOut from '@components/MatomoOptOut.astro';
+import Layout from '@layouts/Layout.astro';
+import { legalLayout } from '@lib/legal.ts';
+import { fetchPageBySlug } from '@services/payload/pages.ts';
+import { metaToSeo } from '@services/payload/seo.ts';
+import { Breadcrumbs } from 'astro-breadcrumbs';
+import { Font, getImage } from 'astro:assets';
+import MailIcon from '~icons/lucide/mail';
+import OffIcon from '~icons/lucide/chart-no-axes-column';
+import RightsIcon from '~icons/lucide/shield';
 
-const LEGAL_PAGES = ["datenschutz", "impressum"];
+const LEGAL_PAGES = ['datenschutz', 'impressum'];
 
 const { legalPages } = Astro.params;
-if (!legalPages || !LEGAL_PAGES.includes(legalPages)) return Astro.rewrite("/404");
+if (!legalPages || !LEGAL_PAGES.includes(legalPages)) return Astro.rewrite('/404');
 
 const page = await fetchPageBySlug(legalPages);
-if (!page) return Astro.rewrite("/404");
+if (!page) return Astro.rewrite('/404');
 
 const pageContent = {
-  seo: { ...metaToSeo(page.meta), opengraphType: "website" },
+  seo: { ...metaToSeo(page.meta), opengraphType: 'website' },
   title: page.title,
 };
 Astro.cache?.set({ maxAge: 300, swr: 3600 });
+
+const isPrivacy = legalPages === 'datenschutz';
+const { introHtml, matomo, rights, sections, short, stand, toc } = legalLayout(
+  isPrivacy,
+  page.contentHtml,
+);
+
+// The centre crop to 1065 × 908 is SPEC E's x 330 to 1395.
+const picture =
+  !isPrivacy && page.image
+    ? await getImage({
+        fit: 'cover',
+        format: 'avif',
+        height: 392,
+        // Without a position Imagor picks the region itself.
+        position: '50% 50%',
+        src: page.image.url,
+        width: 460,
+        widths: [390, 460, 780, 920],
+      })
+    : undefined;
 ---
 
-<Layout content={pageContent}>
-  <article>
-    {/* The CMS text of some legal pages starts at h2: without an h1 the page has no main heading. */}
-    {!/<h1[\s>]/i.test(page.contentHtml) && <h1>{page.title}</h1>}
-    <Fragment set:html={page.contentHtml} />
+<Layout content={pageContent} bodyClasses='o-dot-ground'>
+  <Fragment slot='head'>
+    <Font cssVariable='--font-ziffern' />
+  </Fragment>
+
+  <article class='c-legal-pages' data-variant={isPrivacy ? 'privacy' : 'imprint'}>
+    <div class='inner'>
+    <Breadcrumbs
+      ariaLabel='Brotkrumen'
+      crumbs={[
+        { href: '/', text: 'Start' },
+        { href: `/${legalPages}`, text: page.title },
+      ]}
+    >
+      <span aria-hidden='true' slot='separator'>/</span>
+    </Breadcrumbs>
+
+    {
+      isPrivacy ? (
+        <header class='head'>
+          <div>
+            <h1>{page.title}</h1>
+            <p class='lede'>
+              Was diese Seite über dich speichert, warum und wie lange.
+              {short && (
+                <Fragment>
+                  {' '}
+                  Wenig Zeit? <a href={`#${short.id}`}>Lies Punkt 2.</a>
+                </Fragment>
+              )}
+            </p>
+            {stand && <p class='stand' set:html={stand} />}
+            <ul class='quick'>
+              <li>
+                <a href='#matomo-opt-out'>
+                  <OffIcon aria-hidden='true' />
+                  Messung abschalten
+                </a>
+              </li>
+              {rights && (
+                <li>
+                  <a href={`#${rights.id}`}>
+                    <RightsIcon aria-hidden='true' />
+                    Meine Rechte
+                  </a>
+                </li>
+              )}
+              <li>
+                <a href='mailto:mail@berliner-schnauze.wtf'>
+                  <MailIcon aria-hidden='true' />
+                  E-Mail schreiben
+                </a>
+              </li>
+            </ul>
+          </div>
+          <div class='bear' data-slot>
+            <BerlinerBaer mood='shush' size={150} />
+          </div>
+        </header>
+      ) : (
+        <Fragment>
+          <h1>{page.title}</h1>
+          {stand && <p class='stand' set:html={stand} />}
+        </Fragment>
+      )
+    }
+
+    <div class='cols' data-variant={toc ? 'toc' : picture ? 'picture' : undefined}>
+      {toc && <LegalToc sections={sections} />}
+      <div class='text'>
+        {introHtml && <Fragment set:html={introHtml} />}
+        {
+          sections.map((section) => (
+            <section class={section === short ? 'short' : undefined}>
+              <h2 id={section.id} tabindex='-1'>
+                {section.number && <span class='number'>{section.number}</span>}{' '}
+                <span set:html={section.titleHtml} />
+              </h2>
+              <Fragment set:html={section.html} />
+              {section === matomo && (
+                <MatomoOptOut />
+              )}
+            </section>
+          ))
+        }
+        {
+          isPrivacy && !matomo && (
+            <MatomoOptOut />
+          )
+        }
+        {
+          !isPrivacy && (
+            <section class='also'>
+              <h2>Auch wichtig</h2>
+              <ul>
+                <li>
+                  <a href='/datenschutz'>Datenschutz</a>
+                </li>
+                <li>
+                  <a
+                    href='https://github.com/felix-berlin/berliner-schnauze/issues/new'
+                    rel='noopener'
+                    target='_blank'
+                  >
+                    Fehler im Wörterbuch melden
+                  </a>
+                </li>
+              </ul>
+            </section>
+          )
+        }
+      </div>
+      {
+        picture && (
+          <figure>
+            <img
+              {...picture.attributes}
+              alt='Gezeichneter alter Hofbriefkasten an einer Mauer, Briefe schauen heraus'
+              sizes='(max-width: 808px) 100vw, 460px'
+              src={picture.src}
+              srcset={picture.srcSet.attribute}
+            />
+          </figure>
+        )
+      }
+    </div>
+    </div>
   </article>
-  {legalPages === "datenschutz" && <MatomoOptOut />}
 </Layout>

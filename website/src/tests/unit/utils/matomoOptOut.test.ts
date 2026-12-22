@@ -22,7 +22,25 @@ describe("matomo opt-out", () => {
     renderMatomoOptOut(root);
     expect(isTracked()).toBe(true);
     expect(root.querySelector("input")?.checked).toBe(true);
-    expect(root.textContent).toContain("wird aktuell von der Reichweitenmessung erfasst");
+    const box = root.querySelector("input")!;
+    expect(box.role).toBe("switch");
+    expect(box.parentElement?.textContent?.trim()).toBe("Meinen Besuch mitzählen");
+    expect(root.querySelector(`#${box.getAttribute("aria-describedby")}`)).not.toBeNull();
+    expect(root.textContent).toContain("An. Schalte es hier aus");
+  });
+
+  it("keeps the same input, so the focus stays, and replaces the fallback line", () => {
+    const root = document.createElement("div");
+    root.innerHTML = '<span class="fallback">ohne JavaScript</span>';
+    document.body.append(root);
+    renderMatomoOptOut(root);
+    const box = root.querySelector("input")!;
+    box.focus();
+    change(root, false);
+    expect(root.querySelector("input")).toBe(box);
+    expect(document.activeElement).toBe(box);
+    expect(root.querySelector(".fallback")).toBeNull();
+    root.remove();
   });
 
   it("unchecking sets the cookie matomo.js honours, checking brings tracking back", () => {
@@ -32,7 +50,7 @@ describe("matomo opt-out", () => {
     expect(document.cookie).toMatch(/mtm_consent_removed=\d+/);
     expect(isTracked()).toBe(false);
     expect(root.querySelector("input")?.checked).toBe(false);
-    expect(root.textContent).toContain("Opt-out aktiv");
+    expect(root.textContent).toContain("Aus. Dein Besuch wird nicht gezählt.");
     expect(root.querySelectorAll("input")).toHaveLength(1);
     change(root, true);
     expect(isTracked()).toBe(true);
@@ -45,7 +63,7 @@ describe("matomo opt-out", () => {
     const spy = vi.spyOn(document, "cookie", "set").mockImplementation(() => {});
     change(root, false);
     spy.mockRestore();
-    expect(root.textContent).toContain("lässt das Speichern des Opt-outs nicht zu");
+    expect(root.textContent).toContain("lässt das Speichern nicht zu");
     expect(root.querySelector("input")?.checked).toBe(true);
   });
 

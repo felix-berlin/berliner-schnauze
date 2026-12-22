@@ -68,6 +68,14 @@ const textOf = (html: string) => {
 };
 
 describe("SiteFooter", () => {
+  it("drops the farewell and asks for no sign words with farewell off", async () => {
+    const html = await render({ farewell: false, mode: "app" });
+    expect(html).not.toContain("farewell");
+    expect(html).not.toContain("FooterCalloutApp");
+    expect(fetchFooterData).toHaveBeenCalledWith(undefined, 0);
+    expect(textOf(html)).toContain("Über 1.700 Berliner Wörter");
+  });
+
   it("drops the support column on request and keeps the other two", async () => {
     const html = await render({ mode: "sign", support: false });
     expect(textOf(html)).not.toContain("Unterstütz dit Projekt");

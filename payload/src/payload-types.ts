@@ -688,6 +688,10 @@ export interface Page {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * Nur Impressum: Bild neben dem Text. Ohne Bild bleibt die Spalte weg.
+   */
+  image?: (number | null) | Media;
   slug?: string | null;
   meta?: SeoMetaGroup;
   updatedAt: string;
@@ -1798,6 +1802,7 @@ export interface ChangelogsSelect<T extends boolean = true> {
 export interface PagesSelect<T extends boolean = true> {
   title?: T;
   content?: T;
+  image?: T;
   slug?: T;
   meta?: T | SeoMetaGroupSelect<T>;
   updatedAt?: T;

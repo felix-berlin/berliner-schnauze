@@ -13,18 +13,20 @@ import FooterFarewell from './FooterFarewell.vue';
 interface Props {
   /** The word of the page itself, never shown on the sign. */
   excludeSlug?: string;
+  /** `false` drops the farewell and the app callout. */
+  farewell?: boolean | undefined;
   mode: FooterMode;
   /** The „Unterstütz dit Projekt“ column. */
   support?: boolean | undefined;
 }
 
-const { excludeSlug, mode, support = true } = Astro.props;
+const { excludeSlug, farewell = true, mode, support = true } = Astro.props;
 
 // Each read degrades on its own and is reported: a CMS outage already fails the page elsewhere, so these fallbacks
 // cover footer-specific breakage that nothing else would reveal.
 const [{ words, wordCount }, socialMenu, pages, legalLinks] = await Promise.all([
-  // A page callout replaces the sign: no words are picked or sent to the island.
-  fetchFooterData(excludeSlug, mode === 'callout' ? 0 : undefined),
+  // A page callout or farewell={false} replaces the sign: no words are picked or sent to the island.
+  fetchFooterData(excludeSlug, mode === 'callout' || !farewell ? 0 : undefined),
   reportAndFallback('[footer] social menu', [], fetchSocialMenu),
   reportAndFallback('[footer] page menu', [], () => fetchMenu('footer1')),
   reportAndFallback('[footer] legal menu', [], () => fetchMenu('footer2')),
@@ -39,12 +41,16 @@ const linkAttrs = ({ link, rel }: Pick<MenuItem, 'link' | 'rel'>) =>
 ---
 
 <slot name='callout' />
-{mode === 'app' && <FooterCalloutApp client:only='vue' />}
+{farewell && mode === 'app' && <FooterCalloutApp client:only='vue' />}
 
 <footer class='c-site-footer js-site-footer' data-theme='dark'>
-  <div class='farewell u-max-body-width'>
-    <FooterFarewell client:visible={{ rootMargin: '300px' }} mode={mode} words={words} />
-  </div>
+  {
+    farewell && (
+      <div class='farewell u-max-body-width'>
+        <FooterFarewell client:visible={{ rootMargin: '300px' }} mode={mode} words={words} />
+      </div>
+    )
+  }
 
   <div class='columns-wrap js-footer-ground'>
     <div class='columns u-max-body-width' data-variant={support ? undefined : 'two'}>

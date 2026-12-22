@@ -204,6 +204,32 @@ export default defineConfig({
       },
     },
     {
+      // Berlin draws the 1 like an I („Art. 2I“): the legal pages take their digits from Fira Sans (SPEC B). Set only
+      // in front of the body font there, so no other page loads it.
+      provider: fontProviders.local(),
+      name: "Ziffern",
+      cssVariable: "--font-ziffern",
+      fallbacks: [],
+      display: "fallback",
+      optimizedFallbacks: false,
+      options: {
+        variants: [
+          {
+            weight: 400,
+            style: "normal",
+            src: ["./node_modules/@fontsource/fira-sans/files/fira-sans-latin-300-normal.woff2"],
+            unicodeRange: ["U+30-39"],
+          },
+          {
+            weight: 700,
+            style: "normal",
+            src: ["./node_modules/@fontsource/fira-sans/files/fira-sans-latin-700-normal.woff2"],
+            unicodeRange: ["U+30-39"],
+          },
+        ],
+      },
+    },
+    {
       provider: fontProviders.local(),
       name: "Fira Sans Extra Condensed",
       cssVariable: "--font-condensed",

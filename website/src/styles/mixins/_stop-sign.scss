@@ -1,0 +1,98 @@
+// The stop out of service, shared by the 404 (components/_error-page) and the standalone 503 (objects/_outage-page).
+// Parts: .stop, .sign, .sign-head (b, span), .post, .bear.narrow | .bear.wide. Each page styles the sign's content.
+
+// --_bear-room: room for Kalle below the sign (SPEC F mock: 180px / 262px). --_post-inset: SPEC F, 40px / 84px.
+@mixin stop-sign {
+  .stop {
+    --_bear-room: 11.25rem;
+    --_bear-sink: -2px; // his feet stand on the ground line
+    --_post-inset: 2.5rem;
+    --_foot-out: -1.625rem; // centres the 68px foot under the 16px post
+
+    position: relative;
+    margin-block-start: var(--space-8);
+    padding-block-end: var(--_bear-room);
+    border-block-end: 2px solid var(--color-warm-muted);
+  }
+
+  .sign {
+    position: relative;
+    z-index: var(--z-raised);
+    overflow: hidden;
+    border: 3px solid var(--sign-post);
+    border-radius: var(--radius-sm);
+    background: var(--sign-bg);
+    color: var(--sign-text);
+    box-shadow: var(--shadow-paper-lift);
+  }
+
+  .sign-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin: 0;
+    padding: var(--space-3) var(--space-5);
+    background: var(--sign-text);
+    color: var(--sign-bg);
+
+    span {
+      font-size: var(--font-size-sm);
+      line-height: 1.35;
+      text-align: end;
+    }
+  }
+
+  .post {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: var(--_post-inset);
+    inline-size: 1rem;
+    block-size: 12rem;
+    background: var(--sign-post);
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset-block-end: 0;
+      inset-inline-start: var(--_foot-out);
+      inline-size: 4.25rem; // SPEC F: the foot, 68 x 12px
+      block-size: 0.75rem;
+      border-radius: 3px 3px 0 0; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC F mock: the foot
+      background: var(--sign-post);
+    }
+  }
+
+  .bear {
+    position: absolute;
+    inset-block-end: var(--_bear-sink);
+    inset-inline-end: var(--space-4);
+  }
+
+  .wide {
+    display: none;
+  }
+}
+
+// Inside the page's container query.
+@mixin stop-sign-wide {
+  .stop {
+    --_bear-room: 16.375rem;
+
+    margin-block-start: 0;
+  }
+
+  .post {
+    --_post-inset: 5.25rem;
+
+    block-size: 17rem;
+  }
+
+  .wide {
+    display: block;
+  }
+
+  .narrow {
+    display: none;
+  }
+}

@@ -14,6 +14,7 @@ import { berlinDay } from "../lib/wordStats";
 import { PNG_4X3, WAV } from "./fixtures";
 import { seedHome } from "./homeSeed";
 import { seedHomeStats } from "./homeStatsSeed";
+import { LEGAL_BLOCKS, type LegalBlock } from "./legalContent";
 import { affiliate, company, navigation, supportPage } from "./siteData";
 
 export const E2E_WORD_SLUGS = [
@@ -349,7 +350,7 @@ const text = (value: string) => ({
   type: "text",
   version: 1,
 });
-const heading = (value: string, tag: "h1" | "h2" = "h1") => ({
+const heading = (value: string, tag: "h1" | "h2" | "h3" = "h1") => ({
   children: [text(value)],
   direction: "ltr",
   format: "",
@@ -371,6 +372,33 @@ const lexical = (...children: unknown[]) =>
   ({
     root: { children, direction: "ltr", format: "", indent: 0, type: "root", version: 1 },
   }) as never;
+
+const list = (items: string[]) => ({
+  children: items.map((item, i) => ({
+    children: [text(item)],
+    direction: "ltr",
+    format: "",
+    indent: 0,
+    type: "listitem",
+    value: i + 1,
+    version: 1,
+  })),
+  direction: "ltr",
+  format: "",
+  indent: 0,
+  listType: "bullet",
+  start: 1,
+  tag: "ul",
+  type: "list",
+  version: 1,
+});
+
+const legalContent = (blocks: LegalBlock[]) =>
+  lexical(
+    ...blocks.map(([tag, value]) =>
+      tag === "ul" ? list(value) : tag === "p" ? paragraph(value) : heading(value, tag),
+    ),
+  );
 
 /** `find` by `where`, then `update` or `create`: the seed can run any number of times. */
 async function upsert(
@@ -746,7 +774,8 @@ export async function seedE2e(payload: Payload): Promise<void> {
       "pages",
       { slug: { equals: slug } },
       {
-        content: lexical(heading(title), paragraph(`Erfundener Text der Seite ${title}.`)),
+        content: legalContent(LEGAL_BLOCKS[slug]),
+        image: slug === "impressum" ? media.id : null,
         slug,
         title,
       },

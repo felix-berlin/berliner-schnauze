@@ -22,6 +22,8 @@ export interface Props {
   footerCallout?: FooterCalloutOption;
   /** `false` drops the footer's „Unterstütz dit Projekt“ column (/unterstuetzen asks already). */
   footerSupport?: boolean;
+  /** `false` drops the footer's farewell (bear, word sign) and the app callout: the 404 is a dead end already. */
+  farewell?: boolean;
   /** Slug of the page's own word, kept off the footer's word sign. */
   footerExcludeSlug?: string;
 }
@@ -30,6 +32,7 @@ const {
   bodyClasses,
   content: { seo, title },
   contentClasses,
+  farewell,
   footerCallout = 'app',
   footerExcludeSlug,
   footerSupport,
@@ -64,7 +67,7 @@ const footerMode = resolveFooterMode(Astro.slots.has('footer-callout'), footerCa
     <ToastNotifyContainer client:load />
     <Modal client:idle />
     <VorschlagSync client:only='vue' />
-    <SiteFooter excludeSlug={footerExcludeSlug} mode={footerMode} support={footerSupport}>
+    <SiteFooter farewell={farewell} excludeSlug={footerExcludeSlug} mode={footerMode} support={footerSupport}>
       <slot name='footer-callout' slot='callout' />
     </SiteFooter>
   </body>

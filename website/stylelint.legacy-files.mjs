@@ -8,7 +8,5 @@ export default [
   "src/styles/components/_form.scss",
   "src/styles/components/_pwa-cache.scss",
   "src/styles/components/_searchbar.scss",
-  "src/styles/objects/_error-page.scss",
-  "src/styles/objects/_legal-pages.scss",
   "src/styles/plugins/astro-breadcrumbs.scss",
 ];

@@ -1,0 +1,219 @@
+@use "@styles/mixins" as mx;
+
+// Both 404 variants (docs/design/rechtstexte-fehlerseiten-v1, SPEC F and G): a stop out of service with replacement
+// transport. Two columns from 48rem content width. Parts: .grid, .lead (.text, .suggestions, .search, .links),
+// .stop (mx.stop-sign, plus .path and the sign's nav).
+@include mx.component("error-page") {
+  :scope {
+    --_rule: 1px solid var(--color-border-card);
+    --_mono: monospace; // no token
+
+    container: error-page / inline-size;
+    max-inline-size: 65rem;
+    margin-inline: auto;
+    padding-block: var(--space-4) var(--space-12);
+    color: var(--color-text-body);
+    overflow-wrap: anywhere;
+  }
+
+  h1 {
+    margin-block: var(--space-5) 0;
+    font-family: var(--font-condensed);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 40px / 64px, no token step
+    font-size: 2.5rem;
+    font-weight: 800; // Fira 800, no weight token above bold
+    line-height: 0.98;
+    color: var(--color-text-strong);
+  }
+
+  h2 {
+    margin: 0;
+    font-family: var(--font-family-body); // the global h2 is set in Fraktur
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-bold);
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .text {
+    max-inline-size: 31em;
+    margin-block: var(--space-4) 0;
+    font-size: var(--font-size-base);
+  }
+
+  .suggestions,
+  .search {
+    max-inline-size: 32.5rem; // SPEC F: 520px
+    margin-block: var(--space-6) 0;
+  }
+
+  .suggestions {
+    h2 {
+      margin-block-end: var(--space-2);
+      color: var(--color-text-strong);
+    }
+
+    ul {
+      border-block-start: var(--_rule);
+    }
+
+    a {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: var(--space-3);
+      min-block-size: 3rem; // SPEC G: 48px rows
+      border-block-end: var(--_rule);
+      color: var(--color-text-strong);
+      text-decoration: none;
+
+      &:hover b {
+        text-decoration: underline;
+      }
+    }
+
+    span {
+      font-size: var(--font-size-sm);
+      color: var(--color-warm-muted);
+    }
+  }
+
+  .search {
+    label {
+      display: block;
+      margin-block-end: var(--space-2);
+      font-size: var(--font-size-sm);
+      font-weight: var(--font-weight-bold);
+      color: var(--color-text-strong);
+    }
+
+    div {
+      display: flex;
+      gap: var(--space-2);
+    }
+
+    input {
+      flex: 1;
+      min-inline-size: 0;
+      block-size: 3rem; // SPEC F: 48px
+      padding-inline: var(--space-3);
+      border: 1px solid var(--color-warm-muted);
+      border-radius: var(--radius-sm);
+      background: var(--color-warm-sheet);
+      font: inherit;
+      color: var(--color-text-strong);
+    }
+
+    button {
+      block-size: 3rem;
+      padding-inline: var(--space-5);
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: var(--color-accent-solid);
+      font: inherit;
+      font-weight: var(--font-weight-bold);
+      color: var(--color-text-on-accent);
+      cursor: pointer;
+    }
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-6);
+    margin-block: var(--space-4) 0;
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--size-tap-target);
+      color: var(--color-text-strong);
+      text-underline-offset: 4px;
+    }
+  }
+
+  // --- The stop -----------------------------------------------------------------------------------------
+  @include mx.stop-sign;
+
+  .sign-head b {
+    font-family: var(--font-condensed);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC F: 36px, no token step
+    font-size: 2.25rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .path {
+    margin: 0;
+    padding: var(--space-3) var(--space-5);
+    border-block-end: 1px solid var(--sign-line);
+    font-family: var(--_mono);
+    font-size: var(--font-size-sm);
+
+    s {
+      text-decoration-color: var(--sign-accent);
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  nav {
+    padding: var(--space-2) var(--space-5);
+
+    li + li {
+      border-block-start: 1px solid var(--sign-line);
+    }
+
+    a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      min-block-size: 2.875rem; // SPEC F: 46px rows
+      color: var(--sign-text);
+      text-decoration: none;
+
+      &:hover b {
+        text-decoration: underline;
+      }
+
+      &:focus-visible {
+        outline-color: var(--sign-accent);
+      }
+    }
+
+    span {
+      font-size: var(--font-size-sm);
+      color: var(--sign-text-quiet);
+      text-align: end;
+    }
+  }
+
+  @container error-page (inline-size >= 48rem) {
+    h1 {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 64px, no token step
+      font-size: 4rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 27.5rem); // SPEC F: 440px
+      align-items: center;
+      gap: var(--space-16); // SPEC F: 72px
+    }
+
+    .text {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC F: 18px, no token step
+      font-size: 1.125rem;
+    }
+
+    @include mx.stop-sign-wide;
+
+    .bear {
+      inset-inline-end: var(--space-6);
+    }
+  }
+}
