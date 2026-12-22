@@ -1294,7 +1294,7 @@ export interface PayloadMcpApiKey {
      */
     createRedirectsBulk?: boolean | null;
     /**
-     * Ändert bis zu 50 Wörter auf einmal, nur als Entwurf (live erst mit publishDocs oder mergeWords nach Freigabe). updates = [{ id, set?, append? }]. set ersetzt Felder (Listen komplett, geänderte Fakten verlieren ihre Formatierung). append hängt Zeilen an die Liste des neuesten Entwurfs an: zum Ergänzen immer append nehmen. Verglichen wird nur der Haupttext bzw. das verknüpfte Wort: eine vorhandene Zeile wird übersprungen (skipped im Ergebnis), auch wenn Quellen, Erklärung oder Beziehung abweichen; solche Zeilen ändert nur set. translations sind einfache Texte, facts[].text ist Klartext (Leerzeile = neuer Absatz), themen und wordTypes sind ids. Ein Ergebnis pro Wort.
+     * Ändert bis zu 50 Wörter auf einmal, nur als Entwurf (live erst mit publishDocs oder mergeWords nach Freigabe). updates = [{ id, set?, append? }]. set ersetzt Felder (Listen komplett, geänderte Fakten verlieren ihre Formatierung). append hängt Zeilen an die Liste des neuesten Entwurfs an: zum Ergänzen immer append nehmen. set.slug ändert die Adresse (klein, a-z, 0-9, Bindestrich; vergebene werden abgelehnt), beim Veröffentlichen leitet die alte per 301 weiter. Verglichen wird nur der Haupttext bzw. das verknüpfte Wort: eine vorhandene Zeile wird übersprungen (skipped im Ergebnis), auch wenn Quellen, Erklärung oder Beziehung abweichen; solche Zeilen ändert nur set. translations sind einfache Texte, facts[].text ist Klartext (Leerzeile = neuer Absatz), themen und wordTypes sind ids. Ein Ergebnis pro Wort.
      */
     updateWordsBulk?: boolean | null;
     /**
