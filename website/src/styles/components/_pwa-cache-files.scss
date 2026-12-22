@@ -1,0 +1,37 @@
+@use "@styles/mixins" as mx;
+
+// The scrolling file list of an open row on /settings/cache. Parts: .file (.path, .meta).
+@include mx.component("pwa-cache-files") {
+  :scope {
+    --_indent: 0;
+
+    line-height: 1.55; // mock
+    margin-inline-start: var(--_indent);
+    margin-block-end: var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-field);
+  }
+
+  .file {
+    display: flex;
+    gap: var(--space-4);
+    justify-content: space-between;
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--font-size-md);
+  }
+
+  .path {
+    overflow-wrap: anywhere;
+  }
+
+  .meta {
+    white-space: nowrap;
+    color: var(--color-warm-muted);
+  }
+
+  @container pwa-cache (inline-size >= 48rem) {
+    :scope {
+      --_indent: 2.125rem; // under the title: 18px arrow and its gap
+    }
+  }
+}

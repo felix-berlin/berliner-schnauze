@@ -1,280 +1,68 @@
-import type { CacheBucket } from "@composables/useCacheStorage";
+import type { CacheEntry } from "@composables/useCacheStorage";
 import type { Slots } from "vue";
 
 import PwaCacheBucketList from "@components/PwaCacheBucketList.vue";
+import { groupBuckets } from "@lib/offlineData.ts";
 import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
+import { h } from "vue";
 
+// virtua measures the DOM, jsdom has no layout: render every line.
 vi.mock("virtua/vue", () => ({
   VList: {
-    props: ["data", "style", "class"],
-    setup(props: { data: unknown[] }, { slots }: { slots: Slots }) {
-      return () =>
-        props.data.map((item: unknown, index: number) => slots.default?.({ index, item }));
-    },
+    props: ["data"],
+    setup:
+      (props: { data: unknown[] }, { slots }: { slots: Slots }) =>
+      () =>
+        h(
+          "div",
+          props.data.map((item) => slots.default?.({ item })),
+        ),
   },
 }));
 
-function makeBucket(name: string, urls: string[] = [], sizeBytes = 1024): CacheBucket {
-  return {
-    dateRange: {
-      lastModified: new Date("2026-01-15T12:00:00Z"),
-      oldestEntry: new Date("2026-01-01T12:00:00Z"),
-    },
-    name,
-    totalSizeBytes: sizeBytes,
-    typeBreakdown: [],
-    urls: urls.map((url) => ({ contentType: null, date: null, size: null, url })),
-  };
-}
+const entry = (over: Partial<CacheEntry>): CacheEntry => ({
+  contentType: null,
+  date: null,
+  size: null,
+  url: "https://example.org/x",
+  ...over,
+});
+const render = (...entries: CacheEntry[]) =>
+  mount(PwaCacheBucketList, {
+    props: { groups: groupBuckets([{ entries, name: "pages" }]), isLocked: false },
+  });
+const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000);
 
 describe("PwaCacheBucketList", () => {
-  it("renders bucket display names", () => {
-    const buckets = [makeBucket("workbox-precache-v2", ["https://example.com/app.js"])];
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets } });
-    expect(wrapper.find(".c-pwa-cache__bucket-name").text()).toBe("App-Dateien");
+  it.each([
+    [{ date: minutesAgo(0), size: 2048 }, "2,0 KB, gerade eben"],
+    [{ date: minutesAgo(30), size: 500 }, "500 B, vor 30 Min."],
+    [{ date: minutesAgo(300) }, "vor 5 Std."],
+    [{ date: minutesAgo(60 * 24 * 3) }, "vor 3 Tg."],
+    [{ size: 0 }, "0 B"],
+    [{}, ""],
+  ])("shows size and age of a file, leaving out the unknown (%#)", (over, text) => {
+    expect(render(entry(over)).get(".meta").text()).toBe(text);
   });
 
-  it("renders bucket size formatted", () => {
-    const buckets = [makeBucket("api-search-index", ["https://example.com/x"], 2048)];
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets } });
-    expect(wrapper.find(".c-pwa-cache__bucket-size").text()).toContain("2,0 KB");
+  it("shows the path and keeps the whole address in the title", () => {
+    const file = render(entry({ url: "https://example.org/wort/stulle?a=1" })).get(".file");
+    expect(file.get(".path").text()).toBe("/wort/stulle");
+    expect(file.attributes("title")).toBe("https://example.org/wort/stulle?a=1");
   });
 
-  it("renders url count in meta", () => {
-    const urls = ["https://a.com/1", "https://a.com/2", "https://a.com/3"];
-    const buckets = [makeBucket("api-search-index", urls)];
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets } });
-    expect(wrapper.find(".c-pwa-cache__bucket-meta").text()).toContain("3 Einträge");
+  it("keeps the delete button outside <summary> and names the group", async () => {
+    const wrapper = render(entry({ size: 1 }));
+    const button = wrapper.get("button");
+    expect(button.element.closest("summary")).toBeNull();
+    expect(button.attributes("aria-label")).toBe("Besuchte Seiten löschen");
+    await button.trigger("click");
+    expect(wrapper.emitted("clear")).toEqual([[expect.objectContaining({ key: "pages" })]]);
   });
 
-  it('uses "Eintrag" singular for 1 URL', () => {
-    const buckets = [makeBucket("api-search-index", ["https://a.com/1"])];
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets } });
-    expect(wrapper.find(".c-pwa-cache__bucket-meta").text()).toContain("1 Eintrag");
-  });
-
-  it("renders multiple buckets", () => {
-    const buckets = [
-      makeBucket("workbox-precache-v2", ["https://a.com"]),
-      makeBucket("api-search-index", ["https://b.com"]),
-    ];
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets } });
-    expect(wrapper.findAll(".c-pwa-cache__bucket")).toHaveLength(2);
-  });
-
-  it("renders an empty bucket without an expandable <details>", () => {
-    const buckets = [makeBucket("api-search-index", [])];
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets } });
-    expect(wrapper.find("details").exists()).toBe(false);
-    expect(wrapper.find(".c-pwa-cache__bucket-item").classes()).toContain("is-empty");
-  });
-
-  it("emits clear-bucket with bucket name on delete click", async () => {
-    const buckets = [makeBucket("api-search-index", ["https://a.com"])];
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets } });
-    await wrapper.find(".c-pwa-cache__bucket-delete").trigger("click");
-    expect(wrapper.emitted("clear-bucket")).toEqual([["api-search-index"]]);
-  });
-
-  it("expands URLs on header click", async () => {
-    const buckets = [makeBucket("api-search-index", ["https://a.com/path"])];
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets } });
-    const details = wrapper.find("details").element;
-    expect(details.open).toBe(false);
-    wrapper.find("summary").element.click();
-    expect(details.open).toBe(true);
-  });
-
-  it("shows formatted URL paths in expanded content", async () => {
-    const buckets = [makeBucket("api-search-index", ["https://example.com/some/path"])];
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets } });
-    expect(wrapper.find(".c-pwa-cache__url-path").text()).toContain("/some/path");
-  });
-
-  it("shows age for entry with date", async () => {
-    const bucket: CacheBucket = {
-      dateRange: {
-        lastModified: new Date("2026-01-15T12:00:00Z"),
-        oldestEntry: new Date("2026-01-01T12:00:00Z"),
-      },
-      name: "api-search-index",
-      totalSizeBytes: 1024,
-      typeBreakdown: [],
-      urls: [
-        {
-          contentType: null,
-          date: new Date("2026-01-15T12:00:00Z"),
-          size: null,
-          url: "https://a.com/x",
-        },
-      ],
-    };
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets: [bucket] } });
-    expect(wrapper.find(".c-pwa-cache__url-age").exists()).toBe(true);
-  });
-
-  it("omits age for entry without date", async () => {
-    const buckets = [makeBucket("api-search-index", ["https://a.com/x"])];
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets } });
-    expect(wrapper.find(".c-pwa-cache__url-age").exists()).toBe(false);
-  });
-
-  it("shows relative date in meta", () => {
-    const buckets = [makeBucket("api-search-index", ["https://a.com"])];
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets } });
-    expect(wrapper.find(".c-pwa-cache__bucket-meta").text()).toContain("neu:");
-  });
-
-  it("shows formatted size for entry with size", async () => {
-    const bucket: CacheBucket = {
-      dateRange: null,
-      name: "api-search-index",
-      totalSizeBytes: 2048,
-      typeBreakdown: [],
-      urls: [{ contentType: null, date: null, size: 2048, url: "https://a.com/x" }],
-    };
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets: [bucket] } });
-    expect(wrapper.find(".c-pwa-cache__url-size").text()).toContain("KB");
-  });
-
-  it("omits size span when entry size is null", async () => {
-    const buckets = [makeBucket("api-search-index", ["https://a.com/x"])];
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets } });
-    expect(wrapper.find(".c-pwa-cache__url-size").exists()).toBe(false);
-  });
-
-  it("shows known content type label uppercased", async () => {
-    const bucket: CacheBucket = {
-      dateRange: null,
-      name: "api-search-index",
-      totalSizeBytes: 0,
-      typeBreakdown: [],
-      urls: [{ contentType: "application/json", date: null, size: null, url: "https://a.com/x" }],
-    };
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets: [bucket] } });
-    expect(wrapper.find(".c-pwa-cache__url-type").text()).toBe("JSON");
-  });
-
-  it("falls back to the file type (or OTHER) for unknown content types", async () => {
-    const bucket: CacheBucket = {
-      dateRange: null,
-      name: "api-search-index",
-      totalSizeBytes: 0,
-      typeBreakdown: [],
-      urls: [
-        { contentType: "application/x-custom", date: null, size: null, url: "https://a.com/x" },
-      ],
-    };
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets: [bucket] } });
-    expect(wrapper.find(".c-pwa-cache__url-type").text()).toBe("OTHER");
-  });
-
-  it("renders type breakdown pills when typeBreakdown has items (covers line 51 v-if true branch)", () => {
-    const bucket: CacheBucket = {
-      dateRange: null,
-      name: "api-search-index",
-      totalSizeBytes: 0,
-      typeBreakdown: [{ count: 12, sizeBytes: 5000, type: "js" }],
-      urls: [],
-    };
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets: [bucket] } });
-    expect(wrapper.find(".c-pwa-cache__bucket-types").exists()).toBe(true);
-    expect(wrapper.find(".c-pwa-cache__type-pill").text()).toContain("JS 12");
-  });
-
-  it("formatUrl falls back to raw url when URL() parsing throws (covers line 118 catch branch)", async () => {
-    const bucket: CacheBucket = {
-      dateRange: null,
-      name: "api-search-index",
-      totalSizeBytes: 0,
-      typeBreakdown: [],
-      urls: [{ contentType: null, date: null, size: null, url: "/relative-path-no-origin" }],
-    };
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets: [bucket] } });
-    expect(wrapper.find(".c-pwa-cache__url-path").text()).toContain("/relative-path-no-origin");
-  });
-
-  it("formatUrl truncates pathname longer than 60 chars (covers line 116 true branch)", async () => {
-    const longPath = "/very/long/path/that/exceeds/sixty/characters/totally/yes/1234567890";
-    const bucket: CacheBucket = {
-      dateRange: null,
-      name: "api-search-index",
-      totalSizeBytes: 0,
-      typeBreakdown: [],
-      urls: [{ contentType: null, date: null, size: null, url: `https://example.com${longPath}` }],
-    };
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets: [bucket] } });
-    const text = wrapper.find(".c-pwa-cache__url-path").text();
-    expect(text).toContain("…");
-    expect(text.length).toBeLessThan(longPath.length);
-  });
-
-  it("formatUrl truncates long relative url in catch branch (covers line 118 true branch)", async () => {
-    const longRelative = "/relative-path-that-is-over-sixty-characters-long-indeed-yes-1234";
-    const bucket: CacheBucket = {
-      dateRange: null,
-      name: "api-search-index",
-      totalSizeBytes: 0,
-      typeBreakdown: [],
-      urls: [{ contentType: null, date: null, size: null, url: longRelative }],
-    };
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets: [bucket] } });
-    const text = wrapper.find(".c-pwa-cache__url-path").text();
-    expect(text).toContain("…");
-    expect(text.length).toBeLessThan(longRelative.length);
-  });
-
-  it("formatRelativeTime returns 'gerade eben' for date less than 1 minute ago (covers line 127)", () => {
-    const bucket: CacheBucket = {
-      dateRange: {
-        lastModified: new Date(Date.now() - 10_000),
-        oldestEntry: new Date(Date.now() - 10_000),
-      },
-      name: "api-search-index",
-      totalSizeBytes: 0,
-      typeBreakdown: [],
-      urls: [{ contentType: null, date: null, size: null, url: "https://a.com/x" }],
-    };
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets: [bucket] } });
-    expect(wrapper.find(".c-pwa-cache__bucket-meta").text()).toContain("gerade eben");
-  });
-
-  it("formatRelativeTime returns 'vor X Min.' for date 30 minutes ago (covers line 128)", () => {
-    const bucket: CacheBucket = {
-      dateRange: {
-        lastModified: new Date(Date.now() - 30 * 60_000),
-        oldestEntry: new Date(Date.now() - 30 * 60_000),
-      },
-      name: "api-search-index",
-      totalSizeBytes: 0,
-      typeBreakdown: [],
-      urls: [{ contentType: null, date: null, size: null, url: "https://a.com/x" }],
-    };
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets: [bucket] } });
-    expect(wrapper.find(".c-pwa-cache__bucket-meta").text()).toContain("Min.");
-  });
-
-  it("delete button sits outside <summary> and does not toggle the bucket", async () => {
-    const buckets = [makeBucket("api-search-index", ["https://a.com/path"])];
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets } });
-    expect(wrapper.find("summary .c-pwa-cache__bucket-delete").exists()).toBe(false);
-    await wrapper.find(".c-pwa-cache__bucket-delete").trigger("click");
-    expect(wrapper.find("details").element.open).toBe(false);
-  });
-
-  it("formatRelativeTime returns 'vor X Std.' for date 5 hours ago (covers line 129)", () => {
-    const bucket: CacheBucket = {
-      dateRange: {
-        lastModified: new Date(Date.now() - 5 * 3_600_000),
-        oldestEntry: new Date(Date.now() - 5 * 3_600_000),
-      },
-      name: "api-search-index",
-      totalSizeBytes: 0,
-      typeBreakdown: [],
-      urls: [{ contentType: null, date: null, size: null, url: "https://a.com/x" }],
-    };
-    const wrapper = mount(PwaCacheBucketList, { props: { buckets: [bucket] } });
-    expect(wrapper.find(".c-pwa-cache__bucket-meta").text()).toContain("Std.");
+  it("makes the list reachable by keyboard with a name", () => {
+    const list = render(entry({})).get('[role="group"][tabindex="0"]');
+    expect(list.attributes("aria-label")).toBe("Inhalt von Besuchte Seiten");
   });
 });

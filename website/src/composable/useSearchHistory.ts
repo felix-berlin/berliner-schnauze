@@ -1,4 +1,4 @@
-import { computed, ref } from "vue";
+import { computed, readonly, ref } from "vue";
 
 const KEY = "schnellsuche-verlauf";
 /** „Zuletzt jesucht“ shows this many (SPEC §21.1). */
@@ -25,20 +25,26 @@ function write(list: string[]) {
   }
 }
 
+// One list per page: the quick search in the persisted header must not write back what /settings just cleared.
+const all = ref<string[]>([]);
+
 /**
  * Quick search history, local to the browser only (SPEC „Entscheidungen“ §26.1). Newest first, deduped case-insensitively.
  * `save` runs only when the caller decides (Task 17: on picking a hit).
  */
 export function useSearchHistory() {
-  const all = ref(read());
+  all.value = read();
   const set = (list: string[]) => {
     all.value = list;
     write(list);
   };
   return {
+    all: readonly(all),
     clear: () => set([]),
     recent: computed(() => all.value.slice(0, HISTORY_SHOWN)),
     remove: (term: string) => set(all.value.filter((t) => !same(t, term))),
+    /** Puts a list back as it was („Rückgängig“ on /settings). */
+    restore: (terms: readonly string[]) => set([...terms]),
     save(term: string) {
       const t = term.trim();
       if (t) set([t, ...all.value.filter((x) => !same(x, t))].slice(0, HISTORY_MAX));

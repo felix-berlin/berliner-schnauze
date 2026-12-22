@@ -1,47 +1,36 @@
 <template>
-  <div class="c-pwa-cache__actions">
+  <div class="actions" :data-locked="isLocked || undefined">
     <button
       type="button"
       class="c-button"
-      data-variant="center-icon"
-      :disabled="isLoading"
-      @click="emit('refresh')"
+      data-variant="outline center-icon"
+      :aria-busy="isReloading"
+      :disabled="isLocked"
+      @click="emit('reload')"
     >
-      <component :is="RefreshCw" width="16" height="16" />
-      Aktualisieren
+      {{ isReloading ? "Lädt neu …" : "Alles neu laden" }}
     </button>
-    <button
-      type="button"
-      class="c-button"
-      data-variant="center-icon"
-      :disabled="isLoading || hasNoBuckets"
-      @click="emit('clear-all')"
-    >
-      <component :is="Trash2" width="16" height="16" />
-      Alles leeren
-    </button>
-    <button type="button" class="c-button" data-variant="center-icon" @click="emit('resync')">
-      <component :is="RotateCcw" width="16" height="16" />
-      Re-sync
-    </button>
+    <p class="note">
+      {{
+        isOnline
+          ? "Hilft, wenn etwas veraltet aussieht oder klemmt. Holt die App-Dateien frisch und lädt die Seite neu."
+          : "Löschen und neu laden geht erst wieder mit Verbindung. Sonst hättest du jetzt gar nichts mehr."
+      }}
+    </p>
+    <div v-if="hasRest" class="rest">
+      <button type="button" class="c-textlink" :disabled="isLocked" @click="emit('clear-rest')">
+        Alles außer App-Dateien löschen
+      </button>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { defineAsyncComponent } from "vue";
-
-const RefreshCw = defineAsyncComponent(() => import("virtual:icons/lucide/refresh-cw"));
-const RotateCcw = defineAsyncComponent(() => import("virtual:icons/lucide/rotate-ccw"));
-const Trash2 = defineAsyncComponent(() => import("virtual:icons/lucide/trash-2"));
-
 defineProps<{
-  isLoading: boolean;
-  hasNoBuckets: boolean;
+  hasRest: boolean;
+  isLocked: boolean;
+  isOnline: boolean;
+  isReloading: boolean;
 }>();
-
-const emit = defineEmits<{
-  refresh: [];
-  "clear-all": [];
-  resync: [];
-}>();
+const emit = defineEmits<{ "clear-rest": []; reload: [] }>();
 </script>

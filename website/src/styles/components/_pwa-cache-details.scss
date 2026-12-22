@@ -1,0 +1,27 @@
+@use "@styles/mixins" as mx;
+
+// „Technische Details“ on /settings/cache: term and value, side by side from 48rem.
+@include mx.component("pwa-cache-details") {
+  :scope {
+    line-height: 1.55; // mock
+    display: grid;
+    gap: 0 var(--space-6);
+    margin: var(--space-3) 0 0;
+    font-size: var(--font-size-md);
+  }
+
+  dt {
+    color: var(--color-warm-muted);
+  }
+
+  dd {
+    margin: 0 0 var(--space-2);
+    overflow-wrap: anywhere;
+  }
+
+  @container pwa-cache (inline-size >= 48rem) {
+    :scope {
+      grid-template-columns: 13.75rem minmax(0, 1fr); // mock: 220px
+    }
+  }
+}

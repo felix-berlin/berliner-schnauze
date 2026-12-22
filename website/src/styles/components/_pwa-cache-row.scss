@@ -1,0 +1,79 @@
+@use "@styles/mixins" as mx;
+
+// The <summary> of one row on /settings/cache: .text (.title, .note), .bar, .size. Its columns follow the page's
+// container (c-pwa-cache).
+@include mx.component("pwa-cache-row") {
+  :scope {
+    --_note: 0.9375rem; // SPEC C, between --font-size-md and --font-size-base
+    --_size: 1.125rem; // mock: 18px / 20px
+
+    line-height: 1.55; // mock
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .title {
+    display: block;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-strong);
+  }
+
+  .note {
+    display: block;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 15px, no token step
+    font-size: var(--_note);
+    color: var(--color-warm-muted);
+  }
+
+  .bar {
+    block-size: 8px;
+    border-radius: var(--radius-xxs);
+    background: var(--color-surface-tint);
+
+    span {
+      display: block;
+      min-inline-size: 3px;
+      block-size: 100%;
+      border-radius: inherit;
+      background: var(--color-text-strong);
+    }
+  }
+
+  .size {
+    display: flex;
+    gap: var(--space-2);
+    align-items: baseline;
+    white-space: nowrap;
+
+    b {
+      font-family: var(--font-condensed);
+      font-weight: var(--font-weight-bold);
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: 18px / 20px, no token step
+      font-size: var(--_size);
+      line-height: 1.2;
+      color: var(--color-text-strong);
+    }
+
+    small {
+      font-size: var(--font-size-md);
+      color: var(--color-warm-muted);
+    }
+  }
+
+  @container pwa-cache (inline-size >= 48rem) {
+    :scope {
+      --_size: var(--font-size-xl);
+
+      grid-template-columns: minmax(0, 1fr) 150px 92px; // SPEC G2
+      gap: var(--space-4);
+      align-items: center;
+    }
+
+    .size {
+      display: grid;
+      grid-column: 3;
+      gap: 0;
+      justify-items: end;
+    }
+  }
+}

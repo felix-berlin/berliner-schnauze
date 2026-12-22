@@ -55,4 +55,15 @@ describe("useSearchHistory", () => {
     expect(() => h.remove("quark")).not.toThrow();
     expect(() => h.clear()).not.toThrow();
   });
+
+  it("shares one list, so a cleared history does not come back from the header", () => {
+    const header = useSearchHistory();
+    header.save("quark");
+    const settings = useSearchHistory();
+    settings.clear();
+    header.save("knust");
+    expect(settings.all.value).toEqual(["knust"]);
+    settings.restore(["quark", "knust"]);
+    expect(header.all.value).toEqual(["quark", "knust"]);
+  });
 });

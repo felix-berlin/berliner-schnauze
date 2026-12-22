@@ -1,409 +1,249 @@
-@use "@styles/variables" as vars;
 @use "@styles/mixins" as mx;
-@use "@sass-butler/mixins" as butler-mx;
-@use "@sass-butler/functions" as butler-fn;
 
-$panel-border: 1px solid var(--new-blue-200);
+// /settings/cache (docs/design/einstellungen-v1): .offline card (.points), .stored head, .buckets, .actions, .details.
+// Rows, file lists and the details list are their own components, the accordion ends this scope.
+@include mx.component("pwa-cache") {
+  :scope {
+    --_rule: 1px solid var(--color-border-card);
+    --_note: 0.9375rem; // SPEC C, between --font-size-md and --font-size-base
+    --_h2: 1.75rem; // mock: 28px / 36px
+    // Ink instead of orange: nothing on this page is an orange surface (SPEC A).
+    --button-border-color: var(--color-border-card);
+    --textlink-color: var(--color-text-strong);
+    --textlink-decoration-color: var(--color-border-card);
+    --textlink-decoration-style: solid;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: 4px under the text
+    --textlink-underline-offset: 0.25em;
+    --textlink-font-weight: var(--font-weight-bold);
+    --textlink-padding-inline: 0;
 
-// Tinted panel surface shared by stats, buckets, info grid and the unavailable notice.
-@mixin panel {
-  border: $panel-border;
-  background-color: color-mix(in srgb, var(--orange-100) 20%, transparent);
-
-  @include butler-mx.dark-mode-class {
-    background-color: rgb(0 0 0 / 10%);
+    line-height: 1.55; // mock
+    container: pwa-cache / inline-size;
   }
-}
 
-@layer legacy {
-  .c-pwa-cache {
-    &__header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-block-end: 1.5rem;
+  p {
+    margin: 0;
+  }
+
+  h2 {
+    margin: 0;
+    font-family: var(--font-condensed);
+    font-weight: 800; // Fira 800, no weight token above bold
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: 28px / 36px, no token step
+    font-size: var(--_h2);
+    line-height: 1.1;
+    text-transform: none;
+    color: var(--color-text-strong);
+  }
+
+  .title {
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-strong);
+  }
+
+  .note,
+  .net,
+  .stays {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 15px, no token step
+    font-size: var(--_note);
+    color: var(--color-warm-muted);
+  }
+
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .offline {
+    padding: var(--space-4) var(--space-4) var(--space-5);
+    border: var(--_rule);
+    border-radius: var(--radius-sm);
+    background: var(--color-warm-sheet);
+
+    h2 {
+      --_h2: 1.5rem;
     }
+  }
 
-    &__status {
-      font-family: vars.$berliner;
-      font-size: butler-fn.fluid(14, 18, 320, 1260);
+  .net {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
 
-      &.is-online {
-        color: var(--success);
-      }
-
-      &.is-offline {
-        color: var(--danger);
-      }
+    svg {
+      inline-size: 18px;
+      block-size: 18px;
     }
+  }
 
-    &__stats {
-      display: flex;
-      gap: 1rem;
-      margin-block-end: 1.5rem;
-      flex-wrap: wrap;
-    }
+  .points {
+    display: grid;
+    gap: var(--space-3);
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    list-style: none;
 
-    &__stat {
-      display: flex;
-      flex-direction: column;
-      padding: 0.75rem 1.25rem;
-      min-width: 8rem;
-
-      @include panel;
-    }
-
-    &__stat-value {
-      font-family: vars.$berliner;
-      font-size: butler-fn.fluid(20, 28, 320, 1260);
-      line-height: 1.2;
-    }
-
-    &__stat-label {
-      font-size: 0.8rem;
-      color: var(--color-muted);
-      margin-block-start: 0.25rem;
-    }
-
-    &__stat-icon {
-      width: 14px;
-      height: 14px;
-      opacity: 0.5;
-      margin-block-end: 0.375rem;
-      flex-shrink: 0;
-    }
-
-    &__stat--quota {
-      flex: 1;
-      min-width: 12rem;
-    }
-
-    &__stat-quota-bar {
-      display: block;
-      height: 3px;
-      background-color: color-mix(in srgb, var(--blue) 20%, transparent);
-      margin-block-start: 0.625rem;
-      overflow: hidden;
-
-      @include butler-mx.dark-mode-class {
-        background-color: rgb(255 255 255 / 10%);
-      }
-    }
-
-    &__stat-quota-fill {
-      display: block;
-      height: 100%;
-      background-color: var(--orange-500);
-      min-width: 2px;
-      transition: width 0.4s ease;
-    }
-
-    &__stat-quota-detail {
-      font-size: 0.75rem;
-      color: var(--color-muted);
-      margin-block-start: 0.375rem;
-    }
-
-    &__actions {
-      --button-padding: 0.5rem 1rem;
-      --button-gap: 0.5rem;
-
-      display: flex;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-      margin-block-end: 2rem;
-    }
-
-    &__skeleton {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    &__skeleton-row {
-      height: 4rem;
-
-      @include mx.skeleton-loader;
-    }
-
-    &__empty {
-      padding: 2rem;
-      text-align: center;
-      color: var(--color-muted);
-      font-family: vars.$berliner;
-      font-size: butler-fn.fluid(16, 20, 320, 1260);
-    }
-
-    &__unavailable {
-      padding: 1rem 1.25rem;
-
-      @include panel;
-    }
-
-    // The accordions are restyled through their public --accordion-* properties.
-    &__list {
-      --accordion-rule: none;
-      --accordion-trigger-padding-block: 0;
-      --accordion-icon-align-self: flex-start;
-      --accordion-icon-padding: 0.25rem;
-      --accordion-icon-color: var(--color-text-muted);
-
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    // Delete button sits next to the <details>: interactive content can't live in <summary>.
-    &__bucket {
+    li {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-columns: 20px minmax(0, 1fr);
+      gap: var(--space-2);
+      color: var(--color-warm-muted);
+
+      &[data-works="true"] {
+        color: var(--color-status-success);
+      }
+    }
+
+    svg {
+      inline-size: 100%;
+      block-size: auto;
+      margin-block-start: var(--space-1);
+    }
+  }
+
+  .stored {
+    margin-block-start: calc(var(--space-8) + var(--space-2));
+  }
+
+  .total {
+    color: var(--color-warm-muted);
+
+    b {
+      margin-inline-end: var(--space-1);
+      font-family: var(--font-condensed);
+      font-weight: 800; // Fira 800, no weight token above bold
+      font-size: var(--font-size-2xl);
+      color: var(--color-text-strong);
+    }
+  }
+
+  .empty {
+    margin-block: var(--space-3) var(--space-5);
+  }
+
+  .placeholder {
+    display: grid;
+    gap: var(--space-3);
+    margin-block-start: var(--space-4);
+
+    span {
+      block-size: 3.75rem;
+      border-radius: var(--radius-sm);
+      background: var(--color-skeleton-base);
+    }
+  }
+
+  .buckets {
+    // The row draws its own rule across the action column too.
+    --accordion-rule: 0 solid;
+    --accordion-icon-display: none;
+    --accordion-trigger-hover-decoration: none;
+    --_action: 4rem; // centred on title and first text line
+
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    border-block-start: var(--_rule);
+    list-style: none;
+
+    > li {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC G2: 15px, no token step
+      --textlink-font-size: var(--_note);
+
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 4rem; // SPEC G2: 64px for the action
+      column-gap: var(--space-2);
       align-items: start;
-      gap: 0.5rem;
-      padding: 0.75rem 1.25rem;
-
-      @include panel;
+      justify-items: stretch;
+      border-block-end: var(--_rule);
     }
 
-    &__bucket-item.is-empty {
-      opacity: 0.5;
-    }
-
-    &__bucket-summary {
-      display: flex;
-      flex-direction: column;
-    }
-
-    &__bucket-header {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      margin-block-end: 0.25rem;
-    }
-
-    &__bucket-name {
-      flex: 1;
-      font-family: vars.$berliner;
-      font-size: butler-fn.fluid(15, 19, 320, 1260);
-    }
-
-    &__bucket-size {
-      font-size: 0.875rem;
-      color: var(--color-muted);
-    }
-
-    &__bucket-delete {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0.25rem;
-      border: none;
-      background: transparent;
-      cursor: pointer;
-      color: inherit;
-      opacity: 0.5;
-
-      @include butler-mx.hover-focus {
-        opacity: 1;
-      }
-    }
-
-    &__bucket-meta {
-      font-size: 0.8rem;
-      color: var(--color-muted);
-    }
-
-    &__bucket-types {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.25rem;
-      margin-block-start: 0.25rem;
-    }
-
-    &__type-pill {
-      font-size: 0.7rem;
-      font-family: monospace;
-      padding: 0.1rem 0.4rem;
-      border-radius: 3px;
-      background-color: color-mix(in srgb, var(--new-blue-200) 40%, transparent);
-      opacity: 0.8;
-    }
-
-    &__url-meta {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      flex-shrink: 0;
-      white-space: nowrap;
-    }
-
-    &__url-size {
-      font-size: 0.7rem;
-      color: var(--color-muted);
-    }
-
-    &__url-type {
-      font-size: 0.65rem;
-      padding: 0.05rem 0.3rem;
-      border-radius: 2px;
-      background-color: color-mix(in srgb, var(--new-blue-200) 30%, transparent);
-      opacity: 0.8;
-    }
-
-    &__urls {
-      margin-block-start: 0.5rem;
-      padding-block-start: 0.5rem;
-      border-block-start: $panel-border;
-    }
-
-    &__url {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      padding: 0.1rem 0.25rem;
-      font-size: 0.75rem;
-      font-family: monospace;
-      color: var(--color-muted);
-    }
-
-    &__url-path {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      min-width: 0;
-    }
-
-    &__url-age {
-      white-space: nowrap;
-      flex-shrink: 0;
-      font-size: 0.7rem;
-    }
-
-    &__info-grid {
+    .action {
       display: grid;
-      grid-template-columns: max-content 1fr;
-      margin-block-end: 1.5rem;
-
-      @include panel;
-    }
-
-    &__info-row {
-      display: grid;
-      grid-column: 1 / -1;
-      grid-template-columns: subgrid;
       align-items: center;
-      min-height: 2.75rem;
-      padding-block: 0.4rem;
-
-      & + & {
-        border-block-start: $panel-border;
-      }
-    }
-
-    &__info-label {
-      font-size: 0.8rem;
-      color: var(--color-muted);
-      padding-inline: 1.25rem;
-    }
-
-    &__info-value {
-      padding-inline: 1.25rem;
-      font-size: 0.875rem;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-
-      &.is-sw-active,
-      &.is-installed {
-        color: var(--success);
-      }
-
-      &.is-sw-waiting,
-      &.is-sw-installing {
-        color: var(--gold);
-      }
-    }
-
-    &__info-sub {
-      font-size: 0.75rem;
-      color: var(--color-muted);
-      font-family: monospace;
-    }
-
-    &__quota-bar {
-      display: inline-block;
-      width: 6rem;
-      height: 0.4rem;
-      background-color: color-mix(in srgb, currentcolor 20%, transparent);
-      border: $panel-border;
-      overflow: hidden;
-      flex-shrink: 0;
-    }
-
-    &__quota-fill {
-      display: block;
-      height: 100%;
-      background-color: var(--success);
-      transition: width 0.3s ease;
+      justify-items: end;
+      min-block-size: var(--_action);
     }
   }
 
-  .c-pwa-type-bar {
-    margin-block-end: 1rem;
+  // Locked links lose the underline that says "press me".
+  [data-locked] {
+    --textlink-color: var(--color-warm-muted);
+    --textlink-decoration-color: transparent;
+  }
 
-    &__track {
-      display: flex;
-      height: 8px;
-      border-radius: 4px;
-      overflow: hidden;
-      gap: 2px;
-      background-color: color-mix(in srgb, var(--new-blue-200) 30%, transparent);
+  .rest {
+    justify-self: center;
+  }
+
+  .actions {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 15px, no token step
+    --textlink-font-size: var(--_note);
+
+    display: grid;
+    gap: var(--space-3) var(--space-6);
+    align-items: center;
+    margin-block-start: calc(var(--space-6) + var(--space-1));
+
+    .note {
+      max-inline-size: 38em;
+    }
+  }
+
+  .details {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: 56px row
+    --accordion-trigger-min-block-size: 3.5rem;
+    --accordion-trigger-padding-block: 0;
+    --accordion-trigger-font-weight: var(--font-weight-bold);
+    --accordion-trigger-color: var(--color-text-strong);
+
+    margin-block-start: var(--space-12);
+  }
+
+  @container pwa-cache (inline-size >= 48rem) {
+    h2 {
+      --_h2: var(--font-size-4xl);
     }
 
-    &__segment {
-      height: 100%;
-      border-radius: 2px;
-      transition: width 0.3s ease;
-      min-width: 2px;
+    .offline {
+      padding: var(--space-6) calc(var(--space-6) + var(--space-1));
+
+      h2 {
+        --_h2: 1.75rem;
+      }
     }
 
-    &__legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem 1rem;
-      margin: 0.5rem 0 0;
-      padding: 0;
-      list-style: none;
+    .points {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: calc(var(--space-6) + var(--space-1));
+      margin-block-start: var(--space-4);
     }
 
-    &__legend-item {
-      display: flex;
-      align-items: center;
-      gap: 0.3rem;
-      font-size: 0.75rem;
+    .stored {
+      margin-block-start: calc(var(--space-12) + var(--space-2));
     }
 
-    &__legend-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      flex-shrink: 0;
+    .buckets {
+      --accordion-icon-display: flex;
+      --accordion-icon-color: var(--color-warm-muted);
+      --accordion-trigger-direction: row-reverse;
+      --accordion-trigger-gap: var(--space-4);
+      --_action: 4.625rem; // height of a closed row
+
+      > li {
+        column-gap: var(--space-5);
+      }
     }
 
-    &__legend-type {
-      font-family: monospace;
-      font-weight: 600;
+    .actions {
+      grid-template-columns: auto minmax(0, 1fr);
     }
 
-    &__legend-size {
-      color: var(--color-muted);
-    }
-
-    &__legend-pct {
-      color: var(--color-muted);
-      font-size: 0.7rem;
+    .rest {
+      grid-column: 1 / -1;
+      justify-self: start;
     }
   }
 }

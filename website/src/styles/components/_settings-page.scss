@@ -1,0 +1,56 @@
+@use "@styles/mixins" as mx;
+
+// Server-rendered head of /settings and /settings/cache (docs/design/einstellungen-v1): crumbs, h1, .lede, then the
+// .island. Two columns inside the islands start at the same 48rem (808px viewport).
+@include mx.component("settings-page") {
+  :scope {
+    --_h1: 2.5rem; // mock: 40px / 64px
+    --_reserve: 48rem; // room for the client-only island, so the footer does not jump
+
+    container: settings-page / inline-size;
+    max-inline-size: 65rem; // 1040px content width, 1120px with the side padding
+    margin-inline: auto;
+    padding-block: var(--space-4) calc(var(--space-12) + var(--space-2));
+    // Berlin draws the 1 like an I: digits come from Fira Sans.
+    font-family: var(--font-ziffern), var(--font-family-body);
+  }
+
+  h1 {
+    margin: var(--space-4) 0 0;
+    font-family: var(--font-condensed);
+    font-weight: 800; // Fira 800, no weight token above bold
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: 40px / 64px, no token step
+    font-size: var(--_h1);
+    line-height: 1;
+    letter-spacing: -0.5px;
+    text-transform: none;
+    color: var(--color-text-strong);
+  }
+
+  .lede {
+    margin: var(--space-3) 0 0;
+    max-inline-size: 36em;
+    line-height: 1.6;
+  }
+
+  .island {
+    min-block-size: var(--_reserve);
+    margin-block-start: var(--space-6);
+  }
+
+  @container settings-page (inline-size >= 48rem) {
+    h1 {
+      --_h1: 4rem;
+    }
+
+    .lede {
+      font-size: var(--font-size-lg);
+    }
+
+    .island {
+      --_reserve: 40rem;
+
+      margin-block-start: var(--space-8);
+    }
+  }
+}

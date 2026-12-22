@@ -1,111 +1,112 @@
 <template>
   <div class="c-pwa-cache">
-    <PwaCacheHeader :online-status="onlineStatus" />
-
-    <div v-if="!isCacheAvailable" class="c-pwa-cache__unavailable">
-      <p>Der Cache ist in diesem Browser nicht verfügbar (z.B. Privater Modus oder kein HTTPS).</p>
-    </div>
-
+    <p v-if="!isCacheAvailable">
+      Dieser Browser kann nichts für unterwegs speichern. Nachschlagen klappt trotzdem.
+    </p>
+    <p v-else-if="hasError" role="alert">
+      Das konnte gerade nicht gelesen werden. Lade die Seite neu.
+    </p>
     <template v-else>
-      <PwaCacheStats
-        :bucket-count="buckets.length"
-        :storage-quota="storageQuota"
-        :total-entry-count="totalEntryCount"
-        :total-size-bytes="totalSizeBytes"
-      />
+      <PwaCacheOffline :state="offline" :is-loading="isLoading" :is-online="isOnline" />
 
-      <PwaCacheTypeBar :buckets="buckets" />
+      <section aria-labelledby="cache-stored" :aria-busy="isLoading">
+        <div class="head stored">
+          <h2 id="cache-stored" ref="heading" tabindex="-1">
+            {{ isEmpty ? "Noch nichts gespeichert" : "Was gespeichert ist" }}
+          </h2>
+          <p v-if="total" class="total"><b>{{ total }}</b> auf diesem Gerät</p>
+        </div>
+        <template v-if="isEmpty">
+          <p class="empty">
+            Schau dir ein paar Wörter an, dann füllt sich der Speicher von selbst.
+          </p>
+          <a class="c-button" data-variant="outline" href="/wort">Zum Wörterbuch</a>
+        </template>
+        <div v-else-if="isLoading" class="placeholder">
+          <span v-for="n in 4" :key="n" />
+        </div>
+        <template v-else>
+          <PwaCacheBucketList :groups="groups" :is-locked="isLocked" @clear="onClear" />
+          <PwaCacheActions
+            :has-rest="groups.some((g) => g.key !== 'app')"
+            :is-locked="isLocked"
+            :is-online="isOnline"
+            :is-reloading="isReloading"
+            @clear-rest="onClearRest"
+            @reload="reloadAll"
+          />
+        </template>
+      </section>
 
-      <PwaCacheInfoGrid
-        :sw-info="swInfo"
+      <PwaCacheDetails
+        v-if="!isLoading"
+        :groups="groups"
         :is-pwa-installed="isPwaInstalled"
         :storage-quota="storageQuota"
+        :sw-info="swInfo"
       />
-
-      <PwaCacheActions
-        :is-loading="isLoading"
-        :has-no-buckets="buckets.length === 0"
-        @refresh="loadCaches"
-        @clear-all="confirmClear()"
-        @resync="reSync"
-      />
-
-      <div v-if="isLoading" class="c-pwa-cache__skeleton" aria-busy="true">
-        <div v-for="n in 3" :key="n" class="c-pwa-cache__skeleton-row" />
-      </div>
-
-      <div v-else-if="loadError" class="c-pwa-cache__unavailable">
-        <p>{{ loadError }}</p>
-      </div>
-
-      <div v-else-if="buckets.length === 0" class="c-pwa-cache__empty">
-        <p>Noch nichts gecacht.</p>
-      </div>
-
-      <PwaCacheBucketList v-else :buckets="buckets" @clear-bucket="confirmClear" />
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
+import type { CacheGroup } from "@lib/offlineData.ts";
+
 import PwaCacheActions from "@components/PwaCacheActions.vue";
 import PwaCacheBucketList from "@components/PwaCacheBucketList.vue";
-import PwaCacheHeader from "@components/PwaCacheHeader.vue";
-import PwaCacheInfoGrid from "@components/PwaCacheInfoGrid.vue";
-import PwaCacheStats from "@components/PwaCacheStats.vue";
-import PwaCacheTypeBar from "@components/PwaCacheTypeBar.vue";
-import { getBucketDisplayName, useCacheStorage } from "@composables/useCacheStorage";
+import PwaCacheDetails from "@components/PwaCacheDetails.vue";
+import PwaCacheOffline from "@components/PwaCacheOffline.vue";
+import { useCacheStorage } from "@composables/useCacheStorage";
+import { totalLabel } from "@lib/offlineData.ts";
 import { useStore } from "@nanostores/vue";
-import { $isPwaInstalled } from "@stores/installApp.ts";
-import { close, open } from "@stores/modal";
-import { computed, defineAsyncComponent, onMounted } from "vue";
+import { $installPrompt, $isPwaInstalled } from "@stores/installApp.ts";
+import { computed, nextTick, onMounted, useTemplateRef } from "vue";
 
 const {
-  buckets,
-  clearAll,
-  clearBucket,
+  clearGroup,
+  clearRest,
+  groups,
+  hasError,
   isCacheAvailable,
   isLoading,
+  isReloading,
   loadCaches,
-  loadError,
+  offline,
   onlineStatus,
-  reSync,
+  reloadAll,
   storageQuota,
   swInfo,
-  totalSizeBytes,
 } = useCacheStorage();
 
-const ConfirmDialog = defineAsyncComponent(() => import("@components/ConfirmDialog.vue"));
-
+useStore($installPrompt); // its onMount sets $isPwaInstalled (as in InstallApp.vue)
 const isPwaInstalled = useStore($isPwaInstalled);
 
-const totalEntryCount = computed(() => buckets.value.reduce((sum, b) => sum + b.urls.length, 0));
+const heading = useTemplateRef<HTMLElement>("heading");
+const isOnline = computed(() => onlineStatus.value === "online");
+const isLocked = computed(() => !isOnline.value || isReloading.value);
+const isEmpty = computed(() => !isLoading.value && groups.value.length === 0);
+const total = computed(() => totalLabel(groups.value));
 
-onMounted(() => {
-  loadCaches();
+onMounted(async () => {
+  await loadCaches();
+  // First visit: the worker is still storing the app files, read again once it is done.
+  if (!swInfo.value?.active) void navigator.serviceWorker?.ready.then(loadCaches);
 });
 
-/** Asks for confirmation, then clears one bucket (`name`) or all caches. */
-function confirmClear(name?: string): void {
-  open({
-    props: { width: "400px" },
-    view: {
-      component: ConfirmDialog,
-      events: {
-        cancel: () => close(),
-        confirm: () => {
-          close();
-          void (name === undefined ? clearAll() : clearBucket(name));
-        },
-      },
-      props: {
-        message:
-          name === undefined
-            ? "Alle Caches wirklich leeren?"
-            : `Cache „${getBucketDisplayName(name)}" wirklich leeren?`,
-      },
-    },
-  });
+async function onClear(group: CacheGroup): Promise<void> {
+  const root = heading.value?.closest("section");
+  const buttons = () => [...(root?.querySelectorAll<HTMLElement>("[data-clear]") ?? [])];
+  const index = buttons().indexOf(document.activeElement as HTMLElement);
+  if (!(await clearGroup(group))) return;
+  await nextTick();
+  // The next row moved up into the place of the deleted one.
+  (buttons()[index] ?? heading.value)?.focus();
+}
+
+async function onClearRest(): Promise<void> {
+  if (!(await clearRest())) return;
+  await nextTick();
+  heading.value?.focus();
 }
 </script>
 

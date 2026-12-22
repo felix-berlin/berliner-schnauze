@@ -1,95 +1,97 @@
 <template>
-  <section class="c-app-settings__card">
-    <h2 class="c-app-settings__card-title">
-      <component :is="BellIcon" class="c-app-settings__card-title-icon" />
-      Benachrichtigungen
-    </h2>
-
-    <p v-if="!notificationsSupported" class="c-app-settings__hint">
-      Dein Browser unterstützt keine Benachrichtigungen.
-    </p>
-
-    <template v-else>
-      <div class="c-app-settings__status-badge" :class="`is-${notificationPermission}`">
-        <span class="c-app-settings__status-dot" />
-        <span v-if="notificationPermission === 'granted'">Aktiv</span>
-        <span v-else-if="notificationPermission === 'denied'">Blockiert</span>
-        <span v-else>Nicht aktiviert</span>
+  <section v-if="kinds.length" class="section" aria-labelledby="settings-push">
+    <h2 id="settings-push">Benachrichtigungen</h2>
+    <div v-if="notice" class="notice" :data-tone="view">
+      <component :is="view === 'blocked' ? IconWarning : IconInfo" aria-hidden="true" />
+      <div>
+        <p class="title">{{ notice.title }}</p>
+        <p class="note">{{ notice.text }}</p>
+        <p class="note later">Danach kannst du hier einschalten: {{ kindList }}.</p>
       </div>
-
-      <p v-if="notificationPermission === 'denied'" class="c-app-settings__hint">
-        Benachrichtigungen wurden blockiert. Bitte in den Browser-Einstellungen erlauben.
-      </p>
-
-      <button
-        v-if="notificationPermission === 'default'"
-        class="c-button"
-        type="button"
-        @click="requestNotificationPermission"
-      >
-        Benachrichtigungen aktivieren
-      </button>
-
-      <template v-if="showPushSection">
-        <div class="c-app-settings__row">
-          <label class="c-app-settings__row-label" for="push-toggle">
-            <component :is="BellRingIcon" />
-            Push-Benachrichtigungen
-          </label>
+    </div>
+    <div v-else-if="view === 'unsupported'">
+      <p class="title">Dieser Browser kann das nicht.</p>
+      <p class="note">Nachschlagen klappt trotzdem.</p>
+    </div>
+    <div v-else>
+      <ul class="rows" role="list">
+        <li v-for="kind in kinds" :key="kind">
+          <div>
+            <label class="label" :for="`push-${kind}`">
+              <span :id="`push-${kind}-title`" class="title">{{
+                NOTIFICATION_KINDS[kind].title
+              }}</span>
+              <span :id="`push-${kind}-text`" class="note">{{
+                NOTIFICATION_KINDS[kind].text
+              }}</span>
+            </label>
+            <label v-if="kind === 'word' && isOn(kind)" class="hour">
+              Uhrzeit
+              <select :value="hour" @change="onHour">
+                <option v-for="h in NOTIFICATION_HOURS" :key="h" :value="h">{{ h }} Uhr</option>
+              </select>
+            </label>
+          </div>
           <input
-            id="push-toggle"
+            :id="`push-${kind}`"
             class="c-input c-input--checkbox c-switch"
+            data-size="lg"
             type="checkbox"
-            :checked="pushState === 'subscribed'"
-            :disabled="!vapidConfigured || pushState === 'loading'"
-            @change="togglePush"
+            role="switch"
+            :aria-labelledby="`push-${kind}-title`"
+            :aria-describedby="`push-${kind}-text`"
+            :aria-busy="isBusy"
+            :checked="isOn(kind)"
+            :disabled="isBusy"
+            @change="onToggle(kind, $event)"
           />
-        </div>
-
-        <p v-if="!vapidConfigured" class="c-app-settings__hint">
-          Push-Benachrichtigungen sind noch nicht konfiguriert.
-        </p>
-        <p
-          v-else-if="pushState === 'error'"
-          class="c-app-settings__hint c-app-settings__hint--error"
-        >
-          Push-Benachrichtigungen konnten nicht aktiviert werden.
-        </p>
-      </template>
-
-      <template v-if="notificationPermission === 'granted'">
-        <button
-          class="c-app-settings__revoke-btn"
-          type="button"
-          @click="showRevokeHint = !showRevokeHint"
-        >
-          Benachrichtigungen deaktivieren
-        </button>
-        <p v-if="showRevokeHint" class="c-app-settings__hint">
-          Browser-Berechtigungen können nur direkt im Browser widerrufen werden. Klicke auf das
-          Schloss-Symbol in der Adressleiste und deaktiviere „Benachrichtigungen".
-        </p>
-      </template>
-    </template>
+        </li>
+      </ul>
+      <p v-if="view === 'ask'" class="note first">
+        Beim ersten Mal fragt dich dein Browser, ob er dir etwas schicken darf.
+      </p>
+    </div>
   </section>
 </template>
 
 <script setup lang="ts">
 import { useNotificationSettings } from "@composables/useNotificationSettings";
-import { defineAsyncComponent, ref } from "vue";
+import {
+  ENABLED_KINDS,
+  NOTIFICATION_HOURS,
+  NOTIFICATION_KINDS,
+  type NotificationKind,
+} from "@lib/notificationKinds.ts";
+import { computed, defineAsyncComponent } from "vue";
 
-const BellIcon = defineAsyncComponent(() => import("virtual:icons/lucide/bell"));
-const BellRingIcon = defineAsyncComponent(() => import("virtual:icons/lucide/bell-ring"));
+const { kinds = ENABLED_KINDS } = defineProps<{ kinds?: readonly NotificationKind[] }>();
 
-const {
-  notificationPermission,
-  notificationsSupported,
-  pushState,
-  vapidConfigured,
-  showPushSection,
-  togglePush,
-  requestNotificationPermission,
-} = useNotificationSettings();
+const IconInfo = defineAsyncComponent(() => import("virtual:icons/lucide/info"));
+const IconWarning = defineAsyncComponent(() => import("virtual:icons/lucide/triangle-alert"));
 
-const showRevokeHint = ref(false);
+const { hour, isBusy, isOn, setHour, toggle, view } = useNotificationSettings();
+
+const NOTICES: Record<string, { text: string; title: string }> = {
+  blocked: {
+    text: "Klick auf das Symbol links neben der Adresse, erlaube Benachrichtigungen und lade die Seite neu.",
+    title: "Dein Browser blockiert Benachrichtigungen",
+  },
+  "needs-app": {
+    text: "Auf iPhone und iPad gehen Benachrichtigungen erst, wenn die Schnauze auf dem Home-Bildschirm liegt: in Safari auf „Teilen“, dann „Zum Home-Bildschirm“.",
+    title: "Dafür brauchst du die App",
+  },
+};
+const notice = computed(() => NOTICES[view.value]);
+const kindList = computed(() =>
+  new Intl.ListFormat("de").format(kinds.map((k) => NOTIFICATION_KINDS[k].title)),
+);
+
+async function onToggle(kind: NotificationKind, event: Event): Promise<void> {
+  const box = event.target as HTMLInputElement;
+  await toggle(kind, box.checked);
+  // Refused or failed: the state never changed, so Vue does not touch the box.
+  box.checked = isOn(kind);
+}
+
+const onHour = (event: Event) => setHour(Number((event.target as HTMLSelectElement).value));
 </script>

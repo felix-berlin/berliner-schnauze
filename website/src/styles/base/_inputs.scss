@@ -325,6 +325,10 @@
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- control size, no token scale for heights
     --height: 22px;
 
+    // Public, inherited from a parent: --switch-active (track when on), --switch-thumb-active.
+    --color-active: var(--switch-active, var(--color-accent-active));
+    --color-inner-active: var(--switch-thumb-active, var(--color-text-on-active));
+
     inline-size: var(--_track-width);
     border-radius: var(--_track-radius);
     position: relative;
@@ -354,7 +358,7 @@
     }
   }
 
-  // 52 x 30px, the opt-out switch on /datenschutz.
+  // 52 x 30px, the opt-out switch on /datenschutz and the switches on /settings.
   input[type="checkbox"].c-switch[data-size="lg"] {
     --_track-width: 3.25rem;
     --_track-radius: var(--radius-pill);

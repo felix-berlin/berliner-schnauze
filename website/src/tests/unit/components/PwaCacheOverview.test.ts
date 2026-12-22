@@ -1,245 +1,202 @@
+import type { CacheBucket, StorageQuota, SwInfo } from "@composables/useCacheStorage";
+
 import PwaCacheOverview from "@components/PwaCacheOverview.vue";
-import { mount, flushPromises } from "@vue/test-utils";
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import { ref } from "vue";
+import { groupBuckets, type OfflineState } from "@lib/offlineData.ts";
+import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { computed, ref } from "vue";
 
-const mockBuckets = ref<{ name: string; urls: string[] }[]>([]);
-const mockIsCacheAvailable = ref(true);
-const mockIsLoading = ref(false);
-const mockLoadError = ref<string | null>(null);
-const mockStorageQuota = ref<{ quotaBytes: number; usedBytes: number } | null>(null);
-const mockSwInfo = ref<{ scriptURL?: string; status: string } | null>(null);
-const mockLoadCaches = vi.fn();
-const mockReSync = vi.fn();
-const mockClearAll = vi.fn();
-const mockClearBucket = vi.fn();
+const api = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
+vi.mock("@composables/useCacheStorage", async (original) => ({
+  ...(await original<typeof import("@composables/useCacheStorage")>()),
+  useCacheStorage: () => api.current,
+}));
 
-vi.mock("@composables/useCacheStorage", () => ({
-  getBucketDisplayName: vi.fn((name: string) => `[${name}]`),
-  useCacheStorage: vi.fn(() => ({
-    buckets: mockBuckets,
-    clearAll: mockClearAll,
-    clearBucket: mockClearBucket,
-    isCacheAvailable: mockIsCacheAvailable,
-    isLoading: mockIsLoading,
-    loadCaches: mockLoadCaches,
-    loadError: mockLoadError,
-    onlineStatus: ref("online"),
-    reSync: mockReSync,
-    storageQuota: mockStorageQuota,
-    swInfo: mockSwInfo,
-    totalSizeBytes: ref(0),
+const buckets = ref<CacheBucket[]>([]);
+const offline = ref<OfflineState>({ pages: 0, search: false, word: false });
+const isLoading = ref(false);
+const isReloading = ref(false);
+const hasError = ref(false);
+const onlineStatus = ref("online");
+const storageQuota = ref<StorageQuota | null>(null);
+const swInfo = ref<SwInfo | null>(null);
+const clearGroup = vi.fn();
+const clearRest = vi.fn();
+const reloadAll = vi.fn();
+let wrapper: VueWrapper;
+
+const bucket = (name: string, ...sizes: (number | null)[]): CacheBucket => ({
+  entries: sizes.map((size, i) => ({
+    contentType: "text/html",
+    date: new Date(),
+    size,
+    url: `https://example.org/${name}/${i}`,
   })),
-}));
+  name,
+});
+const FULL = [
+  bucket("workbox-precache-v2", 4096, 4096),
+  bucket("pages", 2048),
+  bucket("kalle-moods", 1024),
+  bucket("imagor-images", null, null),
+];
+const render = async (isCacheAvailable = true) => {
+  api.current = {
+    clearGroup,
+    clearRest,
+    groups: computed(() => groupBuckets(buckets.value)),
+    hasError,
+    isCacheAvailable,
+    isLoading,
+    isReloading,
+    loadCaches: vi.fn(),
+    offline,
+    onlineStatus,
+    reloadAll,
+    storageQuota,
+    swInfo,
+  };
+  wrapper = mount(PwaCacheOverview, { attachTo: document.body });
+  await flushPromises();
+};
+const button = (name: string) =>
+  wrapper.findAll("button").find((b) => (b.attributes("aria-label") ?? b.text()) === name);
+const squash = (text: string) => text.replace(/\s+/g, " ");
 
-vi.mock("@nanostores/vue", () => ({
-  useStore: vi.fn(() => ref(false)),
-}));
-
-vi.mock("@stores/installApp.ts", () => ({
-  $isPwaInstalled: {},
-}));
-
-vi.mock("@stores/modal", () => ({
-  close: vi.fn(),
-  open: vi.fn(),
-}));
-
-vi.mock("@components/PwaCacheHeader.vue", () => ({
-  default: { template: "<div class='mock-pwa-cache-header' />" },
-}));
-
-vi.mock("@components/PwaCacheStats.vue", () => ({
-  default: { template: "<div class='mock-pwa-cache-stats' />" },
-}));
-
-vi.mock("@components/PwaCacheTypeBar.vue", () => ({
-  default: { template: "<div class='mock-pwa-cache-type-bar' />" },
-}));
-
-vi.mock("@components/PwaCacheInfoGrid.vue", () => ({
-  default: { template: "<div class='mock-pwa-cache-info-grid' />" },
-}));
-
-vi.mock("@components/PwaCacheActions.vue", () => ({
-  default: {
-    emits: ["refresh", "clear-all", "resync"],
-    name: "PwaCacheActions",
-    template: "<div class='mock-pwa-cache-actions' />",
-  },
-}));
-
-vi.mock("@components/PwaCacheBucketList.vue", () => ({
-  default: {
-    emits: ["clear-bucket"],
-    name: "PwaCacheBucketList",
-    template: "<div class='mock-pwa-cache-bucket-list' />",
-  },
-}));
+beforeEach(() => {
+  vi.clearAllMocks();
+  buckets.value = FULL;
+  offline.value = { pages: 0, search: false, word: false };
+  isLoading.value = isReloading.value = hasError.value = false;
+  onlineStatus.value = "online";
+  storageQuota.value = null;
+  swInfo.value = null;
+  clearGroup.mockImplementation(async ({ names }: { names: string[] }) => {
+    buckets.value = buckets.value.filter((b) => !names.includes(b.name));
+    return true;
+  });
+});
+afterEach(() => wrapper.unmount());
 
 describe("PwaCacheOverview.vue", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockBuckets.value = [];
-    mockIsCacheAvailable.value = true;
-    mockIsLoading.value = false;
-    mockLoadError.value = null;
-    mockStorageQuota.value = null;
-    mockSwInfo.value = null;
+  it("says what works offline, for screen readers too", async () => {
+    offline.value = { pages: 1, search: true, word: false };
+    await render();
+    const points = wrapper.findAll(".points li").map((li) => squash(li.text()));
+    expect(points[0]).toMatch(/^Geht: ?Schnell nach Wörtern suchen ?Die ganze Wortliste ist da\.$/);
+    expect(points[1]).toMatch(/^Geht: ?1 Seite lesen/);
+    expect(points[2]).toMatch(/^Geht nicht: ?Wort des Tages ?Noch nicht geladen\.$/);
   });
 
-  it("renders .c-pwa-cache wrapper", () => {
-    const wrapper = mount(PwaCacheOverview);
-    expect(wrapper.find(".c-pwa-cache").exists()).toBe(true);
+  it("lists the rows with sizes, counts and one bar per measurable size", async () => {
+    await render();
+    const rows = wrapper.findAll(".buckets > li").map((li) => squash(li.text()));
+    expect(rows[0]).toContain("App-Dateien");
+    expect(rows[0]).toMatch(/8,0 KB ?2 Dateien/);
+    expect(rows[0]).toContain("Bleibt");
+    expect(rows[1]).toMatch(/2,0 KB ?1 Seite/);
+    expect(rows[3]).toContain("2 Bilder");
+    expect(wrapper.text()).not.toContain("0 B");
+    expect(wrapper.findAll(".bar")).toHaveLength(3);
+    expect(wrapper.get(".total").text()).toContain("11,0 KB, ohne Bilder");
   });
 
-  it("calls loadCaches on mount", () => {
-    mount(PwaCacheOverview);
-    expect(mockLoadCaches).toHaveBeenCalledTimes(1);
+  it("has no way to delete the app files", async () => {
+    await render();
+    expect(button("App-Dateien löschen")).toBeUndefined();
+    expect(wrapper.findAll("[data-clear]")).toHaveLength(3);
   });
 
-  it("renders PwaCacheHeader", () => {
-    const wrapper = mount(PwaCacheOverview);
-    expect(wrapper.find(".mock-pwa-cache-header").exists()).toBe(true);
+  it("deletes a row and moves the focus to the next one, last to the heading", async () => {
+    await render();
+    for (const [title, next] of [
+      ["Besuchte Seiten", "Kalle löschen"],
+      ["Kalle", "Bilder löschen"],
+      ["Bilder", null],
+    ] as const) {
+      const target = button(`${title} löschen`)!;
+      target.element.focus();
+      // oxlint-disable-next-line no-await-in-loop -- one row after the other
+      await target.trigger("click");
+      // oxlint-disable-next-line no-await-in-loop
+      await flushPromises();
+      expect(document.activeElement?.getAttribute("aria-label")).toBe(next);
+    }
+    expect(document.activeElement?.id).toBe("cache-stored");
+    expect(button("Alles außer App-Dateien löschen")).toBeUndefined();
   });
 
-  it("shows unavailable message when cache is not available", () => {
-    mockIsCacheAvailable.value = false;
-    const wrapper = mount(PwaCacheOverview);
-    expect(wrapper.find(".c-pwa-cache__unavailable").exists()).toBe(true);
-    expect(wrapper.find(".c-pwa-cache__unavailable").text()).toContain("nicht verfügbar");
-  });
-
-  it("does not render stats/actions when cache is unavailable", () => {
-    mockIsCacheAvailable.value = false;
-    const wrapper = mount(PwaCacheOverview);
-    expect(wrapper.find(".mock-pwa-cache-stats").exists()).toBe(false);
-    expect(wrapper.find(".mock-pwa-cache-actions").exists()).toBe(false);
-  });
-
-  it("renders PwaCacheStats when cache is available", () => {
-    const wrapper = mount(PwaCacheOverview);
-    expect(wrapper.find(".mock-pwa-cache-stats").exists()).toBe(true);
-  });
-
-  it("renders PwaCacheTypeBar when cache is available", () => {
-    const wrapper = mount(PwaCacheOverview);
-    expect(wrapper.find(".mock-pwa-cache-type-bar").exists()).toBe(true);
-  });
-
-  it("renders PwaCacheInfoGrid when cache is available", () => {
-    const wrapper = mount(PwaCacheOverview);
-    expect(wrapper.find(".mock-pwa-cache-info-grid").exists()).toBe(true);
-  });
-
-  it("renders PwaCacheActions when cache is available", () => {
-    const wrapper = mount(PwaCacheOverview);
-    expect(wrapper.find(".mock-pwa-cache-actions").exists()).toBe(true);
-  });
-
-  it("shows skeleton while loading", () => {
-    mockIsLoading.value = true;
-    const wrapper = mount(PwaCacheOverview);
-    expect(wrapper.find(".c-pwa-cache__skeleton").exists()).toBe(true);
-    expect(wrapper.find(".c-pwa-cache__skeleton").attributes("aria-busy")).toBe("true");
-  });
-
-  it("shows error message when loadError is set", () => {
-    mockLoadError.value = "Fehler beim Laden";
-    const wrapper = mount(PwaCacheOverview);
-    expect(wrapper.find(".c-pwa-cache__unavailable").text()).toContain("Fehler beim Laden");
-  });
-
-  it("shows empty message when no buckets", () => {
-    mockBuckets.value = [];
-    const wrapper = mount(PwaCacheOverview);
-    expect(wrapper.find(".c-pwa-cache__empty").exists()).toBe(true);
-    expect(wrapper.find(".c-pwa-cache__empty").text()).toContain("Noch nichts gecacht");
-  });
-
-  it("renders PwaCacheBucketList when buckets exist", () => {
-    mockBuckets.value = [{ name: "cache-v1", urls: ["/foo", "/bar"] }];
-    const wrapper = mount(PwaCacheOverview);
-    expect(wrapper.find(".mock-pwa-cache-bucket-list").exists()).toBe(true);
-    expect(wrapper.find(".c-pwa-cache__empty").exists()).toBe(false);
-  });
-
-  it("clear-all event from PwaCacheActions triggers open() with ConfirmDialog", async () => {
-    const { open } = await import("@stores/modal");
-    const wrapper = mount(PwaCacheOverview);
-    await wrapper.findComponent({ name: "PwaCacheActions" }).vm.$emit("clear-all");
-    expect(open).toHaveBeenCalledOnce();
-  });
-
-  it("clear-bucket event from PwaCacheBucketList triggers open() with ConfirmDialog", async () => {
-    const { open } = await import("@stores/modal");
-    mockBuckets.value = [{ name: "cache-v1", urls: ["/foo"] }];
-    const wrapper = mount(PwaCacheOverview);
-    await wrapper
-      .findComponent({ name: "PwaCacheBucketList" })
-      .vm.$emit("clear-bucket", "cache-v1");
-    expect(open).toHaveBeenCalledOnce();
-    const callArg = vi.mocked(open).mock.calls[0]?.[0];
-    expect(callArg?.view?.props?.message).toContain("[cache-v1]");
-  });
-
-  it("confirmClear() (all) cancel callback calls close()", async () => {
-    const { open, close } = await import("@stores/modal");
-    const wrapper = mount(PwaCacheOverview);
-    await wrapper.findComponent({ name: "PwaCacheActions" }).vm.$emit("clear-all");
-    const callArg = vi.mocked(open).mock.calls[0]?.[0] as {
-      view?: { events?: { cancel?: () => void; confirm?: () => void } };
-    };
-    callArg.view?.events?.cancel?.();
-    expect(close).toHaveBeenCalled();
-  });
-
-  it("confirmClear() (all) confirm callback calls close() and clearAll()", async () => {
-    const { open, close } = await import("@stores/modal");
-    const wrapper = mount(PwaCacheOverview);
-    await wrapper.findComponent({ name: "PwaCacheActions" }).vm.$emit("clear-all");
-    const callArg = vi.mocked(open).mock.calls[0]?.[0] as {
-      view?: { events?: { cancel?: () => void; confirm?: () => void } };
-    };
-    callArg.view?.events?.confirm?.();
-    expect(close).toHaveBeenCalled();
-    expect(mockClearAll).toHaveBeenCalled();
-  });
-
-  it("confirmClear(name) cancel callback calls close()", async () => {
-    const { open, close } = await import("@stores/modal");
-    mockBuckets.value = [{ name: "cache-v1", urls: [] }];
-    const wrapper = mount(PwaCacheOverview);
-    await wrapper
-      .findComponent({ name: "PwaCacheBucketList" })
-      .vm.$emit("clear-bucket", "cache-v1");
-    const callArg = vi.mocked(open).mock.calls[0]?.[0] as {
-      view?: { events?: { cancel?: () => void; confirm?: () => void } };
-    };
-    callArg.view?.events?.cancel?.();
-    expect(close).toHaveBeenCalled();
-  });
-
-  it("confirmClear(name) confirm callback calls close() and clearBucket()", async () => {
-    const { open, close } = await import("@stores/modal");
-    mockBuckets.value = [{ name: "cache-v1", urls: [] }];
-    const wrapper = mount(PwaCacheOverview);
-    await wrapper
-      .findComponent({ name: "PwaCacheBucketList" })
-      .vm.$emit("clear-bucket", "cache-v1");
-    const callArg = vi.mocked(open).mock.calls[0]?.[0] as {
-      view?: { events?: { cancel?: () => void; confirm?: () => void } };
-    };
-    callArg.view?.events?.confirm?.();
-    expect(close).toHaveBeenCalled();
-    expect(mockClearBucket).toHaveBeenCalledWith("cache-v1");
-  });
-
-  it("resolves ConfirmDialog factory when clear-all is triggered", async () => {
-    const { open } = await import("@stores/modal");
-    const wrapper = mount(PwaCacheOverview);
-    await wrapper.findComponent({ name: "PwaCacheActions" }).vm.$emit("clear-all");
+  it("wires both actions", async () => {
+    clearRest.mockResolvedValue(true);
+    await render();
+    await button("Alles neu laden")!.trigger("click");
+    expect(reloadAll).toHaveBeenCalledOnce();
+    await button("Alles außer App-Dateien löschen")!.trigger("click");
     await flushPromises();
-    expect(open).toHaveBeenCalledOnce();
+    expect(clearRest).toHaveBeenCalledOnce();
+    expect(document.activeElement?.id).toBe("cache-stored");
+  });
+
+  it("locks every action without a connection and frees them again", async () => {
+    onlineStatus.value = "offline";
+    await render();
+    const locked = () => wrapper.findAll("button").map((b) => b.element.disabled);
+    expect(locked()).toEqual([true, true, true, true, true]);
+    expect(wrapper.text()).toContain("Du bist gerade offline");
+    expect(wrapper.text()).toContain("Löschen und neu laden geht erst wieder mit Verbindung.");
+    expect(wrapper.findAll("summary").length).toBeGreaterThan(0);
+    onlineStatus.value = "online";
+    await flushPromises();
+    expect(locked()).toEqual([false, false, false, false, false]);
+  });
+
+  it("is busy while reloading", async () => {
+    isReloading.value = true;
+    await render();
+    const busy = button("Lädt neu …")!;
+    expect(busy.attributes("aria-busy")).toBe("true");
+    expect(busy.element.disabled).toBe(true);
+  });
+
+  it("shows placeholders, the empty state and the errors", async () => {
+    isLoading.value = true;
+    buckets.value = [];
+    await render();
+    expect(wrapper.find(".placeholder").exists()).toBe(true);
+    isLoading.value = false;
+    await flushPromises();
+    expect(wrapper.text()).toContain("Noch nichts gespeichert");
+    expect(wrapper.get('a[href="/wort"]').text()).toBe("Zum Wörterbuch");
+    hasError.value = true;
+    await flushPromises();
+    expect(wrapper.text()).toBe("Das konnte gerade nicht gelesen werden. Lade die Seite neu.");
+    wrapper.unmount();
+    await render(false);
+    expect(wrapper.text()).toBe(
+      "Dieser Browser kann nichts für unterwegs speichern. Nachschlagen klappt trotzdem.",
+    );
+  });
+
+  it("reads again once a first worker is ready", async () => {
+    Object.defineProperty(navigator, "serviceWorker", {
+      configurable: true,
+      value: { ready: Promise.resolve() },
+    });
+    await render();
+    expect(api.current.loadCaches).toHaveBeenCalledTimes(2);
+    Reflect.deleteProperty(navigator, "serviceWorker");
+  });
+
+  it("lists the technical details it could measure", async () => {
+    await render();
+    const details = () => squash(wrapper.get("dl").text());
+    expect(details()).not.toContain("Service Worker");
+    expect(details()).not.toContain("Vom Browser belegt");
+    storageQuota.value = { quotaBytes: 2 * 1024 ** 3, usedBytes: 1024 ** 2 };
+    swInfo.value = { active: true, scriptURL: "https://example.org/sw.js", status: "active" };
+    await flushPromises();
+    expect(details()).toContain("Aktiv, /sw.js");
+    expect(details()).toContain("1,0 MB von rund 2 GB");
+    expect(details()).toContain("HTML 11,0 KB");
   });
 });
