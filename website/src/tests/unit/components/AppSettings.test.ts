@@ -1,121 +1,106 @@
 import AppSettings from "@components/AppSettings.vue";
-import { $showInstallButton, triggerPwaInstall } from "@stores/installApp.ts";
+import AppSettingsApp from "@components/AppSettingsApp.vue";
+import AppSettingsTracking from "@components/AppSettingsTracking.vue";
+import { $installPrompt, $isPwaInstalled, $showInstallButton } from "@stores/installApp.ts";
+import { isTracked, setTracked } from "@utils/matomoOptOut.ts";
 import { flushPromises, mount } from "@vue/test-utils";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { defineComponent, h } from "vue";
+import { cleanStores } from "nanostores";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@stores/installApp.ts", async () => {
-  const { atom } = await import("nanostores");
-  return {
-    $showInstallButton: atom(false),
-    triggerPwaInstall: vi.fn(),
-  };
-});
+vi.mock("@utils/analytics", () => ({ trackEvent: vi.fn() }));
 
-// Permissive Proxy pattern: prevents Vitest's strict module proxy from throwing when
-// vue-test-utils' createDefaultStub probes Vue internal flags (__isTeleport etc.) on the
-// raw module object returned by the vi.mock factory.
-vi.mock("@components/AppSettingsTheme.vue", () => {
-  const mod: Record<string | symbol, unknown> = { default: { template: "<div />" } };
-  return new Proxy(mod, {
-    get(t, k) {
-      return k in t ? t[k] : undefined;
-    },
-    has: () => true,
-  });
+beforeEach(() => {
+  cleanStores($installPrompt); // its onMount runs again for each test
+  $showInstallButton.set(false);
+  $isPwaInstalled.set(false);
 });
-vi.mock("@components/AppSettingsNotifications.vue", () => {
-  const mod: Record<string | symbol, unknown> = { default: { template: "<div />" } };
-  return new Proxy(mod, {
-    get(t, k) {
-      return k in t ? t[k] : undefined;
-    },
-    has: () => true,
-  });
-});
-vi.mock("@components/AppSettingsNavCard.vue", () => {
-  const mod: Record<string | symbol, unknown> = {
-    default: {
-      emits: ["click"],
-      props: ["icon", "title", "description", "href", "tag"],
-      template: "<a data-testid='nav-card-loaded' />",
-    },
-  };
-  return new Proxy(mod, {
-    get(t, k) {
-      return k in t ? t[k] : undefined;
-    },
-    has: () => true,
-  });
-});
-// Nav card stub defined outside vi.mock — no hoisting issue here
-const NavCardStub = defineComponent({
-  emits: ["click"],
-  props: {
-    description: String,
-    href: String,
-    icon: [Object, Function],
-    tag: String,
-    title: String,
-  },
-  setup(props, { emit }) {
-    return () =>
-      h("a", {
-        "data-testid": "nav-card",
-        "data-title": props.title,
-        href: props.href,
-        onClick: () => emit("click"),
-      });
-  },
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
-const mountOptions = {
-  global: {
-    stubs: {
-      // Match by the component's __name (set by Vite from filename)
-      AppSettingsNavCard: NavCardStub,
-      AppSettingsNotifications: { template: "<div />" },
-      AppSettingsTheme: { template: "<div />" },
-    },
-  },
-};
+const cacheWith = (size: number) => ({
+  keys: async () => ["pages"],
+  open: async () => ({
+    keys: async () => [new Request("https://example.org/")],
+    match: async () => new Response(new Uint8Array(size)),
+  }),
+});
 
 describe("AppSettings.vue", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    $showInstallButton.set(false);
+  it("shows the sections in order, without the notifications", () => {
+    const w = mount(AppSettings);
+    expect(w.findAll("h2").map((h) => h.text())).toEqual([
+      "Aussehen",
+      "App und offline",
+      "Besuche zählen",
+      "Was dieser Browser sich merkt",
+    ]);
   });
+});
 
-  it("always renders cache nav card", async () => {
-    const wrapper = mount(AppSettings, mountOptions);
-    await flushPromises();
-    const cards = wrapper.findAll("[data-testid='nav-card']");
-    expect(cards.some((c) => c.attributes("href") === "/settings/cache")).toBe(true);
-  });
-
-  it("hides install nav card when showInstallButton is false", async () => {
-    const wrapper = mount(AppSettings, mountOptions);
-    await flushPromises();
-    const cards = wrapper.findAll("[data-testid='nav-card']");
-    expect(cards).toHaveLength(1);
-  });
-
-  it("shows install nav card when showInstallButton is true", async () => {
+describe("AppSettingsApp.vue", () => {
+  it("offers the installation only when the browser does", async () => {
+    const w = mount(AppSettingsApp);
+    expect(w.findAll("li")).toHaveLength(1);
+    const prompt = vi.fn();
+    $installPrompt.set({ prompt } as never);
     $showInstallButton.set(true);
-    const wrapper = mount(AppSettings, mountOptions);
     await flushPromises();
-    const cards = wrapper.findAll("[data-testid='nav-card']");
-    expect(cards.some((c) => c.attributes("data-title") === "App installieren")).toBe(true);
+    await w.get("button").trigger("click");
+    expect(prompt).toHaveBeenCalledOnce();
   });
 
-  it("calls triggerPwaInstall when install card clicked", async () => {
-    $showInstallButton.set(true);
-    const wrapper = mount(AppSettings, mountOptions);
+  it("says that it runs as the app", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("standalone") }));
+    const w = mount(AppSettingsApp);
+    expect(w.text()).toContain("Du nutzt gerade die App.");
+    expect(w.find("button").exists()).toBe(false);
+  });
+
+  it("names the measured size, and nothing when it cannot be read", async () => {
+    vi.stubGlobal("caches", cacheWith(2048));
+    const w = mount(AppSettingsApp);
+    expect(w.text()).not.toContain("Zurzeit");
     await flushPromises();
-    const installCard = wrapper
-      .findAll("[data-testid='nav-card']")
-      .find((c) => c.attributes("data-title") === "App installieren");
-    await installCard!.trigger("click");
-    expect(triggerPwaInstall).toHaveBeenCalledOnce();
+    expect(w.get('a[href="/settings/cache"]').text()).toMatch(/Zurzeit 2,0 KB\.$/);
+
+    vi.stubGlobal("caches", { keys: () => Promise.reject(new Error("blocked")) });
+    const broken = mount(AppSettingsApp);
+    await flushPromises();
+    expect(broken.text()).not.toContain("Zurzeit");
+  });
+});
+
+describe("AppSettingsTracking.vue", () => {
+  beforeEach(() => void setTracked(true));
+
+  it("switches the same state as /datenschutz and mentions the cookie when off", async () => {
+    const w = mount(AppSettingsTracking);
+    const box = w.get("input");
+    expect(w.text()).toContain("Ohne Cookies, auf meinem eigenen Server.");
+    await box.setValue(false);
+    expect(isTracked()).toBe(false);
+    expect(w.text()).toContain(
+      "Aus. Dein Besuch wird nicht gezählt. Das merkt sich dein Browser mit einem Cookie.",
+    );
+    expect(w.text()).not.toContain("Ohne Cookies");
+    expect(w.text()).toContain("Mehr dazu im Datenschutz.");
+  });
+
+  it("jumps back when the browser keeps nothing", async () => {
+    const w = mount(AppSettingsTracking);
+    vi.spyOn(document, "cookie", "set").mockImplementation(() => {});
+    await w.get("input").setValue(false);
+    expect(w.get("input").element.checked).toBe(true);
+    expect(w.get("#settings-track-state").text()).toContain("nicht");
+  });
+
+  it("reads again when the visitor comes back", async () => {
+    const w = mount(AppSettingsTracking);
+    setTracked(false);
+    document.dispatchEvent(new Event("visibilitychange"));
+    await flushPromises();
+    expect(w.get("input").element.checked).toBe(false);
   });
 });

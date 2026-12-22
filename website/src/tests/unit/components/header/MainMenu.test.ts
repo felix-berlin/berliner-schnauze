@@ -89,7 +89,7 @@ describe("MainMenu.vue", () => {
   it("renders the icon-only colour mode picker", async () => {
     const wrapper = await mountMenu();
     const picker = wrapper.findComponent({ name: "ColorModePicker" });
-    expect(picker.props()).toMatchObject({ showLabels: false, source: "Main Menu" });
+    expect(picker.props()).toMatchObject({ source: "Main Menu" });
   });
 
   it("renders items without a known path without an icon", async () => {

@@ -49,14 +49,10 @@ describe("ColorModePicker.vue", () => {
     expect(trackEvent).toHaveBeenCalledWith("Color Mode", action, "Main Menu");
   });
 
-  it("hides the text labels and adds titles unless showLabels is set", () => {
+  it("hides the text labels and adds titles", () => {
     const iconOnly = mountPicker();
     expect(iconOnly.find("label").attributes("title")).toBe("Hell");
     expect(iconOnly.find("label span").classes()).toContain("u-sr-only");
-
-    const labelled = mountPicker({ showLabels: true });
-    expect(labelled.find("label").attributes("title")).toBeUndefined();
-    expect(labelled.find("label span").classes()).not.toContain("u-sr-only");
   });
 
   it("names the radio group after its source", () => {

@@ -511,3 +511,18 @@ describe("pwa service — onRegisteredSW", () => {
     expect(consoleSpy).toHaveBeenCalledWith("SW registered: ", "/sw.js");
   });
 });
+
+describe("applyWaitingUpdate", () => {
+  it("lets the waiting worker take over and marks the update", async () => {
+    const { registerSW } = await import("virtual:pwa-register");
+    const updateSW = vi.fn();
+    vi.mocked(registerSW).mockReturnValue(updateSW);
+    vi.useFakeTimers();
+    const { applyWaitingUpdate } = await import("@services/pwa");
+    applyWaitingUpdate();
+    expect(updateSW).toHaveBeenCalledOnce();
+    expect(sessionStorage.getItem(PWA_UPDATED_KEY)).toBe(version);
+    vi.clearAllTimers();
+    vi.useRealTimers();
+  });
+});

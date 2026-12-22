@@ -157,6 +157,9 @@ function switchNow(then: () => void) {
   setTimeout(then, SWITCH_TIMEOUT_MS);
 }
 
+/** /settings/cache „Alles neu laden“: the waiting worker takes over now and the page reloads onto it. */
+export const applyWaitingUpdate = (): void => switchNow(() => window.location.reload());
+
 document.addEventListener("astro:before-preparation", (event) => {
   // A form submit keeps its view transition: a full load would turn the POST into a GET.
   if (event.formData || !(updateReady || stale)) return;

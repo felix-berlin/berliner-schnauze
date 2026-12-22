@@ -1,21 +1,31 @@
 ---
-import "@styles/plugins/astro-breadcrumbs.scss";
-import PwaCacheOverview from "@components/PwaCacheOverview.vue";
-import Layout from "@layouts/Layout.astro";
-import { Breadcrumbs } from "astro-breadcrumbs";
-import ChevronRight from "~icons/lucide/chevron-right";
+import '@styles/components/_settings-page.scss';
+import '@styles/objects/_dot-ground.scss';
+import AnkiCrumbs from '@components/anki/AnkiCrumbs.astro';
+import PwaCacheOverview from '@components/PwaCacheOverview.vue';
+import Layout from '@layouts/Layout.astro';
+import { Font } from 'astro:assets';
 
 const page = {
-  description: "Verwalte den Offline-Cache der Berliner Schnauze App.",
-  seo: { robots: "noindex, follow" },
-  title: "Offline-Cache – Berliner Schnauze",
+  description: 'Was die Berliner Schnauze auf deinem Gerät speichert und was davon ohne Netz geht.',
+  // An app screen, not content: keep it out of the index.
+  seo: { robots: 'noindex, follow' },
+  title: 'Offline-Daten – Berliner Schnauze',
 };
 ---
 
-<Layout content={page}>
-  <Breadcrumbs indexText="Start">
-    <ChevronRight height="20" slot="separator" width="20" />
-  </Breadcrumbs>
+<Layout content={page} bodyClasses='o-dot-ground'>
+  <Fragment slot='head'>
+    <Font cssVariable='--font-ziffern' />
+  </Fragment>
 
-  <PwaCacheOverview client:only="vue" />
+  <div class='c-settings-page'>
+    <AnkiCrumbs crumbs={[{ href: '/', text: 'Start' }, { href: '/settings', text: 'Einstellungen' }, { text: 'Offline-Daten' }]} />
+    <h1>Offline-Daten</h1>
+    <p class='lede'>Damit du auch im Funkloch nachschlagen kannst, legt dein Browser Teile der Seite auf diesem Gerät ab.</p>
+    <div class='island'>
+      <noscript><p>Zum Ändern braucht diese Seite JavaScript.</p></noscript>
+      <PwaCacheOverview client:only='vue' />
+    </div>
+  </div>
 </Layout>

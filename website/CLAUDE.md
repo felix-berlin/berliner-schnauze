@@ -59,7 +59,7 @@ Always use TypeScript path aliases — never relative paths like `../../stores/`
 
 **Accordion**: native `<details>`/`<summary>` wrappers (`@components/accordion`, docs in `docs/accordion.md`). Works without a `client:*` directive; items with the same `name` = only one open. No interactive elements inside `<summary>`.
 
-**Modal system**: Open modals via `open()` from `@stores/modal.ts` using `defineAsyncComponent` for dynamic component loading. See `src/components/PwaCacheOverview.vue` for reference.
+**Modal system**: Open modals via `open()` from `@stores/modal.ts`; load the component with a dynamic `import()` and pass it through `markRaw`. See `src/lib/vorschlag/open.ts` for reference.
 
 **Composables**: Live in `src/composable/` (note: singular, but alias is `@composables/*`). Only for project-specific logic that VueUse does not cover.
 

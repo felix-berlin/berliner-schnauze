@@ -21,6 +21,14 @@ const item = (word: string): QueueItem => ({
 });
 
 describe("flushQueue", () => {
+  it("skips an item that was deleted during the run", async () => {
+    const store = memoryStore();
+    await store.add(item("a"));
+    await store.add(item("b"));
+    const result = await flushQueue(store, async (i) => (i.id === 1 ? "gone" : "sent"));
+    expect(result).toMatchObject({ failed: [], kept: [], sent: 1 });
+  });
+
   it("sends in the order they were queued", async () => {
     const store = memoryStore();
     await store.add(item("eins"));

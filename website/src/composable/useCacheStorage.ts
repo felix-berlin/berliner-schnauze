@@ -1,67 +1,40 @@
+import {
+  type CacheGroup,
+  deleteCaches,
+  formatBytes,
+  groupBuckets,
+  offlineState,
+  reloadEverything,
+} from "@lib/offlineData.ts";
 import { createToastNotify } from "@stores/toastNotify.ts";
-import { useOnline, useTimeoutFn } from "@vueuse/core";
-import { computed, ref, watch } from "vue";
+import { useEventListener, useIntervalFn, useOnline } from "@vueuse/core";
+import { computed, ref, shallowRef, watch } from "vue";
 
 export interface CacheEntry {
   contentType: string | null;
   date: Date | null;
+  /** null: not measurable (an opaque response reports 0 bytes). */
   size: number | null;
   url: string;
 }
 
-export type FileExtType =
-  | "avif"
-  | "css"
-  | "html"
-  | "jpg"
-  | "js"
-  | "json"
-  | "other"
-  | "png"
-  | "svg"
-  | "woff"
-  | "woff2"
-  | "webp"
-  | (string & {});
-
-export interface FileTypeBreakdown {
-  count: number;
-  sizeBytes: number;
-  type: FileExtType;
-}
-
 export interface CacheBucket {
-  /** Sorted descending by sizeBytes. */
-  dateRange: { lastModified: Date; oldestEntry: Date } | null;
+  entries: CacheEntry[];
   name: string;
-  totalSizeBytes: number;
-  typeBreakdown: FileTypeBreakdown[];
-  urls: CacheEntry[];
 }
 
 export interface StorageQuota {
-  usedBytes: number;
   quotaBytes: number;
+  usedBytes: number;
 }
 
-export type SwStatus = "not-supported" | "not-registered" | "installing" | "waiting" | "active";
+export type SwStatus = "active" | "installing" | "not-registered" | "not-supported" | "waiting";
 
-export type SwInfo =
-  | { status: "not-supported" | "not-registered" }
-  | { status: "installing" | "waiting" | "active"; scriptURL: string; scope: string };
-
-const BUCKET_NAME_MAP: Record<string, string> = {
-  "api-search-index": "Suchindex",
-  "api-search-meta": "Such-Metadaten",
-  "api-word-of-the-day": "Wort des Tages",
-  "workbox-precache": "App-Dateien",
-};
-
-export function formatBytes(bytes: number): string {
-  if (bytes === 0) return "0 B";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1).replace(".", ",")} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
+export interface SwInfo {
+  /** A worker answers requests, even while a newer one installs or waits. */
+  active: boolean;
+  scriptURL: string;
+  status: SwStatus;
 }
 
 /** Pathname of a URL (or the raw string if unparsable), truncated to 60 chars. */
@@ -75,14 +48,7 @@ export function formatUrl(url: string): string {
   return path.length > 60 ? `${path.slice(0, 57)}…` : path;
 }
 
-export function getBucketDisplayName(name: string): string {
-  for (const [prefix, displayName] of Object.entries(BUCKET_NAME_MAP)) {
-    if (name.startsWith(prefix)) return displayName;
-  }
-  return name;
-}
-
-export const CONTENT_TYPE_TO_EXT: Readonly<Record<string, FileExtType>> = {
+const CONTENT_TYPE_TO_EXT: Readonly<Record<string, string>> = {
   "application/javascript": "js",
   "application/json": "json",
   "font/woff": "woff",
@@ -97,7 +63,7 @@ export const CONTENT_TYPE_TO_EXT: Readonly<Record<string, FileExtType>> = {
   "text/javascript": "js",
 };
 
-export function getEntryType(url: string, contentType: string | null): FileExtType {
+export function getEntryType(url: string, contentType: string | null): string {
   if (contentType) {
     const type = contentType.split(";")[0]?.trim() ?? "";
     const extension = Object.hasOwn(CONTENT_TYPE_TO_EXT, type)
@@ -117,225 +83,187 @@ export function getEntryType(url: string, contentType: string | null): FileExtTy
   }
 }
 
-export function useCacheStorage() {
-  const buckets = ref<CacheBucket[]>([]);
-  const isLoading = ref(false);
-  const loadError = ref<string | null>(null);
-  const storageQuota = ref<StorageQuota | null>(null);
-  const swInfo = ref<SwInfo | null>(null);
+const readEntry = async (cache: Cache, request: Request): Promise<CacheEntry> => {
+  const { url } = request;
+  const response = await cache.match(request).catch(() => undefined);
+  if (!response) return { contentType: null, date: null, size: null, url };
+  const size =
+    response.type === "opaque"
+      ? null
+      : await response.blob().then(
+          (blob) => blob.size,
+          () => null, // one broken entry must not hide the page that can repair it
+        );
+  const date = new Date(response.headers.get("Date") ?? "");
+  return {
+    contentType: response.headers.get("Content-Type"),
+    date: Number.isNaN(date.getTime()) ? null : date,
+    size,
+    url,
+  };
+};
 
-  const isCacheAvailable = typeof window !== "undefined" && "caches" in window;
-  const totalSizeBytes = computed(() =>
-    buckets.value.reduce((sum, b) => sum + b.totalSizeBytes, 0),
+/** Every cache of this origin with its entries, measured now. */
+export const readBuckets = async (): Promise<CacheBucket[]> =>
+  Promise.all(
+    (await caches.keys()).map(async (name) => {
+      const cache = await caches.open(name);
+      const requests = await cache.keys();
+      return { entries: await Promise.all(requests.map((r) => readEntry(cache, r))), name };
+    }),
   );
 
-  async function loadStorageQuota(): Promise<void> {
-    if (!navigator.storage?.estimate) return;
-    try {
-      const est = await navigator.storage.estimate();
-      if (typeof est.usage === "number" && typeof est.quota === "number") {
-        storageQuota.value = { quotaBytes: est.quota, usedBytes: est.usage };
-      }
-    } catch (err) {
-      if (!(err instanceof DOMException && err.name === "NotAllowedError")) {
-        console.warn("[useCacheStorage] storage.estimate() failed unexpectedly:", err);
-      }
-    }
+const readQuota = async (): Promise<StorageQuota | null> => {
+  try {
+    const { quota, usage } = (await navigator.storage?.estimate?.()) ?? {};
+    return quota && usage !== undefined ? { quotaBytes: quota, usedBytes: usage } : null;
+  } catch {
+    return null; // blocked in some private modes: the line is left out
   }
+};
 
-  async function loadSwInfo(): Promise<void> {
-    if (!("serviceWorker" in navigator)) {
-      swInfo.value = { status: "not-supported" };
-      return;
-    }
-    try {
-      const reg = await navigator.serviceWorker.getRegistration();
-      if (!reg || (!reg.installing && !reg.waiting && !reg.active)) {
-        swInfo.value = { status: "not-registered" };
-        return;
-      }
-      const status: "installing" | "waiting" | "active" = reg.installing
-        ? "installing"
-        : reg.waiting
-          ? "waiting"
-          : "active";
-      const worker = reg.active ?? reg.waiting ?? reg.installing;
-      swInfo.value = {
-        scope: reg.scope ?? "",
-        scriptURL: worker?.scriptURL ?? "",
-        status,
-      };
-    } catch (err) {
-      console.warn("[useCacheStorage] serviceWorker.getRegistration() failed:", err);
-      swInfo.value = { status: "not-registered" };
-    }
+const readWorker = async (): Promise<SwInfo> => {
+  const none = { active: false, scriptURL: "" };
+  if (!("serviceWorker" in navigator)) return { ...none, status: "not-supported" };
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const worker = reg?.active ?? reg?.waiting ?? reg?.installing;
+    if (!reg || !worker) return { ...none, status: "not-registered" };
+    return {
+      active: Boolean(reg.active),
+      scriptURL: worker.scriptURL,
+      status: reg.installing ? "installing" : reg.waiting ? "waiting" : "active",
+    };
+  } catch {
+    return { ...none, status: "not-registered" };
   }
+};
+
+const RECHECK_MS = 10_000;
+
+const notifyFailed = (): void => {
+  createToastNotify({
+    status: "error",
+    text: "Versuch es noch einmal.",
+    title: "Hat nich jeklappt",
+  });
+};
+
+export function useCacheStorage() {
+  const buckets = shallowRef<CacheBucket[]>([]);
+  /** Until the first read is through; later reads swap the numbers without a placeholder. */
+  const isLoading = ref(true);
+  const isReloading = ref(false);
+  const hasError = ref(false);
+  const storageQuota = shallowRef<StorageQuota | null>(null);
+  const swInfo = shallowRef<SwInfo | null>(null);
+
+  const isCacheAvailable = typeof window !== "undefined" && "caches" in window;
+  const groups = computed(() => groupBuckets(buckets.value));
+  const offline = computed(() => offlineState(buckets.value, swInfo.value?.active ?? false));
 
   async function loadCaches(): Promise<void> {
     if (!isCacheAvailable) return;
-    isLoading.value = true;
-    loadError.value = null;
     try {
-      const [cacheNames] = await Promise.all([caches.keys(), loadStorageQuota(), loadSwInfo()]);
-      const settled = await Promise.allSettled(
-        cacheNames.map(async (name): Promise<CacheBucket> => {
-          const cache = await caches.open(name);
-          const requests = await cache.keys();
-
-          const urls = await Promise.all(
-            requests.map(async (request): Promise<CacheEntry> => {
-              const url = request.url;
-              const response = await cache.match(request);
-              if (!response) return { contentType: null, date: null, size: null, url };
-
-              let size: number | null = null;
-              try {
-                const blob = await response.clone().blob();
-                size = blob.size;
-              } catch (err) {
-                if (!(err instanceof TypeError)) {
-                  console.warn("[useCacheStorage] Unexpected blob() error for", url, err);
-                }
-              }
-
-              const contentType = response.headers.get("Content-Type");
-              const dateHeader = response.headers.get("Date");
-              if (!dateHeader) return { contentType, date: null, size, url };
-              const parsed = new Date(dateHeader);
-              const date = isNaN(parsed.getTime()) ? null : parsed;
-              return { contentType, date, size, url };
-            }),
-          );
-
-          // Accumulate after Promise.all (race-free — no shared mutation inside callbacks)
-          let totalSizeBytes = 0;
-          let dateRange: { lastModified: Date; oldestEntry: Date } | null = null;
-          for (const entry of urls) {
-            if (entry.size !== null) totalSizeBytes += entry.size;
-            if (entry.date) {
-              if (dateRange) {
-                if (entry.date > dateRange.lastModified) dateRange.lastModified = entry.date;
-                if (entry.date < dateRange.oldestEntry) dateRange.oldestEntry = entry.date;
-              } else {
-                dateRange = { lastModified: entry.date, oldestEntry: entry.date };
-              }
-            }
-          }
-
-          const typeMap = new Map<string, FileTypeBreakdown>();
-          for (const entry of urls) {
-            const type = getEntryType(entry.url, entry.contentType);
-            const existing = typeMap.get(type) ?? { count: 0, sizeBytes: 0, type };
-            existing.count++;
-            existing.sizeBytes += entry.size ?? 0;
-            typeMap.set(type, existing);
-          }
-          const typeBreakdown = [...typeMap.values()].sort((a, b) => b.sizeBytes - a.sizeBytes);
-
-          return { dateRange, name, totalSizeBytes, typeBreakdown, urls };
-        }),
-      );
-      const rejected = settled.filter((r): r is PromiseRejectedResult => r.status === "rejected");
-      if (rejected.length > 0) {
-        rejected.forEach((r) =>
-          console.error("[useCacheStorage] Failed to load cache bucket:", r.reason),
-        );
-      }
-      buckets.value = settled
-        .filter((r): r is PromiseFulfilledResult<CacheBucket> => r.status === "fulfilled")
-        .map((r) => r.value);
+      [buckets.value, storageQuota.value, swInfo.value] = await Promise.all([
+        readBuckets(),
+        readQuota(),
+        readWorker(),
+      ]);
+      hasError.value = false;
     } catch (err) {
-      console.error("[useCacheStorage] loadCaches failed:", err);
-      loadError.value = "Cache-Daten konnten nicht geladen werden.";
+      console.error("[useCacheStorage] reading the caches failed:", (err as Error)?.name); // no message: it could hold an address
+      hasError.value = true;
     } finally {
       isLoading.value = false;
     }
   }
 
-  const isOnline = useOnline();
-  const onlineStatus = ref<"online" | "offline">(isOnline.value ? "online" : "offline");
-
-  watch(
-    isOnline,
-    async (online) => {
-      if (!online) {
-        onlineStatus.value = "offline";
-        return;
-      }
-      // HEAD bypasses Workbox precache (GET-only); /ping is a static file so SW never caches it
-      try {
-        await fetch("/ping", { method: "HEAD", signal: AbortSignal.timeout(3000) });
-        onlineStatus.value = "online";
-      } catch {
-        onlineStatus.value = "offline";
-      }
-    },
-    { immediate: true },
-  );
-
-  const { start: scheduleReload } = useTimeoutFn(() => location.reload(), 2100, {
-    immediate: false,
+  useEventListener(document, "visibilitychange", () => {
+    if (document.visibilityState === "visible") void loadCaches();
+  });
+  useEventListener(window, "pageshow", (event: PageTransitionEvent) => {
+    if (event.persisted) void loadCaches();
   });
 
-  async function clearBucket(name: string): Promise<void> {
-    if (!isCacheAvailable) return;
-    try {
-      await caches.delete(name);
-    } catch {
-      createToastNotify({
-        status: "error",
-        text: `Cache „${getBucketDisplayName(name)}" konnte nicht geleert werden. Versuch es noch einmal.`,
-        title: "Cache klemmt",
-      });
+  const hasNetwork = useOnline();
+  const isOnline = ref(hasNetwork.value);
+
+  /** `navigator.onLine` only knows the network card: ask the server. */
+  async function checkConnection(): Promise<void> {
+    if (!hasNetwork.value) {
+      isOnline.value = false;
       return;
     }
-    await loadCaches();
+    // HEAD bypasses Workbox precache (GET-only); /ping is a static file so SW never caches it
+    const reached = await fetch("/ping", {
+      method: "HEAD",
+      signal: AbortSignal.timeout(3000),
+    }).then(
+      (response) => response.ok,
+      () => false,
+    );
+    isOnline.value = reached && hasNetwork.value;
   }
 
-  async function clearAll(): Promise<void> {
-    if (!isCacheAvailable) return;
+  watch(hasNetwork, checkConnection, { immediate: true });
+  // One lost ping must not lock the page until the network changes.
+  useIntervalFn(() => {
+    if (hasNetwork.value && !isOnline.value) void checkConnection();
+  }, RECHECK_MS);
+
+  /** Deletes the rows' caches and says how much that freed. False when it failed. */
+  async function clearGroups(cleared: readonly CacheGroup[], title: string): Promise<boolean> {
+    const freed = cleared.reduce((sum, g) => sum + (g.sizeBytes ?? 0), 0);
     try {
-      const names = await caches.keys();
-      const results = await Promise.allSettled(names.map((name) => caches.delete(name)));
-      const failCount = results.filter((r) => r.status === "rejected").length;
-      if (failCount > 0) {
-        createToastNotify({
-          status: "error",
-          text: `${failCount === 1 ? "Ein Cache konnte" : `${failCount} Caches konnten`} nicht geleert werden. Versuch es noch einmal.`,
-          title: "Cache klemmt",
-        });
-      }
+      await deleteCaches(cleared.flatMap((g) => g.names));
     } catch {
-      createToastNotify({
-        status: "error",
-        text: "Die Caches konnten nicht geleert werden. Versuch es noch einmal.",
-        title: "Cache klemmt",
-      });
+      notifyFailed();
+      await loadCaches();
+      return false;
     }
     await loadCaches();
+    createToastNotify({
+      id: "cache-cleared",
+      status: "success",
+      title: `${title} jelöscht${freed ? `, ${formatBytes(freed)} frei` : ""}`,
+    });
+    return true;
   }
 
-  function reSync(): void {
-    createToastNotify({
-      status: "info",
-      text: "Die Seite lädt gleich neu.",
-      title: "Cache wird neu jeladen",
-    });
-    scheduleReload();
+  const clearGroup = (group: CacheGroup) => clearGroups([group], group.title);
+  const clearRest = () =>
+    clearGroups(
+      groups.value.filter((g) => g.key !== "app"),
+      "Alles andere",
+    );
+
+  async function reloadAll(): Promise<void> {
+    if (isReloading.value) return;
+    isReloading.value = true;
+    try {
+      // Stays locked on success: the page is about to reload.
+      await reloadEverything();
+    } catch {
+      isReloading.value = false;
+      notifyFailed();
+      await loadCaches();
+    }
   }
 
   return {
-    buckets,
-    clearAll,
-    clearBucket,
+    clearGroup,
+    clearRest,
+    groups,
+    hasError,
     isCacheAvailable,
     isLoading,
+    isOnline,
+    isReloading,
     loadCaches,
-    loadError,
-    onlineStatus,
-    reSync,
+    offline,
+    reloadAll,
     storageQuota,
     swInfo,
-    totalSizeBytes,
   };
 }

@@ -33,6 +33,7 @@ vi.mock("@lib/vorschlag/open.ts", () => ({ openVorschlag: vi.fn() }));
 import TurnStile from "@components/TurnStile.vue";
 import VorschlagSync from "@components/VorschlagSync.vue";
 import { emptyForm, toPayload } from "@lib/vorschlag/form.ts";
+import { QUEUED_EVENT } from "@lib/vorschlag/offline.ts";
 import { openVorschlag } from "@lib/vorschlag/open.ts";
 import { QUEUE_EMPTY_KEY, SYNC_TAG } from "@lib/vorschlag/queue.ts";
 import { loadDraft, saveDraft } from "@lib/vorschlag/storage.ts";
@@ -112,6 +113,34 @@ describe("VorschlagSync", () => {
     expect(createToastNotify).toHaveBeenCalledWith(
       expect.objectContaining({ title: "Vorschlag is raus" }),
     );
+  });
+
+  it("does not send a suggestion that was deleted while it waited for a token", async () => {
+    await store.add({ payload: payload("Erstes") });
+    await store.add({ payload: payload("Zweites") });
+    autoReset = false; // the second one has to wait
+    postSuggestion.mockResolvedValue({ kind: "sent" });
+    const w = mountSync();
+    await settle();
+    expect(postSuggestion).toHaveBeenCalledOnce();
+    store.items.length = 0; // „Löschen“ on /settings
+    w.findComponent(TurnStile).vm.$emit("token", "token-spaet");
+    await settle();
+    expect(postSuggestion).toHaveBeenCalledOnce();
+    expect(createToastNotify).not.toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Nich jesendet" }),
+    );
+  });
+
+  it("tells the page when the queue changed", async () => {
+    const changed = vi.fn();
+    window.addEventListener(QUEUED_EVENT, changed);
+    await store.add({ payload: payload("Beispielwort") });
+    postSuggestion.mockResolvedValue({ kind: "sent" });
+    mountSync();
+    await settle();
+    expect(changed).toHaveBeenCalledOnce();
+    window.removeEventListener(QUEUED_EVENT, changed);
   });
 
   it("puts a refused suggestion into the draft and offers to open it", async () => {

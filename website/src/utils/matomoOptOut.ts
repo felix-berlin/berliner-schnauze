@@ -29,13 +29,13 @@ const writeCookie = (value: string, msToExpire: number) => {
 export const isTracked = () => !readCookie();
 
 /** Sets or clears the opt-out; false when the browser did not keep the cookie. */
-const setTracked = (tracked: boolean): boolean => {
+export const setTracked = (tracked: boolean): boolean => {
   // matomo.js ignores an empty value, so the cookie carries a timestamp.
   writeCookie(tracked ? "" : String(Date.now()), tracked ? EXPIRED : THIRTY_YEARS);
   return isTracked() === tracked;
 };
 
-const TEXTS = {
+export const TEXTS = {
   failed: [
     "",
     "Dein Browser lässt das Speichern nicht zu. Erlaube Cookies und versuch es noch mal.",

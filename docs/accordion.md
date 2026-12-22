@@ -63,8 +63,7 @@ Leave out `name`.
   `src/components/PwaCacheBucketList.vue` (delete button in a grid column beside the item).
 - Everything except the `<summary>` is hidden while closed. Content that must stay visible belongs in
   the trigger.
-- No "disabled" state exists natively: render a plain element instead of `AccordionItem` (see the empty
-  buckets in `PwaCacheBucketList.vue`).
+- No "disabled" state exists natively: render a plain element instead of `AccordionItem`.
 
 ## Styling
 
@@ -82,6 +81,7 @@ through the public properties, set on its own element (they inherit):
 | ------------------------------------------ | ----------------------------------------------------------------------------- |
 | `--accordion-rule`                         | `1px solid var(--color-border-card)` (above the first item, below every item) |
 | `--accordion-rule-start`                   | `--accordion-rule` (line above the first item)                                |
+| `--accordion-trigger-direction`            | `row` (`row-reverse` puts the icon first)                                     |
 | `--accordion-trigger-gap`                  | `var(--space-2)` (label to icon)                                              |
 | `--accordion-trigger-padding-block`        | `var(--space-3)`                                                              |
 | `--accordion-trigger-padding-inline`       | `0`                                                                           |

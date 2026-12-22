@@ -1,205 +1,145 @@
 import type { PushState } from "@stores/pushSubscription.ts";
 
+import AppSettings from "@components/AppSettings.vue";
+import AppSettingsNotifications from "@components/AppSettingsNotifications.vue";
+import { $notificationHour, $notificationKinds } from "@composables/useNotificationSettings.ts";
+import { $notificationPermission } from "@stores/notificationPermission.ts";
+import { createToastNotify } from "@stores/toastNotify.ts";
+import { flushPromises, mount } from "@vue/test-utils";
 import { atom } from "nanostores";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp, nextTick } from "vue";
 
-// ---- top-level mocks (hoisted by Vitest) -----------------------------------
-// Mock isPushSupported so tests are not coupled to window.PushManager presence.
-
-const mockSubscribePush = vi.fn().mockResolvedValue(undefined);
-const mockUnsubscribePush = vi.fn().mockResolvedValue(undefined);
-const mockLoadPushState = vi.fn().mockResolvedValue(undefined);
-const mockIsPushSupported = vi.fn().mockReturnValue(true);
-const $mockPushState = atom<PushState>("unsubscribed");
-
-vi.mock("@stores/pushSubscription.ts", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@stores/pushSubscription.ts")>();
-  return {
-    ...actual,
-    $pushState: $mockPushState,
-    isPushSupported: mockIsPushSupported,
-    loadPushState: mockLoadPushState,
-    subscribePush: mockSubscribePush,
-    unsubscribePush: mockUnsubscribePush,
-  };
-});
-
+const push = vi.hoisted(() => ({
+  isPushSupported: vi.fn(),
+  loadPushState: vi.fn(),
+  subscribePush: vi.fn(),
+  unsubscribePush: vi.fn(),
+}));
+const $push = atom<PushState>("unsubscribed");
+vi.mock("@stores/pushSubscription.ts", () => ({
+  ...push,
+  get $pushState() {
+    return $push;
+  },
+}));
 vi.mock("@stores/toastNotify.ts", () => ({ createToastNotify: vi.fn() }));
 vi.mock("@utils/analytics", () => ({ trackEvent: vi.fn() }));
 
-// ---- helper ---------------------------------------------------------------
-
-function withSetup<T>(composable: () => T): { result: T; unmount: () => void } {
-  let result!: T;
-  const app = createApp({
-    setup() {
-      result = composable();
-      return () => null;
-    },
-  });
-  const el = document.createElement("div");
-  app.mount(el);
-  return { result, unmount: () => app.unmount() };
-}
-
-// ---- setup ----------------------------------------------------------------
-
-// The stubbed global Notification; its permission is writable, unlike the real one.
-let notification: { permission: NotificationPermission; requestPermission: () => void };
+let answer: NotificationPermission;
+const navigatorIs = (userAgent: string, maxTouchPoints: number) => {
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue(userAgent);
+  Object.defineProperty(navigator, "maxTouchPoints", { configurable: true, value: maxTouchPoints });
+};
+const render = async (kinds: ("contributions" | "magazine" | "word")[] = ["word", "magazine"]) => {
+  const wrapper = mount(AppSettingsNotifications, { props: { kinds } });
+  await flushPromises();
+  return wrapper;
+};
+type Wrapper = Awaited<ReturnType<typeof render>>;
+const box = (w: Wrapper, kind: string) => w.get<HTMLInputElement>(`#push-${kind}`);
+const flip = async (w: Wrapper, kind: string, on: boolean) => {
+  await box(w, kind).setValue(on);
+  await flushPromises();
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockIsPushSupported.mockReturnValue(true);
-  $mockPushState.set("unsubscribed");
-
-  notification = { permission: "default", requestPermission: vi.fn() };
-  Object.defineProperty(global, "Notification", {
-    configurable: true,
-    value: notification,
-    writable: true,
-  });
+  $push.set("unsubscribed");
+  $notificationKinds.set([]);
+  $notificationHour.set(8);
+  $notificationPermission.set("default");
+  answer = "granted";
+  const notification = {
+    permission: "default" as NotificationPermission,
+    requestPermission: async () => (notification.permission = answer),
+  };
+  vi.stubGlobal("Notification", notification);
+  push.isPushSupported.mockReturnValue(true);
+  push.subscribePush.mockImplementation(async () => $push.set("subscribed"));
+  push.unsubscribePush.mockImplementation(async () => $push.set("unsubscribed"));
+  navigatorIs("Mozilla/5.0 (X11; Linux x86_64)", 0);
 });
-
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-// ---- showPushSection -------------------------------------------------------
-
-describe("showPushSection", () => {
-  it("is false when notification permission is not granted", async () => {
-    const { $notificationPermission } = await import("@stores/notificationPermission.ts");
-    $notificationPermission.set("default");
-    const { useNotificationSettings } = await import("@composables/useNotificationSettings.ts");
-    const { result, unmount } = withSetup(() => useNotificationSettings());
-    await nextTick();
-    expect(result.showPushSection.value).toBe(false);
-    unmount();
+describe("Benachrichtigungen", () => {
+  it("is neither shown nor started while nothing is sent", () => {
+    const w = mount(AppSettings);
+    expect(w.text()).not.toContain("Benachrichtigungen");
+    expect(push.loadPushState).not.toHaveBeenCalled();
+    w.unmount();
   });
 
-  it("is true when pushSupported and permission is granted", async () => {
-    notification.permission = "granted";
-    const { $notificationPermission } = await import("@stores/notificationPermission.ts");
+  it("asks and subscribes in one step, then offers the hour", async () => {
+    const w = await render();
+    expect(w.text()).toContain("Beim ersten Mal fragt dich dein Browser");
+    expect(w.find("select").exists()).toBe(false);
+    await flip(w, "word", true);
+    expect(push.subscribePush).toHaveBeenCalledOnce();
+    expect(box(w, "word").element.checked).toBe(true);
+    expect(box(w, "magazine").element.checked).toBe(false);
+    expect(w.text()).not.toContain("Beim ersten Mal");
+    await w.get("select").setValue("18");
+    expect($notificationHour.get()).toBe(18);
+  });
+
+  it("is busy and locked while it runs", async () => {
+    let done!: () => void;
+    push.subscribePush.mockReturnValue(new Promise<void>((resolve) => (done = resolve)));
+    const w = await render();
+    await flip(w, "word", true);
+    expect(box(w, "word").attributes("aria-busy")).toBe("true");
+    expect(box(w, "word").element.disabled).toBe(true);
+    done();
+    await flushPromises();
+    expect(box(w, "word").element.disabled).toBe(false);
+    // Nothing came of it: the switch jumps back.
+    expect(box(w, "word").element.checked).toBe(false);
+  });
+
+  it("ends the subscription with the last kind only", async () => {
     $notificationPermission.set("granted");
-    const { useNotificationSettings } = await import("@composables/useNotificationSettings.ts");
-    const { result, unmount } = withSetup(() => useNotificationSettings());
-    await nextTick();
-    expect(result.showPushSection.value).toBe(true);
-    unmount();
+    $push.set("subscribed");
+    $notificationKinds.set(["word", "magazine"]);
+    const w = await render();
+    await flip(w, "word", false);
+    expect(push.unsubscribePush).not.toHaveBeenCalled();
+    await flip(w, "magazine", false);
+    expect(push.unsubscribePush).toHaveBeenCalledOnce();
+    expect(box(w, "magazine").element.checked).toBe(false);
   });
 
-  it("is false when push is not supported even if permission granted", async () => {
-    mockIsPushSupported.mockReturnValue(false);
-    const { $notificationPermission } = await import("@stores/notificationPermission.ts");
-    $notificationPermission.set("granted");
-    const { useNotificationSettings } = await import("@composables/useNotificationSettings.ts");
-    const { result, unmount } = withSetup(() => useNotificationSettings());
-    await nextTick();
-    expect(result.showPushSection.value).toBe(false);
-    unmount();
-  });
-});
-
-// ---- togglePush -----------------------------------------------------------
-
-describe("togglePush", () => {
-  it("calls unsubscribePush when state is subscribed", async () => {
-    $mockPushState.set("subscribed");
-    const { useNotificationSettings } = await import("@composables/useNotificationSettings.ts");
-    const { result, unmount } = withSetup(() => useNotificationSettings());
-    await nextTick();
-    result.togglePush();
-    expect(mockUnsubscribePush).toHaveBeenCalledOnce();
-    unmount();
+  it("shows only the hint after a refusal, with the toast", async () => {
+    answer = "denied";
+    const w = await render();
+    await flip(w, "word", true);
+    expect(push.subscribePush).not.toHaveBeenCalled();
+    expect(createToastNotify).toHaveBeenCalled();
+    expect(w.text()).toContain("Dein Browser blockiert Benachrichtigungen");
+    expect(w.text()).toContain("einschalten: Wort des Tages und Neues im Magazin.");
+    expect(w.find("input").exists()).toBe(false);
   });
 
-  it("calls subscribePush when state is unsubscribed", async () => {
-    $mockPushState.set("unsubscribed");
-    const { useNotificationSettings } = await import("@composables/useNotificationSettings.ts");
-    const { result, unmount } = withSetup(() => useNotificationSettings());
-    await nextTick();
-    result.togglePush();
-    expect(mockSubscribePush).toHaveBeenCalledOnce();
-    unmount();
+  it.each([
+    ["iPhone", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)", 5],
+    ["iPad as a Mac", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 5],
+  ])("needs the app on %s", async (_, agent, points) => {
+    navigatorIs(agent, points);
+    push.isPushSupported.mockReturnValue(false);
+    const w = await render(["word"]);
+    expect(w.text()).toContain("Dafür brauchst du die App");
+    expect(w.text()).toContain("einschalten: Wort des Tages.");
+    expect(w.find("input").exists()).toBe(false);
   });
 
-  it("calls subscribePush when state is error (retry path)", async () => {
-    $mockPushState.set("error");
-    const { useNotificationSettings } = await import("@composables/useNotificationSettings.ts");
-    const { result, unmount } = withSetup(() => useNotificationSettings());
-    await nextTick();
-    result.togglePush();
-    expect(mockSubscribePush).toHaveBeenCalledOnce();
-    unmount();
-  });
-
-  it("is a no-op when state is loading", async () => {
-    $mockPushState.set("loading");
-    const { useNotificationSettings } = await import("@composables/useNotificationSettings.ts");
-    const { result, unmount } = withSetup(() => useNotificationSettings());
-    await nextTick();
-    result.togglePush();
-    expect(mockSubscribePush).not.toHaveBeenCalled();
-    expect(mockUnsubscribePush).not.toHaveBeenCalled();
-    unmount();
-  });
-
-  it("is a no-op when state is unsupported", async () => {
-    $mockPushState.set("unsupported");
-    const { useNotificationSettings } = await import("@composables/useNotificationSettings.ts");
-    const { result, unmount } = withSetup(() => useNotificationSettings());
-    await nextTick();
-    result.togglePush();
-    expect(mockSubscribePush).not.toHaveBeenCalled();
-    expect(mockUnsubscribePush).not.toHaveBeenCalled();
-    unmount();
-  });
-});
-
-// ---- onMounted ------------------------------------------------------------
-
-describe("onMounted", () => {
-  it("calls loadPushState when pushSupported", async () => {
-    mockIsPushSupported.mockReturnValue(true);
-    const { useNotificationSettings } = await import("@composables/useNotificationSettings.ts");
-    const { unmount } = withSetup(() => useNotificationSettings());
-    await nextTick();
-    expect(mockLoadPushState).toHaveBeenCalledOnce();
-    unmount();
-  });
-
-  it("does not call loadPushState when push is not supported", async () => {
-    mockIsPushSupported.mockReturnValue(false);
-    const { useNotificationSettings } = await import("@composables/useNotificationSettings.ts");
-    const { unmount } = withSetup(() => useNotificationSettings());
-    await nextTick();
-    expect(mockLoadPushState).not.toHaveBeenCalled();
-    unmount();
-  });
-
-  it("syncs notificationPermission atom from browser on mount", async () => {
-    vi.resetModules(); // fresh, not-yet-mounted store
-    notification.permission = "granted";
-    const { $notificationPermission } = await import("@stores/notificationPermission.ts");
-    $notificationPermission.set("unsupported"); // stale SSR value
-    const { useNotificationSettings } = await import("@composables/useNotificationSettings.ts");
-    const { unmount } = withSetup(() => useNotificationSettings());
-    await nextTick();
-    expect($notificationPermission.get()).toBe("granted");
-    unmount();
-  });
-
-  it("does not sync permission when Notification is unavailable", async () => {
-    vi.stubGlobal("Notification", undefined);
-    const { $notificationPermission } = await import("@stores/notificationPermission.ts");
-    const setSpy = vi.spyOn($notificationPermission, "set");
-    const { useNotificationSettings } = await import("@composables/useNotificationSettings.ts");
-    const { unmount } = withSetup(() => useNotificationSettings());
-    await nextTick();
-    expect(setSpy).not.toHaveBeenCalled();
-    vi.unstubAllGlobals();
-    setSpy.mockRestore();
-    unmount();
+  it("says when the browser cannot do it, also on a real Mac", async () => {
+    navigatorIs("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 0);
+    push.isPushSupported.mockReturnValue(false);
+    const w = await render();
+    expect(w.text()).toContain("Dieser Browser kann das nicht.");
+    expect(w.find("input").exists()).toBe(false);
+    expect(push.loadPushState).not.toHaveBeenCalled();
   });
 });

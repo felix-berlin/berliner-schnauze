@@ -78,6 +78,14 @@ export const setRemember = (on: boolean) => {
   safeSet(PROFILE_KEY, on ? JSON.stringify($profile.get()) : null);
 };
 
+/** Reads the remembered answers again after another tab changed them. */
+export const rereadRemembered = () => {
+  $remember.set(safeGet(REMEMBER_KEY) === "yes");
+  if ($remember.get()) $profile.set(parseProfile(safeGetJson(PROFILE_KEY)));
+};
+// Withdrawn on /settings in another tab: the next answer here must not store the profile again.
+if (typeof window !== "undefined") window.addEventListener("storage", rereadRemembered);
+
 export const nextStep = (
   profile: Profile,
 ): "age" | "area" | "done" | "half" | "locality" | "origin" => {

@@ -6,9 +6,8 @@ import { indexedDbStore, QUEUE_EMPTY_KEY, SYNC_TAG } from "./queue.ts";
 
 export const QUEUED_EVENT = "vorschlag:queued";
 
-/** Puts a suggestion into the queue and tells the sync (page and service worker) there is something to send. */
-export const enqueue = async (payload: VorschlagPayload): Promise<void> => {
-  await indexedDbStore.add({ payload });
+/** Tells the sync (page and service worker) there is something to send. */
+export const announceQueued = async (): Promise<void> => {
   safeSet(QUEUE_EMPTY_KEY, null);
   window.dispatchEvent(new CustomEvent(QUEUED_EVENT));
   try {
@@ -22,4 +21,10 @@ export const enqueue = async (payload: VorschlagPayload): Promise<void> => {
   } catch {
     // no worker, no sync: the page sends on its own
   }
+};
+
+/** Puts a suggestion into the queue. */
+export const enqueue = async (payload: VorschlagPayload): Promise<void> => {
+  await indexedDbStore.add({ payload });
+  await announceQueued();
 };

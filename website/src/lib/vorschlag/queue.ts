@@ -16,8 +16,9 @@ export type QueueStore = {
 /**
  * "sent": the server took it; "retry": no connection (stay queued, the run stops); "failed": the server refused it for
  * good (leaves the queue); "keep": stays queued but the run goes on (e.g. refused, and its text has nowhere to go).
+ * "gone": the visitor deleted it on /settings during the run.
  */
-export type SendResult = "failed" | "keep" | "retry" | "sent";
+export type SendResult = "failed" | "gone" | "keep" | "retry" | "sent";
 
 export type FlushResult = {
   /** The queue itself broke (a delete failed): the run stopped so nothing is sent twice. */
@@ -41,6 +42,7 @@ export const flushQueue = async (
     // oxlint-disable-next-line no-await-in-loop
     const outcome = await send(item);
     if (outcome === "retry") break;
+    if (outcome === "gone") continue;
     if (outcome === "keep") {
       result.kept.push(item);
       continue;
@@ -104,4 +106,26 @@ export const indexedDbStore: QueueStore = {
   remove: async (id) => {
     await request((await objectStore("readwrite")).delete(id));
   },
+};
+
+const committed = (transaction: IDBTransaction): Promise<void> =>
+  new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onabort = () => reject(transaction.error);
+  });
+
+/** Empties the queue and returns what was in it. One transaction: either all of it goes or nothing. */
+export const takeQueue = async (): Promise<Required<QueueItem>[]> => {
+  const store = await objectStore("readwrite");
+  const items: IDBRequest<Required<QueueItem>[]> = store.getAll();
+  store.clear();
+  await committed(store.transaction);
+  return items.result;
+};
+
+/** Puts taken items back under their old ids, so the order stays and a running send knows them again. */
+export const refillQueue = async (items: readonly Required<QueueItem>[]): Promise<void> => {
+  const store = await objectStore("readwrite");
+  for (const item of items) store.put(item);
+  await committed(store.transaction);
 };

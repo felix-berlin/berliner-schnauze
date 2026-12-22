@@ -15,6 +15,7 @@ import Icons from "unplugin-icons/vite";
 import { loadEnv, perEnvironmentPlugin } from "vite";
 
 import { sassAliasImporter } from "./sass-aliases.mjs";
+import { CACHE_MAX_AGE } from "./src/lib/cacheLimits.ts";
 
 // Vue 3.5 still uses the TypeScript 6 JS API to resolve imported SFC props.
 vueCompiler.registerTS(() => typescript6);
@@ -205,7 +206,7 @@ export default defineConfig({
     },
     {
       // Berlin draws the 1 like an I („Art. 2I“): the legal pages take their digits from Fira Sans. Set only
-      // in front of the body font there and on /anki, so no other page loads it.
+      // in front of the body font there, on /anki and on /settings, so no other page loads it.
       provider: fontProviders.local(),
       name: "Ziffern",
       cssVariable: "--font-ziffern",
@@ -666,7 +667,7 @@ export default defineConfig({
             options: {
               cacheName: "pages",
               networkTimeoutSeconds: 3,
-              expiration: { maxEntries: 50, maxAgeSeconds: 86_400 },
+              expiration: { maxEntries: 50, maxAgeSeconds: CACHE_MAX_AGE.pages },
               cacheableResponse: { statuses: [200] },
               plugins: [
                 {
@@ -681,14 +682,12 @@ export default defineConfig({
           },
           {
             // Versioned like SEARCH_INDEX_URL (services/searchIndex.ts): bump both when the entry shape changes.
-            urlPattern: new RegExp(`^${SITE_ORIGIN}/api/search/index\\.json\\?v=2$`),
+            urlPattern: ({ sameOrigin, url }) =>
+              sameOrigin && url.pathname === "/api/search/index.json" && url.search === "?v=2",
             handler: "StaleWhileRevalidate",
             options: {
               cacheName: "api-search-index",
-              expiration: {
-                maxEntries: 1,
-                maxAgeSeconds: 10_800, // 3 hours
-              },
+              expiration: { maxEntries: 1, maxAgeSeconds: CACHE_MAX_AGE["api-search-index"] },
               cacheableResponse: {
                 statuses: [0, 200],
               },
@@ -700,10 +699,7 @@ export default defineConfig({
             options: {
               cacheName: "api-word-of-the-day",
               networkTimeoutSeconds: 10,
-              expiration: {
-                maxEntries: 1,
-                maxAgeSeconds: 10_800, // 3 hours
-              },
+              expiration: { maxEntries: 1, maxAgeSeconds: CACHE_MAX_AGE["api-word-of-the-day"] },
               cacheableResponse: {
                 statuses: [0, 200],
               },

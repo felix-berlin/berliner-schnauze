@@ -1,12 +1,7 @@
 <template>
-  <fieldset class="c-color-mode-picker" :class="{ 'c-color-mode-picker--labelled': showLabels }">
+  <fieldset class="c-color-mode-picker">
     <legend class="u-sr-only">Farbschema wählen</legend>
-    <label
-      v-for="m in MODES"
-      :key="m.label"
-      class="c-color-mode-picker__option"
-      :title="showLabels ? undefined : m.label"
-    >
+    <label v-for="m in MODES" :key="m.label" class="c-color-mode-picker__option" :title="m.label">
       <input
         class="u-sr-only"
         type="radio"
@@ -15,7 +10,7 @@
         @change="applyDarkMode(m.value)"
       />
       <component :is="m.icon" aria-hidden="true" />
-      <span :class="{ 'u-sr-only': !showLabels }">{{ m.label }}</span>
+      <span class="u-sr-only">{{ m.label }}</span>
     </label>
   </fieldset>
 </template>
@@ -26,10 +21,9 @@ import { $isDarkMode, setDarkMode } from "@stores/darkMode.ts";
 import { trackEvent } from "@utils/analytics";
 import { defineAsyncComponent } from "vue";
 
-const { showLabels = false, source } = defineProps<{
-  /** Analytics label, e.g. "Main Menu" or "Settings". */
+const { source } = defineProps<{
+  /** Analytics label, e.g. "Main Menu". */
   source: string;
-  showLabels?: boolean;
 }>();
 
 const MODES = [

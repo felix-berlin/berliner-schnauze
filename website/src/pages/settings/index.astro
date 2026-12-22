@@ -1,24 +1,31 @@
 ---
-import "@styles/plugins/astro-breadcrumbs.scss";
-import AppSettings from "@components/AppSettings.vue";
-import Layout from "@layouts/Layout.astro";
-import { Breadcrumbs } from "astro-breadcrumbs";
-import ChevronRight from "~icons/lucide/chevron-right";
+import '@styles/components/_settings-page.scss';
+import '@styles/objects/_dot-ground.scss';
+import AnkiCrumbs from '@components/anki/AnkiCrumbs.astro';
+import AppSettings from '@components/AppSettings.vue';
+import Layout from '@layouts/Layout.astro';
+import { Font } from 'astro:assets';
 
 const page = {
-  description: "App-Einstellungen für Berliner Schnauze.",
+  description: 'App-Einstellungen für Berliner Schnauze.',
   // An app screen, not content: linked from every page, so keep it out of the index.
-  seo: { robots: "noindex, follow" },
-  title: "Einstellungen – Berliner Schnauze",
+  seo: { robots: 'noindex, follow' },
+  title: 'Einstellungen – Berliner Schnauze',
 };
 ---
 
-<Layout content={page}>
-  <Breadcrumbs indexText="Start">
-    <ChevronRight height="20" slot="separator" width="20" />
-  </Breadcrumbs>
+<Layout content={page} bodyClasses='o-dot-ground'>
+  <Fragment slot='head'>
+    <Font cssVariable='--font-ziffern' />
+  </Fragment>
 
-  <h1>Einstellungen</h1>
-
-  <AppSettings client:only="vue" />
+  <div class='c-settings-page'>
+    <AnkiCrumbs crumbs={[{ href: '/', text: 'Start' }, { text: 'Einstellungen' }]} />
+    <h1>Einstellungen</h1>
+    <p class='lede'>Gilt für diesen Browser auf diesem Gerät. Ein Konto brauchst du nicht.</p>
+    <div class='island'>
+      <noscript><p>Zum Ändern braucht diese Seite JavaScript.</p></noscript>
+      <AppSettings client:only='vue' />
+    </div>
+  </div>
 </Layout>
