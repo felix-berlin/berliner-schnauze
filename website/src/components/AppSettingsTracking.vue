@@ -15,8 +15,7 @@
         </div>
         <input
           id="settings-track-visits"
-          class="c-input c-input--checkbox c-switch"
-          data-size="lg"
+          class="c-input c-switch"
           type="checkbox"
           role="switch"
           aria-labelledby="settings-track-title"

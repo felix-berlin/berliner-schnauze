@@ -85,7 +85,7 @@ test("one focus ring: dashed on the word page, solid elsewhere, form controls in
   const controls = [
     '<button type="button">x</button>',
     '<input class="c-input">',
-    '<input type="checkbox" class="c-input c-input--checkbox c-switch">',
+    '<input type="checkbox" class="c-input c-switch">',
     '<select class="c-select"><option>a</option></select>',
   ];
   const tabRing = async (root: string, html: string) => {

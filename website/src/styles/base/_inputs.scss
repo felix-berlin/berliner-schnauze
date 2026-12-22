@@ -61,12 +61,10 @@
     }
   }
 
-  // Shared states for the text-like fields only (no checkbox).
+  // Shared states for the text-like fields only (no switch).
   // :where() keeps them at class + pseudo specificity, so component overrides win.
-  /* stylelint-disable selector-class-pattern -- c-input--* modifiers are Vue markup; they become type selectors with the form component migration */
   .c-textarea,
-  .c-input:where(:not(.c-input--checkbox)) {
-    /* stylelint-enable selector-class-pattern */
+  .c-input:where(:not(.c-switch)) {
     @include butler-mx.hover {
       &:where(:not(:focus, :disabled)) {
         --style-border: var(--input-hover-border-style, dashed);
@@ -88,9 +86,7 @@
     }
   }
 
-  /* stylelint-disable selector-class-pattern -- c-input--* modifiers are Vue markup; they become type selectors with the form component migration */
-  .c-input:where(:not(.c-input--checkbox)) {
-    /* stylelint-enable selector-class-pattern */
+  .c-input:where(:not(.c-switch)) {
     // Public, inherited from a parent (the field is a c- root, so a component cannot style it):
     // --input-inline-size, --input-max-inline-size, --input-text-align, --input-text-transform,
     // --input-letter-spacing, --input-min-block-size. The fallbacks are today's defaults.
@@ -117,12 +113,10 @@
   }
 
   .c-select {
-    --size-font: var(--font-size-base);
     --spacing-inner: var(--space-3) calc(var(--space-4) * 4.5) var(--space-3) var(--space-4);
     --color-background: var(--color-control-bg);
     --color-border: var(--color-border-control);
 
-    font-size: var(--size-font);
     font-weight: 500;
     cursor: pointer;
     background: {
@@ -139,31 +133,37 @@
     background-blend-mode: screen;
   }
 
-  /* stylelint-disable selector-class-pattern -- c-input--* modifiers are Vue markup; they become type selectors with the form component migration */
-  .c-input--checkbox {
-    /* stylelint-enable selector-class-pattern */
+  // Switch: a checkbox drawn as a 52 x 30px track with a sliding thumb (/settings, /datenschutz). Lives in base, not in
+  // an @scope component: Safari 26.0-26.3 does not apply @scope rules to input elements.
+  input[type="checkbox"].c-switch {
+    --_track-width: 3.25rem;
+    --_track-height: 1.875rem;
+    --_thumb: 1.25rem;
+    --_thumb-inset: 3px;
+    --_travel: 1.375rem;
+    --_round: 50%; // a circle; --radius-pill would make a capsule
+    --_center: 50%;
     --_duration-short: 0.2s; // no token between --duration-fast and --duration-base
     --_focus-shadow: 0 0 0 var(--box-shadow-focus); // spread ring: 0 0 0 + width/colour from --box-shadow-focus
-    --color-active: var(--color-accent-active);
-    --color-inner-active: var(--color-text-on-active);
-    --color-border-disabled-checked: var(--color-border-check-disabled);
-    --color-background-disabled-checked: var(--color-surface-check-disabled);
+    // Public, inherited from a parent: --switch-active (track when on), --switch-thumb-active.
+    --color-active: var(--switch-active, var(--color-accent-active));
+    --color-inner-active: var(--switch-thumb-active, var(--color-text-on-active));
     --duration-transition-transform: var(--duration-base);
     --timing-transition-transform: ease;
     --duration-transition-opacity: var(--_duration-short);
-    --cursor: pointer;
     --spacing-inner: 0;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- control size, no token scale for heights
-    --height: 20px;
     --color-border: var(--color-border-check);
     --color-background: var(--color-surface-check);
 
-    block-size: var(--height);
+    flex: none;
+    inline-size: var(--_track-width);
+    block-size: var(--_track-height);
     display: inline-block;
     vertical-align: top;
     position: relative;
     margin: 0;
-    cursor: var(--cursor);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
     transition:
       background var(--duration-base),
       border-color var(--duration-base),
@@ -172,15 +172,22 @@
     &::after {
       content: "";
       display: block;
-      inset-block-start: 0;
-      inset-inline-start: 0;
       position: absolute;
+      inset-inline-start: var(--_thumb-inset);
+      inset-block-start: var(--_center);
+      inline-size: var(--_thumb);
+      block-size: var(--_thumb);
+      background: var(--_thumb-bg, var(--color-border-check)); // colour inventory R39
+      transform: translate(var(--_thumb-x, 0), -50%);
+      border-radius: var(--_round);
       transition:
         transform var(--duration-transition-transform) var(--timing-transition-transform),
         opacity var(--duration-transition-opacity);
     }
 
     &:checked {
+      --_thumb-bg: var(--color-inner-active);
+      --_thumb-x: var(--_travel);
       --color-background: var(--color-active);
       --color-border: var(--color-active);
       --duration-transition-opacity: var(--duration-base);
@@ -190,17 +197,17 @@
 
     &:disabled {
       --color-background: var(--color-background-disabled);
-      --cursor: not-allowed;
 
+      cursor: not-allowed;
       opacity: 0.9;
 
       &:checked {
-        --color-background: var(--color-background-disabled-checked);
-        --color-border: var(--color-border-disabled-checked);
+        --color-background: var(--color-surface-check-disabled);
+        --color-border: var(--color-border-check-disabled);
       }
 
-      & + label {
-        --cursor: not-allowed;
+      &:not(:checked)::after {
+        opacity: 0.6;
       }
     }
 
@@ -213,77 +220,5 @@
     &:focus {
       box-shadow: var(--_focus-shadow);
     }
-
-    & + label {
-      --_font-size: 0.875rem; // between --font-size-sm and --font-size-md
-      --_gap: 4px; // px on purpose, next to the 21px box
-      --cursor: pointer;
-
-      font-size: var(--_font-size);
-      line-height: 21px;
-      display: inline-block;
-      vertical-align: top;
-      cursor: var(--cursor);
-      margin-inline-start: var(--_gap);
-    }
-  }
-
-  // Switch: a checkbox drawn as a track with a sliding thumb. Lives in base, not in an @scope component:
-  // Safari 26.0-26.3 does not apply @scope rules to input elements.
-  input[type="checkbox"].c-switch {
-    --_track-width: 34px; // px: sized around the 16px thumb and its 11px travel
-    --_track-radius: 14px;
-    --_thumb: 16px;
-    --_thumb-inset: 2px;
-    --_travel: 11px;
-    --_round: 50%; // a circle; --radius-pill would make a capsule
-    --_center: 50%;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- control size, no token scale for heights
-    --height: 22px;
-
-    // Public, inherited from a parent: --switch-active (track when on), --switch-thumb-active.
-    --color-active: var(--switch-active, var(--color-accent-active));
-    --color-inner-active: var(--switch-thumb-active, var(--color-text-on-active));
-
-    inline-size: var(--_track-width);
-    border-radius: var(--_track-radius);
-    position: relative;
-
-    // Only `transform` changes, so the base checkbox transition animates the thumb.
-    &::after {
-      inset-inline-start: var(--_thumb-inset);
-      inset-block-start: var(--_center);
-      inline-size: var(--_thumb);
-      block-size: var(--_thumb);
-      background: var(--_thumb-bg, var(--color-border-check)); // colour inventory R39
-      transform: translate(var(--_thumb-x, 0), -50%);
-      border-radius: var(--_round);
-    }
-
-    &:checked {
-      --_thumb-bg: var(--color-inner-active);
-      --_thumb-x: var(--_travel);
-    }
-
-    &:disabled:not(:checked)::after {
-      opacity: 0.6;
-    }
-
-    + label {
-      margin-inline-start: var(--space-2);
-    }
-  }
-
-  // 52 x 30px, the opt-out switch on /datenschutz and the switches on /settings.
-  input[type="checkbox"].c-switch[data-size="lg"] {
-    --_track-width: 3.25rem;
-    --_track-radius: var(--radius-pill);
-    --_thumb: 1.25rem;
-    --_thumb-inset: 3px;
-    --_travel: 1.375rem;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- control size, no token scale for heights
-    --height: 1.875rem;
-
-    flex: none;
   }
 }

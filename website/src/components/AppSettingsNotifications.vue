@@ -34,8 +34,7 @@
           </div>
           <input
             :id="`push-${kind}`"
-            class="c-input c-input--checkbox c-switch"
-            data-size="lg"
+            class="c-input c-switch"
             type="checkbox"
             role="switch"
             :aria-labelledby="`push-${kind}-title`"

@@ -10,7 +10,5 @@
 @use "components/word-label";
 // The header's menu button sits in the persisted header on every page.
 @use "components/header-control";
-// Badge (BON result): small and shared, so it stays in the global sheet.
-@use "components/badge";
 // Footer callout (app, book, Anki): one of them closes every page; global, so it is one stylesheet, not one per variant.
 @use "components/footer-callout";
