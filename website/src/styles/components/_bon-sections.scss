@@ -1,0 +1,90 @@
+@use "@styles/mixins" as mx;
+
+// Below the first screen of the game (docs/design/bon-v2/SPEC.md D2). Parts: .rules (.picture, .choice), .columns.
+@include mx.component("bon-sections") {
+  :scope {
+    container: bon-sections / inline-size;
+    margin-block-start: var(--space-12);
+  }
+
+  h2 {
+    @include mx.display-heading;
+
+    margin-block: 0 var(--space-4);
+    font-size: var(--font-size-2xl);
+    color: var(--color-text-strong);
+  }
+
+  h3 {
+    @include mx.display-heading;
+
+    margin-block: 0 var(--space-2);
+    font-size: var(--font-size-2xl);
+    color: var(--color-text-strong);
+  }
+
+  .rules,
+  .columns {
+    display: grid;
+    gap: var(--space-8);
+
+    p {
+      margin-block: 0 var(--space-3);
+      line-height: 1.55; // mock
+    }
+  }
+
+  .columns {
+    margin-block-start: var(--space-12);
+    align-items: start;
+  }
+
+  p > a {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  .picture {
+    --_height: 3.5rem; // mock
+
+    display: grid;
+    align-content: end;
+    min-block-size: var(--_height);
+    margin-block-end: var(--space-4);
+  }
+
+  .choice {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-strong);
+
+    i {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: a tiny card
+      inline-size: 2.375rem;
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: a tiny card
+      block-size: 3.125rem;
+
+      @include mx.flashcard-outline;
+      @include mx.flashcard-face;
+    }
+  }
+
+  @container bon-sections (inline-size >= 50.5rem) {
+    h2 {
+      font-size: var(--font-size-4xl);
+    }
+
+    .rules {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-12);
+    }
+
+    .columns {
+      grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+      gap: var(--space-16);
+    }
+  }
+}

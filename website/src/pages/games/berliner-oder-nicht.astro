@@ -1,25 +1,48 @@
 ---
+import '@styles/plugins/astro-breadcrumbs.scss';
 import { jsonLd } from '@utils/helpers';
 import BerlinerOderNicht from '@components/games/BerlinerOderNicht.vue';
+import BonStartSections from '@components/games/BonStartSections.astro';
+import { loadRanking, toPublicEntry } from '@services/bonRanking.ts';
+import { fetchHomeStatsOrNull } from '@services/homeStats.ts';
+import { logRouteError } from '@utils/logError.ts';
 import { BON_FRAGMENT_SCRIPT } from '@utils/bonFragment.ts';
 import Layout from '@layouts/Layout.astro';
 import { SITE_URL } from 'astro:env/client';
+import { Breadcrumbs } from 'astro-breadcrumbs';
+import '@styles/objects/_dot-ground.scss';
+
+// Without the data the page still works: no trial card, no „Diese Woche vorn“.
+const [stats, top] = await Promise.all([
+  fetchHomeStatsOrNull(),
+  loadRanking('week')
+    .then((ranking) => ranking.slice(0, 3).map(toPublicEntry(undefined)))
+    .catch((error: unknown) => {
+      logRouteError('bon start ranking', error);
+      return undefined;
+    }),
+]);
 
 const page = {
   seo: {
     opengraphDescription:
-      'Swipe-Game für echte Berliner: Erkenne, ob Wörter zum Berliner Dialekt gehören oder nicht. Kostenlos, ohne Anmeldung — als App installierbar.',
+      'Echtes Berlinerisch, frei erfunden oder doch nur Hochdeutsch? Du liest ein Wort und entscheidest. Drei Fehler, dann ist Schluss.',
   },
-  title: 'Berliner oder Nicht? — Erkenne den echten Berliner Dialekt | Berliner Schnauze',
+  title: 'Berliner oder nich? Das Spiel zum Berliner Dialekt | Berliner Schnauze',
 };
+
+const crumbs = [
+  { href: '/', text: 'Start' },
+  { href: '/games/berliner-oder-nicht', text: 'Berliner oder nich?' },
+];
 
 const gameSchema = jsonLd({
   '@context': 'https://schema.org',
   '@type': 'VideoGame',
   applicationCategory: 'Game',
-  description: 'Swipe-Game: Erkenne echte Berliner Dialektwörter.',
+  description: 'Berliner oder nich? Erkenne echtes Berlinerisch.',
   genre: 'Sprachquiz',
-  name: 'Berliner oder Nicht?',
+  name: 'Berliner oder nich?',
   operatingSystem: 'Web',
   publisher: { '@id': `${SITE_URL}/#organization` },
   url: `${SITE_URL}/games/berliner-oder-nicht`,
@@ -27,15 +50,17 @@ const gameSchema = jsonLd({
 // TODO(footer): game callout (leaderboard), copy still open (footer design doc); until then no callout.
 ---
 
-<Layout content={page} footerCallout='none'>
+<Layout bodyClasses='o-dot-ground' content={page} footerCallout='none'>
   <Fragment slot='head'>
     <script set:html={gameSchema} type='application/ld+json' />
     {/* Classic inline script: runs while the head is parsed, before Matomo's deferred module and its first page view. */}
     <script is:inline set:html={BON_FRAGMENT_SCRIPT} />
   </Fragment>
 
-  <BerlinerOderNicht client:only='vue'>
-    {/* client:only renders nothing on the server: this heading is the pre-render fallback, replaced once the game mounts. */}
-    <h1 class='u-sr-only' slot='fallback'>Berliner oder nicht?</h1>
+  <BerlinerOderNicht client:load probe={stats?.bon.card}>
+    <Breadcrumbs slot='crumbs' ariaLabel='Brotkrumen' crumbs={crumbs} schemaJsonScript={false}>
+      <span aria-hidden='true' slot='separator'>/</span>
+    </Breadcrumbs>
+    <BonStartSections top={top} />
   </BerlinerOderNicht>
 </Layout>

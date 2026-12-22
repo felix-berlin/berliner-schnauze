@@ -1,17 +1,18 @@
 <template>
   <div class="c-bon-leaderboard">
     <div class="inner">
+      <div data-slot>
+        <slot name="crumbs" />
+      </div>
       <header class="header">
-        <a class="c-textlink" href="/games/berliner-oder-nicht"> ← Berliner oder nicht? </a>
-        <div class="titlebar">
-          <h1 class="c-band" data-variant="hero">Rangliste</h1>
-          <span class="t-small">{{ totalLabel }}</span>
-        </div>
+        <h1 class="title">Rangliste</h1>
+        <p class="lead">{{ totalLabel }}</p>
         <div class="periods" role="group" aria-label="Zeitraum">
           <button
             v-for="p in PERIODS"
             :key="p.id"
             class="c-choice"
+            data-variant="chip"
             type="button"
             :aria-pressed="p.id === period ? 'true' : 'false'"
             @click="pick(p.id)"
@@ -21,12 +22,8 @@
         </div>
       </header>
 
-      <div class="columns">
-        <section
-          class="c-section-card c-bon-ranking"
-          :data-variant="isDesktop ? 'sheet table' : 'sheet'"
-          aria-labelledby="bon-leaderboard-title"
-        >
+      <div class="columns" :data-state="unplayed ? 'first' : undefined">
+        <section class="board" aria-labelledby="bon-leaderboard-title">
           <h2 id="bon-leaderboard-title" class="u-sr-only">{{ periodTitle }}</h2>
 
           <div
@@ -42,190 +39,143 @@
             </span>
           </div>
 
-          <div v-else-if="status === 'error'" class="pad">
-            <div class="c-state" data-variant="error" role="alert">
-              <AlertIcon width="18" height="18" aria-hidden="true" />
-              <span class="body">
-                <b>Ditt hat nich jeklappt.</b>
-                <span>Die Rangliste is jerade nich zu kriegen.</span>
-                <span class="actions">
-                  <button class="c-choice" type="button" @click="load()">Nochmal versuchen</button>
-                </span>
+          <div v-else-if="status === 'error'" class="c-state" data-variant="error" role="alert">
+            <AlertIcon width="18" height="18" aria-hidden="true" />
+            <span class="body">
+              <b>Hat nich jeklappt</b>
+              <span>Die Rangliste ist gerade nicht zu erreichen.</span>
+              <span class="actions">
+                <button class="c-button" data-variant="card" type="button" @click="load()">
+                  Nochmal versuchen
+                </button>
               </span>
-            </div>
-          </div>
-
-          <div v-else-if="!entries.length" class="empty">
-            <b>{{
-              listed === "week"
-                ? "Diese Woche hat noch keener jespielt."
-                : "Noch keene Spiele in dem Zeitraum."
-            }}</b>
-            <span>Hier könnte dein Name stehen.</span>
-            <span class="play">
-              <a class="c-button" data-variant="primary lg" :href="GAME_PATH">Jetzt spielen</a>
             </span>
           </div>
 
+          <div v-else-if="!entries.length" class="empty">
+            <b>Hier ist noch Platz</b>
+            <span>In diesem Zeitraum hat noch keiner gespielt.</span>
+            <a class="c-button" data-variant="primary card" :href="GAME_PATH">Los jeht’s</a>
+          </div>
+
           <template v-else>
-            <div class="body">
-              <div v-if="isDesktop" class="row" data-kind="head" aria-hidden="true">
-                <span class="metric">Platz</span>
-                <span>Name</span>
-                <span class="metric">Treffer</span>
-                <span class="metric">Serie</span>
-                <span class="metric">Wann</span>
-                <span class="metric">Punkte</span>
-              </div>
-              <ol class="list" :aria-label="periodTitle">
-                <template v-for="item in items" :key="item.gap ? 'gap' : item.entry.rank">
-                  <li v-if="item.gap" class="gap" aria-hidden="true">···</li>
-                  <li v-else>
-                    <div class="row" :aria-current="item.entry.isMe ? 'true' : undefined">
-                      <span class="rank" :data-state="item.entry.rank <= 3 ? 'top' : undefined">
-                        <span class="u-sr-only">Platz</span> {{ item.entry.rank }}
-                      </span>
-                      <span class="name">
-                        <span class="who">
-                          <b>{{ item.entry.name }}</b>
-                          <span v-if="item.entry.tag" class="tag">#{{ item.entry.tag }}</span>
-                          <span v-if="item.entry.isMe" class="you">du</span>
-                        </span>
-                        <span v-if="!isDesktop" class="t-small">
-                          {{ item.entry.accuracy }} % · Serie {{ item.entry.bestStreak }}
-                        </span>
-                        <template v-if="reporting && !item.entry.isMe">
-                          <span v-if="reported.includes(item.entry.id)" class="t-small"
-                            >Jemeldet, danke!</span
-                          >
-                          <button
-                            v-else
-                            class="c-textlink"
-                            type="button"
-                            :aria-label="`${item.entry.name}${item.entry.tag ? ` #${item.entry.tag}` : ''} melden`"
-                            @click="report(item.entry.id)"
-                          >
-                            Melden
-                          </button>
-                        </template>
-                      </span>
-                      <template v-if="isDesktop">
-                        <span class="metric">{{ item.entry.accuracy }} %</span>
-                        <span class="metric">{{ item.entry.bestStreak }}</span>
-                        <span class="metric t-small">{{ relativeDay(item.entry.finishedAt) }}</span>
-                      </template>
-                      <span class="score">{{ fmt(item.entry.score) }}</span>
-                    </div>
-                  </li>
-                </template>
-              </ol>
+            <div class="row" data-kind="head" aria-hidden="true">
+              <span class="rank">Platz</span>
+              <span>Name</span>
+              <span class="metric">richtig</span>
+              <span class="metric">Serie</span>
+              <span class="metric">wann</span>
+              <span class="score">Punkte</span>
             </div>
+            <ol class="list" role="list" :aria-label="periodTitle">
+              <template
+                v-for="item in items"
+                :key="item.gap ? 'gap' : item.entry.isMe ? 'me' : item.entry.rank"
+              >
+                <li v-if="item.gap" class="gap" aria-hidden="true">…</li>
+                <li v-else>
+                  <div
+                    :ref="item.entry.isMe ? setMine : undefined"
+                    class="row"
+                    :tabindex="item.entry.isMe ? -1 : undefined"
+                    :aria-current="item.entry.isMe ? 'true' : undefined"
+                  >
+                    <span class="rank" :data-state="item.entry.rank <= 3 ? 'top' : undefined">
+                      <span class="u-sr-only">Platz</span> {{ item.entry.rank }}
+                    </span>
+                    <span class="name">
+                      <b
+                        >{{ item.entry.name
+                        }}<template v-if="item.entry.tag"> #{{ item.entry.tag }}</template></b
+                      >
+                      <span v-if="item.entry.isMe" class="you">(du)</span>
+                      <small class="sub">
+                        {{ item.entry.accuracy }} % richtig, Serie {{ item.entry.bestStreak }}
+                      </small>
+                      <template v-if="reporting && !item.entry.isMe">
+                        <small v-if="reported.includes(item.entry.id)">Gemeldet, danke!</small>
+                        <button
+                          v-else
+                          class="c-textlink"
+                          type="button"
+                          :aria-label="`${item.entry.name}${item.entry.tag ? ` #${item.entry.tag}` : ''} melden`"
+                          @click="report(item.entry.id)"
+                        >
+                          Melden
+                        </button>
+                      </template>
+                    </span>
+                    <span class="metric">{{ item.entry.accuracy }} %</span>
+                    <span class="metric">{{ item.entry.bestStreak }}</span>
+                    <span class="metric">{{ relativeDay(item.entry.finishedAt) }}</span>
+                    <b class="score">{{ fmt(item.entry.score) }}</b>
+                  </div>
+                </li>
+              </template>
+            </ol>
             <div class="footer">
-              <span>Platz 1–{{ shown.length }} von {{ fmt(total) }}</span>
               <button
                 v-if="shown.length < total"
                 class="c-textlink"
-                data-variant="inline"
+                data-variant="strong"
                 type="button"
                 :aria-disabled="loadingMore ? 'true' : undefined"
                 @click="more"
               >
-                Mehr laden
+                Mehr anzeigen
               </button>
-              <span v-if="moreError" class="t-small" role="alert">{{ moreError }}</span>
+              <button
+                class="c-textlink"
+                data-variant="quiet"
+                type="button"
+                :aria-pressed="reporting ? 'true' : 'false'"
+                @click="reporting = !reporting"
+              >
+                Namen melden
+              </button>
+              <span v-if="moreError" role="alert">{{ moreError }}</span>
+              <span v-if="reportError" role="alert">{{ reportError }}</span>
             </div>
           </template>
         </section>
 
-        <aside
-          v-if="status !== 'error' && status !== 'loading'"
-          class="aside"
-          :data-state="me ? undefined : 'first'"
-        >
-          <section
-            class="c-section-card c-bon-me"
-            data-variant="sheet"
-            aria-labelledby="bon-lb-me-title"
-          >
-            <div class="header">
-              <h2 id="bon-lb-me-title" class="title">Dein Platz</h2>
-            </div>
-            <div class="body">
-              <div class="me">
-                <template v-if="me">
-                  <p class="place">
-                    <b>{{ me.rank }}.</b>
-                    <span class="t-small">von {{ fmt(total) }} · besser als {{ betterThan }}</span>
-                  </p>
-                  <p>
-                    <b>{{ fmt(me.score) }} Punkte</b> · {{ me.accuracy }} % Treffer · Serie
-                    {{ me.bestStreak }}
-                  </p>
-                  <span class="links">
-                    <button class="c-textlink" type="button" @click="jump">Zu mir springen</button>
-                    <a class="c-textlink" :href="GAME_PATH">Nochmal spielen</a>
-                  </span>
-                  <BonName v-if="player" :name="player.name" :tag="player.tag" @saved="onSaved" />
-                  <p class="t-small">
-                    Gezählt wird dein bestes Spiel im Zeitraum. Erkannt wirst du an einem Cookie auf
-                    diesem Jerät.
-                  </p>
-                </template>
-                <template v-else>
-                  <p>
-                    Du stehst hier noch nich drin. Spiel ’ne Runde, dann siehste, wo du landest.
-                  </p>
-                  <span class="play">
-                    <a class="c-button" data-variant="primary lg" :href="GAME_PATH"
-                      >Jetzt spielen</a
-                    >
-                  </span>
-                  <p class="t-small">
-                    Schon jespielt? Dann is der Cookie weg oder du spielst auf ’nem anderen Jerät.
-                  </p>
-                  <BonPlayerCode v-if="redeeming" mode="redeem" @close="redeemed" />
-                  <span v-else class="redeem">
-                    <button class="c-textlink" type="button" @click="redeeming = true">
-                      <KeyIcon width="18" height="18" aria-hidden="true" />
-                      <span>Spielercode einlösen</span>
-                    </button>
-                  </span>
-                </template>
-              </div>
-            </div>
+        <aside v-if="status === 'ready'" class="aside">
+          <section class="mine" aria-labelledby="bon-lb-me-title">
+            <template v-if="me">
+              <h2 id="bon-lb-me-title" class="mine-title">Dein Platz</h2>
+              <p class="place"><b>{{ me.rank }}</b> <span>von {{ fmt(total) }}</span></p>
+              <p>Mit {{ fmt(me.score) }} Punkten. {{ toNext }}</p>
+              <a class="c-button" data-variant="primary card" :href="GAME_PATH">Nochmal spielen</a>
+              <BonName v-if="player" :name="player.name" :tag="player.tag" @saved="onSaved" />
+            </template>
+            <template v-else>
+              <h2 id="bon-lb-me-title" class="mine-title">Du fehlst hier noch</h2>
+              <p>Spiel eine Runde, dann siehst du, wo du landest.</p>
+              <a
+                class="c-button"
+                :data-variant="entries.length ? 'primary card' : 'card'"
+                :href="GAME_PATH"
+                >Los jeht’s</a
+              >
+              <BonRedeem />
+            </template>
           </section>
-          <p class="t-small note">
-            Namen sind frei jewählt. Anstößige Namen blenden wa aus.
-            <button
-              class="c-textlink"
-              data-variant="inline"
-              type="button"
-              :aria-pressed="reporting ? 'true' : 'false'"
-              @click="reporting = !reporting"
-            >
-              Namen melden
-            </button>
-          </p>
-          <p v-if="reportError" class="t-small note" role="alert">
-            {{ reportError }}
-          </p>
         </aside>
       </div>
 
       <div
-        v-if="!isDesktop && me && status === 'ready' && entries.length"
+        v-if="!isDesktop && me && status === 'ready' && entries.length && !mineInView"
+        ref="bar"
         class="sticky"
         role="region"
-        aria-label="Dein Platz"
+        aria-label="Dein Platz in Kürze"
       >
-        <b class="sticky-rank">{{ me.rank }}.</b>
+        <b class="sticky-rank">{{ me.rank }}</b>
         <span class="sticky-text">
-          <b>Du · {{ fmt(me.score) }} Punkte</b>
-          <span class="t-small">von {{ fmt(total) }} · besser als {{ betterThan }}</span>
+          <b>{{ fmt(me.score) }} Punkte</b>
+          <small>von {{ fmt(total) }} {{ current.meta }}</small>
         </span>
-        <span class="sticky-jump">
-          <button class="c-textlink" type="button" @click="jump">Zu mir</button>
-        </span>
+        <button class="c-textlink" data-variant="strong" type="button" @click="jump">Zu mir</button>
       </div>
     </div>
   </div>
@@ -235,14 +185,19 @@
 import type { LeaderboardReply, Period, PublicEntry } from "@services/bonLeaderboardApi";
 
 import BonName from "@components/games/BonName.vue";
-import BonPlayerCode from "@components/games/BonPlayerCode.vue";
+import BonRedeem from "@components/games/BonRedeem.vue";
 import { fetchLeaderboard, reportName } from "@services/bonLeaderboardApi";
 import { fetchPlayerName, type PlayerName } from "@services/bonPlayerApi.ts";
+import { placeAhead } from "@utils/bonAhead";
 import { navigationSettled, vt } from "@utils/viewTransition";
-import { useLocalStorage, useMediaQuery } from "@vueuse/core";
+import {
+  useIntersectionObserver,
+  useLocalStorage,
+  useMediaQuery,
+  useResizeObserver,
+} from "@vueuse/core";
 import AlertIcon from "virtual:icons/lucide/circle-alert";
-import KeyIcon from "virtual:icons/lucide/key";
-import { computed, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 const GAME_PATH = "/games/berliner-oder-nicht";
 const PAGE = 25;
@@ -250,8 +205,8 @@ const MOBILE_TOP = 10;
 const SKELETON_WIDTHS = [60, 45, 70, 52, 38, 66, 48, 58];
 const PERIODS: { id: Period; label: string; meta: string }[] = [
   { id: "week", label: "Diese Woche", meta: "diese Woche" },
-  { id: "month", label: "Diesen Monat", meta: "diesen Monat" },
-  { id: "all", label: "Allzeit", meta: "Allzeit" },
+  { id: "month", label: "Dieser Monat", meta: "diesen Monat" },
+  { id: "all", label: "Insgesamt", meta: "bisher" },
 ];
 
 type Item = { gap: true } | { gap?: false; entry: PublicEntry };
@@ -268,7 +223,6 @@ const total = ref(0);
 const me = ref<LeaderboardReply["me"]>();
 const expanded = ref(false);
 const loadingMore = ref(false);
-const redeeming = ref(false);
 const player = ref<PlayerName>();
 const reporting = ref(false);
 const reportError = ref("");
@@ -280,16 +234,19 @@ const fmt = (n: number) => n.toLocaleString("de-DE");
 const current = computed(() => PERIODS.find((p) => p.id === listed.value)!);
 const periodTitle = computed(() => `Rangliste ${current.value.label}`);
 const totalLabel = computed(() => {
-  if (status.value !== "ready") return "";
-  return total.value
-    ? `${fmt(total.value)} ${total.value === 1 ? "Spiel" : "Spiele"} · ${current.value.meta}`
-    : "Noch keene Spiele";
+  if (status.value !== "ready" || !total.value) return "Es zählt die beste Runde.";
+  const who = total.value === 1 ? "1 Person hat" : `${fmt(total.value)} Leute haben`;
+  return `${who} ${current.value.meta} gespielt. Es zählt die beste Runde.`;
 });
-const betterThan = computed(
-  () => `${me.value ? Math.round(((total.value - me.value.rank) / total.value) * 100) : 0} %`,
-);
+const toNext = computed(() => {
+  const mine = me.value;
+  const ahead = mine && placeAhead(mine.around, mine.rank, mine.score);
+  return ahead ? `Noch ${fmt(ahead.missing)} bis Platz ${ahead.rank}.` : "Besser jeht’s nich.";
+});
+// Not in this period's list yet: the box about playing comes first on mobile.
+const unplayed = computed(() => status.value === "ready" && !me.value && entries.value.length > 0);
 
-// Mobile shows the top 10 until "Mehr laden" is pressed; desktop shows everything loaded.
+// Mobile shows the top 10 until "Mehr anzeigen" is pressed; desktop shows everything loaded.
 const shown = computed(() =>
   isDesktop.value || expanded.value ? entries.value : entries.value.slice(0, MOBILE_TOP),
 );
@@ -310,6 +267,7 @@ async function load(keepList = false): Promise<void> {
   const mine = ++request;
   const asked = period.value;
   if (!keepList) status.value = "loading";
+  moreError.value = "";
   try {
     const data = await fetchLeaderboard(asked, 0, PAGE);
     if (mine !== request) return;
@@ -328,7 +286,8 @@ async function load(keepList = false): Promise<void> {
     if (keepList) vt(apply, "period");
     else apply();
   } catch {
-    if (mine === request) status.value = "error";
+    // A failed refresh of the period already shown keeps its list.
+    if (mine === request && !(keepList && listed.value === asked)) status.value = "error";
   }
 }
 
@@ -345,11 +304,11 @@ async function more(): Promise<void> {
     const data = await fetchLeaderboard(period.value, entries.value.length, PAGE);
     if (mine === request) {
       entries.value = entries.value.concat(data.entries);
-      // An empty page although the total says more: stop offering "Mehr laden".
+      // An empty page although the total says more: stop offering "Mehr anzeigen".
       if (!data.entries.length) total.value = entries.value.length;
     }
   } catch {
-    if (mine === request) moreError.value = "Die Rangliste is jerade nich zu kriegen.";
+    if (mine === request) moreError.value = "Die Rangliste ist gerade nicht zu erreichen.";
   } finally {
     loadingMore.value = false;
   }
@@ -361,15 +320,26 @@ function pick(next: Period): void {
   void load(status.value === "ready" && entries.value.length > 0);
 }
 
-function redeemed(): void {
-  redeeming.value = false;
-  void load();
-}
+// The sticky bar shows only while the own row is out of sight.
+const mineRow = ref<HTMLElement | null>(null);
+const mineInView = ref(false);
+const setMine = (el: unknown) => (mineRow.value = el as HTMLElement | null);
+useIntersectionObserver(mineRow, ([entry]) => (mineInView.value = !!entry?.isIntersecting));
+
+// Toasts sit above the bar.
+const bar = ref<HTMLElement | null>(null);
+const lift = (px: number) => {
+  const root = document.documentElement.style;
+  if (px) root.setProperty("--toast-container-lift", `${px}px`);
+  else root.removeProperty("--toast-container-lift");
+};
+useResizeObserver(bar, () => lift(bar.value?.offsetHeight ?? 0));
+watch(bar, (el) => !el && lift(0));
+onBeforeUnmount(() => lift(0));
 
 function jump(): void {
-  document
-    .querySelector('.c-bon-leaderboard [aria-current="true"]')
-    ?.scrollIntoView({ block: "center" });
+  mineRow.value?.scrollIntoView({ block: "center" });
+  mineRow.value?.focus({ preventScroll: true });
 }
 
 async function report(id: number): Promise<void> {
@@ -421,7 +391,5 @@ onMounted(() => {
 
 <style lang="scss">
 @use "@styles/components/bon-leaderboard";
-@use "@styles/components/bon-ranking";
-@use "@styles/components/bon-me";
 @use "@styles/objects/bon-leaderboard-motion";
 </style>

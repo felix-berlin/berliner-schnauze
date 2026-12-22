@@ -269,7 +269,7 @@ import { createToastNotify } from "@stores/toastNotify.ts";
 import { trackEvent } from "@utils/analytics";
 import { captchaWaitToast } from "@utils/captchaToast.ts";
 import { vtDone } from "@utils/viewTransition.ts";
-import { useDebounceFn, useEventListener, useOnline } from "@vueuse/core";
+import { useEventListener, useOnline, useTimeoutFn } from "@vueuse/core";
 import { TURNSTILE_SITE_KEY } from "astro:env/client";
 import {
   BERLINER_WORD_MAX,
@@ -345,12 +345,15 @@ function hasMore(f: VorschlagForm): boolean {
 // --- Draft: saved on every input, debounced; also when the form goes away (closing never asks).
 // After a send the form is not a draft any more, even though the modal still holds its values while it closes.
 let sentOff = false;
-const persist = useDebounceFn(() => !sentOff && saveDraft(form), 400);
+// A timeout, not useDebounceFn: it stops with the form, so no late write can bring back a cleared draft.
+const { start: persist } = useTimeoutFn(() => !sentOff && saveDraft(form), 400, {
+  immediate: false,
+});
 watch(
   form,
   () => {
     sentOff = false;
-    void persist();
+    persist();
   },
   { deep: true },
 );

@@ -88,4 +88,30 @@
       translate: 0 -50%;
     }
   }
+
+  // „Berliner oder nich?“ (docs/design/bon-v2): solid card line under an ink link.
+  :scope[data-variant~="strong"],
+  :scope[data-variant~="quiet"] {
+    --_color: var(--color-text-strong);
+
+    padding-inline: 0;
+    text-decoration-style: solid;
+    text-decoration-color: var(--color-border-card);
+    text-underline-offset: 0.25em;
+
+    @include butler-mx.hover {
+      text-decoration-color: currentcolor;
+    }
+  }
+
+  :scope[data-variant~="strong"] {
+    font-weight: var(--font-weight-bold);
+    font-size: var(--textlink-font-size, var(--font-size-base));
+  }
+
+  :scope[data-variant~="quiet"] {
+    --_color: var(--color-warm-muted);
+
+    font-size: var(--textlink-font-size, var(--font-size-md));
+  }
 }

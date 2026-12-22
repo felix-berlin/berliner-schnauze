@@ -1,0 +1,72 @@
+---
+import BonHearts from '@components/games/BonHearts.vue';
+import BonPlacement from '@components/games/BonPlacement.vue';
+import BonRedeem from '@components/games/BonRedeem.vue';
+import BonStreak from '@components/games/BonStreak.vue';
+import type { PublicEntry } from '@services/bonLeaderboardApi.ts';
+import ArrowLeft from '~icons/lucide/arrow-left';
+import ArrowRight from '~icons/lucide/arrow-right';
+import '@styles/components/_bon-sections.scss';
+
+// Server rendered, so it stands in the HTML without JavaScript (docs/design/bon-v2/SPEC.md D2, L1).
+interface Props {
+  /** The week's first three; undefined when the ranking could not be read. */
+  top?: PublicEntry[];
+}
+const { top } = Astro.props;
+---
+
+<div class='c-bon-sections'>
+  <section aria-labelledby='bon-how'>
+    <h2 id='bon-how'>So jeht’s</h2>
+    <div class='rules'>
+      <div>
+        <div class='picture' aria-hidden='true'>
+          <span class='choice'><ArrowLeft width='20' height='20' /> Nee <i></i> Ja <ArrowRight width='20' height='20' /></span>
+        </div>
+        <h3>Lesen, entscheiden</h3>
+        <p>
+          Links für Nee, rechts für Ja. Du kannst tippen, wischen oder die Pfeiltasten nehmen.
+        </p>
+      </div>
+      <div>
+        <div class='picture' aria-hidden='true'><BonHearts lives={2} /></div>
+        <h3>Drei Leben</h3>
+        <p>Jeder Fehler kostet eins. Nach dem dritten ist die Runde vorbei.</p>
+      </div>
+      <div>
+        <div class='picture' aria-hidden='true'><BonStreak streak={6} example /></div>
+        <h3>Die Serie macht’s</h3>
+        <p>
+          Jede richtige Antwort bringt 10 Punkte. Ab drei in Folge zählen sie doppelt, später drei-
+          und fünffach.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <div class='columns'>
+    {
+      top && (
+        <section aria-labelledby='bon-top'>
+          <h2 id='bon-top'>Diese Woche vorn</h2>
+          {top.length ? (
+            <BonPlacement around={top} />
+          ) : (
+            <p>Diese Woche hat noch keiner gespielt. Der erste Platz ist frei.</p>
+          )}
+          <a class='c-textlink' data-variant='strong' href='/games/berliner-oder-nicht/rangliste'>Ganze Rangliste</a>
+        </section>
+      )
+    }
+    <section aria-labelledby='bon-real'>
+      <h2 id='bon-real'>Echt oder ausgedacht?</h2>
+      <p>
+        Die Berliner Wörter stammen alle aus dem <a href='/wort'>Wörterbuch</a>. Dazwischen stecken
+        erfundene und ganz normale hochdeutsche.
+      </p>
+      <p>Nach der Runde siehst du jedes Wort noch mal und kannst nachlesen, was es heißt.</p>
+      <BonRedeem client:visible />
+    </section>
+  </div>
+</div>

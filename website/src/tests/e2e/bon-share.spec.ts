@@ -17,15 +17,17 @@ test.describe("BON Share-Ansicht", () => {
 
     await page.goto(`${SHARE}?r=${r}`);
 
-    const stats = page.locator(".c-bon-share-view dl");
-    await expect(stats).toContainText("120");
-    await expect(stats).toContainText("5");
-    await expect(stats).toContainText("80%");
-    await expect(stats).toContainText("10");
-    await expect(page.getByRole("link", { name: /spiel/i }).first()).toHaveAttribute(
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lena fordert dich raus");
+    const view = page.locator(".c-bon-share-view");
+    await expect(view).toContainText("120 Punkte");
+    await expect(view).toContainText("8 von 10 richtig, beste Serie 5");
+    await expect(view).toContainText("Gespielt am 15. Januar 2026");
+    await expect(view).toHaveAttribute("data-content-piece", "Spielergebnis");
+    await expect(page.getByRole("link", { name: "Herausforderung annehmen" })).toHaveAttribute(
       "href",
-      "/games/berliner-oder-nicht",
+      "/games/berliner-oder-nicht#los",
     );
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   });
 
   test("ungültiger oder fehlender Link zeigt eine Fehlermeldung", async ({ page }) => {
@@ -38,8 +40,9 @@ test.describe("BON Share-Ansicht", () => {
       await page.goto(url);
 
       await expect(
-        page.getByRole("alert").filter({ hasText: "Kein gültiges Ergebnis gefunden." }),
+        page.getByRole("alert").filter({ hasText: "unvollständig oder wurde verändert" }),
       ).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dit Ergebnis is weg");
     }
   });
 });

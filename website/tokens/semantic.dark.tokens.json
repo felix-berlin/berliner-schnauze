@@ -2,6 +2,13 @@
   "color": {
     "$type": "color",
     "text": {
+      "danger": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [1.0, 0.541176, 0.501961],
+          "hex": "#ff8a80"
+        }
+      },
       "body": {
         "$value": "{color.cream.500}"
       },

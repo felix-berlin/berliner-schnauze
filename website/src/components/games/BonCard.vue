@@ -7,88 +7,124 @@
     :data-content-piece="word"
     data-content-target="javascript:answer"
   >
-    <!-- Feedback takes the card's place; the answer buttons stay, so focus stays put (Spec §15). -->
-    <div v-if="$slots.feedback" class="feedback" data-slot>
-      <slot name="feedback" />
-    </div>
-    <section
-      v-else
-      ref="cardRef"
-      aria-labelledby="bon-word"
-      aria-describedby="bon-question"
-      class="card"
-      :data-state="hint ? 'hint' : undefined"
-      :style="dragStyle"
-      @pointerdown="onDown"
-      @pointermove="onMove"
-      @pointerup="onUp"
-      @pointercancel="reset"
-    >
-      <p id="bon-question" class="t-label label">Berlinerisch oder nich?</p>
-      <h2 id="bon-word" class="word">
-        <span class="headword">{{ word }}</span>
-      </h2>
-      <p class="t-small progress">Karte {{ cardInStack }} von 20 · Stapel {{ stack }}</p>
+    <div class="stack">
+      <span class="edge" data-depth="2" aria-hidden="true" />
+      <span class="edge" data-depth="1" aria-hidden="true" />
 
-      <span class="overlay" data-side="nee" :style="overlay(-1)" aria-hidden="true"> ← Nee </span>
-      <span class="overlay" data-side="ja" :style="overlay(1)" aria-hidden="true"> Ja → </span>
-
-      <div v-if="hint" class="swipe-hint" aria-hidden="true">
-        <HandIcon class="swipe-hint-icon" width="32" height="32" />
+      <!-- Feedback takes the card's place; the answer buttons stay, so focus stays put (Spec §15). -->
+      <div v-if="state === 'feedback'" class="slot" data-slot>
+        <slot />
       </div>
-    </section>
+
+      <section v-else-if="state === 'loading'" class="face" aria-busy="true">
+        <span class="c-skeleton" data-variant="title" aria-hidden="true" />
+        <p class="note" role="status">Neue Karten werden jemischt …</p>
+      </section>
+
+      <section v-else-if="state === 'error'" class="face" role="alert">
+        <h2 class="problem">Hat nich jeklappt</h2>
+        <p v-if="error?.retryable !== false" class="note">
+          Die Karten sind nicht angekommen. Deine Punkte und Leben bleiben dir.
+        </p>
+        <p v-else class="note">{{ error.message }} Diese Runde geht nicht weiter.</p>
+        <button class="c-button" data-variant="card" type="button" @click="emit('retry')">
+          {{ error?.retryable === false ? "Neue Runde" : "Nochmal versuchen" }}
+        </button>
+      </section>
+
+      <section
+        v-else
+        ref="cardRef"
+        aria-labelledby="bon-word"
+        aria-describedby="bon-question"
+        class="face"
+        data-kind="question"
+        :data-state="hint ? 'hint' : undefined"
+        :style="dragStyle"
+        @pointerdown="onDown"
+        @pointermove="onMove"
+        @pointerup="onUp"
+        @pointercancel="reset"
+      >
+        <p class="count">Karte {{ number }}</p>
+        <p id="bon-question" class="question">Berlinerisch oder nich?</p>
+        <h2 id="bon-word" class="word">{{ word }}</h2>
+
+        <span class="overlay" data-side="nee" :style="overlay(-1)" aria-hidden="true">Nee</span>
+        <span class="overlay" data-side="ja" :style="overlay(1)" aria-hidden="true">Ja</span>
+
+        <div v-if="hint" class="swipe-hint" aria-hidden="true">
+          <HandIcon class="swipe-hint-icon" width="32" height="32" />
+        </div>
+      </section>
+    </div>
 
     <div class="answers">
-      <button
-        class="c-choice"
-        type="button"
-        aria-keyshortcuts="ArrowLeft"
-        :aria-disabled="locked ? 'true' : undefined"
-        @click="answer(false)"
-      >
-        <span aria-hidden="true">←</span> Nee, nich Berlinerisch
-      </button>
-      <button
-        class="c-choice"
-        type="button"
-        aria-keyshortcuts="ArrowRight"
-        :aria-disabled="locked ? 'true' : undefined"
-        @click="answer(true)"
-      >
-        Ja, Berlinerisch <span aria-hidden="true">→</span>
-      </button>
+      <BonAnswers
+        :locked="locked || state !== 'question'"
+        :chosen="state === 'feedback' ? chosen : undefined"
+        @answer="answer"
+      />
     </div>
 
-    <template v-if="!$slots.feedback">
-      <p class="t-small how" data-input="touch">Jeht ooch mit Wischen.</p>
-      <p class="t-small how" data-input="keys">Jeht ooch mit den Pfeiltasten.</p>
-    </template>
+    <p class="how">{{ how }}</p>
 
     <div class="end">
-      <button class="c-textlink" type="button" @click="emit('end')">Spiel beenden</button>
+      <div v-if="asking" class="ask" role="alertdialog" aria-labelledby="bon-ask">
+        <p id="bon-ask"><b>Aufhören?</b> Dann zählt die Runde nicht für die Rangliste.</p>
+        <span class="ask-actions">
+          <button ref="stay" class="c-button" data-variant="card" type="button" @click="close">
+            Weiterspielen
+          </button>
+          <button class="c-textlink" data-variant="strong" type="button" @click="emit('end')">
+            Runde beenden
+          </button>
+        </span>
+      </div>
+      <button
+        v-else
+        ref="endLink"
+        class="c-textlink"
+        data-variant="quiet"
+        type="button"
+        @click="askEnd"
+      >
+        Runde beenden
+      </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import type { BonError } from "@composables/useBon";
+
+import BonAnswers from "@components/games/BonAnswers.vue";
 import { useContentTracking } from "@composables/useContentTracking";
 import { trackContentImpressionsWithinNode } from "@utils/analytics";
-import { useTimeoutFn } from "@vueuse/core";
+import { useEventListener, useMediaQuery, useTimeoutFn } from "@vueuse/core";
 import { computed, defineAsyncComponent, nextTick, onMounted, ref, watch } from "vue";
 
 const HandIcon = defineAsyncComponent(() => import("virtual:icons/lucide/hand"));
 
 const props = defineProps<{
+  state: "question" | "feedback" | "loading" | "error";
   word: string;
-  cardInStack: number;
-  stack: number;
+  /** Counts on across all deals. */
+  number: number;
   showSwipeHint: boolean;
   locked: boolean;
+  /** The side the player answered, while the feedback shows. */
+  chosen?: boolean;
+  /** Something was answered, so ending the run loses something and asks first. */
+  answered: boolean;
+  lastLife?: boolean;
+  error?: BonError;
 }>();
 
 const emit = defineEmits<{
   answer: [real: boolean];
   end: [];
+  retry: [];
 }>();
 
 const root = ref<HTMLElement | null>(null);
@@ -103,6 +139,39 @@ watch(
     if (root.value) trackContentImpressionsWithinNode(root.value);
   },
 );
+
+const coarse = useMediaQuery("(pointer: coarse)");
+const how = computed(() => {
+  if (props.state === "feedback") {
+    if (props.lastLife) return "Gleich kommt dein Ergebnis.";
+    return coarse.value
+      ? "Geht gleich weiter. Tippen für sofort."
+      : "Geht gleich weiter. Maus auf der Karte hält an.";
+  }
+  return coarse.value ? "Wischen geht auch." : "Die Pfeiltasten gehen auch.";
+});
+
+/** Owned by the parent, which also holds the feedback and the keys while it is open. */
+const asking = defineModel<boolean>("asking", { default: false });
+const stay = ref<HTMLButtonElement>();
+const endLink = ref<HTMLButtonElement>();
+
+async function askEnd() {
+  if (!props.answered) return emit("end");
+  asking.value = true;
+  await nextTick();
+  stay.value?.focus();
+}
+
+async function close() {
+  asking.value = false;
+  await nextTick();
+  endLink.value?.focus();
+}
+// Escape means „Weiterspielen“ wherever the focus went.
+useEventListener(document, "keydown", (e: KeyboardEvent) => {
+  if (asking.value && e.key === "Escape") void close();
+});
 
 // Swipe thresholds (Spec §10): 30 % of the card width, or a flick faster than 0.5 px/ms.
 const DISTANCE = 0.3;

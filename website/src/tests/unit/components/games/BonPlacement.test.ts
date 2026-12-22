@@ -38,26 +38,11 @@ describe("BonPlacement", () => {
     expect(mine[0]?.text()).toContain("350");
   });
 
-  it("says how many points are missing to the place ahead", () => {
-    expect(place().text()).toContain("Noch 31 Punkte bis Platz 11.");
-  });
-
-  it("uses the singular for a tie on points", () => {
-    const list = [entry(2, 350), entry(3, 350, { isMe: true })];
-    expect(place(list).text()).toContain("Noch 1 Punkt bis Platz 2.");
-  });
-
-  it("leaves the hint out at rank 1", () => {
-    const list = [entry(1, 500, { isMe: true }), entry(2, 400), entry(3, 390)];
-    const wrapper = place(list);
-    expect(wrapper.text()).not.toContain("Noch ");
-    expect(wrapper.findAll("li")).toHaveLength(3);
-  });
-
-  it("links to the whole leaderboard", () => {
-    const link = place().find("a");
-    expect(link.text()).toBe("Ganze Rangliste ansehen →");
-    expect(link.attributes("href")).toBe("/games/berliner-oder-nicht/rangliste");
+  it("marks the own row for readers too and formats the points", () => {
+    const wrapper = place([entry(1, 1200, { isMe: true })]);
+    expect(wrapper.text()).toContain("(du)");
+    expect(wrapper.text()).toContain("1.200");
+    expect(wrapper.text()).toContain("Platz 1");
   });
 
   it("shows the tag next to the name", () => {

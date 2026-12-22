@@ -529,6 +529,8 @@ export default defineConfig({
         ["setExcludedReferrers", ["anubis.berliner-schnauze.wtf"]],
         ["disableBrowserFeatureDetection"],
         ["disableCampaignParameters"],
+        // The share link carries the player name (utils/bonShare.ts).
+        ["setExcludedQueryParams", ["r"]],
       ],
       partytown: false,
       viewTransition: {

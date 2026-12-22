@@ -1,0 +1,138 @@
+@use "@styles/mixins" as mx;
+@use "@sass-butler/mixins" as butler-mx;
+
+// Trial card on the start (docs/design/bon-v2/SPEC.md D1): a card on a stack with Kalle peeking over it.
+// Parts: .stack with .bear, two .edge (data-depth) and .face (.question, .word (data-kind="turned"), .result with .head,
+// .icon, .fact), .swipe-hint (data-state="hint" on .face: how to play), .answers, .note.
+@include mx.component("bon-probe") {
+  :scope {
+    --_height: 16.875rem; // SPEC D1 270px
+    --_word: 2.375rem; // SPEC D1 mobile
+    --_edge: 9px; // mock
+    --_step: 7px; // mock
+    --_peek: 5.75rem; // room for Kalle above the card (mock 92px)
+    --_bear-scale: 0.9; // SPEC D1: 190px of the drawn 210px on mobile
+    // Same timings as the first card of a run (bon-card).
+    --_hint: 2s;
+    --_hint-delay: 0.6s;
+
+    container: bon-probe / inline-size;
+    padding-block-start: var(--_peek);
+  }
+
+  .stack {
+    position: relative;
+    isolation: isolate;
+    margin-block-end: var(--space-8);
+  }
+
+  // Claws in front of the card edge.
+  .bear {
+    position: absolute;
+    z-index: var(--z-raised);
+    inset-block-start: 0;
+    inset-inline: 0;
+    display: flex;
+    justify-content: center;
+    translate: 0 -76%;
+    scale: var(--_bear-scale);
+    transform-origin: bottom;
+    pointer-events: none;
+  }
+
+  @include mx.flashcard-stack;
+
+  .face {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--_height);
+    gap: var(--space-3);
+    padding: var(--space-8) var(--space-5);
+    text-align: center;
+    color: var(--color-text-strong);
+    touch-action: pan-y;
+
+    @include mx.flashcard-outline;
+    @include mx.flashcard-face;
+
+    p {
+      margin: 0;
+    }
+
+    @include butler-mx.feature("motion") {
+      &[data-state="hint"] {
+        animation: c-bon-card-intro var(--_hint) linear var(--_hint-delay) both;
+      }
+    }
+  }
+
+  @include mx.flashcard-swipe-hint;
+
+  .question {
+    color: var(--color-text-accent);
+  }
+
+  .word {
+    max-inline-size: 100%;
+    padding-block-end: var(--space-1);
+    border-block-end: 2px dashed var(--color-accent-active);
+    font-size: var(--_word);
+    font-weight: var(--font-weight-bold);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+
+    &[data-kind="turned"] {
+      border: 0;
+    }
+  }
+
+  .result {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--font-size-2xl);
+
+    @include mx.display-heading;
+
+    .icon {
+      color: var(--color-status-success);
+    }
+
+    &:has([data-state="wrong"]) .icon {
+      color: var(--color-status-danger);
+    }
+  }
+
+  .fact {
+    font-size: var(--font-size-xl);
+  }
+
+  .note {
+    margin-block: var(--space-3) 0;
+    text-align: center;
+    font-size: var(--font-size-md);
+    color: var(--color-warm-muted);
+  }
+
+  @container bon-probe (inline-size >= 26rem) {
+    .stack,
+    .face {
+      --_word: 3rem;
+    }
+
+    .bear {
+      --_bear-scale: 1;
+    }
+  }
+}

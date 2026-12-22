@@ -40,6 +40,12 @@ async function started() {
   await bon.start();
   return bon;
 }
+/** The third mistake: only such a run is sent to the server. */
+async function lose(bon: ReturnType<typeof useBon>) {
+  vi.mocked(api.answerCard).mockResolvedValueOnce(reply(false, 0, true));
+  await bon.answer(true);
+  await bon.advance();
+}
 /** Answers and advances n times. */
 async function play(bon: ReturnType<typeof useBon>, n: number, real = true) {
   for (let i = 0; i < n; i++) {
@@ -67,7 +73,6 @@ describe("useBon", () => {
     const bon = await started();
     expect(bon.phase.value).toBe("play");
     expect(bon.cardInStack.value).toBe(1);
-    expect(bon.stack.value).toBe(1);
     expect(bon.card.value).toEqual({ id: "0", word: "W0" });
     expect(bon.previousHighScore.value).toBe(77);
     expect(trackEvent).toHaveBeenCalledWith("Game", "Game Started", "berliner-oder-nicht");
@@ -114,7 +119,7 @@ describe("useBon", () => {
     await play(bon, 1); // card 15
     await play(bon, 6); // quick answers through card 20
     expect(api.nextCards).toHaveBeenCalledTimes(1);
-    expect(bon.stack.value).toBe(2);
+    expect(bon.card.value?.word).toBe("W20"); // first card of the second deal
     expect(bon.cardInStack.value).toBe(1);
     expect(bon.card.value?.id).toBe("20");
     expect(bon.phase.value).toBe("play");
@@ -132,7 +137,7 @@ describe("useBon", () => {
     release(stack(20));
     await advancing;
     expect(bon.phase.value).toBe("play");
-    expect(bon.stack.value).toBe(2);
+    expect(bon.card.value?.word).toBe("W20"); // first card of the second deal
     expect(api.nextCards).toHaveBeenCalledTimes(2);
   });
 
@@ -164,7 +169,7 @@ describe("useBon", () => {
     vi.mocked(api.nextCards).mockResolvedValue(stack(20));
     bon.retry();
     await vi.waitFor(() => expect(bon.phase.value).toBe("play"));
-    expect(bon.stack.value).toBe(2);
+    expect(bon.card.value?.word).toBe("W20"); // first card of the second deal
   });
 
   it("a failed start can be retried", async () => {
@@ -207,17 +212,18 @@ describe("useBon", () => {
     expect(bon.phase.value).toBe("feedback");
   });
 
-  it("end() while an answer is in flight finishes after it and stays over", async () => {
+  it("end() while an answer is in flight waits for it, stays over and sends nothing", async () => {
     const bon = await started();
     let release!: (r: api.AnswerReply) => void;
     vi.mocked(api.answerCard).mockReturnValue(new Promise((r) => (release = r)));
     const answering = bon.answer(true);
     const ending = bon.end();
     await Promise.resolve();
-    expect(api.finishRun).not.toHaveBeenCalled();
+    expect(bon.phase.value).toBe("loading");
     release(reply(true));
     await Promise.all([answering, ending]);
-    expect(api.finishRun).toHaveBeenCalledTimes(1);
+    expect(api.finishRun).not.toHaveBeenCalled();
+    expect(bon.endedEarly.value).toBe(true);
     expect(bon.phase.value).toBe("over");
     expect(bon.history.value).toHaveLength(1);
   });
@@ -241,10 +247,10 @@ describe("useBon", () => {
     await play(bon, 1);
     const ending = bon.end();
     await Promise.resolve();
-    expect(api.finishRun).not.toHaveBeenCalled();
+    expect(bon.phase.value).toBe("loading");
     releaseNext(stack(20));
     await ending;
-    expect(api.finishRun).toHaveBeenCalledTimes(1);
+    expect(api.finishRun).not.toHaveBeenCalled();
     expect(bon.phase.value).toBe("over");
   });
 
@@ -271,7 +277,7 @@ describe("useBon", () => {
     bon.retry();
     await vi.waitFor(() => expect(bon.phase.value).toBe("play"));
     expect(api.nextCards).toHaveBeenCalledTimes(3);
-    expect(bon.stack.value).toBe(2);
+    expect(bon.card.value?.word).toBe("W20"); // first card of the second deal
   });
 
   it("a failed restart cannot finish the previous game", async () => {
@@ -299,7 +305,7 @@ describe("useBon", () => {
       Object.assign(new Error("weg"), { status: 502 }),
     );
     const bon = await started();
-    await bon.end();
+    await lose(bon);
     expect(bon.phase.value).toBe("over");
     expect(bon.result.value).toBeUndefined();
     expect(bon.finishError.value).toEqual({ message: "weg", retryable: true });
@@ -309,12 +315,44 @@ describe("useBon", () => {
     expect(bon.finishError.value).toBeUndefined();
   });
 
+  it("sends one save at a time; a 409 (still running) stays retryable until the result comes", async () => {
+    vi.mocked(api.finishRun)
+      .mockRejectedValueOnce(Object.assign(new Error("weg"), { status: 502 }))
+      .mockRejectedValueOnce(Object.assign(new Error("läuft"), { status: 409 }));
+    const bon = await started();
+    await lose(bon);
+    await Promise.all([bon.retryFinish(), bon.retryFinish()]);
+    expect(api.finishRun).toHaveBeenCalledTimes(2);
+    expect(bon.finishError.value?.retryable).toBe(true);
+    await bon.retryFinish();
+    expect(bon.result.value).toEqual(FINISH);
+  });
+
+  it("end() while new cards load ends the run, and the late cards are not shown", async () => {
+    let deliver: (cards: ReturnType<typeof stack>) => void = () => {};
+    // The prefetch fails, so the stack runs out and the cards are asked for again.
+    vi.mocked(api.nextCards)
+      .mockRejectedValueOnce(new Error("weg"))
+      .mockReturnValue(new Promise((r) => (deliver = r)));
+    const bon = await started();
+    await play(bon, 19);
+    await bon.answer(true);
+    const advancing = bon.advance();
+    expect(bon.phase.value).toBe("loading");
+    const ending = bon.end();
+    deliver(stack(20));
+    await Promise.all([advancing, ending]);
+    expect(bon.phase.value).toBe("over");
+    expect(bon.endedEarly.value).toBe(true);
+    expect(api.finishRun).not.toHaveBeenCalled();
+  });
+
   it("a refused finish (4xx) cannot be retried", async () => {
     vi.mocked(api.finishRun).mockRejectedValue(
       Object.assign(new Error("Ohne Cookie jibt's keen Ranking."), { status: 400 }),
     );
     const bon = await started();
-    await bon.end();
+    await lose(bon);
     expect(bon.finishError.value).toEqual({
       message: "Ohne Cookie jibt's keen Ranking.",
       retryable: false,
@@ -357,26 +395,46 @@ describe("useBon", () => {
     expect(bon.history.value).toHaveLength(0);
   });
 
-  it("end() early marks endedEarly and survives a rejected finish", async () => {
-    vi.mocked(api.finishRun).mockRejectedValue(new Error("finish failed"));
+  it("end() before the third mistake never calls finish and sets no record", async () => {
+    $bonStats.setKey("highScore", 5);
+    $bonStats.setKey("bestStreak", 1);
     const bon = await started();
-    await play(bon, 2);
+    await play(bon, 3);
     await bon.end();
     expect(bon.endedEarly.value).toBe(true);
     expect(bon.phase.value).toBe("over");
-    expect(bon.result.value).toBeUndefined();
+    expect(api.finishRun).not.toHaveBeenCalled();
+    expect(bon.finishError.value).toBeUndefined();
+    expect($bonStats.get()).toMatchObject({ bestStreak: 1, highScore: 5, totalAnswered: 3 });
+    expect(trackEvent).not.toHaveBeenCalledWith("Game", "New Highscore", expect.anything(), 40);
+    expect(trackEvent).not.toHaveBeenCalledWith("Game", "New Best Streak", expect.anything(), 3);
   });
 
-  it("over updates $bonStats and tracks events", async () => {
+  it("abort() goes back to the start and drops the reply in flight", async () => {
+    const bon = await started();
+    let release!: (r: api.AnswerReply) => void;
+    vi.mocked(api.answerCard).mockReturnValue(new Promise((r) => (release = r)));
+    const answering = bon.answer(true);
+    bon.abort();
+    release(reply(true));
+    await answering;
+    expect(bon.phase.value).toBe("intro");
+    expect(bon.score.value).toBe(0);
+    expect(api.finishRun).not.toHaveBeenCalled();
+    expect($bonStats.get().totalGamesPlayed).toBe(0);
+  });
+
+  it("a run played to the end updates $bonStats and tracks events", async () => {
     $bonStats.setKey("highScore", 5);
     $bonStats.setKey("totalGamesPlayed", 1);
     const bon = await started();
     await play(bon, 3);
-    await bon.end();
+    await lose(bon);
+    expect(api.finishRun).toHaveBeenCalledTimes(1);
     expect($bonStats.get()).toMatchObject({
       bestStreak: 3,
       highScore: 40,
-      totalAnswered: 3,
+      totalAnswered: 4,
       totalCorrect: 3,
       totalGamesPlayed: 2,
     });

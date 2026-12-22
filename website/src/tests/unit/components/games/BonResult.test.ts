@@ -68,23 +68,22 @@ describe("BonResult", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   describe("head", () => {
-    it("shows the record badge only for a score above the previous record", () => {
-      expect(mountResult().find(".c-badge[data-variant~='strong']").text()).toBe("Neuer Rekord!");
-      expect(
-        mountResult({ previousHighScore: 150 }).find(".c-badge[data-variant~='strong']").exists(),
-      ).toBe(false);
+    it("says how the score stands to the record", () => {
+      const record = (over: Record<string, unknown>) => mountResult(over).find(".record");
+      expect(record({}).text()).toBe("Neuer Rekord, vorher 100");
+      expect(record({}).attributes("data-state")).toBe("new");
+      expect(record({ previousHighScore: 0 }).text()).toBe("Dein erster Rekord");
+      expect(record({ previousHighScore: 400 }).text()).toBe("Dein Rekord steht bei 400 Punkten");
+      expect(record({ previousHighScore: 400 }).attributes("data-state")).toBeUndefined();
+      expect(record({ endedEarly: true }).text()).toBe("Dein Rekord steht bei 100 Punkten");
+      expect(record({ endedEarly: true, previousHighScore: 0 }).exists()).toBe(false);
     });
 
-    it("greets by name and falls back without one", () => {
-      expect(mountResult().find("h1.c-band").text()).toBe("Aus die Maus, Berta!");
-      expect(mountResult().find("h1.c-band").attributes("data-variant")).toBe("hero");
-      expect(mountResult({ playerName: "" }).find("h1").text()).toBe("Aus die Maus!");
-      expect(mountResult({ playerName: "H1tler" }).find("h1").text()).toBe("Aus die Maus, Anonym!");
-    });
-
-    it("tells why the game ended", () => {
-      expect(mountResult().text()).toContain("Drei Fehler – dit Spiel is vorbei.");
-      expect(mountResult({ endedEarly: true }).text()).toContain("Du hast dit Spiel beendet.");
+    it("shows the heading, points and facts", () => {
+      const wrapper = mountResult();
+      expect(wrapper.find("h1").text()).toBe("Aus die Maus!");
+      expect(wrapper.get("[data-test=points]").text()).toBe("150");
+      expect(wrapper.findAll("dl dd").map((d) => d.text())).toEqual(["2 von 3", "3"]);
     });
 
     it("focuses the heading so the result is announced", async () => {
@@ -95,32 +94,29 @@ describe("BonResult", () => {
   });
 
   describe("name", () => {
-    it("shows the editor below the heading with the name and tag", () => {
-      const wrapper = mountResult({ tag: "K7QX" });
-      expect(wrapper.find("header .c-bon-name").text()).toContain("Du spielst als Berta");
-      expect(wrapper.find("h1").text()).toContain("Berta");
-    });
-
-    it("offers Anonym for a nameless player, with the tag", () => {
-      const wrapper = mountResult({ playerName: "", tag: "K7QX" });
-      expect(wrapper.find(".c-bon-name").text()).toContain("Anonym");
-      expect(wrapper.find(".c-bon-name").text()).toContain("#K7QX");
+    it("shows the editor with the name and tag", () => {
+      expect(mountResult().find(".c-bon-name").text()).toContain("Du spielst als Berta");
+      const nameless = mountResult({ playerName: "", tag: "K7QX" });
+      expect(nameless.get(".c-bon-name input").attributes("placeholder")).toBe("Anonym #K7QX");
     });
 
     it("shows for a stored result without a rank, is missing when nothing was stored", () => {
       const wrapper = mountResult({ result: { ...props.result, rank: undefined } });
       expect(wrapper.find(".c-bon-name").exists()).toBe(true);
       expect(mountResult({ result: undefined }).find(".c-bon-name").exists()).toBe(false);
+      expect(mountResult({ endedEarly: true }).find(".c-bon-name").exists()).toBe(false);
     });
 
-    it("after saving, the heading shows the new name and the placement is fetched again", async () => {
+    it("after saving, the editor shows the new name and the placement is fetched again", async () => {
       vi.mocked(fetchLeaderboard).mockResolvedValue({ entries: [], total: 0 });
       const wrapper = mountResult();
       await flushPromises();
       vi.mocked(fetchLeaderboard).mockClear();
       wrapper.findComponent({ name: "BonName" }).vm.$emit("saved", { name: "Kalle", tag: "K7QX" });
+      // BonName stores the name before it emits; the parent passes it back down.
+      await wrapper.setProps({ playerName: "Kalle" });
       await flushPromises();
-      expect(wrapper.find("h1").text()).toContain("Kalle");
+      expect(wrapper.findComponent({ name: "BonName" }).props("name")).toBe("Kalle");
       expect(fetchLeaderboard).toHaveBeenCalledWith("week", 0, 0);
     });
 
@@ -186,56 +182,109 @@ describe("BonResult", () => {
     });
   });
 
-  describe("stats", () => {
-    const stat = (wrapper: ReturnType<typeof mountResult>, label: string) =>
-      wrapper.findAll(".c-bon-result dl > div").find((s) => s.find("dt").text() === label)!;
+  describe("six placement cases", () => {
+    const around = (myScore: number, ahead: number) => [
+      { isMe: false, rank: 11, score: ahead },
+      { isMe: true, rank: 12, score: myScore },
+    ];
+    const place = (over: Record<string, unknown>) => {
+      const section = mountResult(over).get(".place");
+      return [section.get("h2").text(), section.find(".note").text()];
+    };
+    const finish = (myScore: number, ahead = 170) => ({
+      result: { ...props.result, around: around(myScore, ahead) } as never,
+    });
 
-    it("lists them in a dl", () => {
+    it("1: ended early", () => {
+      expect(place({ endedEarly: true, result: undefined })).toEqual([
+        "Ohne Wertung",
+        "Du hast vor dem dritten Fehler aufgehört. In die Rangliste kommen nur Runden, die zu Ende gespielt sind.",
+      ]);
+    });
+
+    it("2: save failed, can be retried", async () => {
+      const wrapper = mountResult({
+        finishError: { message: "weg", retryable: true },
+        result: undefined,
+      });
+      expect(wrapper.get(".place").attributes("role")).toBe("alert");
+      expect(wrapper.get(".place h2").text()).toBe("Noch nich jespeichert");
+      expect(wrapper.get(".place .note").text()).toBe(
+        "Dein Ergebnis ist nicht angekommen. Ohne Speichern fehlt die Runde in der Rangliste.",
+      );
+      await wrapper
+        .findAll("button")
+        .find((b) => b.text() === "Nochmal speichern")!
+        .trigger("click");
+      expect(wrapper.emitted("retryFinish")).toHaveLength(1);
+    });
+
+    it("3: refused for good, with the server's words and no retry", () => {
+      const over = {
+        finishError: { message: "Ohne Cookie jibt's keen Ranking.", retryable: false },
+        result: undefined,
+      };
+      expect(place(over)).toEqual(["Ohne Wertung", "Ohne Cookie jibt's keen Ranking."]);
+      expect(mountResult(over).text()).not.toContain("Nochmal speichern");
+    });
+
+    it("4: stored, but no rank to show", () => {
+      expect(place({})).toEqual(["Jespeichert", "Deinen Platz siehst du gleich in der Rangliste."]);
+    });
+
+    it("5: a better run of the week counts", () => {
+      expect(place(finish(200, 210))).toEqual([
+        "Platz 12 diese Woche",
+        "Es zählt deine beste Runde der Woche, und die hatte 200 Punkte.",
+      ]);
+    });
+
+    it("6: this run counts, with the gap to the place ahead", () => {
+      expect(place(finish(150))).toEqual([
+        "Platz 12 diese Woche",
+        "von 400, noch 21 Punkte bis Platz 11",
+      ]);
       expect(
-        mountResult()
-          .find("dl")
-          .findAll("dt")
-          .map((d) => d.text()),
-      ).toEqual(["Punkte", "Platz", "Trefferquote", "Beste Serie"]);
+        place({ result: { ...props.result, around: [{ isMe: true, rank: 12, score: 150 }] } }),
+      ).toEqual(["Platz 12 diese Woche", "von 400, besser jeht’s nich"]);
     });
 
-    it("shows the week rank and the share of players beaten", () => {
-      const s = stat(mountResult(), "Platz");
-      expect(s.find("dd").text()).toBe("12");
-      expect(s.text()).toContain("von 400 Spielern diese Woche · besser als 97 %");
-    });
-
-    it("falls back without a rank", () => {
-      const s = stat(mountResult({ result: undefined }), "Platz");
-      expect(s.find("dd").text()).toBe("–");
-      expect(s.text()).toContain("Platzierung jerade nich da");
-    });
-
-    it("shows hit rate and best streak with its multiplier", () => {
-      const wrapper = mountResult();
-      expect(stat(wrapper, "Trefferquote").text()).toContain("67%");
-      expect(stat(wrapper, "Trefferquote").text()).toContain("2 von 3 richtig");
-      expect(stat(wrapper, "Beste Serie").text()).toContain("in Folge richtig · bis ×2");
+    it("links to the whole leaderboard", () => {
+      expect(mountResult().get(".place a.c-textlink").attributes("href")).toBe(
+        "/games/berliner-oder-nicht/rangliste",
+      );
     });
   });
 
   describe("share", () => {
-    const text =
-      "Ick hab 150 Punkte bei ‚Berliner oder nicht?‘ jeschafft – Platz 12. Schaffste mehr? ";
+    const text = "Ick hab 150 Punkte bei „Berliner oder nich?“ jeschafft";
+    const SHARE = ".actions button:last-child";
+    const ranked = {
+      ...props.result,
+      around: [{ isMe: true, rank: 12, score: 150 }],
+    } as never;
 
     it("uses navigator.share when there is one", async () => {
-      const share = vi.fn().mockResolvedValue(undefined);
-      vi.stubGlobal("navigator", { share });
-      await mountResult().find("button.c-choice").trigger("click");
-      expect(share).toHaveBeenCalledOnce();
-      expect(share.mock.calls[0]?.[0].text).toBe(
-        `${text}${window.location.origin}/games/berliner-oder-nicht/share?r=abc`,
+      const nativeShare = vi.fn().mockResolvedValue(undefined);
+      vi.stubGlobal("navigator", { share: nativeShare });
+      await mountResult({ result: ranked }).find(SHARE).trigger("click");
+      expect(nativeShare).toHaveBeenCalledOnce();
+      expect(nativeShare.mock.calls[0]?.[0].text).toBe(
+        `${text}, Platz 12. Schaffst du mehr? ${window.location.origin}/games/berliner-oder-nicht/share?r=abc`,
       );
+    });
+
+    it("names no place when an earlier run of the week was better", async () => {
+      const nativeShare = vi.fn().mockResolvedValue(undefined);
+      vi.stubGlobal("navigator", { share: nativeShare });
+      const better = { ...props.result, around: [{ isMe: true, rank: 12, score: 999 }] } as never;
+      await mountResult({ result: better }).find(SHARE).trigger("click");
+      expect(nativeShare.mock.calls[0]?.[0].text).toContain("jeschafft. Schaffst du mehr?");
     });
 
     it("builds the share link with the cleaned name", async () => {
       vi.stubGlobal("navigator", { share: vi.fn().mockResolvedValue(undefined) });
-      await mountResult({ playerName: "Heil Hitler" }).find("button.c-choice").trigger("click");
+      await mountResult({ playerName: "Heil Hitler" }).find(SHARE).trigger("click");
       expect(buildShareUrl).toHaveBeenLastCalledWith(
         expect.objectContaining({ playerName: "Anonym" }),
       );
@@ -245,11 +294,11 @@ describe("BonResult", () => {
       const writeText = vi.fn().mockResolvedValue(undefined);
       vi.stubGlobal("navigator", { clipboard: { writeText } });
       const wrapper = mountResult();
-      const button = wrapper.find("button.c-choice");
+      const button = wrapper.find(SHARE);
       expect(button.text()).toBe("Ergebnis teilen");
       await button.trigger("click");
       await vi.waitFor(() => expect(button.text()).toBe("Text kopiert"));
-      expect(writeText.mock.calls[0]?.[0]).toContain(text);
+      expect(writeText.mock.calls[0]?.[0]).toContain(`${text}. Schaffst du mehr?`);
     });
 
     it("says so when the clipboard is blocked, not when the share sheet is dismissed", async () => {
@@ -259,13 +308,13 @@ describe("BonResult", () => {
         },
       });
       const blocked = mountResult();
-      await blocked.find("button.c-choice").trigger("click");
+      await blocked.find(SHARE).trigger("click");
       await vi.waitFor(() => expect(blocked.find("[role=alert]").exists()).toBe(true));
       vi.stubGlobal("navigator", {
         share: vi.fn().mockRejectedValue(new DOMException("no", "AbortError")),
       });
       const dismissed = mountResult();
-      await dismissed.find("button.c-choice").trigger("click");
+      await dismissed.find(SHARE).trigger("click");
       await flushPromises();
       expect(dismissed.find("[role=alert]").exists()).toBe(false);
     });
@@ -273,29 +322,9 @@ describe("BonResult", () => {
     it("leaves out the rank when there is none", async () => {
       const writeText = vi.fn().mockResolvedValue(undefined);
       vi.stubGlobal("navigator", { clipboard: { writeText } });
-      await mountResult({ result: undefined }).find("button.c-choice").trigger("click");
-      expect(writeText.mock.calls[0]?.[0]).toContain("jeschafft. Schaffste mehr?");
+      await mountResult({ result: undefined }).find(SHARE).trigger("click");
+      expect(writeText.mock.calls[0]?.[0]).toContain("jeschafft. Schaffst du mehr?");
     });
-  });
-
-  it("a failed save names the reason and offers a retry only when it can work", async () => {
-    const retryable = mountResult({
-      finishError: { message: "Dett Ergebnis konnte nich jespeichert werden.", retryable: true },
-      result: undefined,
-    });
-    expect(retryable.text()).toContain(
-      "Nich in der Rangliste: Dett Ergebnis konnte nich jespeichert werden.",
-    );
-    const button = retryable.findAll("button").find((b) => b.text() === "Nochmal speichern")!;
-    await button.trigger("click");
-    expect(retryable.emitted("retryFinish")).toHaveLength(1);
-
-    const refused = mountResult({
-      finishError: { message: "Ohne Cookie jibt's keen Ranking.", retryable: false },
-      result: undefined,
-    });
-    expect(refused.text()).toContain("Ohne Cookie jibt's keen Ranking.");
-    expect(refused.findAll("button").some((b) => b.text() === "Nochmal speichern")).toBe(false);
   });
 
   it("restarts from the primary button", async () => {
@@ -306,59 +335,12 @@ describe("BonResult", () => {
     expect(wrapper.emitted("restart")).toHaveLength(1);
   });
 
-  it("shows the record on this device, never below the score", () => {
-    expect(mountResult().text()).toContain(
-      "Dein Rekord: 150 Punkte · gespeichert auf diesem Jerät",
-    );
-    expect(mountResult({ previousHighScore: 400 }).text()).toContain("Dein Rekord: 400 Punkte");
+  it("offers the code card in its Noch-kein-Code state", () => {
+    expect(mountResult().find(".mock-code").attributes("data-mode")).toBeUndefined();
   });
 
-  it("offers the code card in its Noch-kein-Code state, and no Hier stehste yet", () => {
-    const wrapper = mountResult();
-    expect(wrapper.find(".mock-code").attributes("data-mode")).toBeUndefined();
-    expect(wrapper.text()).not.toContain("Hier stehste");
-  });
-
-  describe("Deine Runde", () => {
-    const rows = (wrapper: ReturnType<typeof mountResult>) => wrapper.findAll(".c-bon-round li");
-
-    it("has one row per card in order, marked right or wrong", () => {
-      const r = rows(mountResult());
-      expect(r).toHaveLength(3);
-      expect(r.map((x) => x.find("[role=img]").attributes("aria-label"))).toEqual([
-        "richtig",
-        "falsch",
-        "richtig",
-      ]);
-      expect(r[0]?.text()).toContain("Quatsch");
-      expect(r[0]?.text()).toContain("Unsinn");
-    });
-
-    it("links real words to their page", () => {
-      const a = rows(mountResult())[0]?.find("a");
-      expect(a?.attributes("href")).toBe("/wort/quatsch");
-      expect(a?.text()).toContain("→");
-    });
-
-    it("strikes invented words and labels them, without a link", () => {
-      const row = rows(mountResult())[1];
-      expect(row?.find("a").exists()).toBe(false);
-      expect(row?.find("s").text()).toBe("Flimmerkiste");
-      expect(row?.text()).toContain("erfunden");
-    });
-
-    it("labels Hochdeutsch words without strike or link", () => {
-      const row = rows(mountResult())[2];
-      expect(row?.find("a").exists()).toBe(false);
-      expect(row?.find("s").exists()).toBe(false);
-      expect(row?.text()).toContain("Hochdeutsch");
-    });
-
-    it("links to the word index", () => {
-      const a = mountResult()
-        .findAll("a")
-        .find((link) => link.text() === "Alle Wörter im Wort-Index");
-      expect(a?.attributes("href")).toBe("/");
-    });
+  it("shows the round, and leaves it out when nothing was answered", () => {
+    expect(mountResult().findAll(".c-bon-round li")).toHaveLength(3);
+    expect(mountResult({ history: [] }).find(".c-bon-round").exists()).toBe(false);
   });
 });

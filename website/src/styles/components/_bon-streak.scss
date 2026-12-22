@@ -1,0 +1,57 @@
+@use "@styles/mixins" as mx;
+
+// Streak bar (docs/design/bon-v2/SPEC.md E2): a line of text, ten fields and the multipliers under fields 3, 6 and 10.
+@include mx.component("bon-streak") {
+  :scope {
+    --_field: 10px; // SPEC E2
+    --_full: light-dark(var(--color-accent-solid), var(--color-accent-active));
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .line {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin: 0;
+    margin-block-end: var(--space-1);
+    font-size: var(--font-size-md);
+    color: var(--color-warm-muted);
+
+    b {
+      color: var(--color-text-strong);
+    }
+  }
+
+  .fields,
+  .marks {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: var(--space-1);
+  }
+
+  .field {
+    block-size: var(--_field);
+    border-radius: var(--radius-xxs);
+    background: var(--color-surface-tint);
+
+    &[data-state="on"] {
+      background: var(--_full);
+    }
+  }
+
+  .mark {
+    grid-row: 1;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-bold);
+    line-height: 1.3;
+    text-align: end;
+    color: var(--color-warm-muted);
+
+    &[data-state="on"] {
+      color: var(--color-text-accent);
+    }
+  }
+}

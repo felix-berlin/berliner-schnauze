@@ -1,135 +1,124 @@
 @use "@styles/mixins" as mx;
 
-// Player code card (docs/design/bon/SPEC.md §12, mock BonCode): a sheet section card
-// (c-section-card c-bon-player-code) with a key in the title, so its parts avoid the card's names
-// (.header, .title, .body, .footer). Parts: .heading > .icon; .content with .done, .code of .block,
-// .warning (wraps the c-infotext), .actions, .form (.label and the field), .figure > .qr, .error.
-// Public: --bon-player-code-max-inline-size, --bon-player-code-margin-block (the result's column
-// lets it fill the column without its own margin).
+// Player code (docs/design/bon-v2/SPEC.md J). Variant box: the redeem form opened in place.
+// Parts: .title, .code of .block, .actions, .warning, .figure > .qr, .form (.label, .hint), .error.
 @include mx.component("bon-player-code") {
   :scope {
-    --section-card-header-padding: var(--space-3) var(--space-4) 0;
-    --section-card-body-padding: var(--space-3) var(--space-4) var(--space-4);
-    --_block-size: var(--font-size-2xl);
+    --textlink-font-size: var(--font-size-base);
 
-    position: relative;
-    inline-size: 100%;
-    max-inline-size: var(--bon-player-code-max-inline-size, 32rem);
-    margin-block: var(--bon-player-code-margin-block, var(--space-4));
-    container: bon-player-code / inline-size;
-  }
-
-  .heading {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin: 0;
-  }
-
-  .icon {
-    flex-shrink: 0;
-    color: var(--color-accent-icon); // colour inventory R11
-  }
-
-  .content {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-3);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: 640px reading width
+    max-inline-size: 40rem;
+    margin-block-start: var(--space-4);
+    container: bon-player-code / inline-size;
 
-    > p {
+    p {
       margin: 0;
-      color: var(--color-text-muted);
     }
   }
 
-  .done {
-    inline-size: 100%;
+  .panel {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    align-self: stretch;
 
-    &:focus-visible {
-      outline-offset: 4px;
+    &[data-state="redeem"] {
+      gap: var(--space-2);
+      padding: var(--space-5);
+      border: 1px solid var(--color-border-card);
+      border-radius: var(--radius-sm);
+      background: var(--color-warm-sheet);
     }
   }
 
-  // Live regions stay in the DOM while empty; take them out of the flow (and the gap) then.
-  .error:empty {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
+  .title {
+    margin: 0;
+    font-size: var(--font-size-2xl);
+    color: var(--color-text-strong);
+
+    @include mx.display-heading;
   }
 
-  .error {
-    inline-size: 100%;
-  }
-
-  // Three blocks on the chip surface; select-all copies the whole code with one click.
+  // Three blocks; select-all copies the whole code with one click.
   .code {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-    margin: 0;
     font-variant-numeric: tabular-nums;
     user-select: all;
-
-    &:focus-visible {
-      outline-offset: 4px;
-    }
   }
 
   .block {
     padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-chip);
+    border-radius: var(--radius-xs);
+    background: var(--color-surface-tint);
     color: var(--color-text-strong);
-    font-size: var(--_block-size);
-    font-weight: var(--font-weight-black);
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-bold);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- letter-spacing has no token
     letter-spacing: 0.12em;
-    line-height: 1.2;
-  }
-
-  // Wide enough for the three blocks in one row at the big size.
-  @container bon-player-code (inline-size >= 30rem) {
-    .block {
-      --_block-size: var(--font-size-3xl);
-    }
-  }
-
-  .warning {
-    inline-size: 100%;
   }
 
   .actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    gap: var(--space-2) var(--space-6);
+  }
+
+  .warning,
+  .error {
+    display: flex;
     gap: var(--space-2);
+    align-items: flex-start;
+
+    > svg {
+      flex-shrink: 0;
+      margin-block-start: var(--space-1);
+      color: var(--color-status-gold);
+    }
+  }
+
+  .error {
+    color: var(--color-text-danger);
+
+    > svg {
+      color: currentcolor;
+    }
   }
 
   .form {
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- a width, like inline-size (not a spacing value)
     --input-inline-size: 100%;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- a one-off width, like max-inline-size
-    --input-max-inline-size: 20rem;
-    --input-text-align: center;
+    --input-radius: var(--radius-sm);
     --input-text-transform: uppercase;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- letter-spacing has no token, like the plain property
-    --input-letter-spacing: 0.12em;
 
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-2);
     inline-size: 100%;
+  }
 
-    > p {
-      margin: 0 0 var(--space-2);
-      color: var(--color-text-muted);
-    }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    inline-size: 100%;
   }
 
   .label {
     font-weight: var(--font-weight-bold);
+  }
+
+  .hint {
+    font-size: var(--font-size-md);
+    color: var(--color-warm-muted);
   }
 
   .figure {

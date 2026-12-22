@@ -21,7 +21,7 @@ export const navigation = {
       description: "Berlinerisch lernen, Karte für Karte",
     },
     {
-      title: "Berliner oder nicht?",
+      title: "Berliner oder nich?",
       link: "/games/berliner-oder-nicht",
       rel: null,
       description: "Dit Spiel: Teste Dein Berlinisch",

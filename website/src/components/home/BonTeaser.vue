@@ -16,7 +16,7 @@
           </li>
         </ol>
         <div class="actions">
-          <a class="play" :href="GAME">
+          <a class="play" :href="PLAY">
             Jetzt spielen <IconArrowRight class="arrow" aria-hidden="true" />
           </a>
           <a class="board" :href="`${GAME}/rangliste`">Rangliste dieser Woche</a>
@@ -32,7 +32,7 @@
             v-if="!shown"
             class="card"
             :data-state="answer === null ? undefined : answer ? 'yes' : 'no'"
-            @pointerdown="swipeStart = $event.clientX"
+            @pointerdown="trial.onPointerDown"
             @pointerup="onSwipe"
           >
             <p class="label">Is ditt Berlinerisch?</p>
@@ -55,7 +55,7 @@
                 <a v-if="card.isReal && card.slug" :href="routeToWord(card.slug)"
                   >{{ card.word }} nachschlagen</a
                 >
-                <a class="go" :href="GAME"
+                <a class="go" :href="PLAY"
                   >Weiterspielen <IconArrowRight class="arrow" aria-hidden="true"
                 /></a>
               </div>
@@ -90,16 +90,10 @@
 <script setup lang="ts">
 import type { BonCard, BonStep } from "payload-app/home-stats-load";
 
+import { useTrialCard } from "@composables/useTrialCard";
 import { trackEvent } from "@utils/analytics";
 import { routeToWord } from "@utils/helpers.ts";
-import {
-  computed,
-  defineAsyncComponent,
-  nextTick,
-  onBeforeUnmount,
-  ref,
-  useTemplateRef,
-} from "vue";
+import { computed, defineAsyncComponent, nextTick, useTemplateRef } from "vue";
 
 const IconArrowRight = defineAsyncComponent(() => import("virtual:icons/lucide/arrow-right"));
 
@@ -110,17 +104,15 @@ const props = defineProps<{
 }>();
 
 const GAME = "/games/berliner-oder-nicht";
-const FLY_MS = 450; // the card's fly-out (SPEC §9)
-const SWIPE_PX = 60;
+// The play links start a run at once (SPEC L3).
+const PLAY = `${GAME}#los`;
 
-/** true = „Ja, Berlinerisch“, false = „Nee, erfunden“, null = not answered yet. */
-const answer = ref<boolean | null>(null);
-const shown = ref(false);
-const swipeStart = ref<number | null>(null);
 const heading = useTemplateRef<HTMLElement>("resultHeading");
 const firstAnswer = useTemplateRef<HTMLElement>("firstAnswer");
-let timer: ReturnType<typeof setTimeout> | undefined;
-onBeforeUnmount(() => clearTimeout(timer));
+const trial = useTrialCard((yes) => trackEvent("Home", "Bon teaser answered", yes ? "yes" : "no"));
+const { answer, shown } = trial;
+const focusResult = () => heading.value?.focus();
+const give = (yes: boolean) => trial.give(yes, focusResult);
 
 const result = computed(() => {
   const c = props.card;
@@ -144,43 +136,15 @@ const result = computed(() => {
   };
 });
 
-const show = async () => {
-  shown.value = true;
-  await nextTick();
-  heading.value?.focus();
-};
-
-const give = (yes: boolean) => {
-  if (answer.value !== null) return;
-  trackEvent("Home", "Bon teaser answered", yes ? "yes" : "no");
-  answer.value = yes;
-  // Without motion the transition never runs, so the result follows at once.
-  const motion = window.matchMedia?.("(prefers-reduced-motion: no-preference)").matches;
-  if (motion) timer = setTimeout(show, FLY_MS);
-  else void show();
-};
-
 const reset = async () => {
   trackEvent("Home", "Bon teaser reset", "");
-  clearTimeout(timer);
-  answer.value = null;
-  shown.value = false;
+  trial.reset();
   await nextTick();
   firstAnswer.value?.focus();
 };
 
-const onKey = (e: KeyboardEvent) => {
-  if (!props.card || answer.value !== null || e.altKey || e.ctrlKey || e.metaKey) return;
-  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-  e.preventDefault();
-  give(e.key === "ArrowRight");
-};
-
-const onSwipe = (e: PointerEvent) => {
-  const dx = swipeStart.value === null ? 0 : e.clientX - swipeStart.value;
-  swipeStart.value = null;
-  if (Math.abs(dx) >= SWIPE_PX) give(dx > 0);
-};
+const onKey = (e: KeyboardEvent) => props.card && trial.onKey(e, focusResult);
+const onSwipe = (e: PointerEvent) => trial.onPointerUp(e, focusResult);
 </script>
 
 <style lang="scss">

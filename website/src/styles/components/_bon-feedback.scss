@@ -1,52 +1,43 @@
 @use "@styles/mixins" as mx;
 @use "@sass-butler/mixins" as butler-mx;
 
-// Answer feedback card, ghost fly-out and timer bar (docs/design/bon/SPEC.md §7, §13).
-// --success/--danger only as the 4px stripe and the icons, never as surface or text.
-// Parts: .stage with .ghost (data-dir="left" | "right") and .card (data-state="right" | "wrong"):
-// .body (.head with .icon and .title, .verdict, .word, .delta), the textlink, .timer; then .hint
-// (data-input="touch" | "keys"; without it: the game-over hint).
-// Public: --bon-feedback-touch-display, --bon-feedback-keys-display (set by the game shell at the
-// word breakpoint, like bon-card).
+// The turned card (docs/design/bon-v2/SPEC.md F, motion: docs/design/bon/SPEC.md §13). It takes the question's place in
+// c-bon-card with the same minimum height. Green and red only on the icons.
+// Parts: .ghost (data-dir="left" | "right", the answered card flying out), .card (data-state="right" | "wrong"):
+// .body (.head with .icon, .word, .fact, .delta), the textlink, .timer.
+// Public: --bon-feedback-min-block-size.
 @include mx.component("bon-feedback") {
   :scope {
     // Motion timings of docs/design/bon/SPEC.md §13 (choreography, not a duration token).
     --_flip: 340ms;
     --_flip-delay: 140ms;
     --_fly: 380ms;
-    --_stripe: 4px;
+    --_word: 2.25rem; // SPEC F
+    --_icon: 1.625rem; // mock 26px
 
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .stage {
+    display: grid;
     position: relative;
   }
 
   .card {
-    --textlink-font-size: var(--font-size-md);
-
     position: relative;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
-    gap: var(--space-2);
-    min-block-size: 260px;
-    padding: var(--space-8) var(--space-5);
+    gap: var(--space-3);
+    min-block-size: var(--bon-feedback-min-block-size, 20rem);
+    padding: var(--space-6) var(--space-5);
     overflow: hidden;
-    text-align: start;
+    text-align: center;
     cursor: pointer;
-    background: var(--color-surface-sheet);
-    border: 1px solid transparent;
-    border-radius: var(--radius-sm);
-    box-shadow: var(--shadow-paper-lift);
-    container-type: inline-size;
     // The mouse wheel/scroll must still work; swipe is horizontal only.
     touch-action: pan-y;
     user-select: none;
+    color: var(--color-text-strong);
+
+    @include mx.flashcard-outline;
+    @include mx.flashcard-face;
     // The next card sinks/rises through this name (docs/design/bon/SPEC.md §13).
     view-transition-name: bon-card;
 
@@ -54,29 +45,13 @@
       animation: c-bon-feedback-flip var(--_flip) cubic-bezier(0.2, 0.8, 0.2, 1) var(--_flip-delay)
         both;
     }
-
-    &[data-state="right"] {
-      border-inline-start: var(--_stripe) solid var(--color-status-success);
-
-      .icon {
-        color: var(--color-status-success);
-      }
-    }
-
-    &[data-state="wrong"] {
-      border-inline-start: var(--_stripe) solid var(--color-status-danger);
-
-      .icon {
-        color: var(--color-status-danger);
-      }
-    }
   }
 
   .body {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    align-items: flex-start;
+    align-items: center;
+    gap: var(--space-3);
 
     p {
       margin: 0;
@@ -87,41 +62,44 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-  }
-
-  .title {
-    font-size: var(--font-size-xl);
-    color: var(--color-text-strong);
-  }
-
-  .verdict {
-    color: var(--color-text-muted);
-  }
-
-  // .word and .delta are p: the .body p reset above keeps their margin at 0 (as shipped).
-  .word {
-    font-family: var(--font-family-body);
     font-size: var(--font-size-2xl);
+
+    @include mx.display-heading;
+  }
+
+  .icon {
+    inline-size: var(--_icon);
+    block-size: var(--_icon);
+    color: var(--color-status-success);
+  }
+
+  .card[data-state="wrong"] .icon {
+    color: var(--color-status-danger);
+  }
+
+  .word {
+    font-size: var(--_word);
     font-weight: var(--font-weight-bold);
-    letter-spacing: 0.5px;
-    line-height: 1.1;
-    color: var(--color-text-emphasis); // colour inventory R16
+    line-height: 1.15;
     overflow-wrap: anywhere;
     hyphens: auto;
   }
 
+  .fact {
+    font-size: var(--font-size-xl);
+    line-height: 1.4;
+  }
+
   .delta {
     font-weight: var(--font-weight-bold);
-    color: var(--color-text-accent);
   }
 
   .timer {
     position: absolute;
     inset-inline: 0;
     inset-block-end: 0;
-    block-size: 3px;
-    background: var(--color-text-muted);
-    opacity: 0.5;
+    block-size: var(--space-1);
+    background: var(--color-warm-muted);
     transform-origin: left;
     // Duration and play state come inline from the component; the standing time stays under
     // reduced motion, only the bar goes.
@@ -141,16 +119,15 @@
     align-items: center;
     justify-content: center;
     padding: var(--space-4);
-    font-family: var(--font-family-body);
-    font-size: var(--font-size-4xl);
+    font-size: var(--_word);
     font-weight: var(--font-weight-bold);
-    color: var(--color-text-emphasis); // colour inventory R16
+    color: var(--color-text-strong);
     text-align: center;
-    background: var(--color-surface-sheet);
-    border: 1px dashed var(--color-border-card);
-    border-radius: var(--radius-sm);
-    box-shadow: var(--shadow-paper-lift);
     pointer-events: none;
+
+    @include mx.flashcard-outline;
+    @include mx.flashcard-face;
+
     animation: c-bon-feedback-fly-right var(--_fly) cubic-bezier(0.4, 0, 1, 1) forwards;
 
     &[data-dir="left"] {
@@ -159,19 +136,6 @@
 
     @include butler-mx.feature("no-motion") {
       display: none;
-    }
-  }
-
-  .hint {
-    margin: 0;
-    text-align: center;
-
-    &[data-input="touch"] {
-      display: var(--bon-feedback-touch-display, block);
-    }
-
-    &[data-input="keys"] {
-      display: var(--bon-feedback-keys-display, none);
     }
   }
 }

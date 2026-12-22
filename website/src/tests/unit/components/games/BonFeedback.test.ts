@@ -2,7 +2,7 @@ import type { RoundEntry } from "@composables/useBon";
 
 import BonFeedback from "@components/games/BonFeedback.vue";
 import { FEEDBACK_LOCK_MS } from "@composables/useBon";
-import { mount } from "@vue/test-utils";
+import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
@@ -24,8 +24,11 @@ const wrong: RoundEntry = {
   word: "Blubberkram",
 };
 
-function fb(last: RoundEntry, extra: { gameOver?: boolean; lives?: number } = {}) {
-  return mount(BonFeedback, { props: { gameOver: false, last, ...extra } });
+function fb(last: RoundEntry, extra: { gameOver?: boolean; hold?: boolean; lives?: number } = {}) {
+  return mount(BonFeedback, {
+    attachTo: document.body,
+    props: { gameOver: false, last, lives: 2, ...extra },
+  });
 }
 
 // jsdom has no PointerEvent, so a MouseEvent under the pointer event name stands in.
@@ -35,25 +38,69 @@ function fire(wrapper: ReturnType<typeof fb>, type: string, clientX = 0, pointer
   wrapper.find("section").element.dispatchEvent(event);
 }
 
+enableAutoUnmount(afterEach);
+
 describe("BonFeedback.vue", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it("emits next after exactly 900 ms when right", () => {
+  it("emits next after exactly 1400 ms when right", () => {
     const wrapper = fb(right);
-    vi.advanceTimersByTime(899);
+    vi.advanceTimersByTime(1399);
     expect(wrapper.emitted("next")).toBeUndefined();
     vi.advanceTimersByTime(1);
     expect(wrapper.emitted("next")).toHaveLength(1);
   });
 
-  it("emits next after 2500 ms when wrong, and for game over with the result hint", () => {
-    const wrapper = fb(wrong, { gameOver: true });
-    expect(wrapper.text()).toContain("Gleich kommt dein Ergebnis – tippen für sofort.");
-    vi.advanceTimersByTime(2499);
+  it.each([
+    ["wrong", wrong, false],
+    ["right but the game is over", right, true],
+  ])("emits next after 3200 ms when %s", (_, last, gameOver) => {
+    const wrapper = fb(last, { gameOver });
+    vi.advanceTimersByTime(3199);
     expect(wrapper.emitted("next")).toBeUndefined();
     vi.advanceTimersByTime(1);
     expect(wrapper.emitted("next")).toHaveLength(1);
+  });
+
+  it("holds the time while keyboard focus is inside", () => {
+    const wrapper = fb({ ...right, correct: false });
+    const link = wrapper.find("a").element;
+    // jsdom knows no :focus-visible.
+    const matches = vi.spyOn(link, "matches").mockReturnValue(true);
+    link.focus();
+    vi.advanceTimersByTime(10_000);
+    expect(wrapper.emitted("next")).toBeUndefined();
+    link.blur();
+    vi.advanceTimersByTime(1200);
+    expect(wrapper.emitted("next")).toHaveLength(1);
+    matches.mockRestore();
+  });
+
+  it("does not hold for a focus a click left behind", () => {
+    const wrapper = fb({ ...right, correct: false });
+    const link = wrapper.find("a").element;
+    vi.spyOn(link, "matches").mockReturnValue(false);
+    link.focus();
+    vi.advanceTimersByTime(3200);
+    expect(wrapper.emitted("next")).toHaveLength(1);
+  });
+
+  it("stands while held („Aufhören?“), drops taps, and goes on 1200 ms after", async () => {
+    const wrapper = fb(right);
+    await wrapper.setProps({ hold: true });
+    vi.advanceTimersByTime(10_000);
+    await wrapper.find("section").trigger("click");
+    expect(wrapper.emitted("next")).toBeUndefined();
+    await wrapper.setProps({ hold: false });
+    vi.advanceTimersByTime(1200);
+    expect(wrapper.emitted("next")).toHaveLength(1);
+  });
+
+  it("starts paused when it mounts held", () => {
+    const wrapper = fb(right, { hold: true });
+    vi.advanceTimersByTime(10_000);
+    expect(wrapper.emitted("next")).toBeUndefined();
   });
 
   it("pauses on pointerenter/pointerdown and continues 1200 ms after leave/up", async () => {
@@ -104,30 +151,38 @@ describe("BonFeedback.vue", () => {
   });
 
   it("copy for a right answer: Richtig!, Knorke from x3, points", () => {
-    expect(fb(right).text()).toContain("Richtig!");
-    expect(fb(right).text()).toContain("= großartig");
-    expect(fb(right).text()).toContain("+20 Punkte (×2)");
-    const streak = fb({ ...right, multiplier: 3, points: 30 });
-    expect(streak.text()).toContain("Knorke, weiter so!");
-    expect(fb({ ...right, multiplier: 1, points: 10 }).text()).toContain("+10 Punkte");
+    expect(fb(right).find("b").text()).toBe("Richtig!");
+    expect(fb(right).find(".fact").text()).toBe("großartig");
+    expect(fb(right).find(".delta").text()).toBe("+20 Punkte");
+    expect(
+      fb({ ...right, multiplier: 3, points: 30 })
+        .find("b")
+        .text(),
+    ).toBe("Knorke, weiter so!");
     expect(fb(right).find('section[data-state="right"]').exists()).toBe(true);
   });
 
   it.each([
-    [{ ...wrong }, "Dit Wort is erfunden – jibt’s nich."],
-    [{ ...wrong, category: "hochdeutsch" as const }, "Dit is Hochdeutsch, keen Berlinerisch."],
-    [{ ...right, correct: false }, "Dit is echtes Berlinerisch:"],
-  ])("wrong answer says the sentence for its category", (last, sentence) => {
+    [{ ...wrong }, "Dit Wort is erfunden."],
+    [{ ...wrong, category: "hochdeutsch" as const }, "Dit is Hochdeutsch."],
+    [{ ...right, correct: false }, "großartig"],
+  ])("wrong answer says what the word is", (last, fact) => {
     const wrapper = fb(last);
-    expect(wrapper.find(".c-bon-feedback .verdict").text()).toBe(sentence);
-    expect(wrapper.text()).toContain("Daneben!");
-    expect(wrapper.text()).toContain("−1 Leben · Serie futsch");
+    expect(wrapper.find(".fact").text()).toBe(fact);
+    expect(wrapper.find("b").text()).toBe("Daneben!");
+    expect(wrapper.find(".delta").text()).toBe("Ein Leben weg, die Serie beginnt neu");
     expect(wrapper.find('section[data-state="wrong"]').exists()).toBe(true);
+  });
+
+  it("says so on the last life", () => {
+    expect(fb(wrong, { gameOver: true, lives: 0 }).find(".delta").text()).toBe(
+      "Dit war dein letztes Leben",
+    );
   });
 
   it("links real words to their page in a new tab, others not", () => {
     const link = fb({ ...right, correct: false }).find("a");
-    expect(link.text()).toBe("Mehr zu „Knorke“ ↗");
+    expect(link.text()).toBe("Mehr zu Knorke");
     expect(link.attributes("href")).toBe("/wort/knorke");
     expect(link.attributes("target")).toBe("_blank");
     expect(link.attributes("rel")).toBe("noopener");
@@ -140,15 +195,18 @@ describe("BonFeedback.vue", () => {
       "Richtig! Knorke heißt großartig. Plus 20 Punkte.",
     );
     expect(fb(wrong, { lives: 1 }).find("[role=status]").text()).toBe(
-      "Daneben! Dit Wort is erfunden – jibt’s nich. Noch 1 Leben.",
+      "Daneben! Blubberkram ist erfunden. Noch 1 Leben.",
+    );
+    expect(fb(wrong, { lives: 0 }).find("[role=status]").text()).toBe(
+      "Daneben! Blubberkram ist erfunden. Keine Leben mehr.",
     );
   });
 
   it("the timer bar runs for the standing time", () => {
     const bar = (w: ReturnType<typeof fb>) =>
       w.find<HTMLElement>(".c-bon-feedback .timer").element.style.animationDuration;
-    expect(bar(fb(right))).toBe("900ms");
-    expect(bar(fb(wrong))).toBe("2500ms");
+    expect(bar(fb(right))).toBe("1400ms");
+    expect(bar(fb(wrong))).toBe("3200ms");
   });
 
   it("drops a tap in the lock window (the flip animation) without losing the timer, accepts one later", async () => {
@@ -156,7 +214,7 @@ describe("BonFeedback.vue", () => {
     vi.advanceTimersByTime(100);
     await early.find("section").trigger("click");
     expect(early.emitted("next")).toBeUndefined();
-    vi.advanceTimersByTime(2400);
+    vi.advanceTimersByTime(3100);
     expect(early.emitted("next")).toHaveLength(1);
 
     const late = fb(wrong);

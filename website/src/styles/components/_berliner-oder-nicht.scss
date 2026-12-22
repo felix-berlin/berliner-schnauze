@@ -1,94 +1,43 @@
 @use "@styles/mixins" as mx;
 
-@layer legacy {
-  // Game shell (docs/design/bon/SPEC.md §3).
-  .c-berliner-oder-nicht {
-    box-sizing: border-box;
-    padding: 1.5rem 1rem 3rem;
+// Page shell of the game (docs/design/bon-v2/SPEC.md A, E): content 1120px, the game itself 560px.
+// Parts: .inner with .crumbs, the current view (.game while playing) and the slotted start sections.
+@include mx.component("berliner-oder-nicht") {
+  :scope {
+    padding: var(--space-4) var(--space-4) var(--space-12);
     // The answered card flies out past the viewport edge (and stays there, hidden); that must not scroll the page sideways.
     overflow-x: clip;
-
-    @include mx.breakpoint("word") {
-      // One hint per input kind: swipe on touch widths, arrow keys from here on (bon-card, bon-feedback).
-      --bon-card-touch-display: none;
-      --bon-card-keys-display: block;
-      --bon-feedback-touch-display: none;
-      --bon-feedback-keys-display: block;
-
-      max-width: 1060px;
-      margin-inline: auto;
-      padding: 56px 24px 96px;
-    }
-
-    // Play stays in one narrow column on desktop so the eyes stay on the card.
-    &__game {
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-      max-width: 520px;
-      margin-inline: auto;
-
-      // The result has two columns on desktop.
-      &--wide {
-        max-width: none;
-      }
-    }
+    container: berliner-oder-nicht / inline-size;
   }
 
-  // Error state (Spec §8): the box and the retry control stack, the box keeps its stripe.
-  .c-bon-error {
+  .inner {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC A: content width 1120px
+    max-inline-size: 70rem;
+    margin-inline: auto;
+  }
+
+  .crumbs {
+    margin-block-end: var(--space-4);
+  }
+
+  .game {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 1rem;
+    gap: var(--space-4);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC E: game width 560px
+    max-inline-size: 35rem;
+    margin-inline: auto;
+    padding-block-start: var(--space-1);
   }
 
-  // Loading card (Spec §8): the skeleton reuses the card frame; its second line needs a width in the centred flex column.
-  .c-bon-card .card .c-skeleton[data-variant~="line"] {
-    inline-size: 40%;
-  }
-
-  // Same-document view transitions (docs/design/bon/SPEC.md §13), set up by `vt` in utils/viewTransition.ts:
-  // the transition type carries the kind (:active-view-transition-type). The page itself swaps at
-  // once; only the named parts move. Without type support `vt` runs no transition (no morph).
-  @media (prefers-reduced-motion: no-preference) {
-    :root:active-view-transition-type(start, over, next)::view-transition-old(root),
-    :root:active-view-transition-type(start, over, next)::view-transition-new(root) {
-      animation: none;
+  @container berliner-oder-nicht (inline-size >= 50.5rem) {
+    .inner {
+      padding-block: var(--space-4) var(--space-12);
     }
 
-    :root:active-view-transition-type(start)::view-transition-group(bon-card) {
-      animation-duration: 400ms;
-      animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-
-    :root:active-view-transition-type(over)::view-transition-group(bon-score) {
-      animation-duration: 550ms;
-      animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-
-    // Next card: the old one sinks, the new one rises.
-    :root:active-view-transition-type(next)::view-transition-old(bon-card) {
-      animation: c-bon-card-sink 220ms ease-in both;
-      mix-blend-mode: normal;
-    }
-
-    :root:active-view-transition-type(next)::view-transition-new(bon-card) {
-      animation: c-bon-card-rise 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-      mix-blend-mode: normal;
-    }
-  }
-
-  @keyframes c-bon-card-sink {
-    to {
-      opacity: 0;
-      transform: translateY(12px) scale(0.96);
-    }
-  }
-  @keyframes c-bon-card-rise {
-    from {
-      opacity: 0;
-      transform: translateY(20px) scale(0.95);
+    .game {
+      padding-block-start: var(--space-5);
+      gap: var(--space-6);
     }
   }
 }

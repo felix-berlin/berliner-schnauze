@@ -8,7 +8,7 @@ const samplePayload: BonSharePayload = {
   bestStreak: 5,
   correctAnswers: 8,
   date: "2026-06-23T10:00:00.000Z",
-  playerName: "Felix",
+  playerName: "Berta",
   score: 120,
   totalAnswered: 10,
 };
@@ -33,7 +33,8 @@ describe("BonShareView.vue", () => {
   it("shows error state when no r param", () => {
     const wrapper = mount(BonShareView);
     expect(wrapper.find('[role="alert"]').exists()).toBe(true);
-    expect(wrapper.text()).toContain("Kein gültiges Ergebnis");
+    expect(wrapper.find("h1").text()).toBe("Dit Ergebnis is weg");
+    expect(wrapper.text()).toContain("Der Link ist unvollständig oder wurde verändert.");
   });
 
   it("shows the error state without decoding when r has no values", async () => {
@@ -55,12 +56,12 @@ describe("BonShareView.vue", () => {
     >);
 
     const wrapper = mount(BonShareView);
-    expect(wrapper.find("dl").exists()).toBe(true);
+    expect(wrapper.find(".card").exists()).toBe(true);
     expect(wrapper.text()).toContain("120");
-    expect(wrapper.text()).toContain("Felix");
+    expect(wrapper.text()).toContain("Berta");
   });
 
-  it("shows Spielergebnis title without player name when playerName missing", async () => {
+  it("says Jemand when the link has no name", async () => {
     const { useUrlSearchParams } = await import("@vueuse/core");
     const { decodeShareHash } = await import("@utils/bonShare");
     vi.mocked(useUrlSearchParams).mockReturnValue({ r: "valid" } as ReturnType<
@@ -69,7 +70,7 @@ describe("BonShareView.vue", () => {
     vi.mocked(decodeShareHash).mockReturnValueOnce({ ...samplePayload, playerName: undefined });
 
     const wrapper = mount(BonShareView);
-    expect(wrapper.find("h1").text()).toBe("Spielergebnis");
+    expect(wrapper.find("h1").text()).toBe("Jemand fordert dich raus");
   });
 
   it("shows no offensive name from the link", async () => {
@@ -81,7 +82,7 @@ describe("BonShareView.vue", () => {
     vi.mocked(decodeShareHash).mockReturnValueOnce({ ...samplePayload, playerName: "H1tler" });
 
     const wrapper = mount(BonShareView);
-    expect(wrapper.find("h1").text()).toBe("Spielergebnis");
+    expect(wrapper.find("h1").text()).toBe("Jemand fordert dich raus");
     expect(wrapper.text()).not.toContain("H1tler");
   });
 
@@ -97,10 +98,10 @@ describe("BonShareView.vue", () => {
       vi.mocked(decodeShareHash).mockReturnValueOnce({ ...samplePayload, playerName });
 
       const wrapper = mount(BonShareView);
-      expect(wrapper.find("h1").text()).toBe("Spielergebnis");
+      expect(wrapper.find("h1").text()).toBe("Jemand fordert dich raus");
       expect(wrapper.text()).not.toContain("izaN");
       expect(wrapper.text()).not.toContain("DfA");
-      expect(wrapper.attributes("data-content-piece")).toBe("Score 120");
+      expect(wrapper.attributes("data-content-piece")).toBe("Spielergebnis");
     },
   );
 
@@ -114,33 +115,22 @@ describe("BonShareView.vue", () => {
     vi.mocked(decodeShareHash).mockReturnValueOnce({ ...samplePayload, playerName });
 
     const wrapper = mount(BonShareView);
-    expect(wrapper.find("h1").text()).toBe(`${playerName}s Spielergebnis`);
+    expect(wrapper.find("h1").text()).toBe(`${playerName} fordert dich raus`);
   });
 
-  it("computes accuracy percent correctly", async () => {
+  it("shows right answers, streak and the two ways on, without the name in the tracking", async () => {
     const { useUrlSearchParams } = await import("@vueuse/core");
     vi.mocked(useUrlSearchParams).mockReturnValue({ r: "valid" } as ReturnType<
       typeof useUrlSearchParams
     >);
 
     const wrapper = mount(BonShareView);
-    expect(wrapper.text()).toContain("80%");
-  });
-
-  it("shows zero accuracy when totalAnswered is 0", async () => {
-    const { useUrlSearchParams } = await import("@vueuse/core");
-    const { decodeShareHash } = await import("@utils/bonShare");
-    vi.mocked(useUrlSearchParams).mockReturnValue({ r: "valid" } as ReturnType<
-      typeof useUrlSearchParams
-    >);
-    vi.mocked(decodeShareHash).mockReturnValueOnce({
-      ...samplePayload,
-      correctAnswers: 0,
-      totalAnswered: 0,
-    });
-
-    const wrapper = mount(BonShareView);
-    expect(wrapper.text()).toContain("0%");
+    expect(wrapper.find(".card").text()).toContain("8 von 10 richtig, beste Serie 5");
+    expect(wrapper.find("a.c-button").attributes("href")).toBe("/games/berliner-oder-nicht#los");
+    expect(wrapper.find("a.c-textlink").attributes("href")).toBe(
+      "/games/berliner-oder-nicht/rangliste",
+    );
+    expect(wrapper.attributes("data-content-piece")).not.toContain("Berta");
   });
 
   it("renders formatted date", async () => {
@@ -153,7 +143,7 @@ describe("BonShareView.vue", () => {
     expect(wrapper.find(".c-bon-share-view .date").text()).toBeTruthy();
   });
 
-  it("formattedDate returns empty string when date is missing (covers line 62 early return)", async () => {
+  it("leaves the date out when the link has none", async () => {
     const { useUrlSearchParams } = await import("@vueuse/core");
     const { decodeShareHash } = await import("@utils/bonShare");
     vi.mocked(useUrlSearchParams).mockReturnValue({ r: "valid" } as ReturnType<
@@ -165,7 +155,7 @@ describe("BonShareView.vue", () => {
     });
 
     const wrapper = mount(BonShareView);
-    expect(wrapper.find(".c-bon-share-view .date").text()).toBe("");
+    expect(wrapper.find(".c-bon-share-view .date").exists()).toBe(false);
   });
 
   it("handles array r param by taking first value", async () => {
@@ -175,6 +165,6 @@ describe("BonShareView.vue", () => {
     } as unknown as ReturnType<typeof useUrlSearchParams>);
 
     const wrapper = mount(BonShareView);
-    expect(wrapper.find("dl").exists()).toBe(true);
+    expect(wrapper.find(".card").exists()).toBe(true);
   });
 });

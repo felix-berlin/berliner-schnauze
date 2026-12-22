@@ -1,16 +1,29 @@
 ---
+import '@styles/plugins/astro-breadcrumbs.scss';
 import BonLeaderboard from '@components/games/BonLeaderboard.vue'
 import Layout from '@layouts/Layout.astro'
+import '@styles/objects/_dot-ground.scss'
+import { Breadcrumbs } from 'astro-breadcrumbs';
+
+const crumbs = [
+  { href: '/', text: 'Start' },
+  { href: '/games/berliner-oder-nicht', text: 'Berliner oder nich?' },
+  { href: '/games/berliner-oder-nicht/rangliste', text: 'Rangliste' },
+];
 
 const page = {
   seo: {
-    opengraphDescription: 'Die Bestenliste von Berliner oder nicht? — wer kennt den Berliner Dialekt am besten?',
+    opengraphDescription: 'Die Rangliste von Berliner oder nich? Wer kennt den Berliner Dialekt am besten?',
   },
-  title: 'Rangliste – Berliner oder nicht? | Berliner Schnauze',
+  title: 'Rangliste: Berliner oder nich? | Berliner Schnauze',
 }
 // TODO(footer): game callout (leaderboard), copy still open (footer design doc); until then no callout.
 ---
 
-<Layout content={page} footerCallout='none'>
-  <BonLeaderboard client:load />
+<Layout bodyClasses='o-dot-ground' content={page} footerCallout='none'>
+  <BonLeaderboard client:load>
+    <Breadcrumbs slot='crumbs' ariaLabel='Brotkrumen' crumbs={crumbs} schemaJsonScript={false}>
+      <span aria-hidden='true' slot='separator'>/</span>
+    </Breadcrumbs>
+  </BonLeaderboard>
 </Layout>

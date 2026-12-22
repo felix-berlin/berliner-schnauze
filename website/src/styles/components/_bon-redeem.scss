@@ -1,0 +1,14 @@
+@use "@styles/mixins" as mx;
+
+// „Spielercode einlösen“ opening in place.
+@include mx.component("bon-redeem") {
+  :scope {
+    margin-block-start: var(--space-6);
+
+    > p {
+      margin: 0;
+      font-size: var(--font-size-md);
+      color: var(--color-warm-muted);
+    }
+  }
+}

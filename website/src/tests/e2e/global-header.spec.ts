@@ -52,7 +52,7 @@ test.describe("Header", () => {
     expect(sheet.x).toBe(0);
     expect(Math.abs(sheet.y - (await headerBottom(page)))).toBeLessThanOrEqual(1);
     for (const [name, href] of [
-      [/Berliner oder nicht/, "/games/berliner-oder-nicht"],
+      [/Berliner oder nich/, "/games/berliner-oder-nicht"],
       ["Magazin", "/magazin"],
       ["Wort vorschlagen", "/wort-vorschlagen"],
       ["Wort Index", "/wort"],

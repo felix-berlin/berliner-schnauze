@@ -49,7 +49,6 @@ export function useBon() {
   const multiplier = computed(() => computeMultiplier(streak.value));
   const card = ref<PublicCard | null>(null);
   const cardInStack = ref(0);
-  const stack = ref(0);
   const history = ref<RoundEntry[]>([]);
   const last = computed(() => history.value.at(-1) ?? null);
   const result = ref<FinishResult | undefined>();
@@ -68,6 +67,7 @@ export function useBon() {
   let upcoming: PublicCard[] | undefined;
   let prefetch: Promise<void> | undefined;
   let gameOver = false;
+  let saving = false;
   let busy = false;
   let ending = false;
   // Bumped by start(): replies of an earlier game must not touch the current one.
@@ -127,7 +127,7 @@ export function useBon() {
     finishing.value = false;
     upcoming = prefetch = undefined;
     token = "";
-    gameOver = busy = ending = false;
+    gameOver = busy = ending = saving = false;
     chain = Promise.resolve();
     phase.value = "loading";
     try {
@@ -137,7 +137,6 @@ export function useBon() {
       token = run.token;
       tag.value = run.tag;
       cards = run.cards;
-      stack.value = 1;
       showCard(1);
       trackEvent("Game", "Game Started", LABEL);
     } catch (e) {
@@ -189,10 +188,13 @@ export function useBon() {
     // Before the phase: the screen holds the game view while finishing (it morphs into the result).
     finishing.value = true;
     phase.value = "loading";
-    await saveResult();
-    if (g !== gen) return;
     // Decided after the queue settled: an in-flight answer may have been the third mistake.
+    await chain;
+    if (g !== gen) return;
     endedEarly.value = !gameOver;
+    // The server always rejects a run that was ended early, so it is never sent.
+    if (gameOver) await saveResult();
+    if (g !== gen) return;
     const stats = $bonStats.get();
     $bonStats.setKey("totalGamesPlayed", stats.totalGamesPlayed + 1);
     $bonStats.setKey(
@@ -200,11 +202,12 @@ export function useBon() {
       stats.totalCorrect + history.value.filter((e) => e.correct).length,
     );
     $bonStats.setKey("totalAnswered", stats.totalAnswered + history.value.length);
-    if (score.value > stats.highScore) {
+    // Only runs played to the end count as a record.
+    if (!endedEarly.value && score.value > stats.highScore) {
       $bonStats.setKey("highScore", score.value);
       trackEvent("Game", "New Highscore", LABEL, score.value);
     }
-    if (bestStreak.value > stats.bestStreak) {
+    if (!endedEarly.value && bestStreak.value > stats.bestStreak) {
       $bonStats.setKey("bestStreak", bestStreak.value);
       trackEvent("Game", "New Best Streak", LABEL, bestStreak.value);
     }
@@ -214,6 +217,8 @@ export function useBon() {
 
   /** Stores the run; a failure costs the ranking, not the result screen. */
   async function saveResult() {
+    if (saving) return; // a second tap on „Nochmal speichern“
+    saving = true;
     const g = gen;
     const name = $bonStats.get().playerName;
     try {
@@ -224,7 +229,11 @@ export function useBon() {
     } catch (e) {
       if (g !== gen) return;
       finishError.value = toBonError(e);
+      // Finish answers a stored run again, so its 409 only means the first call is still running.
+      if ((e as { status?: number }).status === 409) finishError.value.retryable = true;
       trackEvent("Game", "Finish Failed", LABEL, (e as { status?: number }).status ?? 0);
+    } finally {
+      if (g === gen) saving = false;
     }
   }
 
@@ -244,18 +253,17 @@ export function useBon() {
       try {
         await loadNext();
       } catch (e) {
-        if (g !== gen) return;
+        if (g !== gen || ending) return;
         return fail(() => {
           phase.value = "feedback";
           void advance();
         }, e);
       }
     }
-    if (g !== gen) return;
+    if (g !== gen || ending) return;
     if (!upcoming) return fail(start, new Error("empty stack"));
     cards = upcoming;
     upcoming = prefetch = undefined;
-    stack.value++;
     showCard(1);
   }
 
@@ -267,12 +275,20 @@ export function useBon() {
   }
 
   async function end() {
-    if (!token || ["intro", "over", "loading"].includes(phase.value)) return;
+    // While new cards load the run can end too; not while it starts or is already finishing.
+    if (!token || finishing.value || ["intro", "over"].includes(phase.value)) return;
     ending = true;
     await finish();
   }
 
+  /** Back to the start without a result: nothing was answered yet. */
+  function abort() {
+    gen++;
+    phase.value = "intro";
+  }
+
   return {
+    abort,
     advance,
     answer,
     bestStreak,
@@ -286,14 +302,12 @@ export function useBon() {
     history,
     last,
     lives,
-    multiplier,
     phase,
     previousHighScore,
     result,
     retry,
     retryFinish,
     score,
-    stack,
     start,
     streak,
     tag,

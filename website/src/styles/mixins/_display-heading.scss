@@ -1,0 +1,18 @@
+// Headings of the game pages (docs/design/bon-v2/SPEC.md A): the condensed face instead of the site's blackletter.
+@mixin display-heading {
+  font-family: var(--font-condensed);
+  font-weight: var(--font-weight-black);
+  line-height: 1.1;
+  letter-spacing: normal;
+}
+
+// The H1 of a game page; the wide layout sets --_size: 3.5rem (SPEC D).
+@mixin page-title {
+  --_size: 2.5rem; // SPEC D: H1 mobile
+
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--_size);
+
+  @include display-heading;
+}

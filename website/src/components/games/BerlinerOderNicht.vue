@@ -1,122 +1,98 @@
 <template>
   <div class="c-berliner-oder-nicht">
-    <BonIntro
-      v-if="view === 'intro'"
-      :high-score="stats.highScore"
-      :offline="!isOnline"
-      :link-redeem="linkRedeem"
-      @start="start"
-    />
+    <div class="inner">
+      <!-- Hidden, not removed: the server-rendered trail comes in as a slot. -->
+      <div class="crumbs" data-slot :hidden="view !== 'intro' && view !== 'over'">
+        <slot name="crumbs" />
+      </div>
 
-    <div
-      v-else
-      :class="[
-        'c-berliner-oder-nicht__game',
-        view === 'over' && 'c-berliner-oder-nicht__game--wide',
-      ]"
-    >
-      <h1 v-if="view !== 'over'" class="u-sr-only">Berliner oder nicht? – Spiel läuft</h1>
+      <BonStart
+        v-if="view === 'intro'"
+        :high-score="mounted ? stats.highScore : 0"
+        :offline="!isOnline"
+        :link-redeem="linkRedeem"
+        :probe="probe"
+        @start="startGame"
+        @close-redeem="linkRedeem = false"
+      />
 
-      <template v-if="view === 'play' || view === 'feedback'">
-        <BonHUD :lives="lives" :score="score" :streak="streak" :player-label="playerLabel" />
+      <div v-else-if="view !== 'over'" class="game">
+        <h1 class="u-sr-only">Berliner oder nich? Spiel läuft</h1>
+        <BonHUD :lives="lives" :score="score" :streak="streak" />
         <BonCard
-          v-if="card"
-          :word="card.word"
-          :card-in-stack="cardInStack"
-          :stack="stack"
-          :show-swipe-hint="stack === 1 && cardInStack === 1 && !stats.hasSeenIntro"
+          :state="cardState"
+          :word="card?.word ?? ''"
+          :number="history.length + (view === 'feedback' ? 0 : 1)"
+          :show-swipe-hint="history.length === 0 && !stats.hasSeenIntro"
           :locked="locked"
+          :chosen="last ? last.correct === last.isReal : undefined"
+          :answered="history.length > 0"
+          :last-life="lives === 0"
+          :error="error"
           @answer="onAnswer"
-          @end="end"
+          v-model:asking="asking"
+          @end="onEnd"
+          @retry="retry"
         >
-          <template v-if="view === 'feedback' && last" #feedback>
-            <BonFeedback :last="last" :game-over="lives === 0" :lives="lives" @next="advance" />
-          </template>
+          <BonFeedback
+            v-if="view === 'feedback' && last"
+            :key="history.length"
+            :last="last"
+            :game-over="lives === 0"
+            :lives="lives"
+            :hold="asking"
+            @next="advance"
+          />
         </BonCard>
-      </template>
-
-      <div v-else-if="view === 'loading'" class="c-bon-card">
-        <section class="card" aria-busy="true">
-          <p class="t-small" role="status">
-            {{
-              finishing
-                ? "Ergebnis wird jeladen …"
-                : stack > 0
-                  ? `Stapel ${stack} jeschafft – neue Karten werden jemischt …`
-                  : "Karten werden jemischt …"
-            }}
-          </p>
-          <span class="c-skeleton" data-variant="title" aria-hidden="true" />
-          <span class="c-skeleton" data-variant="line" aria-hidden="true" />
-        </section>
-        <div class="answers">
-          <button class="c-choice" type="button" aria-disabled="true">
-            <span aria-hidden="true">←</span> Nee, nich Berlinerisch
-          </button>
-          <button class="c-choice" type="button" aria-disabled="true">
-            Ja, Berlinerisch <span aria-hidden="true">→</span>
-          </button>
-        </div>
       </div>
 
-      <div v-else-if="view === 'error'" class="c-bon-error">
-        <div class="c-state" data-variant="error" role="alert">
-          <AlertIcon width="18" height="18" aria-hidden="true" />
-          <span class="body">
-            <b>Ditt hat nich jeklappt.</b>
-            <span v-if="error?.retryable !== false">
-              Die Karten wollten leider nich kommen. Deine Punkte und Leben bleiben – versuch’s
-              gleich nochmal.
-            </span>
-            <span v-else>{{ error.message }} Dit Spiel jeht nich weiter.</span>
-          </span>
-        </div>
-        <button class="c-choice" type="button" @click="retry">
-          {{ error?.retryable === false ? "Neues Spiel" : "Nochmal versuchen" }}
-        </button>
-      </div>
+      <BonResult
+        v-else
+        :result="result"
+        :history="history"
+        :score="score"
+        :best-streak="bestStreak"
+        :previous-high-score="previousHighScore"
+        :player-name="stats.playerName"
+        :tag="tag"
+        :ended-early="endedEarly"
+        :finish-error="finishError"
+        @restart="start"
+        @retry-finish="retryFinish"
+      />
 
-      <template v-else-if="view === 'over'">
-        <BonResult
-          :result="result"
-          :history="history"
-          :score="score"
-          :best-streak="bestStreak"
-          :previous-high-score="previousHighScore"
-          :player-name="stats.playerName"
-          :tag="tag"
-          :ended-early="endedEarly"
-          :finish-error="finishError"
-          @restart="start"
-          @retry-finish="retryFinish"
-        />
-      </template>
+      <!-- Server rendered sections of the start; hidden (not just covered) while playing (SPEC L1). -->
+      <div :hidden="view !== 'intro'" data-slot>
+        <slot />
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import type { BonCard as TrialCard } from "payload-app/home-stats-load";
+
 import BonCard from "@components/games/BonCard.vue";
 import BonFeedback from "@components/games/BonFeedback.vue";
 import BonHUD from "@components/games/BonHUD.vue";
-import BonIntro from "@components/games/BonIntro.vue";
 import BonResult from "@components/games/BonResult.vue";
+import BonStart from "@components/games/BonStart.vue";
 import { CARD_LOCK_MS, FEEDBACK_LOCK_MS, useBon } from "@composables/useBon";
 import { useStore } from "@nanostores/vue";
 import { hasRedeemCode } from "@services/bonPlayerApi.ts";
 import { $bonStats } from "@stores/bonStats";
 import { vt } from "@utils/viewTransition";
 import { useEventListener, useOnline, useTimeoutFn, useVibrate } from "@vueuse/core";
-import { ANONYM, cleanName } from "payload-app/bon-names";
-import AlertIcon from "virtual:icons/lucide/circle-alert";
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
+
+defineProps<{ probe?: TrialCard | null }>();
 
 const {
+  abort,
   advance,
   answer,
   bestStreak,
   card,
-  cardInStack,
   end,
   endedEarly,
   error,
@@ -131,22 +107,31 @@ const {
   retry,
   retryFinish,
   score,
-  stack,
   start,
   streak,
   tag,
 } = useBon();
 
 const stats = useStore($bonStats);
-// An offensive local name must not show up here either; nameless players are told apart by the tag.
-const playerLabel = computed(() => {
-  const name = cleanName(stats.value.playerName.trim());
-  return name && name !== ANONYM ? name : `${ANONYM}${tag.value ? ` #${tag.value}` : ""}`;
-});
 const isOnline = useOnline();
-// Peeked, not taken: BonPlayerCode inside the intro redeems the code itself.
-const linkRedeem = hasRedeemCode();
 const { vibrate } = useVibrate();
+
+// The server knows neither the stored stats nor the link code: both show only after mounting.
+const mounted = ref(false);
+const linkRedeem = ref(false);
+
+function startGame() {
+  if (!isOnline.value) return;
+  linkRedeem.value = false;
+  void start();
+}
+
+// „Herausforderung annehmen“ and „Weiterspielen“ start at once (SPEC L3); the anchor goes.
+function startFromHash() {
+  if (location.hash !== "#los") return;
+  window.history.replaceState(window.history.state, "", location.pathname + location.search);
+  startGame();
+}
 
 // Spec §7 input lock, as long as the animation (§13): answers stay closed from the first answer
 // until the next card has risen; "next" stays closed while the feedback flies out and flips in.
@@ -158,6 +143,8 @@ const { start: unlockAnswers } = useTimeoutFn(() => (locked.value = false), CARD
 const { start: unlockNext } = useTimeoutFn(() => (nextLocked.value = false), FEEDBACK_LOCK_MS, {
   immediate: false,
 });
+// While „Aufhören?“ is open nothing answers and the time stands.
+const asking = ref(false);
 
 // What the screen shows. It follows `phase`, but intro and the game stay up while the first
 // cards or the result load, so "Los jeht's" and the HUD score can morph (Spec §13).
@@ -171,6 +158,7 @@ watch(
       (was === "intro" || (finishing.value && ["play", "feedback"].includes(was)))
     )
       return;
+    if (p === "over" || p === "intro") asking.value = false;
     const dir =
       p === "over"
         ? "over"
@@ -185,8 +173,15 @@ watch(
   { flush: "sync" },
 );
 
+const cardState = computed(() => {
+  if (view.value === "feedback") return "feedback";
+  if (view.value === "loading") return "loading";
+  if (view.value === "error") return "error";
+  return "question";
+});
+
 function onAnswer(guessedReal: boolean) {
-  if (locked.value) return;
+  if (locked.value || asking.value) return;
   locked.value = true;
   if (!stats.value.hasSeenIntro) $bonStats.setKey("hasSeenIntro", true);
   void answer(guessedReal);
@@ -197,23 +192,12 @@ function onNext() {
   if (!nextLocked.value) void advance();
 }
 
-// Registered with VueUse: removed on unmount, so keys only work while the game is mounted.
-useEventListener(document, "keydown", (e: KeyboardEvent) => {
-  const inFeedback = phase.value === "feedback";
-  if (!(inFeedback || (phase.value === "play" && card.value))) return;
-  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  const el = e.target as HTMLElement | null;
-  if (el?.closest("input, textarea, select, [contenteditable]")) return;
-  if (inFeedback) {
-    // Links and the end link keep their own Enter/Space.
-    const own = ["Enter", " "].includes(e.key) && el?.closest("a, .c-textlink");
-    if (!own && ["ArrowLeft", "ArrowRight", "Enter", " "].includes(e.key)) {
-      e.preventDefault();
-      onNext();
-    }
-  } else if (e.key === "ArrowLeft") onAnswer(false);
-  else if (e.key === "ArrowRight") onAnswer(true);
-});
+// Nothing answered: straight back to the start. Otherwise the server gets no unfinished run either.
+function onEnd() {
+  asking.value = false;
+  if (history.value.length === 0) abort();
+  else void end();
+}
 
 watch(
   phase,
@@ -230,8 +214,37 @@ watch(
 watch(last, (entry) => {
   if (entry) vibrate(entry.correct ? [50] : [80, 60, 80]);
 });
+
+onMounted(() => {
+  mounted.value = true;
+  // Peeked, not taken: BonPlayerCode inside the start reads the code itself.
+  linkRedeem.value = hasRedeemCode();
+
+  // Registered with VueUse: removed on unmount, so keys only work while the game is mounted.
+  useEventListener(document, "keydown", (e: KeyboardEvent) => {
+    const inFeedback = phase.value === "feedback";
+    if (asking.value || !(inFeedback || (phase.value === "play" && card.value))) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const el = e.target as HTMLElement | null;
+    if (el?.closest("input, textarea, select, [contenteditable]")) return;
+    if (inFeedback) {
+      // Links and the end link keep their own Enter/Space.
+      const own = ["Enter", " "].includes(e.key) && el?.closest("a, .c-textlink");
+      if (!own && ["ArrowLeft", "ArrowRight", "Enter", " "].includes(e.key)) {
+        e.preventDefault();
+        onNext();
+      }
+    } else if (e.key === "ArrowLeft") onAnswer(false);
+    else if (e.key === "ArrowRight") onAnswer(true);
+  });
+
+  // „Los jeht’s“ after a redeemed code sets the anchor on this very page, without a reload.
+  useEventListener(window, "hashchange", startFromHash);
+  startFromHash();
+});
 </script>
 
 <style lang="scss">
 @use "@styles/components/berliner-oder-nicht";
+@use "@styles/objects/bon-game-motion";
 </style>

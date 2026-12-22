@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({
   applyPlayerStats: vi.fn(),
   createPlayerCode: vi.fn(),
+  fetchPlayerName: vi.fn(),
   playerLink: (c: string) => `http://x/games/berliner-oder-nicht#code=${c}`,
   redeemPlayerCode: vi.fn(),
   takeRedeemCode: vi.fn(),
@@ -43,11 +44,11 @@ beforeEach(() => {
 describe("1 no code yet", () => {
   it("offers to get a code or to enter one", () => {
     const w = mount(BonPlayerCode);
-    expect(w.get("h2").text()).toBe("Auf anderem Jerät weiterspielen");
-    expect(w.get("[data-test=get]").classes()).toContain("c-choice");
+    expect(w.get("h2").text()).toBe("Auf einem anderen Gerät weiterspielen");
+    expect(w.get("[data-test=get]").classes()).toContain("c-button");
     expect(w.get("[data-test=get]").text()).toBe("Spielercode holen");
     expect(w.get("[data-test=show-redeem]").classes()).toContain("c-textlink");
-    expect(w.get("[data-test=show-redeem]").text()).toBe("Hab schon ’n Code");
+    expect(w.get("[data-test=show-redeem]").text()).toBe("Ich hab schon einen");
   });
 
   it("starts in the redeem form with mode=redeem", () => {
@@ -78,7 +79,7 @@ describe("1 no code yet", () => {
 describe("2 code shown", () => {
   it("names the player, splits the code into 3 blocks and spells it for screen readers", async () => {
     const w = await showCode({ attachTo: document.body });
-    expect(w.get("h2").text()).toBe("Dein Spielercode für Ede:");
+    expect(w.get("h2").text()).toBe("Dein Spielercode");
     const code = w.get("[data-test=code]");
     expect(code.findAll("span").map((b) => b.text())).toEqual(["K7QD", "M2X9", "ZT4B"]);
     expect(code.attributes("aria-label")).toBe("K 7 Q D, M 2 X 9, Z T 4 B");
@@ -86,18 +87,11 @@ describe("2 code shown", () => {
     w.unmount();
   });
 
-  it("falls back to Anonym without a stored name", async () => {
-    $bonStats.setKey("playerName", "");
-    const w = await showCode();
-    expect(w.get("h2").text()).toBe("Dein Spielercode für Anonym:");
-  });
-
-  it("shows the warning", async () => {
+  it("warns that the code is the player", async () => {
     const w = await showCode();
     expect(w.text()).toContain(
-      "Wer diesen Code hat, kann deinen Namen und deine Ergebnisse nutzen.",
+      "Wer diesen Code hat, kann unter deinem Namen spielen. Schreib ihn dir auf und gib ihn nicht weiter.",
     );
-    expect(w.text()).toContain("Schreib ihn dir auf – und zeig den QR-Code nich rum.");
   });
 
   it("copies the code, flips the label and announces it", async () => {
@@ -155,7 +149,7 @@ describe("2b QR code", () => {
     expect(qr.attributes("role")).toBe("img");
     expect(qr.attributes("aria-label")).toBeTruthy();
     expect(qr.html()).toContain("<svg");
-    expect(w.text()).toContain("Mit dem Handy scannen – dann biste dort gleich als Ede drin.");
+    expect(w.text()).toContain("Mit dem Handy scannen, dann bist du dort gleich als Ede drin.");
     expect(w.get("[data-test=qr-toggle]").text()).toBe("QR-Code ausblenden");
   });
 
@@ -174,7 +168,7 @@ describe("2b QR code", () => {
     const w = await showCode();
     await w.get("[data-test=qr-toggle]").trigger("click");
     await flushPromises();
-    expect(w.get("[data-test=error]").text()).toContain("Den QR-Code kriegen wa jerade nich hin.");
+    expect(w.get("[data-test=error]").text()).toContain("Der QR-Code klappt gerade nicht.");
   });
 });
 
@@ -188,9 +182,7 @@ describe("3 redeem", () => {
     expect(input.attributes("spellcheck")).toBe("false");
     const ids = input.attributes("aria-describedby")!.split(" ");
     expect(ids).toHaveLength(2);
-    expect(w.get(`#${ids[0]}`).text()).toBe(
-      "Groß- und Kleinschreibung, Leerzeichen und Bindestriche sind egal.",
-    );
+    expect(w.get(`#${ids[0]}`).text()).toBe("Groß und klein, Leerzeichen und Striche sind egal.");
     expect(w.get(`#${ids[1]}`).attributes("aria-live")).toBe("assertive");
     expect(w.get("label").text()).toBe("Spielercode");
   });
@@ -205,12 +197,12 @@ describe("3 redeem", () => {
     expect(w.text()).toContain("Willkommen zurück, Berta!");
   });
 
-  it.each(["Anonym", ""])("welcomes a player named %j as Spieler", async (playerName) => {
+  it.each(["Anonym", ""])("greets a player named %j without a name", async (playerName) => {
     api.redeemPlayerCode.mockResolvedValue({ ...stats, playerName });
     const w = mount(BonPlayerCode);
     await w.get("[data-test=show-redeem]").trigger("click");
     await submit(w, CODE);
-    expect(w.text()).toContain("Willkommen zurück, Spieler!");
+    expect(w.text()).toContain("Willkommen zurück!");
   });
 
   it("rejects a malformed code without asking the server", async () => {
@@ -260,10 +252,7 @@ describe("3a wrong code", () => {
     expect(w.get("input").attributes("aria-invalid")).toBe("true");
     const error = w.get("[data-test=error]");
     expect(error.attributes("aria-live")).toBe("assertive");
-    expect(error.get(".c-state[data-variant~='error']").text()).toContain(
-      "Den Code kenn ick nich.",
-    );
-    expect(error.text()).toContain("Guck nochmal jenau hin – vielleicht ’n Zeichen vertippt?");
+    expect(error.text()).toContain("Den Code kenn ick nich. Schau noch mal genau hin.");
     expect(w.get("input").element.value).toBe(CODE);
   });
 });
@@ -273,9 +262,8 @@ describe("3b locked", () => {
     api.redeemPlayerCode.mockRejectedValue(failure("Zu viele Anfragen", 429));
     const w = mount(BonPlayerCode, { props: { mode: "redeem" } });
     await submit(w, CODE);
-    expect(w.get("[data-test=error]").text()).toContain("Zu ville Versuche.");
-    expect(w.get("[data-test=error]").text()).toContain(
-      "Mach ma Pause und probier’s in 10 Minuten nochmal.",
+    expect(w.get("[data-test=error]").text()).toBe(
+      "Zu ville Versuche. In 10 Minuten geht es wieder.",
     );
     expect(w.get("[data-test=submit]").attributes("aria-disabled")).toBe("true");
     await w.get("form").trigger("submit");
@@ -284,31 +272,64 @@ describe("3b locked", () => {
 });
 
 describe("4 success", () => {
-  it("shows the success box in the persistent live region and focuses it", async () => {
+  it("announces the welcome in the persistent live region and focuses the message", async () => {
     api.redeemPlayerCode.mockResolvedValue(stats);
     const w = mount(BonPlayerCode, { attachTo: document.body, props: { mode: "redeem" } });
     const region = w.get("[data-test=status]").element;
     await submit(w, CODE);
     expect(w.get("[data-test=status]").element).toBe(region);
-    expect(w.get("[data-test=status] .c-state[data-variant~='done']").text()).toContain(
-      "Willkommen zurück, Berta!",
-    );
-    expect(region.textContent).toContain(
-      "Dein Name und deine Ergebnisse sind jetzt in diesem Browser.",
-    );
-    expect(region.textContent).toContain("Bestes Ergebnis: 200");
-    expect(document.activeElement).toBe(region);
+    expect(region.textContent).toBe("Willkommen zurück, Berta!");
+    const done = w.get("[data-test=done]");
+    expect(done.text()).toContain("Dein Name und deine Ergebnisse sind jetzt auch hier.");
+    expect(done.text()).toContain("Dein Rekord: 200 Punkte.");
+    expect(document.activeElement).toBe(done.element);
     w.unmount();
   });
 
-  it("offers Weiterspielen in redeem mode, which closes the card", async () => {
+  it("emits play from Los jeht’s", async () => {
     api.redeemPlayerCode.mockResolvedValue(stats);
     const w = mount(BonPlayerCode, { props: { mode: "redeem" } });
     await submit(w, CODE);
     const go = w.get("[data-test=continue]");
-    expect(go.attributes("data-variant")).toContain("primary");
+    expect(go.text()).toBe("Los jeht’s");
     await go.trigger("click");
-    expect(w.emitted("close")).toHaveLength(1);
+    expect(w.emitted("play")).toHaveLength(1);
+  });
+});
+
+describe("4b somebody plays here already", () => {
+  const warning = (who: string) =>
+    `Hier spielt schon ${who}. Hol dir vorher dessen Code, sonst kommst du nicht mehr an die Ergebnisse.`;
+
+  it.each([
+    [{ name: "Ede", tag: "K7QX" }, "Ede"],
+    [{ name: "Anonym", tag: "K7QX" }, "Anonym #K7QX"],
+  ])("warns before redeeming over %j", async (player, who) => {
+    api.fetchPlayerName.mockResolvedValue(player);
+    const w = mount(BonPlayerCode, { props: { mode: "redeem" } });
+    await flushPromises();
+    expect(w.get("[data-test=playing-as]").text()).toBe(warning(who));
+  });
+
+  it("warns when the form is opened by hand, not before", async () => {
+    api.fetchPlayerName.mockResolvedValue({ name: "Ede" });
+    const w = mount(BonPlayerCode);
+    await flushPromises();
+    expect(api.fetchPlayerName).not.toHaveBeenCalled();
+    await w.get("[data-test=show-redeem]").trigger("click");
+    await flushPromises();
+    expect(w.get("[data-test=playing-as]").text()).toBe(warning("Ede"));
+  });
+
+  it("stays quiet without a player, and warns in general terms when the lookup fails", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    api.fetchPlayerName.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("down"));
+    const quiet = mount(BonPlayerCode, { props: { mode: "redeem" } });
+    await flushPromises();
+    expect(quiet.find("[data-test=playing-as]").exists()).toBe(false);
+    const failed = mount(BonPlayerCode, { props: { mode: "redeem" } });
+    await flushPromises();
+    expect(failed.get("[data-test=playing-as]").text()).toContain("Falls hier schon jemand spielt");
   });
 });
 
@@ -320,11 +341,12 @@ describe("5 link", () => {
     await flushPromises();
     expect(api.redeemPlayerCode).not.toHaveBeenCalled();
     expect(w.get("input").element.value).toBe(CODE);
+    expect(w.text()).toContain("Der Code kommt aus einem Link.");
     await w.get("form").trigger("submit");
     await flushPromises();
     expect(api.redeemPlayerCode).toHaveBeenCalledWith(CODE);
     expect(w.text()).toContain("Willkommen zurück, Berta!");
-    expect(w.text()).toContain("Der Link hat dich anjemeldet.");
+    expect(w.text()).toContain("Willkommen zurück, Berta!");
   });
 
   it("prefills the input and shows the error when the link code fails, so it stays retryable", async () => {

@@ -1,150 +1,283 @@
 @use "@styles/mixins" as mx;
 @use "@sass-butler/mixins" as butler-mx;
-@use "section-card";
 
-// Leaderboard page (docs/design/bon/SPEC.md §3/§11): list on narrow screens, from 48rem width (the
-// 808px word breakpoint minus the body gutters) table card + 300px side column.
-// Parts: .inner (padding and layout, since the root is the container), .header (.titlebar with the
-// band title, .periods of c-choice), .columns with the ranking card (c-bon-ranking) and .aside
-// (data-state="first": without a cookie it comes first on narrow screens; the "Dein Platz" card is
-// c-bon-me, then .note), and .sticky (.sticky-rank, .sticky-text, .sticky-jump).
+// Leaderboard (docs/design/bon-v2/SPEC.md H). Parts: .inner with the crumbs, .header (.title, .lead, .periods), .columns
+// (data-state="first": not played yet, the box comes first on mobile) with .board (.row (data-kind="head") of .rank,
+// .name > .you, .sub, .metric, .score; .list, .gap, .footer, .skeleton > .skeleton-row, .empty) and .aside > .mine
+// (.mine-title, .place), then the .sticky bar (.sticky-rank, .sticky-text).
 @include mx.component("bon-leaderboard") {
   :scope {
-    --_title-wide: 3rem; // page headline, above the type scale
-    --_end-room: 96px; // room below the wide page, above the space scale
-    --_sticky-shadow: 0 -4px 8px var(--color-shadow-strong); // colour inventory R21, merged into R20
-    --_sticky-in: 350ms; // docs/design/bon/SPEC.md §13 slide-in (choreography, not a duration token)
-    --_sticky-delay: 200ms;
+    --_stripe: 4px;
 
+    padding: var(--space-4) var(--space-4) var(--space-12);
     container: bon-leaderboard / inline-size;
   }
 
   .inner {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-5);
-    padding: var(--space-5) var(--space-4) var(--space-8);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC A: content width 1120px
+    max-inline-size: 70rem;
+    margin-inline: auto;
   }
 
   .header {
-    --textlink-place-self: start;
-
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
+    margin-block-start: var(--space-4);
+
+    p {
+      margin: 0;
+    }
   }
 
-  .titlebar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-2) var(--space-6);
+  .title {
+    @include mx.page-title;
+  }
+
+  .lead {
+    color: var(--color-warm-muted);
   }
 
   .periods {
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- a size, no token scale for heights (period chips)
-    --choice-min-block-size: 2.5rem;
-    --choice-padding-inline: var(--space-2);
+    --choice-min-block-size: var(--size-tap-target);
+    --choice-padding-inline: var(--space-4);
+    --choice-font-size: var(--font-size-base);
+    --choice-background: transparent;
 
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1);
+    gap: var(--space-2);
   }
 
   .columns {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
-  }
+    gap: var(--space-8);
+    margin-block-start: var(--space-5);
 
-  .aside {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-
-    &[data-state="first"] {
+    &[data-state="first"] .aside {
       order: -1;
     }
   }
 
-  @container bon-leaderboard (inline-size >= 48rem) {
-    .inner {
-      // Sheet section cards get more room.
-      --section-card-gutter: var(--space-6);
-      --section-card-header-block: var(--space-4);
+  .row {
+    @include mx.rank-row;
 
-      gap: var(--space-6);
-      max-inline-size: 1160px;
-      margin-inline: auto;
-      padding: var(--space-8) var(--space-6) var(--_end-room);
-    }
-
-    .header {
-      --band-font-size: var(--_title-wide);
-    }
-
-    .periods {
-      --choice-padding-inline: var(--space-3);
-
-      gap: var(--space-2);
-    }
-
-    .columns {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 300px;
-      gap: var(--space-8);
-      align-items: start;
-    }
-
-    .aside[data-state="first"] {
-      order: 0;
+    &[data-kind="head"] {
+      min-block-size: 2.5rem;
+      font-size: var(--font-size-sm);
+      color: var(--color-warm-muted);
     }
   }
 
-  .note {
+  .list {
     margin: 0;
+    padding: 0;
+    border-block-start: 1px solid var(--color-border-card);
+    list-style: none;
+    view-transition-name: lb-list;
+  }
+
+  .gap {
+    min-block-size: 2.25rem;
+    text-align: center;
+    color: var(--color-warm-muted);
+  }
+
+  .rank {
+    font-size: var(--font-size-xl);
+    text-align: end;
+
+    &[data-state="top"] {
+      font-size: var(--font-size-2xl);
+      color: var(--color-text-accent);
+    }
+
+    @include mx.display-heading;
+  }
+
+  .row[data-kind="head"] .rank {
+    font-size: inherit;
+    font-family: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+  }
+
+  .name {
+    min-inline-size: 0;
+    font-weight: var(--font-weight-bold);
+    overflow-wrap: anywhere;
+
+    .you,
+    small {
+      font-weight: var(--font-weight-regular);
+      font-size: var(--font-size-sm);
+      color: var(--color-warm-muted);
+    }
+
+    .you {
+      margin-inline-start: var(--space-1);
+    }
+
+    small {
+      display: block;
+    }
+  }
+
+  .metric {
+    display: none;
+    text-align: end;
+  }
+
+  .score {
+    font-size: var(--font-size-xl);
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+
+    @include mx.display-heading;
+  }
+
+  .row[data-kind="head"] .score {
+    font-size: inherit;
+    font-family: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+  }
+
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-6);
+    padding-block-start: var(--space-2);
+  }
+
+  .skeleton-row {
+    display: grid;
+    grid-template-columns: 2rem 1fr 3rem;
+    gap: var(--space-3);
+    align-items: center;
+    min-block-size: 3.5rem;
+    border-block-end: 1px solid var(--color-border-card);
+  }
+
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding-block: var(--space-4);
+  }
+
+  .mine {
+    --bon-name-padding: 0;
+    --bon-name-border: none;
+
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+    padding: var(--space-5) var(--space-6);
+    border: 1px solid var(--color-border-card);
+    border-radius: var(--radius-sm);
+    background: var(--color-warm-sheet);
+
+    p {
+      margin: 0;
+    }
+  }
+
+  .mine-title {
+    margin: 0;
+    font-size: var(--font-size-2xl);
+    color: var(--color-text-strong);
+
+    @include mx.display-heading;
+  }
+
+  .place {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+
+    b {
+      --_size: 3.5rem; // mock
+
+      font-family: var(--font-condensed);
+      font-size: var(--_size);
+      font-weight: var(--font-weight-black);
+      line-height: 1;
+      color: var(--color-text-strong);
+    }
   }
 
   .sticky {
     position: sticky;
     inset-block-end: 0;
-    z-index: var(--z-sticky);
+    z-index: var(--z-raised);
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-4);
+    margin-block-start: var(--space-4);
     margin-inline: calc(-1 * var(--space-4));
-    padding: var(--space-3) var(--space-4);
-    background: var(--color-surface-paper);
-    border-block-start: 1px dashed var(--color-border-card);
-    box-shadow: var(--_sticky-shadow);
+    padding: var(--space-2) var(--space-4);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- clears the home indicator
+    padding-block-end: max(var(--space-2), env(safe-area-inset-bottom, 0px));
+    border-block-start: 1px solid var(--color-border-card);
+    background: var(--color-warm-sheet);
 
-    // Slides up from the bottom once the page is loaded (docs/design/bon/SPEC.md §13).
     @include butler-mx.feature("motion") {
-      animation: c-bon-leaderboard-sticky-in var(--_sticky-in) cubic-bezier(0.2, 0.8, 0.2, 1)
-        var(--_sticky-delay) both;
+      animation: c-bon-leaderboard-sticky-in var(--duration-base) var(--ease-standard);
     }
   }
 
   .sticky-rank {
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-black);
-    color: var(--color-text-accent);
+    font-size: var(--font-size-2xl);
+    color: var(--color-text-strong);
+
+    @include mx.display-heading;
   }
 
   .sticky-text {
     display: flex;
+    flex: 1;
     flex-direction: column;
-    min-inline-size: 0;
-    line-height: 1.3;
+    line-height: 1.35;
 
-    b {
-      color: var(--color-text-strong);
+    small {
+      font-size: var(--font-size-sm);
+      color: var(--color-warm-muted);
     }
   }
 
-  .sticky-jump {
-    margin-inline-start: auto;
-    white-space: nowrap;
+  @container bon-leaderboard (inline-size >= 50.5rem) {
+    .title {
+      --_size: 3.5rem; // SPEC D: H1
+    }
+
+    .columns {
+      display: grid;
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC H: raster 1fr | 300px
+      grid-template-columns: minmax(0, 1fr) 18.75rem;
+      gap: var(--space-16);
+      align-items: start;
+
+      &[data-state="first"] .aside {
+        order: 0;
+      }
+    }
+
+    .row {
+      grid-template-columns: 3.25rem minmax(0, 1fr) 4.75rem 3.75rem 6.25rem 4.75rem;
+    }
+
+    .metric {
+      display: block;
+    }
+
+    .name .sub {
+      display: none;
+    }
   }
 }
