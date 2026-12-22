@@ -175,11 +175,16 @@ test.describe("Einstellungen (/settings)", () => {
         await remember(page);
         await page.goto(path);
         if (path === "/settings/cache") {
-          await page.evaluate(async () => {
-            await (await caches.open("pages")).put("/wort/stulle", new Response("x"));
-          });
-          await page.reload();
-          await page.locator("summary", { hasText: "Besuchte Seiten" }).click();
+          const row = page.locator("summary", { hasText: "Besuchte Seiten" });
+          // No reload: WebKit's ephemeral context drops the cache with the page. The page reads again on visibilitychange.
+          await expect(async () => {
+            await page.evaluate(async () => {
+              await (await caches.open("pages")).put("/wort/stulle", new Response("x"));
+              document.dispatchEvent(new Event("visibilitychange"));
+            });
+            await expect(row).toBeVisible({ timeout: 1000 });
+          }).toPass();
+          await row.click();
           await expect(
             page.getByRole("group", { name: "Inhalt von Besuchte Seiten" }),
           ).toBeVisible();

@@ -53,7 +53,8 @@ const render = (): void => {
     "error-callback": fail,
     "expired-callback": () => emit("token", ""),
     sitekey: siteKey,
-    theme: isDarkMode.value ? "dark" : "light",
+    // null follows the system
+    theme: isDarkMode.value === null ? "auto" : isDarkMode.value ? "dark" : "light",
   });
 };
 

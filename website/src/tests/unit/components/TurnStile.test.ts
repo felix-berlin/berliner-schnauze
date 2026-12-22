@@ -98,6 +98,7 @@ describe("TurnStile.vue", () => {
   it.each([
     [true, "dark"],
     [false, "light"],
+    [null, "auto"],
   ])("follows dark mode (%s -> %s)", async (dark, theme) => {
     const { $isDarkMode } = await import("@stores/darkMode.ts");
     $isDarkMode.set(dark);

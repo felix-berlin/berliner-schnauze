@@ -36,6 +36,14 @@ test.describe("without JavaScript", () => {
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto("/impressum");
       await expect(page.locator("body")).toHaveCSS("color", want);
+      // The select's chevron is a data URI, only the blend mode adapts it.
+      const blend = await page.evaluate(() => {
+        const select = document.createElement("select");
+        select.className = "c-select";
+        document.body.append(select);
+        return getComputedStyle(select).backgroundBlendMode;
+      });
+      expect(blend).toBe(scheme === "dark" ? "screen" : "normal");
     });
   }
 });
