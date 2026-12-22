@@ -1,0 +1,54 @@
+// Header hides on the way down and returns on the way up (SPEC F). --site-header-offset tells the
+// sticky parts how much room the header takes right now; --site-header-height stays the real height.
+
+const ALWAYS_VISIBLE = 80; // px from the top
+const HIDE_AFTER = 8; // px of downward movement
+export const HEADER_TOGGLE_EVENT = "site-header:toggle";
+
+export function initHeaderScroll(header: HTMLElement): void {
+  const root = document.documentElement;
+  const scrollTop = () =>
+    Math.min(Math.max(0, window.scrollY), Math.max(0, root.scrollHeight - window.innerHeight));
+  let last = scrollTop();
+  let down = 0;
+
+  const set = (hidden: boolean) => {
+    if ((header.dataset.state === "hidden") === hidden) return;
+    if (hidden) {
+      header.dataset.state = "hidden";
+      root.style.setProperty("--site-header-offset", "0px");
+    } else {
+      delete header.dataset.state;
+      root.style.removeProperty("--site-header-offset");
+    }
+    window.dispatchEvent(new Event(HEADER_TOGGLE_EVENT));
+  };
+
+  // Menu open, quick search open or keyboard focus inside: stay.
+  const held = () => header.querySelector(":popover-open, dialog[open], :focus-visible") !== null;
+
+  window.addEventListener(
+    "scroll",
+    () => {
+      const y = scrollTop();
+      const delta = y - last;
+      last = y;
+      down = delta > 0 ? down + delta : 0;
+      if (y <= ALWAYS_VISIBLE || delta < 0) set(false);
+      else if (down >= HIDE_AFTER && !held()) set(true);
+    },
+    { passive: true },
+  );
+
+  header.addEventListener("focusin", (event) => {
+    if ((event.target as Element).matches(":focus-visible")) set(false);
+  });
+
+  // The header is persisted across navigations: show it and forget the old page's position.
+  document.addEventListener("astro:page-load", () => {
+    last = scrollTop();
+    down = 0;
+    delete header.dataset.state;
+    root.style.removeProperty("--site-header-offset");
+  });
+}
