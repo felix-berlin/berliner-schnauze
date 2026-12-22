@@ -6,6 +6,7 @@ import { z } from "zod";
 import { CREDITED_ARRAYS } from "../hooks/mcpDraftOnly";
 import { nodeText } from "./lexicalHtml";
 import { batchResult, forEachItem, NOT_FOUND, orNull, type DocResult } from "./mcpPublish";
+import { findSlugHolder } from "./slugHolder";
 import { SOURCES_MAX } from "./submissionLimits";
 import { textToLexical } from "./suggestionEntry";
 import { FACT_KINDS, RELATIONS } from "./suggestionEnums";
@@ -46,6 +47,7 @@ const set = z
   .strictObject({
     ...lists,
     berlinerisch: text,
+    slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
     ipa: z.string().nullable(),
     stress: z.string().nullable(),
     article: z.string().nullable(),
@@ -137,6 +139,18 @@ const appendRows = (field: keyof Lists, stored: unknown[], added: unknown[]): un
   ];
 };
 
+/** Draft saves skip the field validation, so a taken slug would only fail when the word is published. */
+const assertSlugFree = async (req: PayloadRequest, slug: string, excludeId: number) => {
+  const holder =
+    (await findSlugHolder(req.payload, "words", slug, { excludeId, req })) ??
+    (await findSlugHolder(req.payload, "words", slug, { draft: true, excludeId, req }));
+  if (holder)
+    throw new APIError(
+      `Der Slug „${slug}“ gehört schon Wort #${holder.id}${holder.trashed ? " (im Papierkorb)" : ""}`,
+      400,
+    );
+};
+
 /** `skipped`: rows of `append` the word already has. */
 type UpdateResult = DocResult & { skipped?: number };
 
@@ -161,6 +175,7 @@ export const updateWordsBulk = (req: PayloadRequest, updates: Update[]) =>
         })
         .catch(orNull);
       if (!latest) throw new APIError(NOT_FOUND, 400);
+      if (update.set?.slug) await assertSlugFree(local, update.set.slug, update.id);
       const data: Row = { ...update.set };
       if (update.set?.grammar) data.grammar = { ...latest.grammar, ...update.set.grammar };
       let skipped = 0;
@@ -198,7 +213,7 @@ export const updateWordsBulk = (req: PayloadRequest, updates: Update[]) =>
 export const updateWordsBulkTool = {
   name: "updateWordsBulk",
   description:
-    "Ändert bis zu 50 Wörter auf einmal, nur als Entwurf (live erst mit publishDocs oder mergeWords nach Freigabe). updates = [{ id, set?, append? }]. set ersetzt Felder (Listen komplett, geänderte Fakten verlieren ihre Formatierung). append hängt Zeilen an die Liste des neuesten Entwurfs an: zum Ergänzen immer append nehmen. Verglichen wird nur der Haupttext bzw. das verknüpfte Wort: eine vorhandene Zeile wird übersprungen (skipped im Ergebnis), auch wenn Quellen, Erklärung oder Beziehung abweichen; solche Zeilen ändert nur set. translations sind einfache Texte, facts[].text ist Klartext (Leerzeile = neuer Absatz), themen und wordTypes sind ids. Ein Ergebnis pro Wort.",
+    "Ändert bis zu 50 Wörter auf einmal, nur als Entwurf (live erst mit publishDocs oder mergeWords nach Freigabe). updates = [{ id, set?, append? }]. set ersetzt Felder (Listen komplett, geänderte Fakten verlieren ihre Formatierung). append hängt Zeilen an die Liste des neuesten Entwurfs an: zum Ergänzen immer append nehmen. set.slug ändert die Adresse (klein, a-z, 0-9, Bindestrich; vergebene werden abgelehnt), beim Veröffentlichen leitet die alte per 301 weiter. Verglichen wird nur der Haupttext bzw. das verknüpfte Wort: eine vorhandene Zeile wird übersprungen (skipped im Ergebnis), auch wenn Quellen, Erklärung oder Beziehung abweichen; solche Zeilen ändert nur set. translations sind einfache Texte, facts[].text ist Klartext (Leerzeile = neuer Absatz), themen und wordTypes sind ids. Ein Ergebnis pro Wort.",
   parameters: params,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) => {
     const { updates } = z.object(params).parse(args);

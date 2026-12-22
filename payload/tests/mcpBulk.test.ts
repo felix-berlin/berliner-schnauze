@@ -274,9 +274,55 @@ describe("updateWordsBulk", () => {
     expect(results[0]!.error).toContain("verknüpfte id");
   });
 
-  it("takes neither a status nor a slug", async () => {
+  it("saves a new slug as a draft and redirects the old one once it is published", async () => {
     const w = await word();
-    for (const set of [{ _status: "published" }, { slug: "x" }, { deletedAt: "2026-01-01" }])
+    const slug = `${PREFIX}-kurz`;
+    const { results } = await call(updateWordsBulkTool, { updates: [{ id: w.id, set: { slug } }] });
+    expect(results[0]).toMatchObject({ ok: true, status: "draft" });
+    expect((await get(w.id, true)).slug).toBe(slug);
+    expect((await get(w.id)).slug).toBe(w.slug);
+    expect(await redirectFrom(`/wort/${w.slug}`)).toEqual([]);
+    await payload.update({ collection: "words", id: w.id, data: { _status: "published" } });
+    expect((await redirectFrom(`/wort/${w.slug}`))[0]).toMatchObject({
+      to: { reference: { relationTo: "words", value: w.id } },
+    });
+  });
+
+  it("refuses a slug another word has: live, in the trash or in a draft", async () => {
+    const [w, live, trashed, renamed, second] = [
+      await word(),
+      await word(),
+      await word(),
+      await word(),
+      await word(),
+    ];
+    await trash(trashed.id);
+    const wanted = `${PREFIX}-belegt`;
+    const { results } = await call(updateWordsBulkTool, {
+      updates: [
+        { id: w.id, set: { slug: live.slug } },
+        { id: w.id, set: { slug: trashed.slug } },
+        { id: renamed.id, set: { slug: wanted } },
+        { id: second.id, set: { slug: wanted } },
+        { id: renamed.id, set: { slug: wanted, stress: "vorn" } },
+        // `renamed` still has this one on its public page
+        { id: second.id, set: { slug: renamed.slug } },
+      ],
+    });
+    expect(results.map((r) => r.ok)).toEqual([false, false, true, false, true, false]);
+    expect(results[0]!.error).toContain(`#${live.id}`);
+    expect(results[1]!.error).toContain("Papierkorb");
+    expect(results[3]!.error).toContain(`#${renamed.id}`);
+    expect((await get(w.id, true))._status).toBe("published");
+  });
+
+  it("takes neither a status nor a malformed slug", async () => {
+    const w = await word();
+    for (const set of [
+      { _status: "published" },
+      { deletedAt: "2026-01-01" },
+      ...["", "Groß", "zwei wörter", "a/b", "-a", "a--b"].map((slug) => ({ slug })),
+    ])
       await expect(call(updateWordsBulkTool, { updates: [{ id: w.id, set }] })).rejects.toThrow();
   });
 });
