@@ -11,17 +11,19 @@ import { fetchAllWords, translationTexts } from '@services/payload/words.ts';
 import { fetchAnkiContent } from '@services/payload/site.ts';
 import { getPolarFullDeckPrice, getPolarFullDeckPriceAmount } from '@services/polar.ts';
 import { getLiteDeckDownloadUrl } from '@services/githubRelease.ts';
-import { canonicalUrl, jsonLd, seoData, shuffle } from '@utils/helpers.ts';
+import { canonicalUrl, jsonLd, seoData, sample } from '@utils/helpers.ts';
 import { stripTags } from '@utils/article.ts';
 import { defaultOgImage } from '@utils/defaultOgImage';
 import Layout from '@layouts/Layout.astro';
 import FooterCalloutAnki from '@components/footer/FooterCalloutAnki.astro';
+import AnkiBuyButton from '@components/anki/AnkiBuyButton.astro';
 import AnkiCalendar from '@components/anki/AnkiCalendar.astro';
 import AnkiCrumbs from '@components/anki/AnkiCrumbs.astro';
 import AnkiFaq from '@components/anki/AnkiFaq.vue';
 import AnkiFlashcardDemo from '@components/anki/AnkiFlashcardDemo.vue';
 import AnkiLinkText from '@components/anki/AnkiLinkText.astro';
 import AnkiNote from '@components/anki/AnkiNote.astro';
+import { capitalizeFirstLetter } from '@utils/wordHelper.ts';
 import CheckIcon from '~icons/lucide/check';
 import DownloadIcon from '~icons/lucide/download';
 import ExternalIcon from '~icons/lucide/external-link';
@@ -77,7 +79,7 @@ const productSchema =
   });
 
 // Demo-Karten: Wörter mit Beispielsatz, die auf die Karte passen (SPEC D), pro Aufruf zufällig gezogen.
-const DEMO_CARDS = shuffle(
+const DEMO_CARDS = sample(
   deckWords.flatMap((w) => {
     const title = stripTags(w.berlinerisch).trim();
     const example = stripTags(w.examples[0]?.example ?? '').trim();
@@ -86,7 +88,8 @@ const DEMO_CARDS = shuffle(
       return [];
     return [{ article: w.article?.trim() || undefined, example, meaning, title }];
   }),
-).slice(0, 5);
+  5,
+);
 
 // Stapelvergleich (SPEC E): 39 Lagen Full, die Lite liegt orange unten drin. Feste Versätze in Prozent.
 const LAYERS = 39;
@@ -120,8 +123,6 @@ const picture =
     widths: [390, PICTURE_WIDTH, 780, PICTURE_WIDTH * 2],
   }));
 
-const buyLabel = PRICE ? `Full-Deck kaufen, ${PRICE}` : 'Full-Deck kaufen';
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const page = {
   seo: {
@@ -156,7 +157,7 @@ Astro.cache?.set({ maxAge: 300, swr: 600 });
   </Fragment>
 
   <div class='c-anki-page'>
-    <AnkiCrumbs crumbs={[{ href: '/', text: 'Start' }, { text: 'Anki-Deck' }]} />
+    <AnkiCrumbs crumbs={crumbs} />
 
     <section
       aria-labelledby='anki-title'
@@ -182,18 +183,7 @@ Astro.cache?.set({ maxAge: 300, swr: 600 });
               </a>
             ) : (
               ANKI_DECK_FULL_CHECKOUT && (
-                <a
-                  class='c-button'
-                  data-variant='primary center-icon xl soft'
-                  href={ANKI_DECK_FULL_CHECKOUT}
-                  data-track='Click Buy Full|hero'
-                  target='_blank'
-                  rel='noopener'
-                >
-                  <span>{buyLabel}</span>
-                  <ExternalIcon aria-hidden='true' height='18' width='18' />
-                  <span class='u-sr-only'>(öffnet neue Seite)</span>
-                </a>
+                <AnkiBuyButton href={ANKI_DECK_FULL_CHECKOUT} place='hero' price={PRICE} />
               )
             )
           }
@@ -286,7 +276,7 @@ Astro.cache?.set({ maxAge: 300, swr: 600 });
                     <b>{PRICE}</b>, {texts.fullNote}
                   </>
                 ) : (
-                  capitalize(texts.fullNote)
+                  capitalizeFirstLetter(texts.fullNote)
                 )
               }
             </p>
@@ -303,18 +293,11 @@ Astro.cache?.set({ maxAge: 300, swr: 600 });
             <div class='cta'>
               {
                 ANKI_DECK_FULL_CHECKOUT ? (
-                  <a
-                    class='c-button'
-                    data-variant='primary center-icon xl soft'
+                  <AnkiBuyButton
                     href={ANKI_DECK_FULL_CHECKOUT}
-                    data-track='Click Buy Full|pricing'
-                    target='_blank'
-                    rel='noopener'
-                  >
-                    <span>{buyLabel}</span>
-                    <ExternalIcon aria-hidden='true' height='18' width='18' />
-                    <span class='u-sr-only'>(öffnet neue Seite)</span>
-                  </a>
+                    place='pricing'
+                    price={PRICE}
+                  />
                 ) : (
                   <p class='missing'>Kommt bald.</p>
                 )
@@ -468,8 +451,7 @@ Astro.cache?.set({ maxAge: 300, swr: 600 });
     trackEvent('Anki', 'Lite Next Steps', 'toast');
     // The toast outlives a client navigation.
     if (!section) return location.assign('/anki#los');
-    const smooth = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
-    section.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
+    section.scrollIntoView();
     // Later than the toast: closing, it hands the focus it held to the next toast.
     setTimeout(() => section.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }));
   };

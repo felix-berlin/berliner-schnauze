@@ -1,5 +1,4 @@
 @use "@styles/mixins" as mx;
-@use "@sass-butler/mixins" as butler-mx;
 
 // Shell of /anki (docs/design/anki-v1): one column below 48rem content width (808px viewport), two above. Parts: .hero
 // (.intro, .actions with .jump, .fine), .block, .dialect (.figure, .text), .explainer (.text), .faq (.list). The
@@ -9,7 +8,7 @@
     --_gap: var(--space-12); // 48px between sections on mobile
     --_h1: 2.5rem; // SPEC D
     --_h2: 1.75rem; // SPEC C
-    --_anchor: 5rem; // jump targets land below the sticky header
+    --_anchor: calc(var(--site-header-height) + var(--space-4)); // jump targets land below the sticky header
     --_rule: 1px solid var(--color-border-card);
 
     container: anki-page / inline-size;

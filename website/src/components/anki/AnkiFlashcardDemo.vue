@@ -62,12 +62,11 @@
       </div>
     </div>
 
-    <div class="box">
+    <div ref="box" class="box">
       <div v-for="(slot, k) in slots" :key="slot.type" class="compartment">
         <div class="sorted" :style="{ '--_cards': boxes[k] }"></div>
         <component
           :is="open ? 'button' : 'div'"
-          :ref="(el: unknown) => (slotRefs[k] = el as HTMLElement | null)"
           class="front"
           :type="open ? 'button' : undefined"
           @click="open && rate(k)"
@@ -110,9 +109,11 @@ const FLIGHT_MS = 420;
 
 const all = () => props.cards.map((_, i) => i);
 const queue = ref(all());
-/** Cards rated „Nochmal“ that are back under the deck; they leave compartment 1 when they come up again. */
-const again = ref(new Set<number>());
-const boxes = ref([0, 0, 0, 0]);
+/** Card -> compartment. A „Nochmal“ card leaves compartment 1 when it comes up again. */
+const sorted = ref(new Map<number, number>());
+const boxes = computed(() =>
+  slots.map((_, k) => [...sorted.value.values()].filter((slot) => slot === k).length),
+);
 const open = ref(false);
 const flying = ref<number | null>(null);
 const last = ref<{ slot: number; title: string } | null>(null);
@@ -144,7 +145,7 @@ const say = computed(() => {
 const flipButton = ref<HTMLButtonElement | null>(null);
 const doneLink = ref<HTMLAnchorElement | null>(null);
 const againButton = ref<HTMLButtonElement | null>(null);
-const slotRefs: (HTMLElement | null)[] = [];
+const box = ref<HTMLElement | null>(null);
 
 // The pressed control disappears, so focus moves on. Never on page load.
 const focus = async (target: () => HTMLElement | null | undefined) => {
@@ -156,18 +157,17 @@ function flip(): void {
   open.value = true;
   last.value = null;
   trackEvent("Anki", "Demo Flip", "anki-demo");
-  void focus(() => slotRefs[0]);
+  void focus(() => box.value?.querySelector<HTMLElement>(".front"));
 }
 
 function sort(k: number): void {
   const [current, ...rest] = queue.value;
   if (current === undefined) return;
   last.value = { slot: k, title: card.value?.title ?? "" };
-  boxes.value[k] = (boxes.value[k] ?? 0) + 1;
+  sorted.value.set(current, k);
   queue.value = k === 0 ? [...rest, current] : rest;
-  if (k === 0) again.value.add(current);
   const next = queue.value[0];
-  if (next !== undefined && again.value.delete(next)) boxes.value[0] = (boxes.value[0] ?? 1) - 1;
+  if (next !== undefined) sorted.value.delete(next);
   open.value = false;
   flying.value = null;
   if (next === undefined) trackEvent("Anki", "Demo Done", "anki-demo");
@@ -184,8 +184,7 @@ function rate(k: number): void {
 
 function restart(): void {
   queue.value = all();
-  again.value.clear();
-  boxes.value = [0, 0, 0, 0];
+  sorted.value.clear();
   last.value = null;
   void focus(() => flipButton.value);
 }

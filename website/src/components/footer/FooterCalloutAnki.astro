@@ -1,6 +1,6 @@
 ---
+import AnkiBuyButton from '@components/anki/AnkiBuyButton.astro';
 import DownloadIcon from '~icons/lucide/download';
-import ExternalIcon from '~icons/lucide/external-link';
 
 interface Props {
   /** Full-deck checkout link; without it there is no buy button. */
@@ -26,18 +26,7 @@ const titleId = 'footer-callout-anki';
       (checkoutUrl || liteUrl) && (
         <div class='actions'>
           {checkoutUrl && (
-            <a
-              class='c-button'
-              data-variant='primary center-icon xl soft'
-              href={checkoutUrl}
-              data-track='Click Buy Full|farewell'
-              target='_blank'
-              rel='noopener'
-            >
-              <span>{price ? `Full-Deck kaufen, ${price}` : 'Full-Deck kaufen'}</span>
-              <ExternalIcon aria-hidden='true' width='18' height='18' />
-              <span class='u-sr-only'>(öffnet neue Seite)</span>
-            </a>
+            <AnkiBuyButton href={checkoutUrl} place='farewell' price={price} />
           )}
           {liteUrl && (
             <a class='lite' href={liteUrl} data-lite data-track='Download Lite|farewell' download>

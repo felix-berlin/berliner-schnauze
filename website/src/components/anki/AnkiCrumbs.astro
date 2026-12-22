@@ -11,8 +11,8 @@ const { crumbs } = Astro.props;
 <nav aria-label='Brotkrumen' class='c-anki-crumbs'>
   <ol class='u-list-reset' role='list'>
     {
-      crumbs.map(({ href, text }) => (
-        <li>{href ? <a href={href}>{text}</a> : <span aria-current='page'>{text}</span>}</li>
+      crumbs.map(({ href, text }, i) => (
+        <li>{href && i < crumbs.length - 1 ? <a href={href}>{text}</a> : <span aria-current='page'>{text}</span>}</li>
       ))
     }
   </ol>

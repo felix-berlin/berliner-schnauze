@@ -29,6 +29,7 @@ test("reports the price of the deck as the value of the purchase", async ({ page
     const body = (await response.text())
       .replace(/ data-price="[^"]*"/, "")
       .replace('class="c-anki-thanks"', 'class="c-anki-thanks" data-price="5.99"');
+    expect(body).toContain('data-price="5.99"');
     await route.fulfill({ body, response });
   });
   await page.goto("/anki/danke?checkout_id=e2e-price", { waitUntil: "networkidle" });
