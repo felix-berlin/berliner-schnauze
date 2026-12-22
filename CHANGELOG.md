@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.3.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.2.1...v7.3.0) (2026-12-22)
+
+### Bug Fixes
+
+* keep contributor credits and report skipped rows in the bulk tools ([3275ca6](https://github.com/felix-berlin/berliner-schnauze/commit/3275ca6e0c3ad1915a31fdd8bb3ac42a39d9f8ac))
+
+### Features
+
+* add bulk tools for redirects, words and merges to the Payload MCP ([fd78b17](https://github.com/felix-berlin/berliner-schnauze/commit/fd78b17b937e73368ae9daf317911808e4c6b8ca))
+
 ## [7.2.1](https://github.com/felix-berlin/berliner-schnauze/compare/v7.2.0...v7.2.1) (2026-12-22)
 
 ### Bug Fixes
