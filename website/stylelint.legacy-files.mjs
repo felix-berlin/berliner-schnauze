@@ -1,8 +1,3 @@
 // Styles not yet migrated to the design system. Only shrinks: a file leaves when it is migrated completely.
 // Read by the contract test (src/tests/unit/styles/contract.test.ts).
-export default [
-  "src/styles/components/_color-mode-picker.scss",
-  "src/styles/components/_form.scss",
-  "src/styles/components/_searchbar.scss",
-  "src/styles/plugins/astro-breadcrumbs.scss",
-];
+export default ["src/styles/components/_form.scss", "src/styles/plugins/astro-breadcrumbs.scss"];

@@ -1,11 +1,11 @@
 <template>
-  <button type="button" class="c-button c-header-control">
+  <button type="button" class="c-header-control">
     <!-- Both icons stay mounted; [aria-expanded] from DropdownPopover crossfades them in CSS. -->
     <span class="icons" aria-hidden="true">
       <MenuIcon class="icon menu" />
       <XIcon class="icon close" />
     </span>
-    Menü
+    <span class="label">Menü</span>
   </button>
 </template>
 

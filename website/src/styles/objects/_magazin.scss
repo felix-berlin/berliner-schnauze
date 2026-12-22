@@ -1,5 +1,4 @@
 @use "@styles/mixins" as mx;
-@use "@sass-butler/mixins" as butler-mx;
 
 // Magazin v1 (docs/design/magazin-v1/SPEC.md): overview (MagazinOverview.astro) and article (MagazinArticle.astro).
 // The layout follows the viewport: below 808px mobile; "word" (808) adds the margin column, "desktop" (1000, SPEC E)
@@ -390,11 +389,14 @@
 
       @include mx.breakpoint("desktop") {
         display: block;
-        // Below the sticky site header (MainHeader keeps --site-header-height current); a long list scrolls itself.
-        --_toc-top: calc(var(--site-header-height) + var(--space-6));
+        // Below the sticky site header while it shows; a long list scrolls itself.
+        --_toc-top: calc(var(--site-header-offset) + var(--space-6));
 
         position: sticky;
         inset-block-start: var(--_toc-top);
+
+        @include mx.follows-header;
+
         grid-column: 1;
         grid-row: 1 / span 20;
         align-self: start;

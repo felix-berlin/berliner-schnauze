@@ -8,7 +8,7 @@
 @use "components/hovercard";
 // The one label class of the word page v18 (SPEC §4.2), used by several components.
 @use "components/word-label";
-// Header buttons (menu, search, install) sit in the persisted header on every page.
+// The header's menu button sits in the persisted header on every page.
 @use "components/header-control";
 // Badge (BON result, BadgeTag): small and shared, so it stays in the global sheet.
 @use "components/badge";

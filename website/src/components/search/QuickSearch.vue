@@ -2,15 +2,15 @@
   <button
     v-if="!onIndex"
     ref="trigger"
-    class="c-searchbar c-button c-header-control"
+    class="c-searchbar"
     type="button"
-    aria-label="Suche aktivieren"
     aria-haspopup="dialog"
+    aria-keyshortcuts="/"
     @click="open"
   >
     <IconSearch aria-hidden="true" />
-    <span class="c-searchbar__label">Suche</span>
-    <kbd class="c-searchbar__slash-icon">/</kbd>
+    <span class="label">Wort suchen</span>
+    <kbd class="slash" aria-hidden="true">/</kbd>
   </button>
 
   <!-- Native modal (SPEC §19): the page behind is inert, Esc closes. The dialog covers the viewport and paints

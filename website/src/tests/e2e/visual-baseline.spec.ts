@@ -216,7 +216,7 @@ for (const size of QUICK_SIZES) {
             ),
           );
           await open(page, baseURL!, "/wort-vorschlagen", theme);
-          await page.getByRole("button", { name: "Suche aktivieren" }).click();
+          await page.getByRole("banner").getByRole("button", { name: "Wort suchen" }).click();
           const dialog = page.getByRole("dialog", { name: "Schnellsuche" });
           const field = dialog.getByRole("combobox", { name: "Wort oder Bedeutung suchen" });
           await expect(dialog.getByRole("group", { name: "Gerade beliebt" })).toBeVisible();

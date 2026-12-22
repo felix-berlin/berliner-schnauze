@@ -682,6 +682,24 @@
           "hex": "#c62828"
         }
       }
+    },
+    "nav": {
+      "current": {
+        "$value": "{color.orange.500}"
+      },
+      "hover": {
+        "$value": "{color.orange.500}"
+      },
+      "new": {
+        "$value": "{color.orange.300}"
+      },
+      "on-new": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.105882, 0.129412, 0.152941],
+          "hex": "#1b2127"
+        }
+      }
     }
   },
   "shadow": {
@@ -848,6 +866,34 @@
           },
           "spread": {
             "value": 1,
+            "unit": "px"
+          }
+        }
+      ]
+    },
+    "nav-panel": {
+      "$value": [
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [0, 0, 0],
+            "hex": "#000000",
+            "alpha": 0.16
+          },
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 18,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 30,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
             "unit": "px"
           }
         }

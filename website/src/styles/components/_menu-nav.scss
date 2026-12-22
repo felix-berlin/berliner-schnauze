@@ -1,61 +1,78 @@
 @use "@styles/mixins" as mx;
 @use "@sass-butler/mixins" as butler-mx;
 
-// Menu nav: the header's right-hand group (desktop links, divider, search trigger, main menu).
-// Parts: .links (the <nav>), .link, .divider. Links and divider show once the header row
-// (.o-header-inner, container "header") is wide enough; the controls are .c-header-control.
+// Menu nav: everything right of the wordmark. Parts: .links (the <nav>), .link, .controls (search and
+// menu). The links show once the header row (.o-header-inner, container "header") is wide enough.
 @include mx.component("menu-nav") {
   :scope {
     display: flex;
+    flex: 1;
+    align-self: stretch;
     align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2);
   }
 
   .links {
-    --_hairline: 2px; // below every space step
-
     display: none;
-    gap: var(--_hairline);
+    align-self: stretch;
+    gap: var(--space-1);
+    margin-inline-start: var(--space-8);
   }
 
   .link {
-    --_block-size: 36px; // one-off: the height of the header controls
+    --_pad: 13px; // SPEC C
+    --_line: 4px; // SPEC C: the current page's line
+
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding-inline: var(--_pad);
+    font-size: 1.0625rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC C: 17px, no token
+    text-decoration: none;
+    white-space: nowrap;
+
+    // The line sits on the header's bottom border.
+    &::after {
+      content: "";
+      position: absolute;
+      inset-inline: var(--_pad);
+      inset-block-end: -1px; // stylelint-disable-line declaration-property-value-disallowed-list -- the 1px bottom border
+      block-size: var(--_line);
+    }
+
+    @include butler-mx.hover {
+      &::after {
+        background: var(--color-border-card);
+      }
+    }
+
+    &[aria-current] {
+      font-weight: var(--font-weight-bold);
+
+      &::after {
+        background: var(--color-nav-current);
+      }
+    }
+  }
+
+  .controls {
+    --_gap: 0px; // the 46px symbols carry their own air
 
     display: flex;
     align-items: center;
-    block-size: var(--_block-size);
-    padding: 0 var(--space-2);
-    text-decoration: none;
-    border-block-end: 1px dashed transparent;
-    transition: border-color var(--duration-base) ease-in-out;
+    gap: var(--_gap);
+    margin-inline-start: auto;
+  }
 
-    @include butler-mx.hover {
-      border-block-end-color: currentcolor;
-    }
-
-    &[aria-current="page"] {
-      border-block-end-color: currentcolor;
+  @container site-header (inline-size >= 50.5rem) {
+    .controls {
+      --_gap: 10px; // SPEC C
     }
   }
 
-  .divider {
-    --_block-size: 22px; // one-off divider height
-
-    display: none;
-    block-size: var(--_block-size);
-    margin-inline: var(--space-1);
-    border-inline-start: 1px dashed var(--color-border-control);
-  }
-
-  // Breakpoint md (1024px) minus the two 20px body gutters.
+  // Breakpoint md (1024px) minus the header row's two 20px side paddings.
   @container header (inline-size >= 61.5rem) {
     .links {
       display: flex;
-    }
-
-    .divider {
-      display: block;
     }
   }
 }

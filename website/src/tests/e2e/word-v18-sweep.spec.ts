@@ -29,12 +29,17 @@ const hydrate = async (page: Page) => {
       await new Promise((r) => setTimeout(r, 80));
     }
   });
-  // WebKit can miss the visibility callback of a short island: visit what is left one by one.
-  const left = page.locator("astro-island[ssr]");
-  for (let n = await left.count(); n > 0; n = await left.count()) {
-    await left.first().scrollIntoViewIfNeeded();
-    await expect.poll(() => left.count()).toBeLessThan(n);
-  }
+  // WebKit can miss the visibility callback of a short island: visit what is left one by one. Scroll the island's
+  // child: the astro-island itself is display: contents and has no box to scroll to.
+  await page.evaluate(async () => {
+    for (const island of document.querySelectorAll("astro-island[ssr]")) {
+      (island.firstElementChild ?? island).scrollIntoView({ behavior: "instant", block: "center" });
+      // Stay until it hydrated: an observer callback that arrives after scrolling on never fires again.
+      for (let i = 0; i < 60 && island.hasAttribute("ssr"); i++)
+        await new Promise((r) => setTimeout(r, 50));
+    }
+  });
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
   await page.evaluate(() => window.scrollTo({ behavior: "instant", top: 0 }));
 };
 

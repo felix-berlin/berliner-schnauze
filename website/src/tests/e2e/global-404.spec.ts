@@ -43,7 +43,7 @@ test.describe("404-Seite", () => {
     const page = await context.newPage();
     await page.goto("/nope-xyz");
     await page.getByLabel("Such im Wörterbuch").fill("aasen");
-    await page.getByRole("button", { name: "Suchen" }).click();
+    await page.getByRole("button", { exact: true, name: "Suchen" }).click();
     await expect(page).toHaveURL(/\/wort\?q=aasen$/);
     await context.close();
   });

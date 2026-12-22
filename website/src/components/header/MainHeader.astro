@@ -2,42 +2,45 @@
 import '@styles/components/_menu-nav.scss';
 import MainMenu from '@components/header/MainMenu.vue';
 import QuickSearch from '@components/search/QuickSearch.vue';
+import { headerLinks } from '@lib/headerNav.ts';
 import { fetchMenu } from '@services/payload/site.ts';
 
 const isIndex = /^\/(index(\.html)?)?$/.test(Astro.url.pathname);
 const mainMenuItems = await fetchMenu('main');
-// ponytail: keyed by path like the icons in MainMenu.vue; move to menu fields in Payload with them.
-const headerLinks = mainMenuItems.filter((item) => ['/wort', '/magazin'].includes(item.link));
 ---
 
-<header class='o-header js-site-header'>
-  <div class='o-header-inner u-max-body-width'>
-    <div class='o-logo'>
-      <a class='o-logo-link' href='/'> Berliner Schnauze</a>
-    </div>
+<!-- Persisted here: a directive on the component tag in the layout never reaches the element. -->
+<header class='o-header js-site-header' transition:persist='site-header'>
+  <div class='o-header-inner'>
+    <a class='o-logo-link' href='/'>Berliner Schnauze</a>
 
     <div class='c-menu-nav'>
       <nav class='links' aria-label='Hauptnavigation'>
         {
-          headerLinks.map((item) => (
+          headerLinks(mainMenuItems).map((item) => (
             <a class='link js-header-link' href={item.link}>
               {item.title}
             </a>
           ))
         }
       </nav>
-      <span class='divider' aria-hidden='true'></span>
 
-      <QuickSearch client:idle hideTrigger={isIndex} />
+      <div class='controls'>
+        <QuickSearch client:idle hideTrigger={isIndex} />
 
-      <MainMenu client:load menuItems={mainMenuItems} />
+        <MainMenu client:load menuItems={mainMenuItems} />
+      </div>
     </div>
   </div>
 </header>
 
 <script>
-  // Runs once: the header is `transition:persist`ed, so the element (and this observer)
-  // survive client-side navigations. Pages read --site-header-height for sticky offsets.
+  import { currentState } from '@lib/headerNav.ts';
+  import { initHeaderScroll } from '@utils/headerScroll.ts';
+
+  // Runs once: the header is `transition:persist`ed, so the element (and its observers)
+  // survive client-side navigations. Jump targets read --site-header-height, sticky parts
+  // --site-header-offset (utils/headerScroll.ts).
   function syncHeaderHeight() {
     const header = document.querySelector<HTMLElement>('.js-site-header');
     if (!header) return;
@@ -51,15 +54,14 @@ const headerLinks = mainMenuItems.filter((item) => ['/wort', '/magazin'].include
   const siteHeader = document.querySelector<HTMLElement>('.js-site-header');
   if (siteHeader) {
     new ResizeObserver(syncHeaderHeight).observe(siteHeader);
+    initHeaderScroll(siteHeader);
   }
 
   // The persisted header isn't re-rendered on navigation, so mark the current section here.
   function syncCurrentLink() {
-    const path = location.pathname.replace(/\/$/, '');
     for (const link of document.querySelectorAll<HTMLAnchorElement>('.js-header-link')) {
-      const target = link.getAttribute('href')!;
-      if (path === target || path.startsWith(target + '/'))
-        link.setAttribute('aria-current', 'page');
+      const state = currentState(location.pathname, link.getAttribute('href')!);
+      if (state) link.setAttribute('aria-current', state);
       else link.removeAttribute('aria-current');
     }
   }

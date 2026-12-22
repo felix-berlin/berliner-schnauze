@@ -42,7 +42,7 @@ afterEach(() => {
 const mountIsland = () => mount(QuickSearch, { attachTo: document.body });
 type W = ReturnType<typeof mountIsland>;
 const dialog = (w: W) => w.get("dialog").element as HTMLDialogElement;
-const trigger = (w: W) => w.get('button[aria-label="Suche aktivieren"]');
+const trigger = (w: W) => w.get("button.c-searchbar");
 const press = (init: KeyboardEventInit, target: EventTarget = document.body) => {
   const e = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
   target.dispatchEvent(e);
@@ -107,7 +107,7 @@ describe("QuickSearch dialog shell (SPEC §19, §20)", () => {
 
   it("hideTrigger drops only the button; the keys still open the dialog", () => {
     const w = mount(QuickSearch, { attachTo: document.body, props: { hideTrigger: true } });
-    expect(w.find('button[aria-label="Suche aktivieren"]').exists()).toBe(false);
+    expect(w.find("button.c-searchbar").exists()).toBe(false);
     press({ ctrlKey: true, key: "k" });
     expect(dialog(w).open).toBe(true);
     w.unmount();
@@ -178,11 +178,11 @@ describe("QuickSearch dialog shell (SPEC §19, §20)", () => {
       await flushPromises();
     };
     await load("/");
-    expect(w.find('button[aria-label="Suche aktivieren"]').exists()).toBe(false);
+    expect(w.find("button.c-searchbar").exists()).toBe(false);
     await load("/wort");
-    expect(w.find('button[aria-label="Suche aktivieren"]').exists()).toBe(true);
+    expect(w.find("button.c-searchbar").exists()).toBe(true);
     await load("/index.html");
-    expect(w.find('button[aria-label="Suche aktivieren"]').exists()).toBe(false);
+    expect(w.find("button.c-searchbar").exists()).toBe(false);
     history.replaceState(null, "", "/");
   });
 

@@ -1,30 +1,68 @@
 @use "@styles/mixins" as mx;
+@use "@sass-butler/mixins" as butler-mx;
 
-@layer legacy {
-  .c-searchbar {
-    @include mx.breakpoint("md") {
-      --header-control-padding: 0 6px 0 10px;
+// The header's quick search trigger: a 46px symbol below 808px (container "site-header"), a field-like
+// button from there on. Parts: svg, .label, .slash.
+@include mx.component("searchbar") {
+  :scope {
+    --_size: 46px; // SPEC C: symbol button, no token
+    --_icon: 20px; // one-off icon size
 
-      width: 180px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    inline-size: var(--_size);
+    block-size: var(--_size);
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-strong);
+    font-size: var(--font-size-base);
+    cursor: pointer;
+
+    @include butler-mx.hover {
+      border-color: var(--color-text-strong);
+    }
+  }
+
+  svg {
+    flex: none;
+    inline-size: var(--_icon);
+    block-size: var(--_icon);
+  }
+
+  .slash {
+    display: none;
+    margin-inline-start: auto;
+    padding-inline: var(--space-2);
+    font: inherit;
+    font-size: var(--font-size-md); // 13px floor
+    border: 1px solid var(--color-border-card);
+    border-radius: var(--radius-xs);
+  }
+
+  @container site-header (inline-size < 50.5rem) {
+    .label {
+      @include mx.visually-hidden;
+    }
+  }
+  @container site-header (inline-size >= 50.5rem) {
+    :scope {
+      --_width: 11.875rem; // SPEC C: 190px
+
+      justify-content: flex-start;
+      inline-size: var(--_width);
+      block-size: var(--size-tap-target);
+      padding-inline: var(--space-3) var(--space-2);
+      border-color: var(--color-border-card);
+      background: var(--color-warm-sheet);
+      color: var(--color-warm-muted);
     }
 
-    &__label,
-    &__slash-icon {
-      display: none;
-
-      @include mx.breakpoint("md") {
-        display: block;
-      }
-    }
-
-    &__slash-icon {
-      margin-inline-start: auto;
-      padding: 3px 6px;
-      font: inherit;
-      font-size: var(--font-size-label); // 13px floor (SPEC suche v1 global constraint)
-      line-height: 1;
-      border: 1px dashed var(--control-border);
-      border-radius: 2px;
+    .slash {
+      display: block;
     }
   }
 }
