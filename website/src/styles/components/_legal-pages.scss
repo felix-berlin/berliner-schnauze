@@ -298,6 +298,27 @@
       display: inline-block;
       min-block-size: var(--size-tap-target);
       align-content: center;
+      text-decoration: underline;
+    }
+
+    // Short blocks, not chapters: the headings are labels in the body font.
+    h2 {
+      margin-block-end: var(--space-2);
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: var(--font-weight-bold);
+      line-height: inherit;
+    }
+
+    // "Auch wichtig" is a plain list of links, without the CMS list dots.
+    .also {
+      ul {
+        padding: 0;
+      }
+
+      li::before {
+        content: none;
+      }
     }
   }
 
