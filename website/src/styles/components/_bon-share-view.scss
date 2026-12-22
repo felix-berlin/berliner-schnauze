@@ -1,90 +1,120 @@
 @use "@styles/mixins" as mx;
-@use "@sass-butler/mixins" as butler-mx;
 
-// Shared result page (/games/berliner-oder-nicht/share). Parts: .title, .stats of .stat (.label,
-// .value), .date, .error, .cta.
+// Shared result (docs/design/bon-v2/SPEC.md I): built like the start, text left and the card with Kalle right.
+// Parts: .inner with .text (.title, .lead, .actions) and .result (.bear, .card with .points, .date); .broken.
 @include mx.component("bon-share-view") {
   :scope {
-    --_stat-radius: 0.75rem; // one-off rounded tile, no radius step near 12px
-    // stylelint-disable-next-line function-disallowed-list -- colour inventory R27: one-off (CTA fill, old --accent)
-    --_cta: light-dark(rgb(226 137 100), rgb(207 87 54));
-    // stylelint-disable-next-line function-disallowed-list -- colour inventory R53: one-off (CTA text)
-    --_cta-text: rgb(17 17 17);
+    padding: var(--space-8) var(--space-4) var(--space-12);
+    container: bon-share-view / inline-size;
+  }
 
+  .inner {
+    display: grid;
+    gap: var(--space-8);
+    align-items: center;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC A: content width 1120px
+    max-inline-size: 70rem;
+    margin-inline: auto;
+  }
+
+  .text,
+  .broken {
     display: flex;
     flex-direction: column;
-    align-items: center;
     gap: var(--space-5);
-    padding: var(--space-8) var(--space-4);
-    max-inline-size: 420px;
-    margin: 0 auto;
-    text-align: center;
+  }
+
+  .broken {
+    align-items: flex-start;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: reading width
+    max-inline-size: 35rem;
+    margin-inline: auto;
   }
 
   .title {
-    font-size: var(--font-size-2xl);
-    font-weight: var(--font-weight-black);
+    --_size: 2.5rem; // SPEC D: H1 mobile
+
+    margin: 0;
+    color: var(--color-text-strong);
+    overflow-wrap: anywhere;
+    font-size: var(--_size);
+
+    @include mx.display-heading;
   }
 
-  .stats {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-3);
-    inline-size: 100%;
+  .lead {
+    margin: 0;
+    font-size: var(--font-size-lg);
   }
 
-  .stat {
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4) var(--space-8);
+  }
+
+  .result {
+    --_peek: 5.75rem; // room for Kalle above the card
+
+    position: relative;
+    padding-block-start: var(--_peek);
+  }
+
+  // Claws in front of the card edge.
+  .bear {
+    position: absolute;
+    z-index: var(--z-raised);
+    inset-block-start: var(--_peek);
+    inset-inline: 0;
+    display: flex;
+    justify-content: center;
+    translate: 0 -76%;
+    pointer-events: none;
+  }
+
+  .card {
     display: flex;
     flex-direction: column;
-    background: var(--color-surface-paper); // colour inventory R8
-    border: 1px solid var(--color-surface-tint); // colour inventory R46
-    border-radius: var(--_stat-radius);
-    padding: var(--space-3) var(--space-4);
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-8) var(--space-5);
+    text-align: center;
+    color: var(--color-text-strong);
+
+    @include mx.flashcard-outline;
+    @include mx.flashcard-face;
+
+    p {
+      margin: 0;
+    }
   }
 
-  .value {
-    margin: 0;
+  .points {
+    color: var(--color-warm-muted);
     font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-black);
-    line-height: 1.2;
-    order: -1;
-  }
 
-  .label {
-    font-size: var(--font-size-2xs);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--color-text-muted);
+    b {
+      font-family: var(--font-condensed);
+      font-size: var(--font-size-4xl);
+      color: var(--color-text-strong);
+    }
   }
 
   .date {
     font-size: var(--font-size-md);
-    color: var(--color-text-muted);
+    color: var(--color-warm-muted);
   }
 
-  .error {
-    color: var(--color-text-muted);
-    font-size: var(--font-size-base);
-  }
-
-  .cta {
-    display: inline-block;
-    padding: var(--space-3) var(--space-8);
-    background: var(--_cta);
-    color: var(--_cta-text);
-    font-weight: var(--font-weight-bold);
-    font-size: var(--font-size-lg);
-    border-radius: var(--radius-pill);
-    text-decoration: none;
-    transition: opacity var(--duration-fast);
-
-    @include butler-mx.hover {
-      opacity: 0.88;
+  @container bon-share-view (inline-size >= 50.5rem) {
+    .title {
+      --_size: 3.5rem; // SPEC D: H1
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--_cta);
-      outline-offset: 2px;
+    .inner {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- like the start: 1fr | 500px
+      grid-template-columns: minmax(0, 1fr) 31.25rem;
+      gap: var(--space-16);
     }
   }
 }

@@ -1,149 +1,166 @@
 @use "@styles/mixins" as mx;
-@use "@sass-butler/mixins" as butler-mx;
-@use "section-card";
 
-// Result screen (docs/design/bon/SPEC.md §9): one column on narrow screens, from 45rem width two
-// equal columns. Parts: .inner (the layout, since the root is the container), .main (.head with
-// .badge and the band title, .why; .stats of .stat with .value/.note; .actions with .share), then
-// the round card (c-bon-round).
+// Result (docs/design/bon-v2/SPEC.md G): own numbers left, the place right from 808px, then „Deine Runde“ and the code.
+// Parts: .inner with .main (.hero with .title, .points > .value, .record, .facts, .bear; .actions) and .place
+// (.heading, .note, .name), then .round.
 @include mx.component("bon-result") {
   :scope {
-    --_title-wide: 3.25rem; // hero headline, above the type scale
-    --_stat-gap: 0.125rem; // between 0 and space-1, no step within 0.1rem
-    // Tiles fade in one by one, +60 ms each (docs/design/bon/SPEC.md §13; choreography, not a duration token).
-    --_in: 350ms;
-    --_in-step: 60ms;
-
     container: bon-result / inline-size;
   }
 
   .inner {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-6);
-  }
-
-  .main {
-    // The code card fills the column, spaced by the column gap.
-    --bon-player-code-max-inline-size: none;
-    --bon-player-code-margin-block: 0;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- an outline offset, not policed on outline-offset either
-    --band-focus-offset: 4px;
-
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-5);
-    min-inline-size: 0;
-
-    > p {
-      margin: 0;
-    }
-  }
-
-  // The word breakpoint (808px viewport) is a 45rem wide result screen.
-  @container bon-result (inline-size >= 45rem) {
-    .inner {
-      // Sheet section cards get more room.
-      --section-card-gutter: var(--space-6);
-      --section-card-header-block: var(--space-4);
-
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: var(--space-8);
-      align-items: start;
-    }
-
-    .main {
-      --band-font-size: var(--_title-wide);
-    }
-  }
-
-  .head {
-    --badge-display: inline-flex;
-    --badge-gap: var(--space-1);
-
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2);
-  }
-
-  .why {
-    margin: 0;
-  }
-
-  .stats {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    gap: var(--space-8);
+    align-items: start;
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--space-2);
+    align-items: end;
+  }
+
+  .title {
+    --_size: 2.5rem; // SPEC D: H1 mobile
+
     margin: 0;
-  }
+    color: var(--color-text-strong);
 
-  .stat {
-    display: flex;
-    flex-direction: column;
-    gap: var(--_stat-gap);
-    min-inline-size: 0;
-    padding: var(--space-3) var(--space-4);
-    background: var(--color-surface-chip);
-    border-radius: var(--radius-sm);
-
-    dd {
-      margin: 0;
+    // Focused by script so it is announced; it is no control.
+    &:focus {
+      outline: none;
     }
+
+    font-size: var(--_size);
+
+    @include mx.display-heading;
   }
 
-  // The score morphs from the HUD (docs/design/bon/SPEC.md §13).
-  .stat:first-child .value {
-    view-transition-name: bon-score;
+  .points {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin: var(--space-4) 0 0;
+    font-size: var(--font-size-lg);
+    color: var(--color-warm-muted);
   }
 
   .value {
-    font-size: var(--font-size-2xl);
-    font-weight: var(--font-weight-bold);
-    line-height: 1.15;
+    --_size: 6rem; // SPEC G1 mobile
+
+    font-family: var(--font-condensed);
+    font-size: var(--_size);
+    font-weight: var(--font-weight-black);
+    line-height: 0.9;
     color: var(--color-text-strong);
+    // The HUD's points morph into this figure (docs/design/bon/SPEC.md §13).
+    view-transition-name: bon-score;
+  }
+
+  .record {
+    margin: var(--space-3) 0 0;
+    color: var(--color-warm-muted);
+
+    &[data-state="new"] {
+      font-weight: var(--font-weight-bold);
+      color: var(--color-text-accent);
+    }
+  }
+
+  .facts {
+    display: flex;
+    gap: var(--space-8);
+    margin: var(--space-6) 0 0;
+
+    dd {
+      margin: 0;
+      font-family: var(--font-condensed);
+      font-size: var(--font-size-2xl);
+      font-weight: var(--font-weight-bold);
+      color: var(--color-text-strong);
+    }
+
+    dt {
+      font-size: var(--font-size-md);
+      color: var(--color-warm-muted);
+    }
+  }
+
+  // Kalle is drawn 170px wide; on mobile he is scaled to 112px.
+  .bear {
+    --_width: 7rem; // SPEC G1 mobile 112px
+
+    display: block;
+    inline-size: var(--_width);
+    overflow: visible;
+    scale: 0.66;
+    transform-origin: bottom left;
+  }
+
+  .actions {
+    display: grid;
+    gap: var(--space-3);
+    margin-block-start: var(--space-8);
+  }
+
+  .problem {
+    color: var(--color-text-danger);
+  }
+
+  .place {
+    --textlink-place-self: start;
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .heading {
+    margin: 0;
+    font-size: var(--font-size-2xl);
+    color: var(--color-text-strong);
+
+    @include mx.display-heading;
   }
 
   .note {
-    overflow-wrap: anywhere;
+    margin: 0;
+    color: var(--color-warm-muted);
   }
 
-  // Mock: both buttons stretched across the column.
-  .actions {
-    --button-flex: 1 1 auto;
-
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
+  .round {
+    margin-block-start: var(--space-12);
   }
 
-  // Wraps the share choice: it fills this flex item (grid stretch) at 52px.
-  .share {
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- a size, no token scale for heights (share choice)
-    --choice-min-block-size: 52px;
-
-    display: grid;
-    flex: 1 1 auto;
-  }
-
-  // The result fades in tile by tile; the first tile morphs instead.
-  @include butler-mx.feature("motion") {
-    .badge,
-    .stat:nth-child(n + 2) {
-      animation: c-bon-result-in var(--_in) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  @container bon-result (inline-size >= 50.5rem) {
+    .title {
+      --_size: 3.5rem; // SPEC D: H1
     }
 
-    .stat:nth-child(2) {
-      animation-delay: var(--_in-step);
+    .inner {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-16);
     }
 
-    .stat:nth-child(3) {
-      animation-delay: calc(2 * var(--_in-step));
+    .points {
+      font-size: var(--font-size-2xl);
     }
 
-    .stat:nth-child(4) {
-      animation-delay: calc(3 * var(--_in-step));
+    .value {
+      --_size: 8rem; // SPEC G1
+    }
+
+    .bear {
+      --_width: 10.625rem; // SPEC G1 170px
+
+      scale: 1;
+    }
+
+    .actions {
+      grid-auto-flow: column;
+      justify-content: start;
     }
   }
 }

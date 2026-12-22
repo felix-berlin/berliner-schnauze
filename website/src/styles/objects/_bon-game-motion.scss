@@ -1,0 +1,56 @@
+// Same-document view transitions of the game (docs/design/bon/SPEC.md §13), set up by `vt` in utils/viewTransition.ts:
+// the transition type carries the kind (:active-view-transition-type). The pseudo elements belong to the document, not to
+// a component scope. The page itself swaps at once; only the named parts move. Without type support `vt` runs no
+// transition (no morph).
+@use "@sass-butler/mixins" as butler-mx;
+
+@layer objects {
+  @include butler-mx.feature("motion") {
+    // Motion timings of docs/design/bon/SPEC.md §13 (choreography, not a duration token).
+    :root {
+      --_start: 400ms;
+      --_over: 550ms;
+      --_sink: 220ms;
+      --_rise: 320ms;
+    }
+
+    :root:active-view-transition-type(start, over, next)::view-transition-old(root),
+    :root:active-view-transition-type(start, over, next)::view-transition-new(root) {
+      animation: none;
+    }
+
+    :root:active-view-transition-type(start)::view-transition-group(bon-card) {
+      animation-duration: var(--_start);
+      animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    :root:active-view-transition-type(over)::view-transition-group(bon-score) {
+      animation-duration: var(--_over);
+      animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    // Next card: the old one sinks, the new one rises.
+    :root:active-view-transition-type(next)::view-transition-old(bon-card) {
+      animation: c-bon-card-sink var(--_sink) ease-in both;
+      mix-blend-mode: normal;
+    }
+
+    :root:active-view-transition-type(next)::view-transition-new(bon-card) {
+      animation: c-bon-card-rise var(--_rise) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      mix-blend-mode: normal;
+    }
+  }
+
+  @keyframes c-bon-card-sink {
+    to {
+      opacity: 0;
+      transform: translateY(12px) scale(0.96);
+    }
+  }
+  @keyframes c-bon-card-rise {
+    from {
+      opacity: 0;
+      transform: translateY(20px) scale(0.95);
+    }
+  }
+}

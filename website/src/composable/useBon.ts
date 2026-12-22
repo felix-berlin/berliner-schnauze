@@ -189,10 +189,13 @@ export function useBon() {
     // Before the phase: the screen holds the game view while finishing (it morphs into the result).
     finishing.value = true;
     phase.value = "loading";
-    await saveResult();
-    if (g !== gen) return;
     // Decided after the queue settled: an in-flight answer may have been the third mistake.
+    await chain;
+    if (g !== gen) return;
     endedEarly.value = !gameOver;
+    // The server always rejects a run that was ended early, so it is never sent.
+    if (gameOver) await saveResult();
+    if (g !== gen) return;
     const stats = $bonStats.get();
     $bonStats.setKey("totalGamesPlayed", stats.totalGamesPlayed + 1);
     $bonStats.setKey(
@@ -200,11 +203,12 @@ export function useBon() {
       stats.totalCorrect + history.value.filter((e) => e.correct).length,
     );
     $bonStats.setKey("totalAnswered", stats.totalAnswered + history.value.length);
-    if (score.value > stats.highScore) {
+    // Only runs played to the end count as a record.
+    if (!endedEarly.value && score.value > stats.highScore) {
       $bonStats.setKey("highScore", score.value);
       trackEvent("Game", "New Highscore", LABEL, score.value);
     }
-    if (bestStreak.value > stats.bestStreak) {
+    if (!endedEarly.value && bestStreak.value > stats.bestStreak) {
       $bonStats.setKey("bestStreak", bestStreak.value);
       trackEvent("Game", "New Best Streak", LABEL, bestStreak.value);
     }
@@ -272,7 +276,14 @@ export function useBon() {
     await finish();
   }
 
+  /** Back to the start without a result: nothing was answered yet. */
+  function abort() {
+    gen++;
+    phase.value = "intro";
+  }
+
   return {
+    abort,
     advance,
     answer,
     bestStreak,

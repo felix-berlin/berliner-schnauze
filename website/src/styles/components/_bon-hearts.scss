@@ -1,0 +1,31 @@
+@use "@styles/mixins" as mx;
+@use "@sass-butler/mixins" as butler-mx;
+
+// Three lives; a lost one stays as an outline, so colour is not the only cue.
+@include mx.component("bon-hearts") {
+  :scope {
+    // docs/design/bon/SPEC.md §13 (choreography, not a duration token)
+    --_wobble: 400ms;
+    // SPEC B: accent in light, one step brighter in dark
+    --_full: light-dark(var(--color-accent-solid), var(--color-accent-active));
+
+    display: inline-flex;
+    gap: var(--space-1);
+  }
+
+  @include butler-mx.feature("motion") {
+    :scope[data-state="hit"] {
+      animation: c-bon-hud-wobble var(--_wobble) ease-in-out;
+    }
+  }
+
+  .life {
+    color: var(--_full);
+    fill: currentcolor;
+
+    &[data-state="lost"] {
+      color: var(--color-warm-muted);
+      fill: none;
+    }
+  }
+}

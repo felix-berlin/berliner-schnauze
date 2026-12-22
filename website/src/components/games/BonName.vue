@@ -1,98 +1,76 @@
 <template>
-  <p v-if="!editing" class="c-bon-name">
-    <!-- Trailing space keeps the text readable as one sentence outside the flex layout. -->
-    <span class="label">{{ "Du spielst als " }}</span>
-    <b class="name">{{ shown.name }}</b>
-    <span v-if="shown.name === 'Anonym' && shown.tag" class="tag">#{{ shown.tag }}</span>
-    <span v-if="justSaved" class="ok" role="status">
-      <CheckIcon aria-hidden="true" height="14" width="14" />Jespeichert
-    </span>
-    <button
-      ref="link"
-      class="c-textlink"
-      data-variant="inline"
-      type="button"
-      aria-expanded="false"
-      @click="edit"
-    >
-      Namen ändern
+  <p v-if="known && !editing" class="c-bon-name">
+    <span>Du spielst als <b class="name">{{ label }}</b>.</span>
+    <button ref="link" class="c-textlink" type="button" aria-expanded="false" @click="edit">
+      Ändern
     </button>
+    <span v-if="justSaved" class="u-sr-only" role="status">Jespeichert</span>
   </p>
 
-  <div v-else class="c-bon-name" data-variant="edit" role="group" aria-labelledby="bon-name-label">
-    <span class="head">
-      <label id="bon-name-label" for="bon-name-input" class="field-label"> Dein Name </label>
-      <span class="t-small" aria-live="polite">{{ draft.length }} / 24</span>
+  <form v-else class="c-bon-name" data-variant="edit" novalidate @submit.prevent="save">
+    <label for="bon-name-input" class="title">Wie willst du hier heißen?</label>
+    <div class="line">
+      <span class="field">
+        <input
+          id="bon-name-input"
+          ref="input"
+          v-model="draft"
+          class="c-input"
+          type="text"
+          maxlength="24"
+          autocomplete="nickname"
+          :placeholder="`Anonym${shown.tag ? ` #${shown.tag}` : ''}`"
+          :disabled="saving"
+          :aria-invalid="error === 'rejected' || error === 'far-right' ? 'true' : undefined"
+          aria-describedby="bon-name-hint bon-name-error"
+          @input="error = undefined"
+          @keydown.esc="close"
+        />
+      </span>
+      <button class="c-button" data-variant="lg" type="submit" :aria-busy="saving">
+        Eintragen
+      </button>
+    </div>
+    <span id="bon-name-hint" class="hint">
+      Höchstens 24 Zeichen, für alle sichtbar. Ohne Namen bleibst du anonym.
     </span>
-    <input
-      id="bon-name-input"
-      ref="input"
-      v-model="draft"
-      class="c-input"
-      type="text"
-      maxlength="24"
-      autocomplete="nickname"
-      placeholder="Anonym"
-      :disabled="saving"
-      :aria-invalid="error === 'rejected' || error === 'far-right'"
-      aria-describedby="bon-name-hint bon-name-error"
-      @input="error = undefined"
-      @keydown.enter.prevent="save"
-      @keydown.esc="close"
-    />
-    <span id="bon-name-hint" class="t-small">
-      Gilt ooch für deine bisherigen Ergebnisse in der Rangliste. Leer jelassen = „Anonym{{
-        shown.tag ? ` #${shown.tag}` : ""
-      }}“.
-    </span>
-    <div id="bon-name-error" class="error" aria-live="assertive">
+    <div id="bon-name-error" aria-live="assertive">
       <div v-if="error" class="c-state" data-variant="error" role="alert">
         <AlertIcon aria-hidden="true" height="18" width="18" />
         <span class="body">
-          <b>{{ texts[error][0] }}</b>
-          <span v-if="texts[error][1]">{{ texts[error][1] }}</span>
-          <a
-            v-if="error === 'far-right'"
-            class="c-textlink"
-            href="https://www.exit-deutschland.de/"
-            target="_blank"
-            rel="noopener noreferrer"
-            >EXIT-Deutschland</a
-          >
+          <template v-if="error === 'far-right'">
+            <b>Rechtsextreme Namen jibt’s hier nich.</b>
+            <span>Willst du raus aus der rechten Szene? Such dir Hilfe:</span>
+            <a
+              class="c-textlink"
+              href="https://www.exit-deutschland.de/"
+              target="_blank"
+              rel="noopener noreferrer"
+              >EXIT-Deutschland</a
+            >
+          </template>
+          <span v-else class="problem">{{ texts[error] }}</span>
         </span>
       </div>
     </div>
-    <span class="actions">
-      <button class="c-choice" type="button" aria-pressed="true" :aria-busy="saving" @click="save">
-        {{ error === "net" ? "Nochmal speichern" : "Speichern" }}
-      </button>
-      <button class="c-textlink" type="button" @click="close">Abbrechen</button>
-    </span>
-  </div>
+    <button v-if="known" class="c-textlink" type="button" @click="close">Abbrechen</button>
+  </form>
 </template>
 
 <script setup lang="ts">
 import { renamePlayer, rememberName, type PlayerName } from "@services/bonPlayerApi.ts";
 import { ANONYM, nameCategory } from "payload-app/bon-names";
-import CheckIcon from "virtual:icons/lucide/check";
 import AlertIcon from "virtual:icons/lucide/circle-alert";
-import { nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 
 const props = defineProps<PlayerName>();
 const emit = defineEmits<{ saved: [PlayerName] }>();
 
 type Problem = "rejected" | "far-right" | "limit" | "net";
-const texts: Record<Problem, [string, string?]> = {
-  "far-right": [
-    "Rechtsextreme Namen jibt’s hier nich.",
-    "Willst du raus aus der rechten Szene? Such dir Hilfe:",
-  ],
-  limit: ["Heute jenug umjetauft – morjen wieder."],
-  net: ["Ditt hat nich jeklappt.", "Dein Name is nich anjekommen. Versuch’s gleich nochmal."],
-  rejected: [
-    "Der Name jeht so nich.",
-    "Bitte keene Beleidigungen oder Schimpfwörter – versuch’s mit ’nem andern.",
-  ],
+const texts: Record<Exclude<Problem, "far-right">, string> = {
+  limit: "Für heute reicht’s mit Umbenennen. Morgen geht es wieder.",
+  net: "Dein Name ist nicht angekommen. Versuch es noch mal.",
+  rejected: "Der Name jeht so nich. Bitte keine Beleidigungen.",
 };
 
 const shown = ref<PlayerName>({ name: props.name, tag: props.tag });
@@ -100,6 +78,9 @@ watch(
   () => [props.name, props.tag],
   () => (shown.value = { name: props.name, tag: props.tag }),
 );
+// „Anonym“ is no name yet: the field stands open for it.
+const known = computed(() => Boolean(shown.value.name) && shown.value.name !== ANONYM);
+const label = computed(() => shown.value.name);
 
 const editing = ref(false);
 const draft = ref("");
@@ -108,10 +89,9 @@ const error = ref<Problem>();
 const justSaved = ref(false);
 const input = ref<HTMLInputElement>();
 const link = ref<HTMLButtonElement>();
-let timer: ReturnType<typeof setTimeout> | undefined;
 
 async function edit() {
-  draft.value = shown.value.name === ANONYM ? "" : shown.value.name;
+  draft.value = shown.value.name;
   error.value = undefined;
   justSaved.value = false;
   editing.value = true;
@@ -121,8 +101,9 @@ async function edit() {
 }
 
 async function close() {
-  if (saving.value) return;
+  if (saving.value || !known.value) return;
   editing.value = false;
+  error.value = undefined;
   await nextTick();
   link.value?.focus();
 }
@@ -139,13 +120,11 @@ async function save() {
     saving.value = false;
     editing.value = false;
     justSaved.value = true;
-    clearTimeout(timer);
-    timer = setTimeout(() => (justSaved.value = false), 3000);
     await nextTick();
     link.value?.focus();
   } catch (e) {
     const status = (e as { status?: number }).status;
-    // The server only says 422; the same filter tells a far-right name apart for the exit hint (as on the intro).
+    // The server only says 422; the same filter tells a far-right name apart for the exit hint.
     error.value =
       status === 422
         ? nameCategory(draft.value.trim()) === "far-right"
@@ -159,8 +138,6 @@ async function save() {
     input.value?.focus();
   }
 }
-
-onBeforeUnmount(() => clearTimeout(timer));
 </script>
 
 <style lang="scss">

@@ -8,8 +8,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 
 const desktop = ref(true);
+// The observer of the own row: tests say whether it is in view.
+const observer = vi.hoisted(() => ({
+  see: (_isIntersecting: boolean) => {},
+}));
 vi.mock("@vueuse/core", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@vueuse/core")>()),
+  useIntersectionObserver: vi.fn(
+    (_target: unknown, callback: (entries: { isIntersecting: boolean }[]) => void) => {
+      observer.see = (isIntersecting) => callback([{ isIntersecting }]);
+    },
+  ),
   useMediaQuery: vi.fn(() => desktop),
 }));
 const settled = vi.hoisted(() => ({ gate: undefined as Promise<void> | undefined }));
@@ -22,14 +31,8 @@ vi.mock("@services/bonPlayerApi.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@services/bonPlayerApi.ts")>()),
   fetchPlayerName: vi.fn(),
 }));
-vi.mock("@components/games/BonPlayerCode.vue", () => ({
-  default: {
-    emits: ["close"],
-    name: "BonPlayerCode",
-    props: ["mode"],
-    template:
-      "<section class='mock-code' :data-mode='mode'><button @click=\"$emit('close')\" /></section>",
-  },
+vi.mock("@components/games/BonRedeem.vue", () => ({
+  default: { name: "BonRedeem", template: "<div class='mock-redeem' />" },
 }));
 
 const entry = (rank: number, extra: Partial<PublicEntry> = {}): PublicEntry => ({
@@ -71,6 +74,9 @@ const withMe = (rank = 40) =>
   });
 
 const fetchMock = vi.mocked(fetchLeaderboard);
+const button = (w: ReturnType<typeof mount>, label: string) =>
+  w.findAll("button").find((b) => b.text() === label)!;
+const chips = (w: ReturnType<typeof mount>) => w.findAll('[aria-label="Zeitraum"] button');
 const mounted: { unmount: () => void }[] = [];
 const mountBoard = async (data: LeaderboardReply = reply()) => {
   fetchMock.mockResolvedValue(data);
@@ -93,14 +99,11 @@ describe("BonLeaderboard", () => {
 
   it("renders the header with the week as default period", async () => {
     const w = await mountBoard();
-    expect(w.find("a.c-textlink").text()).toBe("← Berliner oder nicht?");
-    expect(w.find("a.c-textlink").attributes("href")).toBe("/games/berliner-oder-nicht");
-    expect(w.find("h1.c-band").text()).toBe("Rangliste");
-    expect(w.find("h1.c-band").attributes("data-variant")).toBe("hero");
-    expect(w.text()).toContain("340 Spiele · diese Woche");
-    const buttons = w.findAll(".c-choice");
-    expect(buttons.map((b) => b.text())).toEqual(["Diese Woche", "Diesen Monat", "Allzeit"]);
-    expect(buttons.map((b) => b.attributes("aria-pressed"))).toEqual(["true", "false", "false"]);
+    expect(w.get('nav[aria-label="Brotkrumen"] [aria-current="page"]').text()).toBe("Rangliste");
+    expect(w.get("h1").text()).toBe("Rangliste");
+    expect(w.text()).toContain("340 Leute haben diese Woche gespielt. Es zählt die beste Runde.");
+    expect(chips(w).map((b) => b.text())).toEqual(["Diese Woche", "Dieser Monat", "Insgesamt"]);
+    expect(chips(w).map((b) => b.attributes("aria-pressed"))).toEqual(["true", "false", "false"]);
     expect(fetchMock).toHaveBeenCalledWith("week", 0, 25);
   });
 
@@ -109,89 +112,93 @@ describe("BonLeaderboard", () => {
     settled.gate = new Promise<void>((r) => (release = r));
     const w = await mountBoard();
     expect(w.find('[aria-label="Rangliste wird jeladen"]').exists()).toBe(true);
-    expect(w.find("ol").exists()).toBe(false);
+    expect(w.find(".board ol").exists()).toBe(false);
     release();
     await flushPromises();
     expect(w.find('[aria-label="Rangliste wird jeladen"]').exists()).toBe(false);
-    expect(w.find("ol").exists()).toBe(true);
+    expect(w.find(".board ol").exists()).toBe(true);
   });
 
-  it("uses the singular for one game", async () => {
+  it("uses the singular for one player", async () => {
     const w = await mountBoard(reply({ entries: [entry(1)], total: 1 }));
-    expect(w.text()).toContain("1 Spiel · diese Woche");
-    expect(w.text()).not.toContain("1 Spiele");
+    expect(w.text()).toContain("1 Person hat diese Woche gespielt.");
   });
 
   it("switching the period reloads from offset 0", async () => {
     const w = await mountBoard();
-    await w.findAll(".c-choice")[1]!.trigger("click");
+    await chips(w)[1]!.trigger("click");
     await flushPromises();
     expect(fetchMock).toHaveBeenLastCalledWith("month", 0, 25);
-    expect(w.findAll(".c-choice")[1]!.attributes("aria-pressed")).toBe("true");
-    expect(w.find("ol").attributes("aria-label")).toBe("Rangliste Diesen Monat");
-    expect(w.text()).toContain("340 Spiele · diesen Monat");
+    expect(chips(w)[1]!.attributes("aria-pressed")).toBe("true");
+    expect(w.find(".board ol").attributes("aria-label")).toBe("Rangliste Dieser Monat");
+    expect(w.text()).toContain("340 Leute haben diesen Monat gespielt.");
   });
 
   it("lists rows in an ol with a hidden place, accent for 1-3, the own row marked", async () => {
     const w = await mountBoard(withMe(2));
-    expect(w.find("ol").attributes("aria-label")).toBe("Rangliste Diese Woche");
-    const items = w.findAll("ol > li");
+    expect(w.find(".board ol").attributes("aria-label")).toBe("Rangliste Diese Woche");
+    const items = w.findAll(".board ol > li");
     expect(items).toHaveLength(25);
     expect(items[0]!.find(".u-sr-only").text()).toBe("Platz");
-    expect(items[0]!.find(".c-bon-ranking .rank").attributes("data-state")).toBe("top");
-    expect(items[4]!.find(".c-bon-ranking .rank").attributes("data-state")).toBeUndefined();
+    expect(items[0]!.find(".rank").attributes("data-state")).toBe("top");
+    expect(items[4]!.find(".rank").attributes("data-state")).toBeUndefined();
     const mine = w.find("[aria-current='true']");
     expect(mine.exists()).toBe(true);
-    expect(mine.text()).toContain("du");
+    expect(mine.text()).toContain("(du)");
     expect(w.findAll("[aria-current='true']")).toHaveLength(1);
   });
 
   it("shows anonymous rows with their tag", async () => {
     const w = await mountBoard(reply({ entries: [entry(1, { name: "Anonym", tag: "K7QX" })] }));
-    expect(w.find("ol").text()).toContain("Anonym");
-    expect(w.find(".c-bon-ranking .tag").text()).toBe("#K7QX");
+    expect(w.find(".board ol").text()).toContain("Anonym");
+    expect(w.find(".board ol .name b").text()).toBe("Anonym #K7QX");
   });
 
   it("desktop: 25 rows plus the own row after a gap, the columns and the Dein-Platz card", async () => {
     const w = await mountBoard(withMe(40));
-    expect(w.findAll("ol > li")).toHaveLength(25 + 1 + 3);
-    expect(w.find("ol > li").text()).toContain("80 %");
+    expect(w.findAll(".board ol > li")).toHaveLength(25 + 1 + 3);
+    expect(w.find(".board ol > li").text()).toContain("80 %");
     const card = w.find("aside");
     expect(card.text()).toContain("Dein Platz");
-    expect(card.text()).toContain("40.");
-    expect(card.text()).toContain("von 340 · besser als 88 %");
-    expect(card.text()).toContain("600 Punkte");
-    expect(card.text()).toContain("Erkannt wirst du an einem Cookie auf diesem Jerät.");
+    expect(card.find(".place").text()).toBe("40 von 340");
+    expect(card.text()).toContain("Mit 600 Punkten.");
     const play = card.findAll("a").find((a) => a.text() === "Nochmal spielen");
     expect(play?.attributes("href")).toBe("/games/berliner-oder-nicht");
-    expect(w.find('[role="region"][aria-label="Dein Platz"]').exists()).toBe(false);
+    expect(w.find('[role="region"]').exists()).toBe(false);
   });
 
-  it("mobile: top 10, a gap, the own row with one neighbour each side, and the fixed bar", async () => {
+  it("mobile: top 10, a gap, the own row with one neighbour each side", async () => {
     desktop.value = false;
     const w = await mountBoard(withMe(40));
     const ranks = w
-      .findAll("ol > li:not([aria-hidden]) .rank")
+      .findAll(".board ol > li:not([aria-hidden]) .rank")
       .map((r) => r.text().replace("Platz", "").trim());
     expect(ranks).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "39", "40", "41"]);
-    expect(w.find("ol > li[aria-hidden]").text()).toBe("···");
-    const bar = w.find('[role="region"][aria-label="Dein Platz"]');
-    expect(bar.text()).toContain("40.");
-    expect(bar.text()).toContain("Du · 600 Punkte");
-    expect(bar.text()).toContain("von 340 · besser als 88 %");
-    await bar.find("button").trigger("click");
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
-    expect(w.text()).toContain("Platz 1–10 von 340");
+    expect(w.find(".board ol > li[aria-hidden]").text()).toBe("…");
   });
 
-  it("the Dein-Platz card holds the name editor between the links and the cookie hint", async () => {
+  it("mobile: the bar shows only while the own row is out of view, and jumps to it", async () => {
+    desktop.value = false;
+    const w = await mountBoard(withMe(40));
+    const bar = () => w.find('[role="region"][aria-label="Dein Platz in Kürze"]');
+    expect(bar().text()).toContain("600 Punkte");
+    expect(bar().text()).toContain("von 340 diese Woche");
+    await bar().get("button").trigger("click");
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    expect(document.activeElement?.getAttribute("aria-current")).toBe("true");
+
+    observer.see(true);
+    await flushPromises();
+    expect(bar().exists()).toBe(false);
+    observer.see(false);
+    await flushPromises();
+    expect(bar().exists()).toBe(true);
+  });
+
+  it("the Dein-Platz card holds the name editor", async () => {
     vi.mocked(fetchPlayerName).mockResolvedValue({ name: "Kalle" });
     const w = await mountBoard(withMe(40));
-    const card = w.find(".c-bon-me .me");
-    expect(card.find(".c-bon-name").text()).toContain("Du spielst als Kalle");
-    const kids = [...card.element.children].map((e) => e.className);
-    expect(kids.indexOf("c-bon-name")).toBe(kids.indexOf("links") + 1);
-    expect(kids.indexOf("t-small")).toBeGreaterThan(kids.indexOf("c-bon-name"));
+    expect(w.get("aside .c-bon-name").text()).toContain("Du spielst als Kalle.");
   });
 
   it("a failed name read keeps the list and leaves out the editor", async () => {
@@ -242,8 +249,8 @@ describe("BonLeaderboard", () => {
     const w = await mountBoard(withMe(40));
     const aside = w.find("aside");
     expect(aside.exists()).toBe(true);
-    expect(aside.attributes("data-state")).toBeUndefined();
-    const main = w.find(".c-bon-ranking").element;
+    expect(w.get(".columns").attributes("data-state")).toBeUndefined();
+    const main = w.find(".board ol").element;
     expect(
       main.compareDocumentPosition(aside.element) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -252,71 +259,61 @@ describe("BonLeaderboard", () => {
   it("mobile: no gap when the own row is right below the top 10", async () => {
     desktop.value = false;
     const w = await mountBoard(withMe(11));
-    expect(w.find("ol > li[aria-hidden]").exists()).toBe(false);
+    expect(w.find(".board ol > li[aria-hidden]").exists()).toBe(false);
   });
 
-  it("Mehr laden appends the next 25", async () => {
+  it("Mehr anzeigen appends the next 25", async () => {
     const w = await mountBoard();
-    expect(w.text()).toContain("Platz 1–25 von 340");
     fetchMock.mockResolvedValue(reply({ entries: rows(26, 50) }));
     await w
       .findAll("button")
-      .find((b) => b.text() === "Mehr laden")!
+      .find((b) => b.text() === "Mehr anzeigen")!
       .trigger("click");
     await flushPromises();
     expect(fetchMock).toHaveBeenLastCalledWith("week", 25, 25);
-    expect(w.findAll("ol > li")).toHaveLength(50);
-    expect(w.text()).toContain("Platz 1–50 von 340");
+    expect(w.findAll(".board ol > li")).toHaveLength(50);
   });
 
-  it("a failed Mehr laden shows its error at the button, gone after the next try works", async () => {
+  it("a failed Mehr anzeigen shows its error, gone after the next try works", async () => {
     const w = await mountBoard();
-    const more = () =>
-      w
-        .findAll("button")
-        .find((b) => b.text() === "Mehr laden")!
-        .trigger("click");
+    const more = () => button(w, "Mehr anzeigen").trigger("click");
     fetchMock.mockRejectedValueOnce(new Error("x"));
     await more();
     await flushPromises();
-    // At the button: the alert is its next sibling.
-    const alert = w.find("[role='alert']");
-    expect(alert.text()).toBe("Die Rangliste is jerade nich zu kriegen.");
-    expect(alert.element.previousElementSibling?.textContent?.trim()).toBe("Mehr laden");
+    expect(w.get("[role='alert']").text()).toBe("Die Rangliste ist gerade nicht zu erreichen.");
     fetchMock.mockResolvedValue(reply({ entries: rows(26, 50) }));
     await more();
     await flushPromises();
     expect(w.find("[role='alert']").exists()).toBe(false);
   });
 
-  it("mobile: Mehr laden first shows the loaded rows, then fetches", async () => {
+  it("mobile: Mehr anzeigen first shows the loaded rows, then fetches", async () => {
     desktop.value = false;
     const w = await mountBoard();
     await w
       .findAll("button")
-      .find((b) => b.text() === "Mehr laden")!
+      .find((b) => b.text() === "Mehr anzeigen")!
       .trigger("click");
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(w.text()).toContain("Platz 1–25 von 340");
+    expect(w.findAll(".board ol > li")).toHaveLength(25);
   });
 
   it("report mode: Melden on foreign rows only, reports once and remembers it", async () => {
     vi.mocked(reportName).mockResolvedValue();
     const w = await mountBoard(withMe(2));
-    expect(w.text()).toContain("Namen sind frei jewählt. Anstößige Namen blenden wa aus.");
-    expect(w.findAll("ol button.c-textlink")).toHaveLength(0);
+    expect(w.findAll(".board ol button[aria-label]")).toHaveLength(0);
     await w
       .findAll("button")
       .find((b) => b.text() === "Namen melden")!
       .trigger("click");
-    const buttons = w.findAll("ol button.c-textlink");
+    const buttons = w.findAll(".board ol button[aria-label]");
     expect(buttons).toHaveLength(24);
     await buttons[0]!.trigger("click");
     await flushPromises();
     expect(reportName).toHaveBeenCalledWith(1);
-    expect(w.find("ol > li").text()).toContain("Jemeldet, danke!");
+    expect(w.find(".board ol > li").text()).toContain("Gemeldet, danke!");
     expect(JSON.parse(localStorage.getItem("bs-reported-bon-names")!)).toEqual([1]);
-    expect(w.findAll("ol button.c-textlink")).toHaveLength(23);
+    expect(w.findAll(".board ol button[aria-label]")).toHaveLength(23);
   });
 
   it("remembers reported names across mounts", async () => {
@@ -326,7 +323,7 @@ describe("BonLeaderboard", () => {
       .findAll("button")
       .find((b) => b.text() === "Namen melden")!
       .trigger("click");
-    expect(w.findAll("ol > li")[2]!.text()).toContain("Jemeldet, danke!");
+    expect(w.findAll(".board ol > li")[2]!.text()).toContain("Gemeldet, danke!");
   });
 
   it("a failed report shows an alert and keeps the button", async () => {
@@ -338,10 +335,10 @@ describe("BonLeaderboard", () => {
       .findAll("button")
       .find((b) => b.text() === "Namen melden")!
       .trigger("click");
-    await w.findAll("ol button.c-textlink")[0]!.trigger("click");
+    await w.findAll(".board ol button[aria-label]")[0]!.trigger("click");
     await flushPromises();
     expect(w.find("[role='alert']").text()).toContain("Meldung konnte leider nich");
-    expect(w.findAll("ol button.c-textlink")).toHaveLength(25);
+    expect(w.findAll(".board ol button[aria-label]")).toHaveLength(25);
   });
 
   it("names each Melden button after its row, with the tag for Anonym", async () => {
@@ -352,10 +349,9 @@ describe("BonLeaderboard", () => {
       .findAll("button")
       .find((b) => b.text() === "Namen melden")!
       .trigger("click");
-    expect(w.findAll("ol button.c-textlink").map((b) => b.attributes("aria-label"))).toEqual([
-      "Spieler 1 melden",
-      "Anonym #K7QX melden",
-    ]);
+    expect(
+      w.findAll(".board ol button[aria-label]").map((b) => b.attributes("aria-label")),
+    ).toEqual(["Spieler 1 melden", "Anonym #K7QX melden"]);
   });
 
   it("a 404 settles the row: marked as reported, no alert, no retry", async () => {
@@ -367,10 +363,10 @@ describe("BonLeaderboard", () => {
       .findAll("button")
       .find((b) => b.text() === "Namen melden")!
       .trigger("click");
-    await w.findAll("ol button.c-textlink")[0]!.trigger("click");
+    await w.findAll(".board ol button[aria-label]")[0]!.trigger("click");
     await flushPromises();
     expect(w.find("[role='alert']").exists()).toBe(false);
-    expect(w.find("ol > li").text()).toContain("Jemeldet, danke!");
+    expect(w.find(".board ol > li").text()).toContain("Gemeldet, danke!");
   });
 
   it("shows the server's text for a 429 and keeps the button", async () => {
@@ -382,57 +378,45 @@ describe("BonLeaderboard", () => {
       .findAll("button")
       .find((b) => b.text() === "Namen melden")!
       .trigger("click");
-    await w.findAll("ol button.c-textlink")[0]!.trigger("click");
+    await w.findAll(".board ol button[aria-label]")[0]!.trigger("click");
     await flushPromises();
     expect(w.find("[role='alert']").text()).toBe("Zu viele Meldungen.");
-    expect(w.findAll("ol button.c-textlink")).toHaveLength(25);
+    expect(w.findAll(".board ol button[aria-label]")).toHaveLength(25);
   });
 
-  it("hides Mehr laden when a page comes back empty", async () => {
+  it("hides Mehr anzeigen when a page comes back empty", async () => {
     const w = await mountBoard();
     fetchMock.mockResolvedValue(reply({ entries: [] }));
     await w
       .findAll("button")
-      .find((b) => b.text() === "Mehr laden")!
+      .find((b) => b.text() === "Mehr anzeigen")!
       .trigger("click");
     await flushPromises();
-    expect(w.findAll("button").some((b) => b.text() === "Mehr laden")).toBe(false);
+    expect(w.findAll("button").some((b) => b.text() === "Mehr anzeigen")).toBe(false);
   });
 
-  it("without a cookie: hint, play link, redeem opens BonPlayerCode and reloads on close", async () => {
+  it("without an own row: says so, links to the game and offers a code", async () => {
     const w = await mountBoard();
-    const aside = w.find("aside");
-    expect(aside.text()).toContain("Du stehst hier noch nich drin.");
-    expect(aside.find("a.c-button[data-variant~='primary']").text()).toBe("Jetzt spielen");
-    expect(aside.text()).toContain("Schon jespielt?");
-    await aside
-      .findAll("button")
-      .find((b) => b.text() === "Spielercode einlösen")!
-      .trigger("click");
-    expect(w.find(".mock-code").attributes("data-mode")).toBe("redeem");
-    fetchMock.mockClear();
-    await w.find(".mock-code button").trigger("click");
-    await flushPromises();
-    expect(w.find(".mock-code").exists()).toBe(false);
-    expect(fetchMock).toHaveBeenCalledWith("week", 0, 25);
+    const aside = w.get("aside");
+    expect(aside.text()).toContain("Du fehlst hier noch");
+    expect(aside.get("a.c-button[data-variant~='primary']").text()).toBe("Los jeht’s");
+    expect(aside.find(".mock-redeem").exists()).toBe(true);
   });
 
   it("without a cookie on mobile the card sits above the list", async () => {
     desktop.value = false;
     const w = await mountBoard();
-    expect(w.find("aside").attributes("data-state")).toBe("first");
-    expect(w.find('[role="region"][aria-label="Dein Platz"]').exists()).toBe(false);
+    expect(w.get(".columns").attributes("data-state")).toBe("first");
+    expect(w.find('[role="region"]').exists()).toBe(false);
   });
 
-  it("empty: shows the text and Jetzt spielen", async () => {
+  it("empty: says so and offers the game", async () => {
     const w = await mountBoard(reply({ entries: [], total: 0 }));
-    expect(w.text()).toContain("Diese Woche hat noch keener jespielt.");
-    expect(w.text()).toContain("Hier könnte dein Name stehen.");
-    expect(w.text()).toContain("Noch keene Spiele");
-    expect(w.find("ol").exists()).toBe(false);
-    expect(
-      w.findAll("a.c-button[data-variant~='primary']").some((a) => a.text() === "Jetzt spielen"),
-    ).toBe(true);
+    expect(w.text()).toContain("Hier ist noch Platz");
+    expect(w.text()).toContain("In diesem Zeitraum hat noch keiner gespielt.");
+    expect(w.text()).toContain("Es zählt die beste Runde.");
+    expect(w.find(".board ol").exists()).toBe(false);
+    expect(w.get(".empty a.c-button").text()).toBe("Los jeht’s");
   });
 
   it("loading: skeleton with 8 rows", async () => {
@@ -446,7 +430,9 @@ describe("BonLeaderboard", () => {
     fetchMock.mockRejectedValueOnce(new Error("x"));
     const w = mount(BonLeaderboard);
     await flushPromises();
-    expect(w.find("[role='alert']").text()).toContain("Die Rangliste is jerade nich zu kriegen.");
+    expect(w.find("[role='alert']").text()).toContain(
+      "Die Rangliste ist gerade nicht zu erreichen.",
+    );
     fetchMock.mockResolvedValue(reply());
     await w
       .findAll("button")
@@ -454,7 +440,7 @@ describe("BonLeaderboard", () => {
       .trigger("click");
     await flushPromises();
     expect(w.find("[role='alert']").exists()).toBe(false);
-    expect(w.findAll("ol > li")).toHaveLength(25);
+    expect(w.findAll(".board ol > li")).toHaveLength(25);
   });
 
   it("ignores a late reply of the period that was left", async () => {
@@ -462,10 +448,10 @@ describe("BonLeaderboard", () => {
     fetchMock.mockReturnValueOnce(new Promise((r) => (resolveWeek = r)));
     const w = mount(BonLeaderboard);
     fetchMock.mockResolvedValueOnce(reply({ entries: [entry(1, { name: "Monat" })] }));
-    await w.findAll(".c-choice")[1]!.trigger("click");
+    await chips(w)[1]!.trigger("click");
     await flushPromises();
     resolveWeek(reply({ entries: [entry(1, { name: "Woche" })] }));
     await flushPromises();
-    expect(w.find("ol").text()).toContain("Monat");
+    expect(w.find(".board ol").text()).toContain("Monat");
   });
 });

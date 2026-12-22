@@ -4,58 +4,61 @@
     class="c-bon-share-view"
     data-track-content
     data-content-name="BON Share Result"
-    :data-content-piece="contentPiece"
+    data-content-piece="Spielergebnis"
     data-content-target="/games/berliner-oder-nicht"
   >
-    <template v-if="payload">
-      <h1 class="title">
-        {{ payload.playerName ? `${payload.playerName}s Spielergebnis` : "Spielergebnis" }}
-      </h1>
-
-      <dl class="stats">
-        <div class="stat">
-          <dt class="label">Score</dt>
-          <dd class="value">{{ payload.score }}</dd>
+    <div v-if="payload" class="inner">
+      <div class="text">
+        <h1 class="title">{{ payload.playerName || "Jemand" }} fordert dich raus</h1>
+        <p class="lead">
+          Bei „Berliner oder nich?“ entscheidest du, welche Wörter echtes Berlinerisch sind. Drei
+          Fehler, dann ist Schluss. Schaffst du mehr?
+        </p>
+        <div class="actions">
+          <a class="c-button" data-variant="primary lg" :href="`${GAME}#los`"
+            >Herausforderung annehmen</a
+          >
+          <a class="c-textlink" :href="`${GAME}/rangliste`">Rangliste</a>
         </div>
-        <div class="stat">
-          <dt class="label">Best Streak</dt>
-          <dd class="value">{{ payload.bestStreak }}</dd>
-        </div>
-        <div class="stat">
-          <dt class="label">Genauigkeit</dt>
-          <dd class="value">{{ accuracyPercent }}%</dd>
-        </div>
-        <div class="stat">
-          <dt class="label">Antworten</dt>
-          <dd class="value">{{ payload.totalAnswered }}</dd>
-        </div>
-      </dl>
+      </div>
 
-      <p class="date">{{ formattedDate }}</p>
+      <div class="result">
+        <span class="bear" aria-hidden="true">
+          <BerlinerBaer variant="peek" :size="200" />
+        </span>
+        <div class="card">
+          <p class="points"><b>{{ payload.score }}</b> <span>Punkte</span></p>
+          <p>
+            {{ payload.correctAnswers }} von {{ payload.totalAnswered }} richtig, beste Serie
+            {{ payload.bestStreak }}
+          </p>
+          <p v-if="formattedDate" class="date">Gespielt am {{ formattedDate }}</p>
+        </div>
+      </div>
+    </div>
 
-      <a href="/games/berliner-oder-nicht" class="cta">
-        Selbst spielen <span aria-hidden="true">→</span>
-      </a>
-    </template>
-
-    <template v-else>
-      <p class="error" role="alert">Kein gültiges Ergebnis gefunden.</p>
-      <a href="/games/berliner-oder-nicht" class="cta">
-        Zum Spiel <span aria-hidden="true">→</span>
-      </a>
-    </template>
+    <div v-else class="broken">
+      <h1 class="title">Dit Ergebnis is weg</h1>
+      <p role="alert">
+        Der Link ist unvollständig oder wurde verändert. Selbst spielen geht trotzdem.
+      </p>
+      <a class="c-button" data-variant="primary lg" :href="GAME">Los jeht’s</a>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import type { BonSharePayload } from "@utils/bonShare";
 
+import BerlinerBaer from "@components/kalle/BerlinerBaer.vue";
 import { useContentTracking } from "@composables/useContentTracking";
-import { accuracyPercent as toAccuracyPercent, decodeShareHash } from "@utils/bonShare";
+import { decodeShareHash } from "@utils/bonShare";
 import { formattedDate as formatDate } from "@utils/helpers";
 import { useUrlSearchParams } from "@vueuse/core";
 import { isOffensiveName, visibleName } from "payload-app/bon-names";
 import { computed, ref } from "vue";
+
+const GAME = "/games/berliner-oder-nicht";
 
 const root = ref<HTMLElement | null>(null);
 useContentTracking(root);
@@ -73,17 +76,7 @@ const payload = computed<BonSharePayload | null>(() => {
     : decoded;
 });
 
-const accuracyPercent = computed(() =>
-  payload.value ? toAccuracyPercent(payload.value.correctAnswers, payload.value.totalAnswered) : 0,
-);
-
 const formattedDate = computed(() => formatDate(payload.value?.date) ?? "");
-
-const contentPiece = computed(() =>
-  payload.value
-    ? `Score ${payload.value.score}${payload.value.playerName ? ` – ${payload.value.playerName}` : ""}`
-    : "Spielergebnis",
-);
 </script>
 
 <style lang="scss">

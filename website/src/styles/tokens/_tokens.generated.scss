@@ -140,6 +140,7 @@
     --color-text-accent: light-dark(var(--color-orange-600), var(--color-orange-300));
     --color-text-badge: light-dark(var(--color-ink-400m), var(--color-orange-200));
     --color-text-body: light-dark(var(--color-ink-base), var(--color-cream-500));
+    --color-text-danger: light-dark(#c62828, #ff8a80);
     --color-text-emphasis: light-dark(var(--color-ink-400m), var(--color-orange-300));
     --color-text-muted: light-dark(#60666c, color(srgb 0.709804 0.717647 0.67549));
     --color-text-on-accent: var(--color-white-100);

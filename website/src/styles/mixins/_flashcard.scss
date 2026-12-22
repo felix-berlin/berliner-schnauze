@@ -1,0 +1,9 @@
+// The word card shared by the Anki practice card and „Berliner oder nich?“.
+@mixin flashcard-outline {
+  border: 1px solid var(--color-warm-flashcard-edge);
+  border-radius: var(--radius-sm);
+}
+@mixin flashcard-face {
+  background: var(--color-warm-flashcard);
+  box-shadow: var(--shadow-paper-lift);
+}

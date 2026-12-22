@@ -1,16 +1,17 @@
 ---
 import BonLeaderboard from '@components/games/BonLeaderboard.vue'
 import Layout from '@layouts/Layout.astro'
+import '@styles/objects/_dot-ground.scss'
 
 const page = {
   seo: {
-    opengraphDescription: 'Die Bestenliste von Berliner oder nicht? — wer kennt den Berliner Dialekt am besten?',
+    opengraphDescription: 'Die Rangliste von Berliner oder nich? Wer kennt den Berliner Dialekt am besten?',
   },
-  title: 'Rangliste – Berliner oder nicht? | Berliner Schnauze',
+  title: 'Rangliste: Berliner oder nich? | Berliner Schnauze',
 }
 // TODO(footer): game callout (leaderboard), copy still open (footer design doc); until then no callout.
 ---
 
-<Layout content={page} footerCallout='none'>
+<Layout bodyClasses='o-dot-ground' content={page} footerCallout='none'>
   <BonLeaderboard client:load />
 </Layout>

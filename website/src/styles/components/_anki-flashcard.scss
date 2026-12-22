@@ -35,8 +35,8 @@
   .edge,
   .card {
     position: absolute;
-    border: 1px solid var(--color-warm-flashcard-edge);
-    border-radius: var(--radius-sm);
+
+    @include mx.flashcard-outline;
   }
 
   .edge {
@@ -65,9 +65,8 @@
     inset: 0 var(--_inset) calc(4 * var(--_step) - 2px);
     display: flex;
     flex-direction: column;
-    background: var(--color-warm-flashcard);
-    box-shadow: var(--shadow-paper-lift);
 
+    @include mx.flashcard-face;
     @include butler-mx.feature("motion") {
       &[data-state="flying"] {
         translate: var(--_to) var(--_flight-y);

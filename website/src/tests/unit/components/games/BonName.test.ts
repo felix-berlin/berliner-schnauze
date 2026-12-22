@@ -30,29 +30,33 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const submit = async () => {
+  await wrapper.get("form").trigger("submit");
+  await flushPromises();
+};
+
 describe("display", () => {
-  it("shows the name and a collapsed link", () => {
-    wrapper = mount(BonName, { props: { name: "Kalle" } });
-    expect(wrapper.text()).toContain("Du spielst als Kalle");
-    const link = wrapper.get("button");
-    expect(link.text()).toBe("Namen ändern");
-    expect(link.attributes("aria-expanded")).toBe("false");
-  });
-
-  it("shows the tag of an anonymous player", () => {
-    wrapper = mount(BonName, { props: { name: "Anonym", tag: "K7QX" } });
-    expect(wrapper.text()).toContain("Anonym");
-    expect(wrapper.text()).toContain("#K7QX");
-  });
-});
-
-describe("tag", () => {
-  it("does not show the tag next to a real name but keeps it in the hint", async () => {
-    wrapper = mount(BonName, { attachTo: document.body, props: { name: "Kalle", tag: "K7QX" } });
+  it("shows a known name with a collapsed link", () => {
+    wrapper = mount(BonName, { props: { name: "Kalle", tag: "K7QX" } });
+    expect(wrapper.text()).toContain("Du spielst als Kalle.");
     expect(wrapper.text()).not.toContain("#K7QX");
-    await wrapper.find("button").trigger("click");
-    expect(wrapper.text()).toContain("Leer jelassen = „Anonym #K7QX“.");
+    const link = wrapper.get("button");
+    expect(link.text()).toBe("Ändern");
+    expect(link.attributes("aria-expanded")).toBe("false");
+    expect(wrapper.find("input").exists()).toBe(false);
   });
+
+  it.each(["Anonym", ""])(
+    "opens the form for a nameless player (%j), with the tag",
+    async (name) => {
+      wrapper = mount(BonName, { props: { name, tag: "K7QX" } });
+      expect(wrapper.get("label").text()).toBe("Wie willst du hier heißen?");
+      expect(wrapper.get("input").attributes("placeholder")).toBe("Anonym #K7QX");
+      expect(wrapper.text()).not.toContain("Abbrechen");
+      await wrapper.get("input").trigger("keydown", { key: "Escape" });
+      expect(wrapper.find("input").exists()).toBe(true);
+    },
+  );
 });
 
 describe("editor", () => {
@@ -63,12 +67,10 @@ describe("editor", () => {
     expect(el.value).toBe("Kalle");
     expect(document.activeElement).toBe(el);
     expect([el.selectionStart, el.selectionEnd]).toEqual([0, 5]);
-    expect(input.attributes()).toMatchObject({
-      autocomplete: "nickname",
-      maxlength: "24",
-      placeholder: "Anonym",
-    });
-    expect(wrapper.find("[aria-live=polite]").text()).toBe("5 / 24");
+    expect(input.attributes()).toMatchObject({ autocomplete: "nickname", maxlength: "24" });
+    expect(wrapper.text()).toContain(
+      "Höchstens 24 Zeichen, für alle sichtbar. Ohne Namen bleibst du anonym.",
+    );
   });
 
   it("closes on Esc and Abbrechen without a call", async () => {
@@ -76,7 +78,7 @@ describe("editor", () => {
     await input.trigger("keydown", { key: "Escape" });
     expect(wrapper.find("input").exists()).toBe(false);
     expect(wrapper.get("button").attributes("aria-expanded")).toBe("false");
-    await open();
+    await wrapper.get("button").trigger("click");
     await wrapper
       .findAll("button")
       .find((b) => b.text() === "Abbrechen")!
@@ -85,13 +87,13 @@ describe("editor", () => {
     expect(renamePlayer).not.toHaveBeenCalled();
   });
 
-  it("saves on Enter, ignores a second Enter while saving", async () => {
+  it("saves once while a save is in flight", async () => {
     let resolve!: (v: unknown) => void;
     renamePlayer.mockReturnValue(new Promise((r) => (resolve = r)));
     const input = await open();
     await input.setValue("Kalle2");
-    await input.trigger("keydown", { key: "Enter" });
-    await input.trigger("keydown", { key: "Enter" });
+    await submit();
+    await submit();
     expect(renamePlayer).toHaveBeenCalledTimes(1);
     expect(renamePlayer).toHaveBeenCalledWith("Kalle2");
     expect(wrapper.find("button[aria-busy=true]").exists()).toBe(true);
@@ -100,29 +102,23 @@ describe("editor", () => {
     await flushPromises();
   });
 
-  it("on success remembers, emits, confirms for 3 s", async () => {
+  it("on success remembers, emits and confirms", async () => {
     renamePlayer.mockResolvedValue({ name: "Kalle2" });
     const input = await open();
     await input.setValue("Kalle2");
-    await input.trigger("keydown", { key: "Enter" });
-    await flushPromises();
+    await submit();
     expect(wrapper.emitted("saved")).toEqual([[{ name: "Kalle2" }]]);
     expect($bonStats.get().playerName).toBe("Kalle2");
-    expect(wrapper.text()).toContain("Du spielst als Kalle2");
-    expect(wrapper.get("[role=status]").text()).toContain("Jespeichert");
-    vi.advanceTimersByTime(3000);
-    await wrapper.vm.$nextTick();
-    expect(wrapper.find("[role=status]").exists()).toBe(false);
+    expect(wrapper.text()).toContain("Du spielst als Kalle2.");
+    expect(wrapper.get("[role=status]").text()).toBe("Jespeichert");
   });
 
   it("422 keeps the field open and marks it invalid", async () => {
     renamePlayer.mockRejectedValue(fail(422));
-    const input = await open();
-    await input.trigger("keydown", { key: "Enter" });
-    await flushPromises();
+    await open();
+    await submit();
     expect(wrapper.find("input").attributes("aria-invalid")).toBe("true");
-    expect(wrapper.text()).toContain("Der Name jeht so nich.");
-    expect(wrapper.text()).toContain("Bitte keene Beleidigungen oder Schimpfwörter");
+    expect(wrapper.text()).toContain("Der Name jeht so nich. Bitte keine Beleidigungen.");
     expect((wrapper.find("input").element as HTMLInputElement).disabled).toBe(false);
   });
 
@@ -130,8 +126,7 @@ describe("editor", () => {
     renamePlayer.mockRejectedValue(fail(422));
     const input = await open();
     await input.setValue("Nazi");
-    await input.trigger("keydown", { key: "Enter" });
-    await flushPromises();
+    await submit();
     expect(wrapper.find("input").attributes("aria-invalid")).toBe("true");
     expect(wrapper.text()).toContain("Rechtsextreme Namen jibt’s hier nich.");
     expect(wrapper.get("a").attributes("href")).toBe("https://www.exit-deutschland.de/");
@@ -139,25 +134,22 @@ describe("editor", () => {
 
   it("429 shows the limit text", async () => {
     renamePlayer.mockRejectedValue(fail(429));
-    const input = await open();
-    await input.trigger("keydown", { key: "Enter" });
-    await flushPromises();
-    expect(wrapper.text()).toContain("Heute jenug umjetauft – morjen wieder.");
-    expect(wrapper.find("input").exists()).toBe(true);
+    await open();
+    await submit();
+    expect(wrapper.text()).toContain("Für heute reicht’s mit Umbenennen. Morgen geht es wieder.");
   });
 
-  it.each([502, undefined])("status %s shows the network text and retries", async (status) => {
-    renamePlayer.mockRejectedValueOnce(status ? fail(status) : new Error("offline"));
-    const input = await open();
-    await input.trigger("keydown", { key: "Enter" });
-    await flushPromises();
-    expect(wrapper.text()).toContain("Ditt hat nich jeklappt.");
-    expect(wrapper.text()).toContain("Dein Name is nich anjekommen. Versuch’s gleich nochmal.");
-    const retry = wrapper.findAll("button").find((b) => b.text() === "Nochmal speichern")!;
-    renamePlayer.mockResolvedValueOnce({ name: "Kalle" });
-    await retry.trigger("click");
-    await flushPromises();
-    expect(renamePlayer).toHaveBeenCalledTimes(2);
-    expect(wrapper.emitted("saved")).toHaveLength(1);
-  });
+  it.each([502, undefined])(
+    "status %s shows the network text and can be sent again",
+    async (status) => {
+      renamePlayer.mockRejectedValueOnce(status ? fail(status) : new Error("offline"));
+      await open();
+      await submit();
+      expect(wrapper.text()).toContain("Dein Name ist nicht angekommen. Versuch es noch mal.");
+      renamePlayer.mockResolvedValueOnce({ name: "Kalle" });
+      await submit();
+      expect(renamePlayer).toHaveBeenCalledTimes(2);
+      expect(wrapper.emitted("saved")).toHaveLength(1);
+    },
+  );
 });

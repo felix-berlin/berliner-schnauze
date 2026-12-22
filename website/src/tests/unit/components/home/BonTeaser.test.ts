@@ -42,7 +42,7 @@ describe("BonTeaser", () => {
     const w = mountIt();
     const items = w.findAll('[aria-label="Multiplikator"] li').map((li) => li.text());
     expect(items).toEqual(["×1", "ab 4×2", "ab 8×4"]);
-    expect(w.get('a[href="/games/berliner-oder-nicht"]').text()).toContain("Jetzt spielen");
+    expect(w.get('a[href="/games/berliner-oder-nicht#los"]').text()).toContain("Jetzt spielen");
     expect(w.get('a[href="/games/berliner-oder-nicht/rangliste"]').text()).toBe(
       "Rangliste dieser Woche",
     );

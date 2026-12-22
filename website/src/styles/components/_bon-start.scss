@@ -1,0 +1,87 @@
+@use "@styles/mixins" as mx;
+
+// First screen of the game (docs/design/bon-v2/SPEC.md D): text and button, the trial card beside it from 808px.
+// Parts: .inner with .redeem, .text (.title, .lead, .cta with .record) and .probe.
+@include mx.component("bon-start") {
+  :scope {
+    container: bon-start / inline-size;
+  }
+
+  .inner {
+    display: grid;
+    gap: var(--space-5);
+    align-items: center;
+  }
+
+  .redeem {
+    grid-column: 1 / -1;
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-inline-size: 0;
+  }
+
+  .title {
+    --_size: 2.5rem; // SPEC D: H1 mobile
+
+    margin: 0;
+    color: var(--color-text-strong);
+    font-size: var(--_size);
+
+    @include mx.display-heading;
+  }
+
+  .lead {
+    margin: 0;
+    font-size: var(--font-size-lg);
+  }
+
+  // „Los jeht’s“ morphs into the first card (docs/design/bon/SPEC.md §13).
+  .cta {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+
+    .go {
+      display: grid;
+      view-transition-name: bon-card;
+    }
+  }
+
+  .record {
+    text-align: center;
+    color: var(--color-warm-muted);
+
+    b {
+      color: var(--color-text-strong);
+    }
+  }
+
+  @container bon-start (inline-size >= 50.5rem) {
+    .title {
+      --_size: 3.5rem; // SPEC D: H1
+    }
+
+    .inner {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D desktop: raster 1fr | 500px
+      grid-template-columns: minmax(0, 1fr) 31.25rem;
+      gap: var(--space-16);
+    }
+
+    .title {
+      --_size: 3.5rem; // SPEC D
+
+      font-size: var(--_size);
+    }
+
+    .cta {
+      flex-direction: row;
+      align-items: center;
+      gap: var(--space-6);
+    }
+  }
+}

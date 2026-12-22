@@ -1,163 +1,139 @@
 <template>
   <section
     ref="root"
-    class="c-section-card c-bon-player-code"
-    data-variant="sheet"
+    class="c-bon-player-code"
+    :data-variant="mode === 'redeem' ? 'box' : undefined"
     aria-labelledby="bon-player-code-title"
   >
-    <div class="header">
-      <h2 id="bon-player-code-title" class="title">
-        <span class="heading">
-          <KeyIcon class="icon" width="18" height="18" aria-hidden="true" />
-          {{ title }}
-        </span>
-      </h2>
-    </div>
-    <div class="body">
-      <div class="content">
-        <!-- Persistent live region: screen readers only announce changes to an existing one. -->
-        <div
-          :class="state === 'success' ? 'done' : 'u-sr-only'"
-          role="status"
-          aria-live="polite"
-          tabindex="-1"
-          data-test="status"
+    <h2 id="bon-player-code-title" class="title">{{ title }}</h2>
+
+    <!-- Persistent live region: screen readers only announce changes to an existing one. -->
+    <div class="u-sr-only" role="status" aria-live="polite" data-test="status">{{ status }}</div>
+
+    <template v-if="state === 'success'">
+      <p tabindex="-1" data-test="done">
+        Dein Name und deine Ergebnisse sind jetzt auch hier.
+        <template v-if="bestScore">Dein Rekord: {{ bestScore }} Punkte.</template>
+      </p>
+      <button
+        class="c-button"
+        data-variant="primary lg"
+        type="button"
+        data-test="continue"
+        @click="emit('play')"
+      >
+        Los jeht’s
+      </button>
+    </template>
+
+    <template v-else-if="state === 'code' && code">
+      <p class="code" role="img" :aria-label="spelled" tabindex="-1" data-test="code">
+        <span v-for="block in code.split('-')" :key="block" class="block">{{ block }}</span>
+      </p>
+      <div class="actions">
+        <button
+          class="c-button"
+          data-variant="lg"
+          type="button"
+          data-test="copy-code"
+          @click="copy('code')"
         >
-          <div v-if="state === 'success'" class="c-state" data-variant="done">
-            <CheckIcon aria-hidden="true" height="18" width="18" />
-            <span class="body">
-              <b>Willkommen zurück, {{ welcomeName }}!</b>
-              <span>{{ welcomeText }}</span>
-              <span v-if="bestScore">Bestes Ergebnis: {{ bestScore }}</span>
-            </span>
-          </div>
-          <template v-else>{{ status }}</template>
-        </div>
-
-        <template v-if="state === 'success'">
-          <button
-            v-if="mode === 'redeem'"
-            class="c-button"
-            data-variant="primary lg"
-            type="button"
-            data-test="continue"
-            @click="emit('close')"
-          >
-            Weiterspielen
-          </button>
-        </template>
-
-        <template v-else-if="state === 'code' && code">
-          <p class="code" role="img" :aria-label="spelled" tabindex="-1" data-test="code">
-            <span v-for="block in code.split('-')" :key="block" class="block">{{ block }}</span>
-          </p>
-          <div class="warning">
-            <div class="c-infotext">
-              <b>Wer diesen Code hat, kann deinen Namen und deine Ergebnisse nutzen.</b><br />
-              Schreib ihn dir auf – und zeig den QR-Code nich rum.
-            </div>
-          </div>
-          <div class="actions">
-            <button class="c-choice" type="button" data-test="copy-code" @click="copy('code')">
-              {{ copied === "code" ? "Code kopiert" : "Code kopieren" }}
-            </button>
-            <button class="c-choice" type="button" data-test="copy-link" @click="copy('link')">
-              {{ copied === "link" ? "Link kopiert" : "Link kopieren" }}
-            </button>
-            <button class="c-choice" type="button" data-test="qr-toggle" @click="toggleQr">
-              {{ qrSvg ? "QR-Code ausblenden" : "QR-Code zeigen" }}
-            </button>
-          </div>
-          <figure v-if="qrSvg" class="figure">
-            <!-- eslint-disable-next-line vue/no-v-html -- SVG generated locally from our own link -->
-            <div
-              class="qr"
-              role="img"
-              aria-label="QR-Code mit deinem Spielerlink"
-              data-test="qr"
-              v-html="qrSvg"
-            />
-            <figcaption class="t-small">
-              Mit dem Handy scannen – dann biste dort gleich als {{ name }} drin.
-            </figcaption>
-          </figure>
-        </template>
-
-        <form v-else-if="state === 'redeem'" class="form" @submit.prevent="redeem(input)">
-          <p>
-            Gib deinen Spielercode ein, dann spielste mit deinem Namen und deinen Ergebnissen
-            weiter.
-          </p>
-          <label for="bon-player-code-input" class="label">Spielercode</label>
-          <input
-            id="bon-player-code-input"
-            v-model="input"
-            class="c-input"
-            type="text"
-            placeholder="XXXX-XXXX-XXXX"
-            autocomplete="off"
-            autocapitalize="characters"
-            spellcheck="false"
-            :aria-invalid="wrong ? 'true' : undefined"
-            aria-describedby="bon-player-code-hint bon-player-code-error"
-          />
-          <span id="bon-player-code-hint" class="t-small">
-            Groß- und Kleinschreibung, Leerzeichen und Bindestriche sind egal.
-          </span>
-          <div class="actions">
-            <button
-              class="c-choice"
-              type="submit"
-              data-test="submit"
-              :disabled="pending || !input.trim()"
-              :aria-disabled="locked ? 'true' : undefined"
-            >
-              Weiterspielen
-            </button>
-            <button class="c-choice" type="button" data-test="back" @click="cancel">
-              Abbrechen
-            </button>
-          </div>
-        </form>
-
-        <template v-else-if="state === 'none'">
-          <p>
-            Mit ’nem Spielercode nimmste deinen Namen und deine Ergebnisse auf ein anderes Jerät mit
-            – oder holst sie zurück, wenn die Cookies weg sind.
-          </p>
-          <div class="actions">
-            <button
-              class="c-choice"
-              type="button"
-              data-test="get"
-              :disabled="pending"
-              @click="getCode"
-            >
-              Spielercode holen
-            </button>
-            <button class="c-textlink" type="button" data-test="show-redeem" @click="showRedeem">
-              Hab schon ’n Code
-            </button>
-          </div>
-        </template>
-
-        <!-- Persistent assertive region (also the field's error description); the box only exists with a message. -->
-        <div
-          id="bon-player-code-error"
-          class="error"
-          aria-live="assertive"
-          aria-atomic="true"
-          data-test="error"
-        >
-          <div v-if="error" class="c-state" data-variant="error">
-            <CircleAlertIcon aria-hidden="true" height="18" width="18" />
-            <span class="body">
-              <b>{{ error }}</b>
-              <span v-if="errorHint">{{ errorHint }}</span>
-            </span>
-          </div>
-        </div>
+          {{ copied === "code" ? "Code kopiert" : "Code kopieren" }}
+        </button>
+        <button class="c-textlink" type="button" data-test="copy-link" @click="copy('link')">
+          {{ copied === "link" ? "Link kopiert" : "Link kopieren" }}
+        </button>
+        <button class="c-textlink" type="button" data-test="qr-toggle" @click="toggleQr">
+          {{ qrSvg ? "QR-Code ausblenden" : "QR-Code zeigen" }}
+        </button>
       </div>
+      <p class="warning">
+        <WarnIcon width="18" height="18" aria-hidden="true" />
+        <span
+          >Wer diesen Code hat, kann unter deinem Namen spielen. Schreib ihn dir auf und gib ihn
+          nicht weiter.</span
+        >
+      </p>
+      <figure v-if="qrSvg" class="figure">
+        <!-- eslint-disable-next-line vue/no-v-html -- SVG generated locally from our own link -->
+        <div
+          class="qr"
+          role="img"
+          aria-label="QR-Code mit deinem Spielerlink"
+          data-test="qr"
+          v-html="qrSvg"
+        />
+        <figcaption>
+          Mit dem Handy scannen, dann bist du dort gleich als {{ name }} drin.
+        </figcaption>
+      </figure>
+    </template>
+
+    <form v-else-if="state === 'redeem'" class="form" @submit.prevent="redeem(input)">
+      <p v-if="playingAs" data-test="playing-as">
+        Hier spielt schon {{ playingAs }}. Hol dir vorher dessen Code, sonst kommst du nicht mehr an
+        die Ergebnisse.
+      </p>
+      <p v-if="fromLink">Der Code kommt aus einem Link. Löse ihn nur ein, wenn es deiner ist.</p>
+      <label for="bon-player-code-input" class="label">Spielercode</label>
+      <input
+        id="bon-player-code-input"
+        v-model="input"
+        class="c-input"
+        type="text"
+        placeholder="XXXX-XXXX-XXXX"
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        :aria-invalid="wrong ? 'true' : undefined"
+        aria-describedby="bon-player-code-hint bon-player-code-error"
+      />
+      <span id="bon-player-code-hint" class="hint">
+        Groß und klein, Leerzeichen und Striche sind egal.
+      </span>
+      <div class="actions">
+        <button
+          class="c-button"
+          data-variant="lg"
+          type="submit"
+          data-test="submit"
+          :disabled="pending || !input.trim()"
+          :aria-disabled="locked ? 'true' : undefined"
+        >
+          Einlösen
+        </button>
+        <button class="c-textlink" type="button" data-test="back" @click="cancel">Abbrechen</button>
+      </div>
+    </form>
+
+    <template v-else-if="state === 'none'">
+      <p>
+        Mit einem Spielercode nimmst du Namen und Ergebnisse mit. Oder holst sie zurück, wenn die
+        Cookies weg sind.
+      </p>
+      <div class="actions">
+        <button
+          class="c-button"
+          data-variant="lg"
+          type="button"
+          data-test="get"
+          :disabled="pending"
+          @click="getCode"
+        >
+          Spielercode holen
+        </button>
+        <button class="c-textlink" type="button" data-test="show-redeem" @click="showRedeem">
+          Ich hab schon einen
+        </button>
+      </div>
+    </template>
+
+    <!-- Persistent assertive region (also the field's error description). -->
+    <div id="bon-player-code-error" aria-live="assertive" aria-atomic="true" data-test="error">
+      <p v-if="error" class="error">
+        <CircleAlertIcon aria-hidden="true" height="18" width="18" />
+        <span>{{ error }}</span>
+      </p>
     </div>
   </section>
 </template>
@@ -166,6 +142,7 @@
 import {
   applyPlayerStats,
   createPlayerCode,
+  fetchPlayerName,
   playerLink,
   redeemPlayerCode,
   takeRedeemCode,
@@ -173,13 +150,13 @@ import {
 import { $bonStats } from "@stores/bonStats";
 import { normalizeCode } from "@utils/bonPlayerCode.ts";
 import { ANONYM } from "payload-app/bon-names";
-import CheckIcon from "virtual:icons/lucide/check";
 import CircleAlertIcon from "virtual:icons/lucide/circle-alert";
-import KeyIcon from "virtual:icons/lucide/key";
+import WarnIcon from "virtual:icons/lucide/triangle-alert";
 import { computed, nextTick, onMounted, ref } from "vue";
 
 const props = defineProps<{ mode?: "none" | "redeem" }>();
-const emit = defineEmits<{ close: [] }>();
+/** `play`: „Los jeht’s“ after a redeemed code; `redeemed`: the browser now is that player. */
+const emit = defineEmits<{ close: []; play: []; redeemed: [] }>();
 
 const state = ref<"none" | "code" | "redeem" | "success">(
   props.mode === "redeem" ? "redeem" : "none",
@@ -187,9 +164,8 @@ const state = ref<"none" | "code" | "redeem" | "success">(
 const code = ref("");
 const input = ref("");
 const error = ref("");
-const errorHint = ref("");
-const wrong = ref(false); // 3a: the code is wrong or malformed
-const locked = ref(false); // 3b: the server said 429; stays until the form is left
+const wrong = ref(false); // the code is wrong or malformed
+const locked = ref(false); // the server said 429; stays until the form is left
 const fromLink = ref(false);
 const pending = ref(false);
 const qrSvg = ref("");
@@ -199,24 +175,21 @@ const root = ref<HTMLElement>();
 const name = ref("");
 const welcomeName = ref("");
 const bestScore = ref(0);
+// Who plays here already: redeeming swaps the browser to the other player.
+const playingAs = ref("");
 
-const TITLES = {
-  code: () => `Dein Spielercode für ${name.value}:`,
-  none: () => "Auf anderem Jerät weiterspielen",
-  redeem: () => "Spielercode einlösen",
-  success: () => "Spielercode",
-} as const;
-const title = computed(() => TITLES[state.value]());
+const title = computed(() => {
+  if (state.value === "code") return "Dein Spielercode";
+  if (state.value === "redeem") return "Spielercode einlösen";
+  if (state.value === "success")
+    return welcomeName.value ? `Willkommen zurück, ${welcomeName.value}!` : "Willkommen zurück!";
+  return "Auf einem anderen Gerät weiterspielen";
+});
 const spelled = computed(() =>
   code.value
     .split("-")
     .map((block) => [...block].join(" "))
     .join(", "),
-);
-const welcomeText = computed(() =>
-  fromLink.value
-    ? "Der Link hat dich anjemeldet. Dein Name und deine Ergebnisse sind jetzt hier."
-    : "Dein Name und deine Ergebnisse sind jetzt in diesem Browser.",
 );
 
 // The focused button vanishes with its state, so move focus to the new state's first element.
@@ -227,12 +200,24 @@ async function focusOn(selector: string) {
 
 function clearError() {
   error.value = "";
-  errorHint.value = "";
   wrong.value = false;
+}
+
+// Only a player with stored results answers; without one (404) or offline there is nothing to warn about.
+async function loadPlayingAs() {
+  try {
+    const player = await fetchPlayerName();
+    if (!player) return;
+    playingAs.value =
+      player.name === ANONYM && player.tag ? `${ANONYM} #${player.tag}` : player.name;
+  } catch (e) {
+    console.warn("[bon] own name not loaded:", e);
+  }
 }
 
 function showRedeem() {
   state.value = "redeem";
+  void loadPlayingAs();
   void focusOn("input");
 }
 
@@ -244,33 +229,23 @@ function cancel() {
   void focusOn("[data-test=get]");
 }
 
-async function run(action: () => Promise<void>) {
+const getCode = async () => {
   if (pending.value) return;
   pending.value = true;
   clearError();
   try {
-    await action();
+    code.value = await createPlayerCode();
+    name.value = $bonStats.get().playerName || ANONYM;
+    state.value = "code";
+    void focusOn("[data-test=code]");
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e);
   } finally {
     pending.value = false;
   }
-}
+};
 
-const getCode = () =>
-  run(async () => {
-    code.value = await createPlayerCode();
-    name.value = $bonStats.get().playerName || ANONYM;
-    state.value = "code";
-    void focusOn("[data-test=code]");
-  });
-
-const WRONG_HINT = "Guck nochmal jenau hin – vielleicht ’n Zeichen vertippt?";
-
-function fail(message: string, hint = "") {
-  error.value = message;
-  errorHint.value = hint;
-}
+const WRONG = "Den Code kenn ick nich. Schau noch mal genau hin.";
 
 async function redeem(value: string) {
   if (locked.value || pending.value) return;
@@ -279,32 +254,31 @@ async function redeem(value: string) {
   if (!canonical) {
     // No server call for something that cannot be a code.
     wrong.value = true;
-    return fail("Den Code kenn ick nich.", WRONG_HINT);
+    error.value = WRONG;
+    return;
   }
   pending.value = true;
   try {
     const stats = await redeemPlayerCode(canonical);
     applyPlayerStats(stats);
-    state.value = "success";
     // "Anonym" is no name to greet.
-    welcomeName.value =
-      stats.playerName && stats.playerName !== ANONYM ? stats.playerName : "Spieler";
+    welcomeName.value = stats.playerName && stats.playerName !== ANONYM ? stats.playerName : "";
     bestScore.value = stats.gamesPlayed > 0 ? stats.highScore : 0;
-    status.value = "";
-    void focusOn("[data-test=status]");
+    state.value = "success";
+    status.value = title.value;
+    emit("redeemed");
+    void focusOn("[data-test=done]");
   } catch (e) {
     const httpStatus = (e as { status?: number }).status;
-    const message = e instanceof Error ? e.message : String(e);
     if (httpStatus === 429) {
       locked.value = true;
-      fail("Zu ville Versuche.", "Mach ma Pause und probier’s in 10 Minuten nochmal.");
+      error.value = "Zu ville Versuche. In 10 Minuten geht es wieder.";
     } else if (httpStatus === 404) {
       wrong.value = true;
-      fail(message, WRONG_HINT);
-    } else fail(message);
+      error.value = WRONG;
+    } else error.value = e instanceof Error ? e.message : String(e);
   } finally {
     pending.value = false;
-    if (state.value !== "success") status.value = "";
   }
 }
 
@@ -323,7 +297,7 @@ async function toggleQr() {
       whiteColor: "#fff",
     });
   } catch {
-    error.value = "Den QR-Code kriegen wa jerade nich hin.";
+    error.value = "Der QR-Code klappt gerade nicht.";
   }
 }
 
@@ -348,9 +322,11 @@ onMounted(() => {
     fromLink.value = true;
     // Never redeem a link code unasked: a link from someone else would swap this browser to their player.
     input.value = stored;
-    status.value = "Spielercode aus dem Link: drück Weiterspielen, wenn's deiner is.";
+    status.value = "Der Code kommt aus einem Link. Löse ihn nur ein, wenn es deiner ist.";
+    void loadPlayingAs();
     void focusOn("input");
   } else if (props.mode === "redeem") {
+    void loadPlayingAs();
     void focusOn("input");
   }
 });

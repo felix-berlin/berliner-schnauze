@@ -4,14 +4,16 @@ import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
 
-const { mockAdvance, mockAnswer, mockEnd, mockRetry, mockStart, mockVibrate } = vi.hoisted(() => ({
-  mockAdvance: vi.fn(),
-  mockAnswer: vi.fn(),
-  mockEnd: vi.fn(),
-  mockRetry: vi.fn(),
-  mockStart: vi.fn(),
-  mockVibrate: vi.fn(),
-}));
+const { mockAbort, mockAdvance, mockAnswer, mockEnd, mockRetry, mockStart, mockVibrate } =
+  vi.hoisted(() => ({
+    mockAbort: vi.fn(),
+    mockAdvance: vi.fn(),
+    mockAnswer: vi.fn(),
+    mockEnd: vi.fn(),
+    mockRetry: vi.fn(),
+    mockStart: vi.fn(),
+    mockVibrate: vi.fn(),
+  }));
 
 const online = ref(true);
 const phase = ref("intro");
@@ -23,11 +25,13 @@ const history = ref<Record<string, unknown>[]>([]);
 const endedEarly = ref(false);
 const finishing = ref(false);
 const previousHighScore = ref(0);
+const error = ref<{ message: string; retryable: boolean }>();
 
 vi.mock("@composables/useBon", () => ({
   CARD_LOCK_MS: 320,
   FEEDBACK_LOCK_MS: 480,
   useBon: () => ({
+    abort: mockAbort,
     advance: mockAdvance,
     answer: mockAnswer,
     bestStreak: ref(0),
@@ -35,6 +39,8 @@ vi.mock("@composables/useBon", () => ({
     cardInStack: ref(1),
     end: mockEnd,
     endedEarly,
+    error,
+    finishError: ref(),
     finishing,
     history,
     last,
@@ -44,6 +50,7 @@ vi.mock("@composables/useBon", () => ({
     previousHighScore,
     result: ref({ rank: 3 }),
     retry: mockRetry,
+    retryFinish: vi.fn(),
     score: ref(0),
     stack,
     start: mockStart,
@@ -61,9 +68,6 @@ vi.mock("@vueuse/core", async (importOriginal) => ({
 vi.mock("@components/games/BonPlayerCode.vue", () => ({
   default: { template: "<section class='mock-code' />" },
 }));
-vi.mock("@components/games/BonHUD.vue", () => ({
-  default: { props: ["playerLabel"], template: "<div class='mock-hud'>{{ playerLabel }}</div>" },
-}));
 vi.mock("@components/games/BonResult.vue", () => ({
   default: {
     emits: ["restart"],
@@ -75,18 +79,21 @@ vi.mock("@components/games/BonResult.vue", () => ({
 vi.mock("@components/games/BonFeedback.vue", () => ({
   default: {
     emits: ["next"],
-    props: ["last", "gameOver", "lives"],
-    template: "<button class='mock-feedback' @click=\"$emit('next')\">{{ gameOver }}</button>",
+    props: ["last", "gameOver", "lives", "hold"],
+    template:
+      "<button class='mock-feedback' :data-hold='hold' @click=\"$emit('next')\">{{ gameOver }}</button>",
   },
 }));
 vi.mock("@components/games/BonCard.vue", () => ({
   default: {
-    emits: ["answer", "end"],
-    props: ["word", "showSwipeHint", "locked"],
+    emits: ["answer", "asking", "end", "retry"],
+    props: ["word", "showSwipeHint", "locked", "state", "number", "error"],
     template:
-      "<div><slot name='feedback' /><button class='mock-card' @click=\"$emit('answer', true)\">{{ word }}</button><b class='mock-hint'>{{ showSwipeHint }}</b><i class='mock-end' @click=\"$emit('end')\" /></div>",
+      "<div><slot /><button class='mock-card' :data-state='state' :data-n='number' @click=\"$emit('answer', true)\">{{ word }}</button><b class='mock-hint'>{{ showSwipeHint }}</b><i class='mock-ask' @click=\"$emit('asking', true)\" /><i class='mock-end' @click=\"$emit('end')\" /><i class='mock-retry' @click=\"$emit('retry')\" /></div>",
   },
 }));
+
+const history_replace = (url: string) => window.history.replaceState(null, "", url);
 
 // Each mount registers a document key listener; leaked ones would answer twice.
 enableAutoUnmount(afterEach);
@@ -101,6 +108,7 @@ describe("BerlinerOderNicht", () => {
     stack.value = 1;
     history.value = [];
     endedEarly.value = false;
+    error.value = undefined;
     finishing.value = false;
     previousHighScore.value = 0;
     online.value = true;
@@ -109,35 +117,52 @@ describe("BerlinerOderNicht", () => {
     sessionStorage.clear();
   });
 
-  it("shows the intro first and starts the game from it", async () => {
-    const wrapper = mount(BerlinerOderNicht);
-    expect(wrapper.find("h1.c-band").text()).toBe("Berliner oder nicht?");
-    await wrapper.find("form").trigger("submit");
+  it("shows the start first and starts the game from it", async () => {
+    const wrapper = mount(BerlinerOderNicht, { slots: { default: "<h2>So jeht’s</h2>" } });
+    expect(wrapper.get("h1").text()).toBe("Berliner oder nich?");
+    expect(wrapper.get("[data-slot]").attributes("hidden")).toBeUndefined();
+    await wrapper.get(".c-bon-start button").trigger("click");
     expect(mockStart).toHaveBeenCalledOnce();
   });
 
-  it("passes offline to the intro and does not start", async () => {
+  it("hides the server rendered sections while playing", () => {
+    phase.value = "play";
+    card.value = { id: "1", word: "Quatsch" };
+    const wrapper = mount(BerlinerOderNicht, { slots: { default: "<h2>So jeht’s</h2>" } });
+    expect(wrapper.get("[data-slot]").attributes("hidden")).toBeDefined();
+    expect(wrapper.get("h1").text()).toBe("Berliner oder nich? Spiel läuft");
+  });
+
+  it("passes offline to the start and does not start", async () => {
     online.value = false;
     const wrapper = mount(BerlinerOderNicht);
     expect(wrapper.find(".c-state[data-variant~='offline']").exists()).toBe(true);
-    await wrapper.find("form").trigger("submit");
+    await wrapper.get(".c-bon-start button").trigger("click");
     expect(mockStart).not.toHaveBeenCalled();
   });
 
-  it("peeks the link code without consuming it", () => {
+  it("peeks the link code without consuming it", async () => {
     sessionStorage.setItem("bonRedeem", "ABCD-EFGH-JKLM");
     const wrapper = mount(BerlinerOderNicht);
-    expect(wrapper.find(".c-bon-intro section").element.firstElementChild?.className).toBe(
-      "mock-code",
-    );
+    await nextTick();
+    expect(wrapper.find(".c-bon-start .redeem .mock-code").exists()).toBe(true);
     expect(sessionStorage.getItem("bonRedeem")).toBe("ABCD-EFGH-JKLM");
+  });
+
+  it("starts at once from #los and drops the anchor", () => {
+    history_replace("/games/berliner-oder-nicht?x=1#los");
+    mount(BerlinerOderNicht);
+    expect(mockStart).toHaveBeenCalledOnce();
+    expect(location.hash).toBe("");
+    expect(location.search).toBe("?x=1");
+    history_replace("/");
   });
 
   it("plays: shows the card, marks the intro as seen and answers", async () => {
     phase.value = "play";
     card.value = { id: "1", word: "Quatsch" };
     const wrapper = mount(BerlinerOderNicht);
-    expect(wrapper.find(".mock-hud").exists()).toBe(true);
+    expect(wrapper.find(".c-bon-hud").exists()).toBe(true);
     await wrapper.find(".mock-card").trigger("click");
     expect($bonStats.get().hasSeenIntro).toBe(true);
     expect(mockAnswer).toHaveBeenCalledWith(true);
@@ -153,49 +178,16 @@ describe("BerlinerOderNicht", () => {
     expect(mockVibrate).toHaveBeenLastCalledWith([80, 60, 80]);
   });
 
-  describe("loading", () => {
-    it("shows a card skeleton naming the finished stack, answers locked", () => {
-      phase.value = "loading";
-      stack.value = 2;
-      const wrapper = mount(BerlinerOderNicht);
-      expect(wrapper.find(".c-skeleton").exists()).toBe(true);
-      expect(wrapper.find("[role=status]").text()).toBe(
-        "Stapel 2 jeschafft – neue Karten werden jemischt …",
-      );
-      const buttons = wrapper.findAll("button.c-choice");
-      expect(buttons).toHaveLength(2);
-      buttons.forEach((b) => expect(b.attributes("aria-disabled")).toBe("true"));
-    });
-
-    it("names the result, not a stack, while a run is being finished", () => {
-      phase.value = "loading";
-      stack.value = 2;
-      finishing.value = true;
-      expect(mount(BerlinerOderNicht).find("[role=status]").text()).toBe("Ergebnis wird jeladen …");
-    });
-
-    it("does not claim a finished stack before the first one", () => {
-      phase.value = "loading";
-      stack.value = 0;
-      expect(mount(BerlinerOderNicht).find("[role=status]").text()).toBe(
-        "Karten werden jemischt …",
-      );
-    });
+  it.each(["loading", "error"])("hands the %s state to the card", (state) => {
+    phase.value = state;
+    const wrapper = mount(BerlinerOderNicht);
+    expect(wrapper.get(".mock-card").attributes("data-state")).toBe(state);
   });
 
-  describe("error", () => {
-    it("explains in an alert and retries", async () => {
-      phase.value = "error";
-      const wrapper = mount(BerlinerOderNicht);
-      const alert = wrapper.find(".c-state[data-variant~='error']");
-      expect(alert.attributes("role")).toBe("alert");
-      expect(alert.text()).toContain("Ditt hat nich jeklappt.");
-      expect(alert.text()).toContain(
-        "Die Karten wollten leider nich kommen. Deine Punkte und Leben bleiben – versuch’s gleich nochmal.",
-      );
-      await wrapper.find("button.c-choice").trigger("click");
-      expect(mockRetry).toHaveBeenCalledOnce();
-    });
+  it("retries from the card", async () => {
+    phase.value = "error";
+    await mount(BerlinerOderNicht).get(".mock-retry").trigger("click");
+    expect(mockRetry).toHaveBeenCalledOnce();
   });
 
   describe("over", () => {
@@ -247,6 +239,16 @@ describe("BerlinerOderNicht", () => {
       expect(document.activeElement).toBe(button);
     });
 
+    it("holds the feedback and ignores keys while „Aufhören?“ is open", async () => {
+      const wrapper = mount(BerlinerOderNicht);
+      await nextTick();
+      vi.advanceTimersByTime(480);
+      await wrapper.get(".mock-ask").trigger("click");
+      expect(wrapper.get(".mock-feedback").attributes("data-hold")).toBe("true");
+      key("ArrowRight");
+      expect(mockAdvance).not.toHaveBeenCalled();
+    });
+
     it.each(["ArrowLeft", "ArrowRight", "Enter", " "])("%s advances after the lock", async (k) => {
       mount(BerlinerOderNicht);
       await nextTick();
@@ -286,17 +288,6 @@ describe("BerlinerOderNicht", () => {
       card.value = { id: "1", word: "Quatsch" };
     });
     afterEach(() => vi.useRealTimers());
-
-    it("labels the player with the name, else Anonym and the tag", async () => {
-      expect(mount(BerlinerOderNicht).find(".mock-hud").text()).toBe("Anonym #K7QX");
-      $bonStats.setKey("playerName", "Berta");
-      expect(mount(BerlinerOderNicht).find(".mock-hud").text()).toBe("Berta");
-    });
-
-    it("hides an offensive local name in the label", async () => {
-      $bonStats.setKey("playerName", "Heil Hitler");
-      expect(mount(BerlinerOderNicht).find(".mock-hud").text()).toBe("Anonym #K7QX");
-    });
 
     it("hints the swipe on the very first card until the intro is seen", () => {
       expect(mount(BerlinerOderNicht).find(".mock-hint").text()).toBe("true");
@@ -348,16 +339,16 @@ describe("BerlinerOderNicht", () => {
       expect(mockAnswer).toHaveBeenCalledTimes(2);
     });
 
-    it("keeps the intro up while the first cards load, then shows the card", async () => {
+    it("keeps the start up while the first cards load, then shows the card", async () => {
       phase.value = "intro";
       const wrapper = mount(BerlinerOderNicht);
       phase.value = "loading";
       await nextTick();
-      expect(wrapper.find(".c-bon-intro").exists()).toBe(true);
+      expect(wrapper.find(".c-bon-start").exists()).toBe(true);
       card.value = { id: "0", word: "Kiez" };
       phase.value = "play";
       await nextTick();
-      expect(wrapper.find(".c-bon-intro").exists()).toBe(false);
+      expect(wrapper.find(".c-bon-start").exists()).toBe(false);
       expect(wrapper.find(".mock-card").exists()).toBe(true);
     });
 
@@ -374,9 +365,17 @@ describe("BerlinerOderNicht", () => {
       expect(wrapper.find(".mock-result").exists()).toBe(true);
     });
 
-    it("ends the game from the card", async () => {
-      await mount(BerlinerOderNicht).find(".mock-end").trigger("click");
+    it("goes straight back to the start when nothing was answered", async () => {
+      await mount(BerlinerOderNicht).get(".mock-end").trigger("click");
+      expect(mockAbort).toHaveBeenCalledOnce();
+      expect(mockEnd).not.toHaveBeenCalled();
+    });
+
+    it("ends the run once something was answered", async () => {
+      history.value = [{ correct: true }];
+      await mount(BerlinerOderNicht).get(".mock-end").trigger("click");
       expect(mockEnd).toHaveBeenCalledOnce();
+      expect(mockAbort).not.toHaveBeenCalled();
     });
   });
 });

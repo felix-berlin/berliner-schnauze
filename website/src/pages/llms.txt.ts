@@ -100,7 +100,7 @@ export const GET: APIRoute = async ({ site: origin }) => {
     link(
       "Berliner oder Nicht?",
       "/games/berliner-oder-nicht",
-      "Swipe-Spiel: Gehört das Wort zum Berliner Dialekt oder nicht? Kostenlos, ohne Anmeldung",
+      "Swipe-Spiel: Gehört das Wort zum Berliner Dialekt oder nich? Kostenlos, ohne Anmeldung",
     ),
     link(
       "Anki-Karteikarten",

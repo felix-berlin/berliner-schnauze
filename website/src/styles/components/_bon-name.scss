@@ -1,79 +1,59 @@
 @use "@styles/mixins" as mx;
 
-// Player name display and inline editor (docs/design/bon/SPEC.md §12b).
-// Display (<p>): .label, .name, .tag, .ok and a textlink. The name always shows in full; without room
-// "Namen ändern" moves to the next line as a whole. Variant edit (<div data-variant="edit">): .head
-// with .field-label, the field, .error (the alert region), .actions.
+// Own name (docs/design/bon-v2/SPEC.md G3): „Du spielst als X. Ändern“, or the box asking for one.
+// Variant edit (a form): .title, .line (field and button), .hint, the alert, „Abbrechen“.
 @include mx.component("bon-name") {
   :scope {
-    --textlink-font-size: var(--font-size-md);
-
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-1) var(--space-2);
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
     margin: 0;
-    white-space: nowrap;
   }
 
-  .label {
-    color: var(--color-text-muted);
-  }
-
-  // A long name without spaces breaks instead of overflowing the column.
   .name {
     overflow-wrap: anywhere;
-    white-space: normal;
     color: var(--color-text-strong);
   }
 
-  .tag {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
-  }
-
-  .ok {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text-accent);
-  }
-
-  // The field is a full-width flex item with the 44px target of the base .c-input (Spec §12b).
   :scope[data-variant="edit"] {
+    --textlink-place-self: start;
+
     flex-direction: column;
-    flex-wrap: nowrap;
     align-items: stretch;
-    gap: var(--space-2);
-    padding: var(--space-4);
-    background: var(--color-surface-chip);
+    gap: var(--space-3);
+    padding: var(--space-5);
+    border: 1px solid var(--color-border-card);
     border-radius: var(--radius-sm);
-    white-space: normal;
+    background: var(--color-warm-sheet);
   }
 
-  .head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-4);
-  }
-
-  .field-label {
+  .title {
     font-weight: var(--font-weight-bold);
     color: var(--color-text-strong);
   }
 
-  // The EXIT link inside the alert keeps its own width.
-  .error {
-    --textlink-place-self: start;
-  }
+  .line {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- a width, like inline-size (not a spacing value)
+    --input-inline-size: 100%;
 
-  .actions {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-5);
+    gap: var(--space-3);
+  }
+
+  // The field takes the row; in a narrow box the button wraps below it.
+  .field {
+    display: grid;
+    flex: 999 1 12rem;
+  }
+
+  .hint {
+    font-size: var(--font-size-md);
+    color: var(--color-warm-muted);
+  }
+
+  .problem {
+    color: var(--color-text-danger);
   }
 }

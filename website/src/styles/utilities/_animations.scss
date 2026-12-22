@@ -151,14 +151,6 @@
     }
   }
 
-  // BON result tiles fade in (bon-result, bon-round).
-  @keyframes c-bon-result-in {
-    from {
-      opacity: 0;
-      translate: 0 8px;
-    }
-  }
-
   // BON leaderboard: the own-place bar slides up (bon-leaderboard).
   @keyframes c-bon-leaderboard-sticky-in {
     from {

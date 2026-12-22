@@ -1,0 +1,7 @@
+// Headings of the game pages (docs/design/bon-v2/SPEC.md A): the condensed face instead of the site's blackletter.
+@mixin display-heading {
+  font-family: var(--font-condensed);
+  font-weight: var(--font-weight-black);
+  line-height: 1.1;
+  letter-spacing: normal;
+}

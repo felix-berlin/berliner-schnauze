@@ -1,96 +1,124 @@
 @use "@styles/mixins" as mx;
 @use "@sass-butler/mixins" as butler-mx;
 
-// Game card, answers and swipe (docs/design/bon/SPEC.md §7, §10).
-// Parts: .card (data-state="hint": the intro wiggle) with .label, .word > .headword, .progress,
-// .overlay (data-side="nee" | "ja"), .swipe-hint > .swipe-hint-icon; .answers (two c-choice), .how
-// (data-input="touch" | "keys"), then .end (centres the "Spiel beenden" textlink; a wrapper, so no
-// alignment property reaches the slotted feedback). BonFeedback takes the card's place through the
-// "feedback" slot, wrapped in .feedback[data-slot].
-// Public: --bon-card-touch-display, --bon-card-keys-display (one hint per input kind; the game
-// shell switches them at the word breakpoint).
+// The game card with its stack, the answers, the hint and „Runde beenden“ (docs/design/bon-v2/SPEC.md E3 to E5).
+// Parts: .stack with two .edge (data-depth) under .face (data-kind="question"; data-state="hint": the first-time wiggle)
+// with .count, .question, .word, .overlay (data-side), .swipe-hint; .slot (BonFeedback); .note and .problem (loading and
+// error); .answers, .how, .end with .ask > .ask-actions.
 @include mx.component("bon-card") {
   :scope {
     // Motion timings of docs/design/bon/SPEC.md §13 (choreography, not a duration token).
     --_spring: 200ms;
     --_hint: 2s;
     --_hint-delay: 0.6s;
-    --_word-size: clamp(2rem, 12cqi, 3rem); // fluid with the card width
-    --_underline-drop: -0.1em; // em: follows the word size
+    --_height: 19.5rem; // SPEC E3 mobile 312px
+    --_word: 2.375rem; // SPEC E3 mobile
+    --_edge: 9px; // mock: offset of one card of the stack
+    --_step: 7px; // mock
 
+    container: bon-card / inline-size;
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--space-3);
   }
 
-  .card {
+  .stack {
+    position: relative;
+    isolation: isolate;
+    margin-block-end: var(--space-5);
+  }
+
+  .edge {
+    position: absolute;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- stacking inside the isolated card, no layer token step
+    z-index: -1;
+    background: var(--color-surface-field);
+
+    @include mx.flashcard-outline;
+
+    &[data-depth="1"] {
+      inset: var(--space-3) var(--_edge) calc(-1 * var(--_step));
+    }
+
+    &[data-depth="2"] {
+      inset: var(--space-3) calc(2 * var(--_edge)) calc(-2 * var(--_step));
+    }
+  }
+
+  .slot {
+    --bon-feedback-min-block-size: var(--_height);
+  }
+
+  .face {
     position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: var(--space-3);
-    min-block-size: 260px;
+    min-block-size: var(--_height);
     padding: var(--space-8) var(--space-5);
     text-align: center;
-    background: var(--color-surface-sheet);
-    border: 1px dashed var(--color-border-card);
-    border-radius: var(--radius-sm);
-    box-shadow: var(--shadow-paper-lift);
-    container-type: inline-size;
-    touch-action: pan-y;
-    user-select: none;
-    cursor: grab;
+    color: var(--color-text-strong);
     view-transition-name: bon-card;
 
-    // Spring back; the inline style of an active drag sets transition: none.
-    @include butler-mx.feature("motion") {
+    @include mx.flashcard-outline;
+    @include mx.flashcard-face;
+
+    &[data-kind="question"] {
+      touch-action: pan-y;
+      user-select: none;
+      cursor: grab;
+
+      // Spring back; the inline style of an active drag sets transition: none.
       @include butler-mx.feature("motion") {
         transition: transform var(--_spring) ease-out;
-      }
 
-      &[data-state="hint"] {
-        animation: c-bon-card-intro var(--_hint) linear var(--_hint-delay) both;
+        &[data-state="hint"] {
+          animation: c-bon-card-intro var(--_hint) linear var(--_hint-delay) both;
+        }
       }
+    }
+
+    p,
+    h2 {
+      margin: 0;
     }
   }
 
-  .label,
-  .progress {
-    margin: 0;
+  .count {
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline-start: var(--space-4);
+    font-size: var(--font-size-sm);
+    color: var(--color-warm-muted);
+  }
+
+  .question {
+    color: var(--color-text-accent);
   }
 
   // font-body on purpose: the DS base sets every h1-h6 to the display face (Spec §4).
   .word {
-    margin: 0;
+    padding-block-end: var(--space-1);
+    border-block-end: 2px dashed var(--color-accent-active);
     font-family: var(--font-family-body);
-    font-size: var(--_word-size);
+    font-size: var(--_word);
     font-weight: var(--font-weight-bold);
-    line-height: 1.1;
-    letter-spacing: 0.5px;
-    color: var(--color-text-emphasis); // colour inventory R16
+    line-height: 1.15;
+    max-inline-size: 100%;
     overflow-wrap: anywhere;
     hyphens: auto;
   }
 
-  .headword {
-    display: inline-block;
-    position: relative;
+  .note {
+    color: var(--color-warm-muted);
+  }
 
-    &::after {
-      content: "";
-      position: absolute;
-      inset-inline: 0;
-      inset-block-end: var(--_underline-drop);
-      block-size: 2px;
-      background: repeating-linear-gradient(
-        to right,
-        var(--color-border-accent) 0,
-        var(--color-border-accent) 5px,
-        transparent 5px,
-        transparent 9px
-      ); // colour inventory R7
-    }
+  .problem {
+    font-size: var(--font-size-2xl);
+
+    @include mx.display-heading;
   }
 
   // Drag overlays: opacity is set inline from the distance, only during the gesture.
@@ -98,7 +126,6 @@
     position: absolute;
     inset-block-start: var(--space-3);
     padding: var(--space-1) var(--space-2);
-    font-size: var(--font-size-base);
     font-weight: var(--font-weight-bold);
     color: var(--color-text-accent);
     background: var(--color-surface-chip);
@@ -126,42 +153,55 @@
   }
 
   .swipe-hint-icon {
-    color: var(--color-text-muted);
+    color: var(--color-warm-muted);
 
     @include butler-mx.feature("motion") {
       animation: c-bon-swipe-gesture var(--_hint) linear var(--_hint-delay) both;
     }
   }
 
-  .answers {
-    --choice-justify: center;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- a size, no token scale for heights (BON answer buttons, SPEC)
-    --choice-min-block-size: 60px;
-    --choice-padding-inline: var(--space-2);
-    --choice-font-size: var(--font-size-base);
-    --choice-text-align: center;
-
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-2);
-    font-weight: var(--font-weight-bold); // the choices inherit the font
-  }
-
   .how {
     margin: 0;
     text-align: center;
-
-    &[data-input="touch"] {
-      display: var(--bon-card-touch-display, block);
-    }
-
-    &[data-input="keys"] {
-      display: var(--bon-card-keys-display, none);
-    }
+    font-size: var(--font-size-md);
+    color: var(--color-warm-muted);
   }
 
   .end {
     display: flex;
     justify-content: center;
+  }
+
+  .ask {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    inline-size: 100%;
+    padding: var(--space-4);
+    border: 1px solid var(--color-border-card);
+    border-radius: var(--radius-sm);
+    background: var(--color-warm-sheet);
+    text-align: center;
+
+    p {
+      margin: 0;
+    }
+  }
+
+  .ask-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+  }
+
+  @container bon-card (inline-size >= 30rem) {
+    .face,
+    .slot {
+      --_height: 20.625rem; // SPEC E3 330px
+      --_word: 3rem;
+    }
   }
 }

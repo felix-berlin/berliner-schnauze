@@ -1,77 +1,55 @@
 <template>
   <div class="c-bon-feedback">
-    <div class="stage">
-      <div class="ghost" :data-dir="guessedReal ? 'right' : 'left'" aria-hidden="true">
-        {{ last.word }}
-      </div>
-      <section
-        class="card"
-        :data-state="last.correct ? 'right' : 'wrong'"
-        @click="go(true)"
-        @pointerenter="onEnter"
-        @pointerleave="onLeave"
-        @pointerdown="onDown"
-        @pointerup="onUp"
-        @pointercancel="resume"
-      >
-        <p class="u-sr-only" role="status">{{ summary }}</p>
-
-        <div class="body" aria-hidden="true">
-          <span class="head">
-            <svg
-              class="icon"
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <path v-if="last.correct" d="m9 12 2 2 4-4" />
-              <path v-else d="m15 9-6 6M9 9l6 6" />
-            </svg>
-            <b class="title">{{ title }}</b>
-          </span>
-          <p v-if="!last.correct" class="verdict">{{ verdict }}</p>
-          <p class="word">{{ last.word }}</p>
-          <p v-if="last.translation && (last.correct || last.isReal)" class="t-em">
-            = {{ last.translation }}
-          </p>
-          <p class="delta">{{ delta }}</p>
-        </div>
-        <a
-          v-if="!last.correct && last.isReal && last.slug"
-          class="c-textlink"
-          :href="`/wort/${last.slug}`"
-          target="_blank"
-          rel="noopener"
-          @click.stop
-        >
-          Mehr zu „{{ last.word }}“ ↗
-        </a>
-
-        <span
-          :key="run"
-          ref="bar"
-          class="timer"
-          :style="{
-            '--bar-from': barFrom,
-            animationDuration: `${barMs}ms`,
-            animationPlayState: paused ? 'paused' : 'running',
-          }"
-          aria-hidden="true"
-        />
-      </section>
+    <div class="ghost" :data-dir="guessedReal ? 'right' : 'left'" aria-hidden="true">
+      {{ last.word }}
     </div>
+    <section
+      class="card"
+      :data-state="last.correct ? 'right' : 'wrong'"
+      tabindex="-1"
+      @click="go(true)"
+      @pointerenter="onEnter"
+      @pointerleave="onLeave"
+      @pointerdown="onDown"
+      @pointerup="onUp"
+      @pointercancel="resume"
+      @focusin="onFocus"
+      @focusout="onBlur"
+    >
+      <p class="u-sr-only" role="status">{{ summary }}</p>
 
-    <p v-if="gameOver" class="t-small hint">Gleich kommt dein Ergebnis – tippen für sofort.</p>
-    <template v-else>
-      <p class="t-small hint" data-input="touch">{{ hint.touch }}</p>
-      <p class="t-small hint" data-input="keys">{{ hint.keys }}</p>
-    </template>
+      <div class="body" aria-hidden="true">
+        <span class="head">
+          <component :is="last.correct ? RightIcon : WrongIcon" class="icon" />
+          <b>{{ title }}</b>
+        </span>
+        <p class="word">{{ last.word }}</p>
+        <p v-if="fact" class="fact">{{ fact }}</p>
+        <p class="delta">{{ delta }}</p>
+      </div>
+      <a
+        v-if="!last.correct && last.isReal && last.slug"
+        class="c-textlink"
+        :href="routeToWord(last.slug)"
+        target="_blank"
+        rel="noopener"
+        @click.stop
+      >
+        Mehr zu {{ last.word }}
+      </a>
+
+      <span
+        :key="run"
+        ref="bar"
+        class="timer"
+        :style="{
+          '--bar-from': barFrom,
+          animationDuration: `${barMs}ms`,
+          animationPlayState: paused ? 'paused' : 'running',
+        }"
+        aria-hidden="true"
+      />
+    </section>
   </div>
 </template>
 
@@ -79,13 +57,18 @@
 import type { RoundEntry } from "@composables/useBon";
 
 import { FEEDBACK_LOCK_MS } from "@composables/useBon";
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { routeToWord } from "@utils/helpers";
+import RightIcon from "virtual:icons/lucide/circle-check";
+import WrongIcon from "virtual:icons/lucide/circle-x";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
-const props = defineProps<{ last: RoundEntry; gameOver: boolean; lives?: number }>();
+/** `hold`: an open question ("Aufhören?") stops the time. */
+const props = defineProps<{ last: RoundEntry; gameOver: boolean; lives: number; hold?: boolean }>();
 const emit = defineEmits<{ next: [] }>();
 
-const RIGHT_MS = 900;
-const WRONG_MS = 2500;
+// How long the answer stands (SPEC F). Starting values, to be adjusted after some real rounds.
+const RIGHT_MS = 1400;
+const WRONG_MS = 3200;
 const RESUME_MS = 1200;
 const SWIPE_PX = 20;
 // A tap while the card flies out and flips in is a leftover of the answer gesture (Spec §7 input lock).
@@ -100,37 +83,28 @@ const title = props.last.correct
     ? "Knorke, weiter so!"
     : "Richtig!"
   : "Daneben!";
-const verdict = props.last.isReal
-  ? "Dit is echtes Berlinerisch:"
+const fact = props.last.isReal
+  ? props.last.translation
   : props.last.category === "hochdeutsch"
-    ? "Dit is Hochdeutsch, keen Berlinerisch."
-    : "Dit Wort is erfunden – jibt’s nich.";
+    ? "Dit is Hochdeutsch."
+    : "Dit Wort is erfunden.";
 const delta = props.last.correct
-  ? `+${props.last.points} Punkte${props.last.multiplier > 1 ? ` (×${props.last.multiplier})` : ""}`
-  : "−1 Leben · Serie futsch";
-const hint = props.last.correct
-  ? { keys: "Weiter jeht’s – oder gleich die nächste Pfeiltaste.", touch: "Weiter jeht’s …" }
-  : {
-      keys: "Jeht gleich weiter. Maus drauf hält an, Klick oder Pfeiltaste für sofort.",
-      touch: "Jeht gleich weiter. Tippen für sofort.",
-    };
+  ? `+${props.last.points} Punkte`
+  : props.lives === 0
+    ? "Dit war dein letztes Leben"
+    : "Ein Leben weg, die Serie beginnt neu";
 
 const summary = computed(() => {
   const { category, correct, isReal, translation, word } = props.last;
   const what = isReal
     ? translation && `${word} heißt ${translation}.`
     : category === "hochdeutsch"
-      ? `${word} is Hochdeutsch.`
-      : `${word} is erfunden.`;
+      ? `${word} ist Hochdeutsch.`
+      : `${word} ist erfunden.`;
   if (correct)
     return ["Richtig!", what, `Plus ${props.last.points} Punkte.`].filter(Boolean).join(" ");
-  const left =
-    props.lives === undefined
-      ? ""
-      : props.lives > 0
-        ? ` Noch ${props.lives} Leben.`
-        : " Keine Leben mehr.";
-  return ["Daneben!", isReal ? what : verdict, left.trim()].filter(Boolean).join(" ");
+  const left = props.lives > 0 ? `Noch ${props.lives} Leben.` : "Keine Leben mehr.";
+  return ["Daneben!", what, left].filter(Boolean).join(" ");
 });
 
 const paused = ref(false);
@@ -144,14 +118,15 @@ let shownAt = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let downX: number | undefined;
 let hovering = false;
+let focused = false;
 
 // Pointer input in the lock window is dropped without latching, so the timer still runs out.
 function go(fromPointer = false) {
-  if (done) return;
+  if (done || props.hold) return;
   if (fromPointer && Date.now() - shownAt < LOCK_MS) {
     // A pointerdown may have paused the timer; a touch release fires no pointerleave.
     downX = undefined;
-    if (paused.value && !hovering) resume();
+    resume();
     return;
   }
   done = true;
@@ -175,7 +150,7 @@ function pause() {
 }
 
 function resume() {
-  if (done || !paused.value) return;
+  if (done || !paused.value || hovering || focused || props.hold) return;
   paused.value = false;
   barMs.value = RESUME_MS;
   run.value++;
@@ -204,9 +179,27 @@ function onUp(e: PointerEvent) {
   if (e.pointerType !== "mouse") resume();
 }
 
+// Only keyboard focus holds the time (e.g. on „Mehr zu …“); a click focuses too and must not.
+function onFocus(e: FocusEvent) {
+  if (!(e.target as Element).matches(":focus-visible")) return;
+  focused = true;
+  pause();
+}
+
+function onBlur() {
+  focused = false;
+  resume();
+}
+
+watch(
+  () => props.hold,
+  (hold) => (hold ? pause() : resume()),
+);
+
 onMounted(() => {
   shownAt = Date.now();
   arm(standing);
+  if (props.hold) pause();
 });
 onBeforeUnmount(() => clearTimeout(timer));
 </script>

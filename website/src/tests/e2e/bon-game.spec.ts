@@ -10,6 +10,16 @@ const resultTitle = (page: Page) => page.getByRole("heading", { level: 1, name: 
 // Feedback ignores input while the card flies out and flips in (Spec §7, 480 ms).
 const LOCK_MS = 520;
 
+// The page is server rendered: a click before the island has hydrated does nothing. The trial card
+// of the start has the same answer buttons, so wait for the game card.
+const startGame = async (page: Page) => {
+  await expect(page.locator('astro-island[ssr][component-url*="BerlinerOderNicht"]')).toHaveCount(
+    0,
+  );
+  await startButton(page).click();
+  await expect(playCard(page)).toBeVisible();
+};
+
 // Answers "Ja" every time; the stack mixes real and invented words, so three mistakes come soon.
 // In the feedback phase a key press skips the wait, once the input lock is over.
 const playUntilResult = async (page: Page) => {
@@ -51,13 +61,14 @@ test.describe("Berliner oder nicht (/games/berliner-oder-nicht)", () => {
     };
     await page.goto(GAME);
     await each(async () => {
-      await expect(page.locator("h1")).toHaveText("Berliner oder nicht?");
+      await expect(page.locator("h1")).toHaveText("Berliner oder nich?");
     });
 
-    await startButton(page).click();
-    await expect(playCard(page)).toBeVisible();
+    await startGame(page);
     await expect(page.getByLabel("Noch 3 Leben von 3")).toBeVisible();
-    await expect(page.getByText(/^Karte \d+ von 20/)).toHaveText("Karte 1 von 20 · Stapel 1");
+    await expect(page.getByText(/^Karte \d+$/)).toHaveText("Karte 1");
+    // The sections of the start are hidden while playing.
+    await expect(page.getByRole("heading", { name: "So jeht’s" })).toBeHidden();
     await each(async () => {
       await expect(page.locator("h1")).toHaveCount(1);
       await expect(page.locator("h1")).toContainText("Spiel läuft");
@@ -80,14 +91,14 @@ test.describe("Berliner oder nicht (/games/berliner-oder-nicht)", () => {
     const round = page.getByRole("region", { name: "Deine Runde" });
     await expect(round.getByRole("heading", { level: 2, name: "Deine Runde" })).toBeVisible();
     expect(await round.getByRole("listitem").count()).toBeGreaterThanOrEqual(3);
-    await expect(page.getByText("Trefferquote")).toBeVisible();
-    await expect(page.getByText("Beste Serie")).toBeVisible();
+    await expect(page.getByText("richtig", { exact: true })).toBeVisible();
+    await expect(page.getByText("beste Serie", { exact: true })).toBeVisible();
     const names = (await page.context().cookies()).map((c) => c.name);
     expect(names.filter((n) => !/^(bon_|bs_)/.test(n))).toEqual([]);
 
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.evaluate(() => Object.defineProperty(navigator, "share", { value: undefined }));
-    const points = await page.locator(".c-bon-result dl > div").first().locator("dd").innerText();
+    const points = await page.locator(".c-bon-result [data-test=points]").innerText();
     await page.getByRole("button", { name: "Ergebnis teilen" }).click();
     await expect(page.getByRole("button", { name: "Text kopiert" })).toBeVisible();
     const link = (await page.evaluate(() => navigator.clipboard.readText())).match(
@@ -95,39 +106,36 @@ test.describe("Berliner oder nicht (/games/berliner-oder-nicht)", () => {
     )![0];
 
     // Rename on the result: all games of the player change, the leaderboard shows the new name.
-    await page.getByRole("button", { name: "Namen ändern" }).click();
-    await page.getByRole("textbox", { name: "Dein Name" }).fill("E2E Kalle");
+    await page.getByRole("textbox", { name: "Wie willst du hier heißen?" }).fill("E2E Kalle");
     await page.keyboard.press("Enter");
-    await expect(page.getByText("Jespeichert")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Ändern" })).toBeFocused();
 
-    await page.getByRole("link", { name: /Ganze Rangliste ansehen/ }).click();
+    await page.getByRole("link", { name: "Ganze Rangliste" }).click();
     await expect(page).toHaveURL(new RegExp(`${LEADERBOARD}$`));
     await expect(page.getByRole("heading", { level: 1, name: "Rangliste" })).toBeVisible();
     await expect(page.locator('[aria-current="true"]')).toBeVisible();
     await expect(page.locator('[aria-current="true"]').getByText("E2E Kalle")).toBeVisible();
 
-    await page.getByRole("button", { name: "Allzeit" }).click();
-    await expect(page.getByRole("button", { name: "Allzeit" })).toHaveAttribute(
+    await page.getByRole("button", { name: "Insgesamt" }).click();
+    await expect(page.getByRole("button", { name: "Insgesamt" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-    await expect(page.getByRole("heading", { name: "Rangliste Allzeit" })).toBeAttached();
+    await expect(page.getByRole("heading", { name: "Rangliste Insgesamt" })).toBeAttached();
     await expect(page.locator('[aria-current="true"]')).toBeVisible();
 
     await page.goto(new URL(link).pathname + new URL(link).search);
-    await expect(page.locator(".c-bon-share-view dl")).toContainText(points);
+    await expect(page.locator(".c-bon-share-view")).toContainText(`${points} Punkte`);
   });
 
-  test("Spiel 2: Name im Kopf, Wischen auf 390px, Knopf, nächste Karte, reduzierte Bewegung", async ({
+  test("Spiel 2: Wischen auf 390px, Knopf, Aufhören-Frage, reduzierte Bewegung", async ({
     page,
   }) => {
     await page.setViewportSize({ height: 844, width: 390 });
     await page.goto(GAME);
-    await page.getByRole("textbox", { name: /^Dein Name/ }).fill("Testerin");
-    await startButton(page).click();
-    await expect(page.locator(".c-bon-hud [aria-live=polite]")).toContainText("Testerin");
-    await expect(page.getByRole("button", { name: /^Ja, Berlinerisch/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Nee, nich Berlinerisch/ })).toBeVisible();
+    await startGame(page);
+    await expect(page.getByRole("button", { name: /^Ja Berlinerisch/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Nee/ })).toBeVisible();
 
     // Swipe: answers are locked until the first card has risen (320 ms).
     await page.waitForTimeout(400);
@@ -141,18 +149,15 @@ test.describe("Berliner oder nicht (/games/berliner-oder-nicht)", () => {
     await expect(feedback(page)).toBeVisible();
     await expect(feedback(page).getByRole("status")).toContainText(/^(Richtig|Daneben)!/);
 
-    // It moves on by itself (0.9 s right, 2.5 s wrong), then the button answers.
+    // It moves on by itself (1.4 s right, 3.2 s wrong), then the button answers.
+    await page.mouse.move(0, 0);
     await expect(playCard(page)).toBeVisible({ timeout: 6000 });
-    await expect(page.getByText(/^Karte \d+ von 20/)).toHaveText("Karte 2 von 20 · Stapel 1");
-    await page.waitForTimeout(400);
-    await page.getByRole("button", { name: /^Ja, Berlinerisch/ }).click();
-    await expect(feedback(page)).toBeVisible();
-
-    // Reduced motion: no ghost card, no flip, no view transition.
-    await expect(playCard(page)).toBeVisible({ timeout: 6000 });
+    await expect(page.getByText(/^Karte \d+$/)).toHaveText("Karte 2");
+    // Reduced motion: no ghost card, no flip, no view transition. Two answers leave one life at
+    // least, so the round is still running for the question below.
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.waitForTimeout(400);
-    await page.keyboard.press("ArrowRight");
+    await page.getByRole("button", { name: /^Ja Berlinerisch/ }).click();
     await expect(feedback(page)).toBeVisible();
     await expect(page.locator(".c-bon-feedback .ghost")).toBeHidden();
     expect(
@@ -160,7 +165,29 @@ test.describe("Berliner oder nicht (/games/berliner-oder-nicht)", () => {
     ).toBe(false);
     expect(await feedback(page).evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
 
+    // The question stands until it is answered; Escape goes back to the game.
+    await expect(playCard(page)).toBeVisible({ timeout: 6000 });
+    await page.getByRole("button", { name: "Runde beenden" }).click();
+    const ask = page.getByRole("alertdialog", { name: /Aufhören\?/ });
+    await expect(ask.getByRole("button", { name: "Weiterspielen" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(ask).toBeHidden();
+    await page.getByRole("button", { name: "Runde beenden" }).click();
+    await ask.getByRole("button", { name: "Runde beenden" }).click();
+    await expect(resultTitle(page)).toBeFocused();
+    await expect(page.getByRole("heading", { name: "Ohne Wertung" })).toBeVisible();
+  });
+});
+
+test.describe("Startansicht ohne JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("Überschrift und Abschnitte stehen im HTML", async ({ page }) => {
     await page.goto(GAME);
-    await expect(page.getByRole("textbox", { name: /^Dein Name/ })).toHaveValue("Testerin");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Berliner oder nich?");
+    await expect(page.getByRole("heading", { level: 2, name: "So jeht’s" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Echt oder ausgedacht?" }),
+    ).toBeVisible();
   });
 });

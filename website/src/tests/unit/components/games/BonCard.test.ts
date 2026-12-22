@@ -11,15 +11,25 @@ vi.mock("@utils/analytics", async (importOriginal) => ({
 
 // The card section is named by its word (aria-labelledby): find it by that, not by tag or part.
 const CARD = '[aria-labelledby="bon-word"]';
-const base = { cardInStack: 4, locked: false, showSwipeHint: false, stack: 2, word: "Schnauze" };
+const base = {
+  answered: true,
+  locked: false,
+  number: 4,
+  showSwipeHint: false,
+  state: "question" as const,
+  word: "Schnauze",
+};
 const WIDTH = 400;
 
 enableAutoUnmount(afterEach);
 
-function card(props: Partial<typeof base> = {}) {
+type Props = InstanceType<typeof BonCard>["$props"];
+
+function card(props: Partial<Props> = {}) {
   const wrapper = mount(BonCard, { attachTo: document.body, props: { ...base, ...props } });
-  const el = wrapper.find(CARD).element as HTMLElement;
-  el.getBoundingClientRect = () => ({ width: WIDTH }) as DOMRect;
+  // Only the question state has a card to drag.
+  const el = wrapper.find(CARD);
+  if (el.exists()) el.element.getBoundingClientRect = () => ({ width: WIDTH }) as DOMRect;
   return wrapper;
 }
 
@@ -40,41 +50,75 @@ describe("BonCard.vue", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it("renders the word as h2, the label and the progress", () => {
+  it("renders the word as h2, the question and the running count", () => {
     const wrapper = card();
     expect(wrapper.find("h2").text()).toBe("Schnauze");
     expect(wrapper.text()).toContain("Berlinerisch oder nich?");
-    expect(wrapper.text()).toContain("Karte 4 von 20 · Stapel 2");
+    expect(wrapper.text()).toContain("Karte 4");
   });
 
-  it("the feedback slot takes the card's place, wrapped in [data-slot]; the answers stay", () => {
+  it("the feedback takes the card's place, wrapped in [data-slot]; the answers stay locked", () => {
     const wrapper = mount(BonCard, {
-      props: base,
-      slots: { feedback: "<p class='fb'>Richtig!</p>" },
+      props: { ...base, chosen: true, state: "feedback" },
+      slots: { default: "<p class='fb'>Richtig!</p>" },
     });
     expect(wrapper.find(CARD).exists()).toBe(false);
-    expect(wrapper.find(".c-bon-card > [data-slot] > .fb").text()).toBe("Richtig!");
-    expect(wrapper.findAll(".c-choice")).toHaveLength(2);
-    expect(wrapper.text()).not.toContain("Jeht ooch");
+    expect(wrapper.find(".c-bon-card [data-slot] > .fb").text()).toBe("Richtig!");
+    const buttons = wrapper.findAll("button[aria-keyshortcuts]");
+    expect(buttons.map((b) => b.attributes("aria-disabled"))).toEqual(["true", "true"]);
+    expect(buttons.map((b) => b.attributes("data-chosen"))).toEqual([undefined, "true"]);
+    expect(wrapper.text()).toContain("Geht gleich weiter. Maus auf der Karte hält an.");
+  });
+
+  it("says the result is next on the last life", () => {
+    expect(card({ lastLife: true, state: "feedback" }).text()).toContain(
+      "Gleich kommt dein Ergebnis.",
+    );
+  });
+
+  it("shows a skeleton while loading", () => {
+    const wrapper = card({ state: "loading" });
+    expect(wrapper.find(".c-skeleton").exists()).toBe(true);
+    expect(wrapper.find("[role=status]").text()).toBe("Neue Karten werden jemischt …");
+  });
+
+  it.each([
+    [
+      { message: "weg", retryable: true },
+      "Die Karten sind nicht angekommen. Deine Punkte und Leben bleiben dir.",
+      "Nochmal versuchen",
+    ],
+    [
+      { message: "Spiel nich jefunden.", retryable: false },
+      "Spiel nich jefunden. Diese Runde geht nicht weiter.",
+      "Neue Runde",
+    ],
+  ])("explains a failed call in an alert", async (error, text, label) => {
+    const wrapper = card({ error, state: "error" });
+    const alert = wrapper.get("[role=alert]");
+    expect(alert.get("h2").text()).toBe("Hat nich jeklappt");
+    expect(alert.text()).toContain(text);
+    expect(alert.get("button").text()).toBe(label);
+    await alert.get("button").trigger("click");
+    expect(wrapper.emitted("retry")).toHaveLength(1);
   });
 
   it("has two answer buttons with shortcuts and emits on click", async () => {
     const wrapper = card();
     const [nee, ja] = wrapper.findAll("button");
-    expect(nee?.text()).toContain("Nee, nich Berlinerisch");
+    expect(nee?.text()).toBe("Neeerfunden oder Hochdeutsch");
     expect(nee?.attributes("aria-keyshortcuts")).toBe("ArrowLeft");
-    expect(ja?.text()).toContain("Ja, Berlinerisch");
+    expect(ja?.text()).toBe("JaBerlinerisch");
     expect(ja?.attributes("aria-keyshortcuts")).toBe("ArrowRight");
     await nee!.trigger("click");
     await ja!.trigger("click");
     expect(wrapper.emitted("answer")).toEqual([[false], [true]]);
   });
 
-  it("explains swipe and keys once each, and offers to end the game", () => {
+  it("explains the keys once", () => {
     const wrapper = card();
-    expect(wrapper.text()).toContain("Jeht ooch mit Wischen.");
-    expect(wrapper.text()).toContain("Jeht ooch mit den Pfeiltasten.");
-    expect(wrapper.find("button.c-textlink").text()).toBe("Spiel beenden");
+    expect(wrapper.text()).toContain("Die Pfeiltasten gehen auch.");
+    expect(wrapper.find("button.c-textlink").text()).toBe("Runde beenden");
   });
 
   it("tracks an impression again when the word changes without remounting", async () => {
@@ -85,10 +129,50 @@ describe("BonCard.vue", () => {
     expect(mockTrack).toHaveBeenCalledOnce();
   });
 
-  it("emits end when the end link is used", async () => {
-    const wrapper = card();
+  it("ends at once while nothing was answered", async () => {
+    const wrapper = card({ answered: false });
     await wrapper.find("button.c-textlink").trigger("click");
     expect(wrapper.emitted("end")).toHaveLength(1);
+    expect(wrapper.find("[role=alertdialog]").exists()).toBe(false);
+  });
+
+  describe("„Aufhören?“", () => {
+    const ask = async () => {
+      const wrapper = card();
+      await wrapper.find("button.c-textlink").trigger("click");
+      await nextTick();
+      return wrapper;
+    };
+    const button = (wrapper: ReturnType<typeof card>, label: string) =>
+      wrapper.findAll("button").find((b) => b.text() === label)!;
+
+    it("asks first and focuses Weiterspielen", async () => {
+      const wrapper = await ask();
+      expect(wrapper.get("[role=alertdialog]").text()).toContain(
+        "Aufhören? Dann zählt die Runde nicht für die Rangliste.",
+      );
+      expect(wrapper.emitted("asking")).toEqual([[true]]);
+      expect(wrapper.emitted("end")).toBeUndefined();
+      expect(document.activeElement).toBe(button(wrapper, "Weiterspielen").element);
+    });
+
+    it("ends on „Runde beenden“", async () => {
+      const wrapper = await ask();
+      await button(wrapper, "Runde beenden").trigger("click");
+      expect(wrapper.emitted("end")).toHaveLength(1);
+    });
+
+    it.each(["button", "Escape"])("closes by %s and gives the focus back", async (how) => {
+      const wrapper = await ask();
+      if (how === "button") await button(wrapper, "Weiterspielen").trigger("click");
+      else document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      await nextTick();
+      await nextTick();
+      expect(wrapper.find("[role=alertdialog]").exists()).toBe(false);
+      expect(wrapper.emitted("asking")).toEqual([[true], [false]]);
+      expect(wrapper.emitted("end")).toBeUndefined();
+      expect(document.activeElement).toBe(wrapper.find("button.c-textlink").element);
+    });
   });
 
   it("answers after a drag over 30 % of the width, right = Ja, left = Nee", async () => {
