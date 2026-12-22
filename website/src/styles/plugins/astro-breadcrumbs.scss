@@ -1,6 +1,6 @@
 @use "sass:meta";
 
-@layer legacy {
+@layer vendor {
   // Library CSS: a plain @use would emit it unlayered, above every layer.
   // stylelint-disable scss/load-partial-extension -- the package exports map only matches the full file name
   @include meta.load-css(
@@ -12,6 +12,7 @@
   // stylelint-enable scss/load-partial-extension
 
   .c-breadcrumbs {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- trail spacing, no exact token step
     margin-block: 20px 15px;
   }
 }

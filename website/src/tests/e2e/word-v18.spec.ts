@@ -420,16 +420,14 @@ test.describe("reduced motion", () => {
   test("opening a form and the menu runs no animation", async ({ page }) => {
     await open(page, WORD, TABLET);
     await page.getByRole("button", { exact: true, name: "Mehr" }).click();
-    const durations = await page.evaluate(() =>
-      [".c-word-actions [role=menu]", ".c-word-actions"].flatMap((s) =>
-        [...document.querySelectorAll(s)].flatMap((el) =>
-          el
-            .getAnimations({ subtree: true })
-            .map((a) => (a.effect?.getComputedTiming().duration as number) ?? 0),
-        ),
-      ),
+    // Colour and opacity transitions stay on purpose (website-styles.md); nothing may move.
+    const moving = await page.locator(".c-word-actions").evaluate((el) =>
+      el
+        .getAnimations({ subtree: true })
+        .map((a) => (a instanceof CSSTransition ? a.transitionProperty : "animation"))
+        .filter((name) => !/color|opacity/.test(name)),
     );
-    for (const d of durations) expect(d).toBeLessThan(1);
+    expect(moving).toEqual([]);
     await page.keyboard.press("Escape");
     await page.locator("[data-report]").click();
     await expect(page.locator("#contribute-error")).toBeVisible();

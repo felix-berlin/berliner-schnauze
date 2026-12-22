@@ -152,8 +152,8 @@ describe("token use in the stylesheets", () => {
   const tokens = new Set(tokenNames());
   const prefixes = new Set([...tokens].map((name) => name.split("-")[2]));
 
-  it("every var() of a token family names a generated token, a legacy alias or a declared property", () => {
-    // Declared anywhere (legacy aliases, component publics such as --color-active), or a font
+  it("every var() of a token family names a generated token or a declared property", () => {
+    // Declared anywhere (component publics such as --color-active), or a font
     // family Astro's font loader defines (cssVariable in astro.config.mjs): not a typo.
     const config = readFileSync(new URL("../../../../astro.config.mjs", import.meta.url), "utf8");
     const fonts = [...config.matchAll(/cssVariable:\s*"(--[\w-]+)"/g)].map((m) => m[1]);

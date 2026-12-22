@@ -251,9 +251,17 @@ test.describe("Header beim Scrollen", () => {
     await page.goto("/magazin");
     await header(page).evaluate((el) => el.setAttribute("data-marker", "same element"));
     await openMenu(page);
+    // The header shows itself on astro:page-load, which comes after the URL change: scroll only then.
+    const loaded = page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          document.addEventListener("astro:page-load", () => resolve(), { once: true }),
+        ),
+    );
     await panel(page).getByRole("link", { name: "Projekt unterstützen" }).click();
     await expect(page).toHaveURL(/\/unterstuetzen$/);
     await expect(header(page)).toHaveAttribute("data-marker", "same element");
+    await loaded;
 
     await scrollBy(page, 600);
     await expect(header(page)).not.toBeInViewport();
@@ -411,7 +419,6 @@ test.describe("Header: Aufbau und Markierung", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ height: 800, width: 1280 });
     await page.goto("/wort/abjang");
-    // base/_reset caps every transition at 0.01ms under reduced motion.
     const seconds = (selector: string) =>
       page.locator(selector).evaluate((el) => parseFloat(getComputedStyle(el).transitionDuration));
     expect(await seconds(".o-header")).toBeLessThan(0.001);

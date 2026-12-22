@@ -9,7 +9,7 @@ import { strictRules } from "../../../../stylelint.config.mjs";
 const STRICT = new Set(Object.keys(strictRules));
 const website = new URL("../../../../", import.meta.url).pathname;
 
-// Lint a fixture under a path that is not ignored and not listed as legacy, so the strict rules apply.
+// Lint a fixture under a path that is not ignored, so the strict rules apply.
 const lintFixture = async (name: string) => {
   const code = readFileSync(new URL(`./fixtures/${name}.scss`, import.meta.url), "utf8");
   const { results } = await stylelint.lint({

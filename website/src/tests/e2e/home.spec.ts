@@ -149,9 +149,11 @@ test.describe("Startseite v20 (/)", () => {
     const running = await page.evaluate(() =>
       document
         .getAnimations()
-        // The reduced-motion reset leaves 0.01 ms transitions, which Firefox still reports as running when sampled.
+        // Colour and opacity transitions stay on purpose (website-styles.md); nothing may move.
         .filter(
-          (a) => a.playState === "running" && Number(a.effect!.getComputedTiming().duration) > 1,
+          (a) =>
+            a.playState === "running" &&
+            !(a instanceof CSSTransition && /color|opacity/.test(a.transitionProperty)),
         )
         .map((a) => (a.effect as KeyframeEffect | null)?.target)
         .filter(Boolean)

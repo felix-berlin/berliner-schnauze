@@ -198,10 +198,7 @@ if (process.argv.includes("--self-test")) {
 /** Custom property definitions from a CSS/SCSS file whose `:root` holds one `--name: value;` per line. */
 const defs = (url) =>
   new Map([...read(url).matchAll(/^\s*(--[\w-]+):\s*(.+);\s*$/gm)].map((m) => [m[1], m[2]]));
-const GLOBAL = new Map([
-  ...defs(new URL("tokens/_tokens.generated.scss", styles)),
-  ...defs(new URL("tokens/_legacy-aliases.scss", styles)),
-]);
+const GLOBAL = new Map([...defs(new URL("tokens/_tokens.generated.scss", styles))]);
 const flatten = (tree, prefix = []) =>
   Object.entries(tree).flatMap(([k, v]) =>
     k.startsWith("$") || typeof v !== "object"
@@ -249,7 +246,7 @@ const SPEC_55 = new Set(
     .map((p) => `color.${p}`)
     .concat(["shadow.paper-lift", "shadow.hover-glow"]),
 );
-/** Semantic token path a `var(--x)` stands for: the token itself or a legacy alias that is exactly `var(--token)`. */
+/** Semantic token path a `var(--x)` stands for: the token itself or a property that is exactly `var(--token)`. */
 const semanticOf = (name) => {
   if (pathOf.has(name)) return pathOf.get(name);
   const alias = GLOBAL.get(name)?.match(/^var\((--[\w-]+)\)$/);
@@ -596,7 +593,7 @@ ${ordered
 "manual" rows could not be computed by the script (a component property set elsewhere, a different number of colours in light and dark, or another colour space); look them up in the source.
 
 <details>
-<summary>Already mapped: references to a semantic token or a legacy alias of one (${mapped.size} tokens, nothing to decide)</summary>
+<summary>Already mapped: references to a semantic token or an alias of one (${mapped.size} tokens, nothing to decide)</summary>
 
 | token | via | uses | files:lines |
 | --- | --- | --- | --- |

@@ -25,6 +25,21 @@ test("a stored light choice beats a dark system setting (Review Focus 7)", async
   expect(await resolveColor(page, "--color-text-body")).toBe("rgb(43, 51, 59)");
 });
 
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const [scheme, want] of [
+    ["light", "rgb(43, 51, 59)"],
+    ["dark", "rgb(227, 227, 210)"],
+  ] as const) {
+    test(`the page follows a ${scheme} system`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto("/impressum");
+      await expect(page.locator("body")).toHaveCSS("color", want);
+    });
+  }
+});
+
 test("the layer order survives a ClientRouter navigation (spec §6/§14)", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => {
@@ -37,12 +52,11 @@ test("the layer order survives a ClientRouter navigation (spec §6/§14)", async
 
   await page.addStyleTag({
     content:
-      "@layer components { body { outline-color: rgb(2 2 2) } } @layer legacy { body { outline-color: rgb(1 1 1) } } " +
+      "@layer components { body { outline-color: rgb(2 2 2) } } @layer vendor { body { outline-color: rgb(1 1 1) } } " +
       "@layer base { body { letter-spacing: 2px } } @layer reset { body { letter-spacing: 1px } }",
   });
-  // Both pairs are declared in the opposite of the wanted order. components/legacy: legacy is already known from the
-  // app CSS, so that pair is only a guard. base/reset: the app CSS mentions base first, so without the inline order
-  // statement reset would win; this pair fails when the statement is missing or not honoured after the navigation.
+  // Both pairs are declared in the opposite of the wanted order, so without the inline order statement (or when it is
+  // not honoured after the navigation) reset would beat base.
   expect(await page.evaluate(() => getComputedStyle(document.body).outlineColor)).toBe(
     "rgb(2, 2, 2)",
   );

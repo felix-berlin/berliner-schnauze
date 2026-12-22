@@ -19,7 +19,7 @@
     --page-gutter: var(--_gutter);
 
     max-inline-size: calc(var(--_max-width) + var(--_gutter));
-    // Inline axis only: the shorthands (margin: 0 auto) used to lose to later component rules, and now outrank legacy.
+    // Inline axis only: the shorthands (margin: 0 auto) would outrank a component's own block margins.
     margin-inline: auto;
     padding-inline: var(--_gutter);
   }

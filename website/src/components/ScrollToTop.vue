@@ -46,9 +46,10 @@ const isFooterVisible = ref(false);
 // (stuck ~8000px up from the end of a 500k px list); over that distance a smooth scroll is a blur anyway.
 const SMOOTH_MAX_VIEWPORTS = 5;
 
+// "auto" follows the CSS scroll-behavior: smooth only where motion is welcome (base/_body.scss).
 const scrollToTop = () => {
   const far = window.scrollY > window.innerHeight * SMOOTH_MAX_VIEWPORTS;
-  window.scrollTo({ behavior: far ? "instant" : "smooth", top: 0 });
+  window.scrollTo({ behavior: far ? "instant" : "auto", top: 0 });
   trackEvent("Scroll to Top", "Clicked", "Scroll to Top Button");
 };
 

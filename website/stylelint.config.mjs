@@ -1,29 +1,15 @@
-import { readFileSync } from "node:fs";
+import { readSources } from "./scripts/build-tokens.mjs";
 
-import { readSources, tokenNames } from "./scripts/build-tokens.mjs";
-import legacyFiles from "./stylelint.legacy-files.mjs";
-
-// Design-system gate (spec §11). Banned in `var()` of a strict file: the old palette, every
-// legacy alias (those that are not a current token) and the primitive colour tier.
+// Design-system gate (spec §11). Banned in `var()`: the names of the old palette and the primitive colour tier.
 const sources = readSources();
-const current = new Set(tokenNames(sources));
-const aliasCss = readFileSync(
-  new URL("./src/styles/tokens/_legacy-aliases.scss", import.meta.url),
-  "utf8",
-);
-const legacyAliases = [...aliasCss.matchAll(/^\s*(--[\w-]+):/gm)]
-  .map((m) => m[1])
-  .filter((name) => !current.has(name));
-// Scraped by regex: an empty list means the file moved or its format changed, not "nothing to ban".
-if (legacyAliases.length === 0) {
-  throw new Error("stylelint.config.mjs: no legacy aliases found, check the scrape");
-}
+const oldNames =
+  "accent|color-accent-text|color-body|color-muted|control-(?:bg|border|color)|danger|floating-color-background|gold|success|surface-paper";
 // Primitive colours: groups (--color-orange-500) and single tokens (--color-danger).
 const colors = Object.entries(sources.primitive.color).filter(([key]) => !key.startsWith("$"));
 const groups = colors.filter(([, node]) => !("$value" in node)).map(([key]) => key);
 const singles = colors.filter(([, node]) => "$value" in node).map(([key]) => key);
 const bannedVar = new RegExp(
-  `var\\(\\s*(?:${legacyAliases.join("|")}|--(?:orange|blue|new-blue|white|grey|red|yellow)(?:-\\w+)?` +
+  `var\\(\\s*(?:--(?:${oldNames})|--(?:orange|blue|new-blue|white|grey|red|yellow)(?:-\\w+)?` +
     `|--color-(?:${groups.join("|")})-[\\w-]+|--color-(?:${singles.join("|")}))\\s*[,)]`,
 );
 
@@ -102,17 +88,6 @@ export default {
   reportDescriptionlessDisables: true,
   extends: ["stylelint-config-standard", "stylelint-config-recommended-scss"],
   overrides: [
-    {
-      // Not yet migrated. Only shrinks (spec §10). Keep today's rules there.
-      files: [
-        ...legacyFiles,
-        "src/styles/variables/**",
-        "src/styles/tokens/_legacy-aliases.scss", // _legacy-aliases.scss names the legacy properties
-        // Mixin-only files (no CSS output, so not in the legacy list); migrate with their consumers.
-        "src/styles/pages/_changelog-prose.scss",
-      ],
-      rules: Object.fromEntries(Object.keys(strictRules).map((rule) => [rule, null])),
-    },
     {
       customSyntax: "postcss-html",
       files: ["*.vue", "**/*.vue"],
