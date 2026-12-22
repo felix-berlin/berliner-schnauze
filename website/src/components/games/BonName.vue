@@ -1,7 +1,14 @@
 <template>
   <p v-if="known && !editing" class="c-bon-name">
     <span>Du spielst als <b class="name">{{ shown.name }}</b>.</span>
-    <button ref="link" class="c-textlink" type="button" aria-expanded="false" @click="edit">
+    <button
+      ref="link"
+      class="c-textlink"
+      data-variant="strong"
+      type="button"
+      aria-expanded="false"
+      @click="edit"
+    >
       Ändern
     </button>
     <span v-if="justSaved" class="u-sr-only" role="status">Jespeichert</span>
@@ -27,7 +34,7 @@
           @keydown.esc="close"
         />
       </span>
-      <button class="c-button" data-variant="lg" type="submit" :aria-busy="saving">
+      <button class="c-button" data-variant="card" type="submit" :aria-busy="saving">
         Eintragen
       </button>
     </div>
@@ -53,7 +60,9 @@
         </span>
       </div>
     </div>
-    <button v-if="known" class="c-textlink" type="button" @click="close">Abbrechen</button>
+    <button v-if="known" class="c-textlink" data-variant="quiet" type="button" @click="close">
+      Abbrechen
+    </button>
   </form>
 </template>
 

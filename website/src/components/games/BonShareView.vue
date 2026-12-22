@@ -15,10 +15,10 @@
           Fehler, dann ist Schluss. Schaffst du mehr?
         </p>
         <div class="actions">
-          <a class="c-button" data-variant="primary lg" :href="`${GAME}#los`"
+          <a class="c-button" data-variant="primary card" :href="`${GAME}#los`"
             >Herausforderung annehmen</a
           >
-          <a class="c-textlink" :href="`${GAME}/rangliste`">Rangliste</a>
+          <a class="c-textlink" data-variant="strong" :href="`${GAME}/rangliste`">Rangliste</a>
         </div>
       </div>
 
@@ -26,13 +26,17 @@
         <span class="bear" aria-hidden="true">
           <BerlinerBaer variant="peek" :size="200" />
         </span>
-        <div class="card">
-          <p class="points"><b>{{ payload.score }}</b> <span>Punkte</span></p>
-          <p>
-            {{ payload.correctAnswers }} von {{ payload.totalAnswered }} richtig, beste Serie
-            {{ payload.bestStreak }}
-          </p>
-          <p v-if="formattedDate" class="date">Gespielt am {{ formattedDate }}</p>
+        <div class="stack">
+          <span class="edge" data-depth="2" aria-hidden="true" />
+          <span class="edge" data-depth="1" aria-hidden="true" />
+          <div class="card">
+            <p class="points"><b>{{ payload.score }}</b> <span>Punkte</span></p>
+            <p>
+              {{ payload.correctAnswers }} von {{ payload.totalAnswered }} richtig, beste Serie
+              {{ payload.bestStreak }}
+            </p>
+            <p v-if="formattedDate" class="date">Gespielt am {{ formattedDate }}</p>
+          </div>
         </div>
       </div>
     </div>
@@ -42,7 +46,7 @@
       <p role="alert">
         Der Link ist unvollständig oder wurde verändert. Selbst spielen geht trotzdem.
       </p>
-      <a class="c-button" data-variant="primary lg" :href="GAME">Los jeht’s</a>
+      <a class="c-button" data-variant="primary card" :href="GAME">Los jeht’s</a>
     </div>
   </div>
 </template>

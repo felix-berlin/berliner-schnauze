@@ -43,7 +43,7 @@
               <b>Hat nich jeklappt</b>
               <span>Die Rangliste ist gerade nicht zu erreichen.</span>
               <span class="actions">
-                <button class="c-button" data-variant="lg" type="button" @click="load()">
+                <button class="c-button" data-variant="card" type="button" @click="load()">
                   Nochmal versuchen
                 </button>
               </span>
@@ -53,7 +53,7 @@
           <div v-else-if="!entries.length" class="empty">
             <b>Hier ist noch Platz</b>
             <span>In diesem Zeitraum hat noch keiner gespielt.</span>
-            <a class="c-button" data-variant="primary lg" :href="GAME_PATH">Los jeht’s</a>
+            <a class="c-button" data-variant="primary card" :href="GAME_PATH">Los jeht’s</a>
           </div>
 
           <template v-else>
@@ -115,6 +115,7 @@
               <button
                 v-if="shown.length < total"
                 class="c-textlink"
+                data-variant="strong"
                 type="button"
                 :aria-disabled="loadingMore ? 'true' : undefined"
                 @click="more"
@@ -123,6 +124,7 @@
               </button>
               <button
                 class="c-textlink"
+                data-variant="quiet"
                 type="button"
                 :aria-pressed="reporting ? 'true' : 'false'"
                 @click="reporting = !reporting"
@@ -141,7 +143,7 @@
               <h2 id="bon-lb-me-title" class="mine-title">Dein Platz</h2>
               <p class="place"><b>{{ me.rank }}</b> <span>von {{ fmt(total) }}</span></p>
               <p>Mit {{ fmt(me.score) }} Punkten. {{ toNext }}</p>
-              <a class="c-button" data-variant="primary lg" :href="GAME_PATH">Nochmal spielen</a>
+              <a class="c-button" data-variant="primary card" :href="GAME_PATH">Nochmal spielen</a>
               <BonName v-if="player" :name="player.name" :tag="player.tag" @saved="onSaved" />
             </template>
             <template v-else>
@@ -149,7 +151,7 @@
               <p>Spiel eine Runde, dann siehst du, wo du landest.</p>
               <a
                 class="c-button"
-                :data-variant="entries.length ? 'primary lg' : 'lg'"
+                :data-variant="entries.length ? 'primary card' : 'card'"
                 :href="GAME_PATH"
                 >Los jeht’s</a
               >
@@ -171,7 +173,7 @@
           <b>{{ fmt(me.score) }} Punkte</b>
           <small>von {{ fmt(total) }} {{ current.meta }}</small>
         </span>
-        <button class="c-textlink" type="button" @click="jump">Zu mir</button>
+        <button class="c-textlink" data-variant="strong" type="button" @click="jump">Zu mir</button>
       </div>
     </div>
   </div>

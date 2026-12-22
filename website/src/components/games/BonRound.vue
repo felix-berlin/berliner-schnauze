@@ -32,6 +32,7 @@
         <button
           v-if="column.entries.length > column.shown.length"
           class="c-textlink"
+          data-variant="strong"
           type="button"
           @click="all = true"
         >

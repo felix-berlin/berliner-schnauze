@@ -2,7 +2,7 @@
   <div class="c-bon-redeem">
     <p>Schon auf einem anderen Gerät gespielt?</p>
     <BonPlayerCode v-if="open" mode="redeem" @close="open = false" @play="play" />
-    <button v-else class="c-textlink" type="button" @click="open = true">
+    <button v-else class="c-textlink" data-variant="strong" type="button" @click="open = true">
       Spielercode einlösen
     </button>
   </div>

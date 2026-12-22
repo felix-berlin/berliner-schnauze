@@ -27,7 +27,7 @@
           Die Karten sind nicht angekommen. Deine Punkte und Leben bleiben dir.
         </p>
         <p v-else class="note">{{ error.message }} Diese Runde geht nicht weiter.</p>
-        <button class="c-button" data-variant="primary lg" type="button" @click="emit('retry')">
+        <button class="c-button" data-variant="card" type="button" @click="emit('retry')">
           {{ error?.retryable === false ? "Neue Runde" : "Nochmal versuchen" }}
         </button>
       </section>
@@ -73,13 +73,22 @@
       <div v-if="asking" class="ask" role="alertdialog" aria-labelledby="bon-ask">
         <p id="bon-ask"><b>Aufhören?</b> Dann zählt die Runde nicht für die Rangliste.</p>
         <span class="ask-actions">
-          <button ref="stay" class="c-button" data-variant="lg" type="button" @click="close">
+          <button ref="stay" class="c-button" data-variant="card" type="button" @click="close">
             Weiterspielen
           </button>
-          <button class="c-textlink" type="button" @click="emit('end')">Runde beenden</button>
+          <button class="c-textlink" data-variant="strong" type="button" @click="emit('end')">
+            Runde beenden
+          </button>
         </span>
       </div>
-      <button v-else ref="endLink" class="c-textlink" type="button" @click="askEnd">
+      <button
+        v-else
+        ref="endLink"
+        class="c-textlink"
+        data-variant="quiet"
+        type="button"
+        @click="askEnd"
+      >
         Runde beenden
       </button>
     </div>

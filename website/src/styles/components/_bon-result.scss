@@ -123,7 +123,8 @@
     color: var(--color-warm-muted);
   }
 
-  .round {
+  .round,
+  .code {
     margin-block-start: var(--space-12);
   }
 
@@ -149,6 +150,15 @@
       --_width: 10.625rem; // SPEC G1 170px
 
       scale: 1;
+    }
+
+    .heading {
+      font-size: var(--font-size-4xl);
+    }
+
+    .round,
+    .code {
+      margin-block-start: var(--space-16);
     }
 
     .actions {

@@ -41,6 +41,8 @@
   .periods {
     --choice-min-block-size: var(--size-tap-target);
     --choice-padding-inline: var(--space-4);
+    --choice-font-size: var(--font-size-base);
+    --choice-background: transparent;
 
     display: flex;
     flex-wrap: wrap;
@@ -96,7 +98,9 @@
 
   .row[data-kind="head"] .rank {
     font-size: inherit;
+    font-family: inherit;
     font-weight: inherit;
+    line-height: inherit;
   }
 
   .name {
@@ -135,12 +139,16 @@
 
   .row[data-kind="head"] .score {
     font-size: inherit;
+    font-family: inherit;
+    font-weight: inherit;
+    line-height: inherit;
   }
 
   .footer {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
     gap: var(--space-2) var(--space-6);
     padding-block-start: var(--space-2);
   }
@@ -163,6 +171,9 @@
   }
 
   .mine {
+    --bon-name-padding: 0;
+    --bon-name-border: none;
+
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -179,7 +190,7 @@
 
   .mine-title {
     margin: 0;
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-2xl);
     color: var(--color-text-strong);
 
     @include mx.display-heading;
@@ -191,8 +202,10 @@
     gap: var(--space-2);
 
     b {
+      --_size: 3.5rem; // mock
+
       font-family: var(--font-condensed);
-      font-size: var(--font-size-4xl);
+      font-size: var(--_size);
       font-weight: var(--font-weight-black);
       line-height: 1;
       color: var(--color-text-strong);
@@ -222,6 +235,8 @@
   .sticky-rank {
     font-size: var(--font-size-2xl);
     color: var(--color-text-strong);
+
+    @include mx.display-heading;
   }
 
   .sticky-text {

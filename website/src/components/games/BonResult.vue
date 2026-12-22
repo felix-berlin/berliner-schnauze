@@ -31,12 +31,17 @@
         </div>
 
         <div class="actions">
-          <button class="c-button" data-variant="primary lg" type="button" @click="emit('restart')">
+          <button
+            class="c-button"
+            data-variant="primary card"
+            type="button"
+            @click="emit('restart')"
+          >
             Nochmal spielen
           </button>
           <button
             class="c-button"
-            data-variant="lg outline"
+            data-variant="card"
             type="button"
             aria-live="polite"
             @click="share"
@@ -60,7 +65,7 @@
         <button
           v-if="retryable"
           class="c-button"
-          data-variant="lg"
+          data-variant="card"
           type="button"
           @click="emit('retryFinish')"
         >
@@ -71,7 +76,9 @@
         <div v-if="result && !endedEarly" class="name">
           <BonName :name="shownName" :tag="tag" @saved="onSaved" />
         </div>
-        <a class="c-textlink" href="/games/berliner-oder-nicht/rangliste">Ganze Rangliste</a>
+        <a class="c-textlink" data-variant="strong" href="/games/berliner-oder-nicht/rangliste"
+          >Ganze Rangliste</a
+        >
       </section>
     </div>
 
@@ -79,7 +86,9 @@
       <BonRound :history="history" />
     </div>
 
-    <BonPlayerCode @play="emit('restart')" />
+    <div class="code">
+      <BonPlayerCode @play="emit('restart')" />
+    </div>
   </div>
 </template>
 

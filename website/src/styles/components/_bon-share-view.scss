@@ -40,6 +40,7 @@
   .lead {
     margin: 0;
     font-size: var(--font-size-lg);
+    line-height: 1.6; // mock
   }
 
   .actions {
@@ -68,7 +69,19 @@
     pointer-events: none;
   }
 
+  .stack {
+    --_edge: 9px; // mock
+    --_step: 7px; // mock
+
+    position: relative;
+    isolation: isolate;
+    margin-block-end: var(--space-4);
+  }
+
+  @include mx.flashcard-stack;
+
   .card {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -90,8 +103,11 @@
     font-size: var(--font-size-xl);
 
     b {
+      --_size: 6rem; // mock mobile
+
       font-family: var(--font-condensed);
-      font-size: var(--font-size-4xl);
+      font-size: var(--_size);
+      line-height: 0.9;
       color: var(--color-text-strong);
     }
   }
@@ -102,6 +118,10 @@
   }
 
   @container bon-share-view (inline-size >= 50.5rem) {
+    .points b {
+      --_size: 8rem; // mock
+    }
+
     .title {
       --_size: 3.5rem; // SPEC D: H1
     }

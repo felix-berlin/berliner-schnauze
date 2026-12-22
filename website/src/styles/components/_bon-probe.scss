@@ -49,6 +49,7 @@
     align-items: center;
     justify-content: center;
     min-block-size: var(--_height);
+    gap: var(--space-3);
     padding: var(--space-8) var(--space-5);
     text-align: center;
     color: var(--color-text-strong);
@@ -71,7 +72,6 @@
   @include mx.flashcard-swipe-hint;
 
   .question {
-    margin-block-end: var(--space-3);
     color: var(--color-text-accent);
   }
 

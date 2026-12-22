@@ -30,6 +30,7 @@
       <a
         v-if="!last.correct && last.isReal && last.slug"
         class="c-textlink"
+        data-variant="strong"
         :href="routeToWord(last.slug)"
         target="_blank"
         rel="noopener"

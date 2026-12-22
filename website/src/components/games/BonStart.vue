@@ -25,7 +25,7 @@
           <span class="go">
             <button
               class="c-button"
-              data-variant="primary lg"
+              data-variant="primary card"
               type="button"
               :aria-disabled="offline ? 'true' : undefined"
               @click="emit('start')"

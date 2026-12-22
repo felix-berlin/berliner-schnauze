@@ -35,6 +35,7 @@
           <a
             v-if="!correct && card.isReal && card.slug"
             class="c-textlink"
+            data-variant="strong"
             :href="routeToWord(card.slug)"
             target="_blank"
             rel="noopener"
@@ -42,7 +43,7 @@
           >
           <button
             class="c-button"
-            data-variant="primary lg"
+            data-variant="card"
             type="button"
             :aria-disabled="offline ? 'true' : undefined"
             @click="emit('start')"
