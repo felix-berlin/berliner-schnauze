@@ -133,6 +133,14 @@
     background-blend-mode: screen;
   }
 
+  // Without JS nothing sets the class or the inline color-scheme: the system decides.
+  // stylelint-disable-next-line at-rule-disallowed-list -- system colour scheme, not a viewport query
+  @media (prefers-color-scheme: dark) {
+    html:not([style*="color-scheme"]) .c-select {
+      background-blend-mode: screen;
+    }
+  }
+
   // Switch: a checkbox drawn as a 52 x 30px track with a sliding thumb (/settings, /datenschutz). Lives in base, not in
   // an @scope component: Safari 26.0-26.3 does not apply @scope rules to input elements.
   input[type="checkbox"].c-switch {

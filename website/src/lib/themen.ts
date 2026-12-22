@@ -61,7 +61,7 @@ export type LetterGroup<T extends Entry> = { letter: string; entries: T[] };
 /** Entries sorted and grouped by letter, A–Z first, OTHER_LETTER last; only letters with words. */
 export const groupByLetter = <T extends Entry>(entries: readonly T[]): LetterGroup<T>[] => {
   const groups = new Map<string, T[]>();
-  for (const entry of [...entries].sort((a, b) => compareWords(a.word, b.word))) {
+  for (const entry of entries.toSorted((a, b) => compareWords(a.word, b.word))) {
     const letter = letterOf(entry.word);
     const group = groups.get(letter);
     if (group) group.push(entry);
@@ -144,7 +144,7 @@ export const byViews = <T extends { id: number; word: string }>(
   words: readonly T[],
   views: ReadonlyMap<number, number>,
 ): T[] =>
-  [...words].sort(
+  words.toSorted(
     (a, b) => (views.get(b.id) ?? 0) - (views.get(a.id) ?? 0) || compareWords(a.word, b.word),
   );
 
