@@ -10,6 +10,33 @@
   box-shadow: var(--shadow-paper-lift);
 }
 
+// The face as a centred column.
+@mixin flashcard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-5);
+  text-align: center;
+  color: var(--color-text-strong);
+
+  @include flashcard-outline;
+  @include flashcard-face;
+}
+
+// The asked word; --_word is its size.
+@mixin flashcard-word {
+  padding-block-end: var(--space-1);
+  border-block-end: 2px dashed var(--color-accent-active);
+  font-size: var(--_word);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.15;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
 // The two cards under the face: `.edge[data-depth]`, offset by --_edge and --_step.
 @mixin flashcard-stack {
   .edge {

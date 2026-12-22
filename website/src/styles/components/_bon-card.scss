@@ -35,20 +35,11 @@
   }
 
   .face {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-3);
-    min-block-size: var(--_height);
-    padding: var(--space-8) var(--space-5);
-    text-align: center;
-    color: var(--color-text-strong);
-    view-transition-name: bon-card;
+    @include mx.flashcard;
 
-    @include mx.flashcard-outline;
-    @include mx.flashcard-face;
+    justify-content: center;
+    min-block-size: var(--_height);
+    view-transition-name: bon-card;
 
     &[data-kind="question"] {
       touch-action: pan-y;
@@ -85,15 +76,9 @@
 
   // font-body on purpose: the DS base sets every h1-h6 to the display face (Spec §4).
   .word {
-    padding-block-end: var(--space-1);
-    border-block-end: 2px dashed var(--color-accent-active);
+    @include mx.flashcard-word;
+
     font-family: var(--font-family-body);
-    font-size: var(--_word);
-    font-weight: var(--font-weight-bold);
-    line-height: 1.15;
-    max-inline-size: 100%;
-    overflow-wrap: anywhere;
-    hyphens: auto;
   }
 
   .note {

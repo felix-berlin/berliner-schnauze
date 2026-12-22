@@ -1,0 +1,66 @@
+// Button looks without a component: plain <button>s that are parts of a larger component.
+// A button of its own on a page is c-button, a link of its own c-textlink.
+
+// Bare text with a 44px target; the part adds size, colour and underline.
+@mixin text-button {
+  min-block-size: var(--size-tap-target);
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+// Orange rim (search: empty state, KI search, load error).
+@mixin outline-button {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-block-size: var(--size-tap-target);
+  padding-inline: var(--space-4);
+  border: 1.5px solid var(--color-accent-active);
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-strong);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+
+  svg {
+    inline-size: var(--space-5);
+    block-size: var(--space-5);
+    color: var(--color-accent-active);
+  }
+}
+
+// Filled orange (closes the search filters).
+@mixin solid-button {
+  padding-inline: var(--space-4);
+  border: 1px solid transparent; // visible in forced colors
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-solid);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-on-accent);
+  cursor: pointer;
+}
+
+// The header's two 46px symbol buttons below 808px (menu, quick search); --_icon is read by their svg.
+@mixin header-button {
+  --_size: 46px; // SPEC C: symbol button, no token
+  --_icon: 20px; // one-off icon size
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  inline-size: var(--_size);
+  block-size: var(--_size);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-base);
+  cursor: pointer;
+}

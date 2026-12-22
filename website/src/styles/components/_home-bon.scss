@@ -296,16 +296,13 @@
   }
 
   .again {
+    @include mx.text-button;
+
     align-self: flex-start;
-    min-block-size: var(--size-tap-target);
     padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
     font-size: var(--font-size-label);
     color: var(--color-warm-quiet);
     text-decoration: underline;
-    cursor: pointer;
   }
 
   .answers {

@@ -110,17 +110,14 @@
 
   // v23 SPEC §F: "Antworten" is a text button with an arrow (16px), 0.8125rem, 44px high.
   .reply-btn {
+    @include mx.text-button;
+
     display: inline-flex;
     gap: var(--space-1);
     align-items: center;
-    min-block-size: var(--size-tap-target);
     padding: 0;
-    font: inherit;
     font-size: var(--font-size-label); // SPEC §F: 0.8125rem, nearest step
     color: var(--color-text-muted);
-    background: none;
-    border: 0;
-    cursor: pointer;
 
     @include butler-mx.hover {
       color: var(--color-text-strong);
@@ -165,17 +162,14 @@
 
   // Textlink with the orange line (SPEC §8.1).
   .all {
+    @include mx.text-button;
+
     justify-self: start;
-    min-block-size: var(--size-tap-target);
     padding: 0;
-    font: inherit;
     font-weight: var(--font-weight-bold);
     color: var(--color-text-strong);
-    background: none;
-    border: 0;
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §8.1: 2px orange line, no border-width token
     border-block-end: 2px solid var(--color-accent-active);
-    cursor: pointer;
 
     &[aria-busy="true"] {
       cursor: progress;

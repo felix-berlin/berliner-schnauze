@@ -7,6 +7,7 @@
 // .word (b, small meaning) and .trend (rising); the list kind is data-variant on the list.
 @include mx.component("home-fresh") {
   :scope {
+    --_head: var(--color-text-strong); // read by mx.home-tabs
     --_h2: 2.4rem; // SPEC §3 mobile h2, above the type scale
     --_tab: var(--font-size-2xl); // 1.5rem tabs and h3 (SPEC §4.5), nearest step
     --_rank: 1.75rem; // SPEC §10 rank digits, between the 2xl and 3xl steps
@@ -27,44 +28,19 @@
   }
 
   h2 {
+    @include mx.home-title;
+
     margin: 0;
-    font-family: var(--font-condensed);
-    font-size: var(--_h2);
-    font-weight: var(--font-weight-black);
-    line-height: 0.95;
-    text-transform: uppercase;
     color: var(--color-text-strong);
   }
 
   .all {
-    justify-self: start;
-    margin-block-start: var(--space-3);
-    font-size: var(--font-size-md);
-    white-space: nowrap;
-    color: var(--color-text-strong);
-    text-decoration: underline;
-    text-underline-offset: 4px;
-    transition:
-      color var(--duration-fast) var(--ease-standard),
-      text-decoration-color var(--duration-fast) var(--ease-standard);
-
-    @include butler-mx.hover {
-      color: var(--color-text-accent);
-      text-decoration-color: var(--color-accent-active);
-      text-decoration-thickness: 2px;
-    }
+    @include mx.home-all-link;
   }
 
   .cols {
     display: grid;
     gap: calc(var(--space-8) + var(--space-2)); // 40px (SPEC §3 mobile)
-  }
-
-  h3,
-  [role="tab"] {
-    font-family: var(--font-condensed);
-    font-size: var(--_tab);
-    font-weight: 600; // SPEC §4.5 Fira 600, no weight token between regular and bold
   }
 
   h3 {
@@ -79,37 +55,7 @@
     border-block-end: 1px solid var(--line);
   }
 
-  [role="tab"] {
-    position: relative;
-    padding: var(--space-2) 0 var(--space-3);
-    border: 0;
-    background: none;
-    color: var(--color-warm-quiet);
-    cursor: pointer;
-    transition: color var(--duration-fast) var(--ease-standard);
-
-    // A border on the pseudo-element (not a background) survives forced colours.
-    &::after {
-      content: "";
-      position: absolute;
-      inset: auto 0 var(--_under);
-      border-block-end: 3px solid var(--color-accent-active);
-      transform: scaleX(0);
-      transform-origin: left;
-    }
-
-    &[aria-selected="true"] {
-      color: var(--color-text-strong);
-
-      &::after {
-        transform: none;
-      }
-    }
-
-    @include butler-mx.hover {
-      color: var(--color-text-strong);
-    }
-  }
+  @include mx.home-tabs;
 
   .list {
     margin: 0;

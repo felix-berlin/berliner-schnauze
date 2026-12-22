@@ -389,18 +389,15 @@
     }
 
     .action {
+      @include mx.text-button;
+
       display: inline-flex;
       align-items: center;
-      min-block-size: var(--size-tap-target);
       padding: 0;
-      border: 0;
-      background: none;
-      font: inherit;
       font-weight: var(--font-weight-bold);
       text-align: start;
       text-decoration: underline;
       color: var(--color-text-strong);
-      cursor: pointer;
     }
 
     p {

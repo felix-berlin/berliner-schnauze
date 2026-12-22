@@ -108,14 +108,8 @@
   }
 
   .done {
+    @include mx.solid-button;
+
     min-block-size: var(--_done);
-    padding-inline: var(--space-4);
-    border: 1px solid transparent; // visible in forced colors
-    border-radius: var(--radius-sm);
-    background: var(--color-accent-solid);
-    font: inherit;
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text-on-accent);
-    cursor: pointer;
   }
 }

@@ -5,23 +5,7 @@
 // button from there on. Parts: svg, .label, .slash.
 @include mx.component("searchbar") {
   :scope {
-    --_size: 46px; // SPEC C: symbol button, no token
-    --_icon: 20px; // one-off icon size
-
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    inline-size: var(--_size);
-    block-size: var(--_size);
-    padding: 0;
-    border: 1px solid transparent;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--color-text-strong);
-    font-size: var(--font-size-base);
-    cursor: pointer;
-
+    @include mx.header-button;
     @include butler-mx.hover {
       border-color: var(--color-text-strong);
     }

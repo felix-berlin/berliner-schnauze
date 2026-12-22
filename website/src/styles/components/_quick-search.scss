@@ -176,16 +176,13 @@
   }
 
   .cancel {
+    @include mx.text-button;
+
     flex: none;
-    min-block-size: var(--size-tap-target);
     padding: 0 var(--space-1) 0 var(--space-2);
-    border: 0;
-    background: none;
-    font: inherit;
     font-size: var(--font-size-base);
     font-weight: var(--font-weight-bold);
     color: var(--color-text-strong);
-    cursor: pointer;
   }
 
   .body {

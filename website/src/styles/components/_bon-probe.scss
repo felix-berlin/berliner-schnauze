@@ -43,20 +43,11 @@
   @include mx.flashcard-stack;
 
   .face {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    @include mx.flashcard;
+
     justify-content: center;
     min-block-size: var(--_height);
-    gap: var(--space-3);
-    padding: var(--space-8) var(--space-5);
-    text-align: center;
-    color: var(--color-text-strong);
     touch-action: pan-y;
-
-    @include mx.flashcard-outline;
-    @include mx.flashcard-face;
 
     p {
       margin: 0;
@@ -76,14 +67,7 @@
   }
 
   .word {
-    max-inline-size: 100%;
-    padding-block-end: var(--space-1);
-    border-block-end: 2px dashed var(--color-accent-active);
-    font-size: var(--_word);
-    font-weight: var(--font-weight-bold);
-    line-height: 1.15;
-    overflow-wrap: anywhere;
-    hyphens: auto;
+    @include mx.flashcard-word;
 
     &[data-kind="turned"] {
       border: 0;

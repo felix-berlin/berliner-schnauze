@@ -70,41 +70,19 @@
   }
 
   .action {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-block-size: var(--size-tap-target);
-    padding-inline: var(--space-4);
-    border: 1.5px solid var(--color-accent-active);
-    border-radius: var(--radius-sm);
-    background: none;
-    font: inherit;
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text-strong);
-    cursor: pointer;
-    transition: background-color var(--duration-fast) var(--ease-standard);
-
-    svg {
-      inline-size: var(--space-5);
-      block-size: var(--space-5);
-      color: var(--color-accent-active);
-    }
-
+    @include mx.outline-button;
     @include butler-mx.hover {
       background: var(--color-warm-sheet);
     }
   }
 
   .textlink {
-    min-block-size: var(--size-tap-target);
+    @include mx.text-button;
+
     padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
     text-decoration: underline;
     text-underline-offset: 3px;
     color: var(--color-warm-quiet);
-    cursor: pointer;
   }
 
   .private {
