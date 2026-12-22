@@ -2,7 +2,7 @@
 @use "@sass-butler/mixins" as butler-mx;
 
 // Tooltip panel: a manual popover placed with CSS Anchor Positioning (position-anchor set inline per
-// instance by TooltipPopover.vue and the v-tooltip directive). Variants = placement: top, top-start,
+// instance by the v-tooltip directive). Variants = placement: top, top-start,
 // top-end, bottom, bottom-start, bottom-end, left, right. Part: .arrow (positioned by JS).
 // modern-web-guidance (interest-triggered-tooltips): `interestfor` would replace the JS hover/focus wiring, but ships
 // only in Chrome 151 / Firefox 153 (floor: Firefox 146) and needs a polyfill; revisit when the floor reaches it.

@@ -2,7 +2,7 @@ import { createToastNotify } from "@stores/toastNotify.ts";
 import { trackEvent } from "@utils/analytics";
 import { atom, onMount } from "nanostores";
 
-export type NotificationPermissionState = NotificationPermission | "unsupported";
+type NotificationPermissionState = NotificationPermission | "unsupported";
 
 export const isNotificationSupported = (): boolean =>
   typeof window !== "undefined" && Boolean(window.Notification);

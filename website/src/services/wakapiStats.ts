@@ -14,7 +14,7 @@ interface CachedStats {
   since?: string;
 }
 
-export interface WakapiStats {
+interface WakapiStats {
   hours: number;
   minutes: number;
   /** First day Wakapi counted (`YYYY-MM-DD`). */

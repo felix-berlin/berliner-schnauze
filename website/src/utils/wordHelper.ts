@@ -2,13 +2,7 @@ import type { WordRef as PayloadWordRef } from "payload-app/home-stats";
 
 // Deep import: the package entry loads all of natural (classifiers, WordNet, ...) for this one function.
 import JaroWinklerDistance from "natural/lib/natural/distance/jaro-winkler_distance.js";
-import {
-  isConsonantChar,
-  isVowelChar,
-  LETTER_RE,
-  soundexCode,
-  VOWELS,
-} from "payload-app/word-derived";
+import { soundexCode } from "payload-app/word-derived";
 
 export {
   countLetters,
@@ -20,7 +14,7 @@ export {
 /** Minimal word shape for cross-word helpers; a `SiteWord` from fetchAllWords satisfies it. */
 export type WordRef = PayloadWordRef & { id: number };
 
-// Soundex compare() is exact code equality, so — like findAnagrams — we can bucket by
+// Soundex compare() is exact code equality, so we can bucket by
 // code once per array instead of running compare() against all ~6000 words on every page.
 const soundexIndexCache = new WeakMap<WordRef[], Map<string, WordRef[]>>();
 
@@ -132,144 +126,6 @@ export const GERMAN_LETTER_FREQ: Record<string, number> = {
   ü: 0.65,
 };
 
-const frequencyLabel = (pct: number): string => {
-  if (pct > 10) return "sehr häufig";
-  if (pct > 5) return "häufig";
-  if (pct > 2) return "gelegentlich";
-  // Spec §10 knows four labels, so everything at or below 1 % stays "selten".
-  return "selten";
-};
-
-export const letterFrequency = (
-  word: string,
-): Array<{ char: string; percent: number; label: string; isVowel: boolean }> => {
-  const seen = new Set<string>();
-  return word
-    .toLowerCase()
-    .split("")
-    .filter((c) => {
-      if (seen.has(c) || !(c in GERMAN_LETTER_FREQ)) return false;
-      seen.add(c);
-      return true;
-    })
-    .map((char) => ({
-      char,
-      isVowel: isVowelChar(char),
-      label: frequencyLabel(GERMAN_LETTER_FREQ[char]!),
-      percent: GERMAN_LETTER_FREQ[char]!,
-    }));
-};
-
-export const wordCuriosities = (
-  word: string,
-): {
-  isPalindrome: boolean;
-  hasAllVowels: boolean;
-  hasUmlaut: boolean;
-  isIsogram: boolean;
-  isAlternating: boolean;
-  longestConsonantRun: { length: number; chars: string };
-  longestVowelRun: { length: number; chars: string };
-  doubleLetters: string[];
-  uniqueLetterCount: number;
-  totalLetterCount: number;
-  distinctVowelCount: number;
-  startsWithConsonant: boolean;
-  endsWithConsonant: boolean;
-} => {
-  const lower = word.toLowerCase();
-  const letters = lower.split("").filter((c) => LETTER_RE.test(c));
-
-  const isPalindrome = lower === lower.split("").reverse().join("");
-  const distinctVowelCount = [...VOWELS].filter((v) => lower.includes(v)).length;
-  const hasAllVowels = distinctVowelCount === VOWELS.size;
-
-  const UMLAUTS = new Set(["ä", "ö", "ü", "Ä", "Ö", "Ü"]);
-  const hasUmlaut = Array.from(word).some((c) => UMLAUTS.has(c));
-
-  const letterFreq = new Map<string, number>();
-  for (const c of letters) {
-    letterFreq.set(c, (letterFreq.get(c) ?? 0) + 1);
-  }
-  const isIsogram = letters.length > 0 && [...letterFreq.values()].every((n) => n === 1);
-
-  let longestConsonantRun = { chars: "", length: 0 };
-  let longestVowelRun = { chars: "", length: 0 };
-  let currentConsonantRun = "";
-  let currentVowelRun = "";
-  for (const c of lower) {
-    if (isConsonantChar(c)) {
-      currentConsonantRun += c;
-      currentVowelRun = "";
-      if (currentConsonantRun.length > longestConsonantRun.length) {
-        longestConsonantRun = { chars: currentConsonantRun, length: currentConsonantRun.length };
-      }
-    } else if (isVowelChar(c)) {
-      currentVowelRun += c;
-      currentConsonantRun = "";
-      if (currentVowelRun.length > longestVowelRun.length) {
-        longestVowelRun = { chars: currentVowelRun, length: currentVowelRun.length };
-      }
-    } else {
-      currentConsonantRun = "";
-      currentVowelRun = "";
-    }
-  }
-
-  const doubleLettersSet = new Set<string>();
-  for (let i = 0; i < lower.length - 1; i++) {
-    const letter = lower.charAt(i);
-    if (letter === lower.charAt(i + 1) && LETTER_RE.test(letter)) {
-      doubleLettersSet.add(letter);
-    }
-  }
-
-  let isAlternating = letters.length >= 4;
-  for (let i = 0; i < letters.length - 1; i++) {
-    if (isVowelChar(letters[i] ?? "") === isVowelChar(letters[i + 1] ?? "")) {
-      isAlternating = false;
-      break;
-    }
-  }
-
-  return {
-    distinctVowelCount,
-    doubleLetters: [...doubleLettersSet],
-    endsWithConsonant: isConsonantChar(lower[lower.length - 1] ?? ""),
-    hasAllVowels,
-    hasUmlaut,
-    isAlternating,
-    isIsogram,
-    isPalindrome,
-    longestConsonantRun,
-    longestVowelRun,
-    startsWithConsonant: isConsonantChar(lower[0] ?? ""),
-    totalLetterCount: letters.length,
-    uniqueLetterCount: letterFreq.size,
-  };
-};
-
-const sortedChars = (word: string): string => word.toLowerCase().split("").sort().join("");
-
-// Per-page callers pass the same ~6000-word array; index it once instead of once per page.
-const anagramIndexCache = new WeakMap<WordRef[], Map<string, WordRef[]>>();
-
-export const findAnagrams = (word: string, allWords: WordRef[]): WordRef[] => {
-  let index = anagramIndexCache.get(allWords);
-  if (!index) {
-    index = new Map();
-    for (const w of allWords) {
-      const key = sortedChars(w.berlinerisch);
-      const bucket = index.get(key);
-      if (bucket) bucket.push(w);
-      else index.set(key, [w]);
-    }
-    anagramIndexCache.set(allWords, index);
-  }
-  const lower = word.toLowerCase();
-  return (index.get(sortedChars(word)) ?? []).filter((w) => w.berlinerisch.toLowerCase() !== lower);
-};
-
 const germanCollator = new Intl.Collator("de");
 const sortedWordsCache = new WeakMap<
   WordRef[],
@@ -301,16 +157,4 @@ export const alphabeticNeighbors = (
     after: sorted.slice(idx + 1, idx + 1 + n),
     before: sorted.slice(Math.max(0, idx - n), idx).reverse(),
   };
-};
-
-const byHeadwordCache = new WeakMap<WordRef[], Map<string, WordRef>>();
-
-/** The word with this headword (case-insensitive, the last of duplicates), via an index per refs array. */
-export const findWordByHeadword = (allWords: WordRef[], headword: string): WordRef | undefined => {
-  let index = byHeadwordCache.get(allWords);
-  if (!index) {
-    index = new Map(allWords.map((w) => [w.berlinerisch.toLowerCase(), w]));
-    byHeadwordCache.set(allWords, index);
-  }
-  return index.get(headword.toLowerCase());
 };

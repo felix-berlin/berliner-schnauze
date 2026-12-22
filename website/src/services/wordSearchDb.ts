@@ -6,7 +6,7 @@ import { fetchSearchIndex } from "@services/searchIndex.ts";
 
 import type { OramaSearchIndex } from "@/pages/api/search/index.json";
 
-export const wordSchema = {
+const wordSchema = {
   berlinerischWordTypes: "enum[]",
   dateTs: "number",
   modifiedTs: "number",
@@ -50,7 +50,7 @@ export const FULL_TEXT = {
 } satisfies Partial<SearchParamsFullText<WordDb>>;
 
 /** Stemming tokenizer shared by the browser and the server DB. */
-export const tokenizerConfig = {
+const tokenizerConfig = {
   language,
   stemmer,
   stemmerSkipProperties: [

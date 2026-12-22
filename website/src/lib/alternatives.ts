@@ -1,6 +1,6 @@
 import type { AlternativeKind } from "@utils/homeSearch.ts";
 
-export type AlternativeWord = { label: string; url?: string };
+type AlternativeWord = { label: string; url?: string };
 export type AlternativeGroup = { kind: AlternativeKind | null; words: AlternativeWord[] };
 
 // Fixed order of the lines (v23 SPEC §A); entries without a kind come last.

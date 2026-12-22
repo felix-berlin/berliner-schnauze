@@ -4,7 +4,7 @@ export type WordTrend = { rank: number; views: number; bars: number[] };
 export const TREND_TOP = 10;
 export const TREND_DAYS = 7;
 
-export type TrendRow = { word: number; day: string; views: number };
+type TrendRow = { word: number; day: string; views: number };
 
 const shiftDay = (day: string, n: number): string =>
   new Date(Date.parse(`${day}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);

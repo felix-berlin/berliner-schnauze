@@ -1,7 +1,0 @@
-// Orange side-stripe callout (section-card notes, magazin blockquotes).
-@mixin side-stripe {
-  border-inline-start: 3px solid var(--color-border-accent);
-  background: var(--color-surface-callout);
-  border-start-end-radius: var(--radius-sm);
-  border-end-end-radius: var(--radius-sm);
-}

@@ -68,5 +68,3 @@ export const suggestWordSchema = z.object({
     .union([z.literal(""), z.enum(WORD_TYPES.map((t) => t.key) as [string, ...string[]])])
     .default(""),
 });
-
-export type SuggestWord = z.infer<typeof suggestWordSchema>;

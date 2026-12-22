@@ -43,7 +43,7 @@ export const fetchMenu = async (menu: "main" | "footer1" | "footer2"): Promise<M
       : [],
   );
 
-export interface AffiliateData {
+interface AffiliateData {
   books: NonNullable<Affiliate["books"]>;
   disclaimers: NonNullable<Affiliate["disclaimers"]>;
 }
@@ -65,7 +65,7 @@ export interface FundingWallet {
   chains: string[];
 }
 
-export interface FundingData {
+interface FundingData {
   platforms: FundingPlatform[];
   wallets: FundingWallet[];
 }
@@ -86,7 +86,7 @@ export const fetchFundingData = async (): Promise<FundingData> => {
   };
 };
 
-export type SocialMenuItem = Omit<MenuItem, "description">;
+type SocialMenuItem = Omit<MenuItem, "description">;
 
 export const fetchSocialMenu = async (): Promise<SocialMenuItem[]> =>
   ((await company()).socialMedia ?? []).map(({ label, profile, relMe }) =>
@@ -96,7 +96,7 @@ export const fetchSocialMenu = async (): Promise<SocialMenuItem[]> =>
 /** The raw home global (cached for a minute); fetchHome maps it. */
 export const fetchHomeGlobal = home;
 
-export interface AnkiContent {
+interface AnkiContent {
   audiences: { text: string; who: string }[];
   faqs: { a: string; q: string }[];
   fullFeatures: string[];

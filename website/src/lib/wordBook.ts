@@ -1,6 +1,6 @@
 import type { Affiliate } from "payload-app";
 
-export type AffiliateBook = NonNullable<Affiliate["books"]>[number];
+type AffiliateBook = NonNullable<Affiliate["books"]>[number];
 
 export const hostOf = (href?: string | null): string => {
   try {
@@ -83,7 +83,7 @@ const hasThema = (book: AffiliateBook, themaId: number): boolean =>
  * „Zum Weiterlesen“ on a Thema page (docs/design/themen-v1/SPEC.md F): first the books listed for this Thema, then
  * those marked `alleThemen`, each once, only with a web link; at most `limit`.
  */
-export type LinkedBook = AffiliateBook & { href: string; title: string };
+type LinkedBook = AffiliateBook & { href: string; title: string };
 
 const isLinked = (b: AffiliateBook): b is LinkedBook => !!b.title && isWebUrl(b.href);
 

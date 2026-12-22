@@ -18,6 +18,14 @@ const PAGES = [
   "/games/berliner-oder-nicht/rangliste",
   "/anki",
   "/wort-vorschlagen",
+  "/themen",
+  "/themen/essen-trinken",
+  "/magazin",
+  "/magazin/berlinerisch-fuer-anfaenger",
+  "/changelog",
+  "/unterstuetzen",
+  "/settings",
+  "/impressum",
 ] as const;
 const SIZES = [
   { height: 844, width: 390 },
@@ -118,8 +126,10 @@ const open = async (page: Page, baseURL: string, path: string, theme: "light" | 
   await settle(page);
   // The fixed scroll-to-top button follows an IntersectionObserver whose report can lag the settle
   // scroll (seen at 1280px on the leaderboard, about 1 in 6 runs): its state is not what this baseline guards.
+  // The Jeschichten are masked, but their height follows the relative dates ("vor 10 Minuten" wraps): fix it.
   await page.addStyleTag({
-    content: ".o-scroll-to-top { visibility: hidden !important; }",
+    content:
+      ".o-scroll-to-top { visibility: hidden !important; } .c-word-stories { block-size: 600px !important; overflow: clip !important; }",
   });
 };
 

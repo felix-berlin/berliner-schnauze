@@ -7,7 +7,7 @@ import { nodeText } from "payload-app/lexical-html";
 // and the Imagor urls of the title image and the screenshots.
 
 /** SPEC A: major x.0.0, minor x.y.0 (y > 0), patch x.y.z (z > 0). */
-export type VersionKind = "major" | "minor" | "patch";
+type VersionKind = "major" | "minor" | "patch";
 
 export const versionKind = (version: string): VersionKind => {
   const [, minor = 0, patch = 0] = version.split(".").map(Number);
@@ -23,7 +23,7 @@ export const cleanTitle = (title: string): string =>
 type Dated = { releaseDate: string; version: string };
 
 export type ChangelogMonth<T> = { entries: T[]; month: string };
-export type ChangelogYear<T> = {
+type ChangelogYear<T> = {
   count: number;
   months: ChangelogMonth<T>[];
   newest: string;
@@ -69,7 +69,7 @@ export const neighbours = <T extends Dated>(entries: T[], version: string) => {
 };
 
 // TODO(changelog): SPEC G.2 open: the technical section is found by this fixed heading, not by a field.
-export const TECH_HEADING = "Verbesserungen im Hintergrund";
+const TECH_HEADING = "Verbesserungen im Hintergrund";
 
 type LexicalNode = { children?: unknown[]; tag?: string; type: string };
 

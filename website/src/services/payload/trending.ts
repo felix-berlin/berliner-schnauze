@@ -5,7 +5,7 @@ import { TREND_TYPES, trending, type TrendType } from "payload-app/word-stats";
 
 const TTL = 5 * 60_000;
 export const MAX_LIMIT = 50;
-export const TREND_WINDOWS = [7, 30, 365];
+const TREND_WINDOWS = [7, 30, 365];
 
 const load = async (type: TrendType, days: number) => {
   const payload = await getPayloadClient();

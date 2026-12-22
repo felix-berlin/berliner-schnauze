@@ -1,4 +1,4 @@
-export type LemmaLayout = {
+type LemmaLayout = {
   /** A phrase: the part before the first comma (comma included) and the rest. */
   idiom?: { head: string; rest: string };
   size: "l" | "m" | "s" | "xs";

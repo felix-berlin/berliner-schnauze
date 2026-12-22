@@ -4,7 +4,7 @@ import type { WordPageModel } from "@services/payload/wordPage.ts";
 import { hasFormKlang } from "@lib/wordAnalysis.ts";
 
 /** The anchors of the word page, in page order (the ids of the wrappers in WordPage.astro). */
-export type SectionId =
+type SectionId =
   | "analyse"
   | "bedeutung"
   | "beispiele"

@@ -1,5 +1,3 @@
-import type { Directive } from "vue";
-
 import { HIDE_DELAY } from "@/directives/tooltip";
 
 /**
@@ -17,14 +15,12 @@ import { HIDE_DELAY } from "@/directives/tooltip";
 
 export const SHOW_DELAY = 300;
 
-export type HovercardOptions = {
+type HovercardOptions = {
   /** Accessible name of the card, e.g. „Kurzinfo zu Budike“. */
   label: string;
   /** Fills the empty card on every opening. The signal aborts when the card closes, so late content can stop. */
   render: (card: HTMLElement, signal: AbortSignal) => void | Promise<void>;
 };
-
-type HovercardEl = HTMLElement & { _hovercard?: () => void };
 
 let counter = 0;
 // Closes the open card before another opens: popover="hint" does this natively, "manual" does not.
@@ -138,9 +134,3 @@ export function attachHovercard(trigger: HTMLElement, options: HovercardOptions)
     }
   };
 }
-
-/** `v-hovercard="{ label, render }"` for a trigger in a Vue template. */
-export const vHovercard: Directive<HovercardEl, HovercardOptions> = {
-  mounted: (el, binding) => (el._hovercard = attachHovercard(el, binding.value)),
-  unmounted: (el) => el._hovercard?.(),
-};

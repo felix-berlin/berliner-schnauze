@@ -19,7 +19,7 @@ export const $isDarkMode = persistentAtom<DarkMode>("darkMode", null, {
 });
 
 /** Resolves `null` (follow system) to the current OS preference. */
-export const resolveDarkMode = (value: DarkMode): boolean =>
+const resolveDarkMode = (value: DarkMode): boolean =>
   value ?? window.matchMedia("(prefers-color-scheme: dark)").matches;
 
 export const setDarkMode = (value: DarkMode): void => {

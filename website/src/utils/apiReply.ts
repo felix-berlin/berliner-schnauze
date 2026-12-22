@@ -38,7 +38,7 @@ export const positiveInt = (v: string | null | undefined, fallback?: number) =>
   v == null ? fallback : /^[1-9]\d{0,8}$/.test(v) ? Number(v) : undefined;
 
 /** Verifies the body's `turnstileToken`; returns the refusal to send, or null when the visitor passed. */
-export const captchaGate = async (body: unknown, ip?: string): Promise<Response | null> => {
+const captchaGate = async (body: unknown, ip?: string): Promise<Response | null> => {
   const token = (body as { turnstileToken?: unknown }).turnstileToken;
   const captcha = typeof token === "string" ? await verifyTurnstile(token, ip) : "fail";
   if (captcha === "unavailable")

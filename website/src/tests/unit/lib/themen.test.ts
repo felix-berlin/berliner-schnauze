@@ -8,7 +8,6 @@ import {
   themaRobots,
   letterOf,
   matchesPills,
-  matchesQuery,
   normalizeQuery,
   overlaps,
   pickEinstieg,
@@ -69,30 +68,22 @@ describe("search", () => {
     expect(normalizeQuery("Dü")).toBe("du");
   });
 
-  it("finds the query in the word or any meaning, ä = a, case ignored", () => {
-    const daemlack = entry("Dämlack", ["einfältiger Mensch"]);
-    expect(matchesQuery(daemlack, normalizeQuery("daem"))).toBe(false);
-    expect(matchesQuery(daemlack, normalizeQuery("däm"))).toBe(true);
-    expect(matchesQuery(daemlack, normalizeQuery("DAML"))).toBe(true);
-    expect(matchesQuery(daemlack, normalizeQuery("einfaltig"))).toBe(true);
-    expect(matchesQuery(entry("Armleuchter", ["dummer Mensch"]), normalizeQuery("dumm"))).toBe(
-      true,
-    );
-    expect(matchesQuery(entry("Aas"), normalizeQuery("dumm"))).toBe(false);
+  // The list filters by `fold(text).includes(query)` (themaList.ts).
+  it("lets a folded query match ä = a, case ignored", () => {
+    expect(fold("Dämlack")).not.toContain(normalizeQuery("daem"));
+    expect(fold("Dämlack")).toContain(normalizeQuery("däm"));
+    expect(fold("Dämlack")).toContain(normalizeQuery("DAML"));
+    expect(fold("einfältiger Mensch")).toContain(normalizeQuery("einfaltig"));
   });
 
   it("treats a decomposed umlaut (A + U+0308) like the precomposed one", () => {
     const decomposed = "A\u0308pfel";
-    expect(matchesQuery(entry(decomposed), normalizeQuery("apfel"))).toBe(true);
-    expect(matchesQuery(entry("Äpfel"), normalizeQuery(decomposed))).toBe(true);
+    expect(fold(decomposed)).toContain(normalizeQuery("apfel"));
+    expect(fold("Äpfel")).toContain(normalizeQuery(decomposed));
     expect(highlightParts(decomposed, "apf")).toEqual([
       { mark: true, text: "Äpf" },
       { mark: false, text: "el" },
     ]);
-  });
-
-  it("matches everything without a query", () => {
-    expect(matchesQuery(entry("Aas"), "")).toBe(true);
   });
 
   it("marks every match in the original text, umlauts included", () => {

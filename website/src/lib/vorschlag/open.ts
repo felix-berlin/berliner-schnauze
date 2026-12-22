@@ -9,7 +9,7 @@ import { PAGE_PATH } from "./triggers.ts";
 export const SURFACE = "vorschlag-surface";
 export const TOAST_ID = "vorschlag-send";
 
-export type OpenOptions = {
+type OpenOptions = {
   /** The toast "Noch ein Wort" was clicked: it becomes the dialog. */
   fromToast?: boolean;
   /** The link that was clicked; the dialog grows out of it and focus returns to it. */
@@ -64,7 +64,7 @@ const onCancel = (event: Event): void => {
   void closeVorschlag();
 };
 
-export type CloseOptions = { popped?: boolean; toToast?: () => void };
+type CloseOptions = { popped?: boolean; toToast?: () => void };
 
 /** Closes the dialog without asking anything (the draft is already saved). With `toToast` it morphs into the toast. */
 export const closeVorschlag = async ({

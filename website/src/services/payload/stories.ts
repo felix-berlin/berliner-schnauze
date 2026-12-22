@@ -14,7 +14,7 @@ const toReply = (c: Comment): Reply => ({
   text: c.text,
 });
 
-export const toStory = (c: Comment, replies: Comment[] = []): Story => ({
+const toStory = (c: Comment, replies: Comment[] = []): Story => ({
   anders: c.downvotes ?? 0,
   ...(c.bezirk ? { bezirk: c.bezirk } : {}),
   createdAt: c.createdAt,
@@ -25,7 +25,7 @@ export const toStory = (c: Comment, replies: Comment[] = []): Story => ({
   text: c.text,
 });
 
-export const STORIES_PAGE_SIZE = 20;
+const STORIES_PAGE_SIZE = 20;
 
 /** The published replies of the given stories in one read, oldest first. */
 const loadReplies = async (stories: Comment[]): Promise<Comment[]> => {

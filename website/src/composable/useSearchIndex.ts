@@ -9,7 +9,7 @@ import { reportError } from "@utils/reportError.ts";
 import { useOnline } from "@vueuse/core";
 import { computed, ref, shallowRef, watch } from "vue";
 
-export type SearchIndex = { db: WordDb; entries: SearchEntry[] };
+type SearchIndex = { db: WordDb; entries: SearchEntry[] };
 
 /**
  * The word index for the search page and the header quick search (single-flight underneath).

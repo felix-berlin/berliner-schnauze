@@ -4,8 +4,6 @@ import {
   alphabeticNeighbors,
   capitalizeFirstLetter,
   countLetters,
-  findAnagrams,
-  findWordByHeadword,
   similarSoundingWords,
   similarWords,
   translateNlpTags,
@@ -145,25 +143,6 @@ describe("capitalizeFirstLetter", () => {
 
 // ---------------------------------------------------------------------------
 
-describe("findAnagrams", () => {
-  it("returns words whose letters match the target", () => {
-    const words = [makeWord(1, "arte"), makeWord(2, "rate"), makeWord(3, "nope")];
-    const result = findAnagrams("tare", words);
-    expect(result.map((w) => w.id)).toEqual([1, 2]);
-  });
-
-  it("excludes the word itself (case-insensitive)", () => {
-    const words = [makeWord(1, "Tare"), makeWord(2, "rate")];
-    const result = findAnagrams("tare", words);
-    expect(result.map((w) => w.id)).toEqual([2]);
-  });
-
-  it("returns empty array when no anagrams exist", () => {
-    const words = [makeWord(1, "hello"), makeWord(2, "world")];
-    expect(findAnagrams("xyz", words)).toEqual([]);
-  });
-});
-
 // ---------------------------------------------------------------------------
 
 describe("alphabeticNeighbors", () => {
@@ -202,14 +181,5 @@ describe("alphabeticNeighbors", () => {
     const result = alphabeticNeighbors(words, makeWord(5, "Feige"), 3);
     expect(result.after).toEqual([]);
     expect(result.before.map((w) => w.id)).toEqual([4, 3, 2]);
-  });
-});
-
-describe("findWordByHeadword", () => {
-  it("finds a headword case-insensitively, the last of duplicates, and reuses the index", () => {
-    const words = [makeWord(1, "Schnauze"), makeWord(2, "schnauze"), makeWord(3, "Molle")];
-    expect(findWordByHeadword(words, "SCHNAUZE")?.id).toBe(2);
-    expect(findWordByHeadword(words, "molle")?.id).toBe(3);
-    expect(findWordByHeadword(words, "nope")).toBeUndefined();
   });
 });

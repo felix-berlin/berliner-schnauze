@@ -8,7 +8,7 @@ export const END_UNITS = 8;
 
 // International table A-Z plus Ä, Ö, Ü. ß has no ITU code: it is written as SS (owner decision), which
 // `toUpperCase()` already does. The word is normalised to NFC first, so a decomposed Ä (A + U+0308) maps too. Characters outside the table (hyphen, apostrophe, digits) are skipped.
-export const MORSE: Readonly<Record<string, string>> = {
+const MORSE: Readonly<Record<string, string>> = {
   A: ".-",
   B: "-...",
   C: "-.-.",
@@ -40,7 +40,7 @@ export const MORSE: Readonly<Record<string, string>> = {
   Ü: "..--",
 };
 
-export type MorseSymbol = {
+type MorseSymbol = {
   sym: "dot" | "dash";
   /** Start time in units from the first symbol. */
   start: number;

@@ -48,8 +48,7 @@ export const TEXTS = {
 const build = (root: HTMLElement) => {
   const box = document.createElement("input");
   box.type = "checkbox";
-  box.className = "c-input c-input--checkbox c-switch"; // the house switch
-  box.dataset.size = "lg";
+  box.className = "c-input c-switch"; // the house switch
   box.role = "switch";
   box.id = "matomo-track-visits";
   box.setAttribute("aria-describedby", "matomo-track-state");

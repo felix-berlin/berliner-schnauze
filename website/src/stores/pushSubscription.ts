@@ -7,8 +7,6 @@ export type PushState = "unsupported" | "loading" | "subscribed" | "unsubscribed
 export const isPushSupported = (): boolean =>
   typeof window !== "undefined" && "PushManager" in window && "serviceWorker" in navigator;
 
-export const isVapidConfigured = (): boolean => Boolean(import.meta.env.PUBLIC_VAPID_PUBLIC_KEY);
-
 export const $pushState = atom<PushState>(isPushSupported() ? "loading" : "unsupported");
 export const $pushSubscription = atom<PushSubscription | null>(null);
 

@@ -1,6 +1,6 @@
 import type { Directive } from "vue";
 
-export type TooltipPlacement =
+type TooltipPlacement =
   | "top"
   | "top-start"
   | "top-end"
@@ -10,7 +10,7 @@ export type TooltipPlacement =
   | "left"
   | "right";
 
-export type TooltipOptions = {
+type TooltipOptions = {
   content: string;
   /** Bold lead-in before the content (static text, set via textContent). */
   lead?: string;
@@ -64,7 +64,7 @@ let _counter = 0;
 // Delay lets the pointer move from trigger to panel without dismissing (WCAG 1.4.13)
 export const HIDE_DELAY = 200;
 // Matches the CSS exit-transition duration in _tooltip.scss
-export const EXIT_ANIMATION_MS = 100;
+const EXIT_ANIMATION_MS = 100;
 
 const TOUCH_FOCUS_MS = 500;
 const ARROW_SIZE = 8;

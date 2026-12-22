@@ -1,4 +1,4 @@
-export interface FakeWord {
+interface FakeWord {
   word: string;
   category: "invented" | "hochdeutsch";
 }

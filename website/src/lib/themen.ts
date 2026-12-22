@@ -4,16 +4,16 @@
 /** Search and filter start at this many characters (SPEC D). */
 export const MIN_QUERY = 2;
 /** „Zum Einstieg“: at most 8 cards, the block drops below 4 (SPEC B3). */
-export const EINSTIEG_MAX = 8;
-export const EINSTIEG_MIN = 4;
+const EINSTIEG_MAX = 8;
+const EINSTIEG_MIN = 4;
 /** Filter pills: the 5 largest overlaps with at least 5 shared words (SPEC F). */
-export const PILLS_MAX = 5;
-export const PILL_MIN_SHARED = 5;
+const PILLS_MAX = 5;
+const PILL_MIN_SHARED = 5;
 /** Related Themen: up to 5, each with 3 shared words (SPEC B6). */
 export const RELATED_MAX = 5;
 export const RELATED_EXAMPLES = 3;
 /** A Thema below this many words is noindex (SPEC G, decided for H7). */
-export const NOINDEX_BELOW = 20;
+const NOINDEX_BELOW = 20;
 export const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 /** Section of a word that starts with no letter A–Z (digit, quote). */
 export const OTHER_LETTER = "#";
@@ -78,10 +78,6 @@ export const normalizeQuery = (query: string): string => {
   return q.length >= MIN_QUERY ? q : "";
 };
 
-/** True when a folded query (normalizeQuery) is in the word or one of its meanings; an empty query matches all. */
-export const matchesQuery = (entry: Pick<Entry, "meanings" | "word">, q: string): boolean =>
-  !q || [entry.word, ...entry.meanings].some((text) => fold(text).includes(q));
-
 /**
  * Text split into plain and marked parts for every match of a folded query (SPEC B7 `<mark>`). The parts are NFC,
  * the form `fold` keeps offsets for; `folded` saves folding the same text again.
@@ -111,8 +107,8 @@ export const highlightParts = (
 export const matchesPills = (themen: readonly string[], picked: readonly string[]): boolean =>
   !picked.length || picked.some((slug) => themen.includes(slug));
 
-export type ThemaRef = { id: number; name: string; slug: string };
-export type Overlap<T> = ThemaRef & { shared: T[] };
+type ThemaRef = { id: number; name: string; slug: string };
+type Overlap<T> = ThemaRef & { shared: T[] };
 
 /**
  * Every other Thema with the words it shares with this one, most shared first, then by name. `themenOf` lists the

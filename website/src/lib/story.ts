@@ -1,7 +1,7 @@
 import type { Comment } from "payload-app";
 
 /** Exactly the districts of `STORY_BEZIRKE` (payload-types derives the union from the same list). */
-export type StoryBezirk = NonNullable<Comment["bezirk"]>;
+type StoryBezirk = NonNullable<Comment["bezirk"]>;
 
 /** A reply to a Jeschichte; one level deep, no reactions. */
 export type Reply = {
