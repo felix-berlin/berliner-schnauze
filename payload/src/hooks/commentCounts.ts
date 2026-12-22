@@ -1,10 +1,10 @@
-import type { PostgresAdapter } from "@payloadcms/db-postgres";
 import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, PayloadRequest } from "payload";
 
 import { sql } from "@payloadcms/db-postgres/drizzle";
 
 import { idOf, shouldAutoHide } from "../lib/comments";
 import { commentAdminLink, notifyEditors } from "../lib/notifyEditors";
+import { requestDb } from "../lib/requestDb";
 
 /**
  * Serializes recounts of one comment: a concurrent vote/report waits here until the other transaction commits, so
@@ -15,12 +15,10 @@ const lockComment = async (
   req: PayloadRequest,
   commentId: number,
 ): Promise<{ reviewed: boolean | null; status: string | null }> => {
-  const db = req.payload.db as unknown as PostgresAdapter;
-  const session = req.transactionID ? db.sessions?.[await req.transactionID]?.db : undefined;
   // Reads status/reviewed under the same lock, so no separate findByID is needed.
-  const { rows } = await (session ?? db.drizzle).execute(
-    sql`select status, reviewed from comments where id = ${commentId} for no key update`,
-  );
+  const { rows } = await (
+    await requestDb(req)
+  ).execute(sql`select status, reviewed from comments where id = ${commentId} for no key update`);
   return rows[0] as { reviewed: boolean | null; status: string | null };
 };
 

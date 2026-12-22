@@ -9381,6 +9381,27 @@
           "notNull": false,
           "default": false
         },
+        "payload_mcp_tool_create_redirects_bulk": {
+          "name": "payload_mcp_tool_create_redirects_bulk",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "payload_mcp_tool_update_words_bulk": {
+          "name": "payload_mcp_tool_update_words_bulk",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "payload_mcp_tool_merge_words": {
+          "name": "payload_mcp_tool_merge_words",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp(3) with time zone",
@@ -14863,6 +14884,94 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.anki_steps": {
+      "name": "anki_steps",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "text": {
+          "name": "text",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "anki_steps_order_idx": {
+          "name": "anki_steps_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "anki_steps_parent_id_idx": {
+          "name": "anki_steps_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "anki_steps_parent_id_fk": {
+          "name": "anki_steps_parent_id_fk",
+          "tableFrom": "anki_steps",
+          "tableTo": "anki",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.anki_lite_features": {
       "name": "anki_lite_features",
       "schema": "",
@@ -15027,94 +15136,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.anki_audiences": {
-      "name": "anki_audiences",
-      "schema": "",
-      "columns": {
-        "_order": {
-          "name": "_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "varchar",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "who": {
-          "name": "who",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "text": {
-          "name": "text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "anki_audiences_order_idx": {
-          "name": "anki_audiences_order_idx",
-          "columns": [
-            {
-              "expression": "_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "anki_audiences_parent_id_idx": {
-          "name": "anki_audiences_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "anki_audiences_parent_id_fk": {
-          "name": "anki_audiences_parent_id_fk",
-          "tableFrom": "anki_audiences",
-          "tableTo": "anki",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.anki_faqs": {
       "name": "anki_faqs",
       "schema": "",
@@ -15203,94 +15224,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.anki_steps": {
-      "name": "anki_steps",
-      "schema": "",
-      "columns": {
-        "_order": {
-          "name": "_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "varchar",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "title": {
-          "name": "title",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "text": {
-          "name": "text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "anki_steps_order_idx": {
-          "name": "anki_steps_order_idx",
-          "columns": [
-            {
-              "expression": "_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "anki_steps_parent_id_idx": {
-          "name": "anki_steps_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "anki_steps_parent_id_fk": {
-          "name": "anki_steps_parent_id_fk",
-          "tableFrom": "anki_steps",
-          "tableTo": "anki",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.anki": {
       "name": "anki",
       "schema": "",
@@ -15300,257 +15233,6 @@
           "type": "serial",
           "primaryKey": true,
           "notNull": true
-        },
-        "seo_title": {
-          "name": "seo_title",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Berlinerisch lernen mit Anki-Karteikarten | Berliner Schnauze'"
-        },
-        "seo_description": {
-          "name": "seo_description",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Berliner Dialekt lernen mit Anki: Lite mit {liteWords} Wörtern kostenlos laden oder alle {totalWords} Wörter für einmalig {price}. Mit Übersetzung und Beispielen.'"
-        },
-        "seo_description_no_price": {
-          "name": "seo_description_no_price",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Berliner Dialekt lernen mit Anki: Lite mit {liteWords} Wörtern kostenlos laden oder alle {totalWords} Wörter kaufen. Mit Übersetzung und Beispielen.'"
-        },
-        "title": {
-          "name": "title",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Berlinerisch lernen, Karte für Karte'"
-        },
-        "intro": {
-          "name": "intro",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Berliner Dialekt als Karteikarten für [Anki], mit Übersetzung und oft mit Beispielsatz. Jeden Tag ’n paar Minuten, und bald quatschst du wie ’n Ur-Berliner.'"
-        },
-        "hero_note": {
-          "name": "hero_note",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Die Lite hat {liteWords} Wörter, die Full alle {totalWords} für einmalig {price}.'"
-        },
-        "hero_note_no_price": {
-          "name": "hero_note_no_price",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Die Lite hat {liteWords} Wörter, die Full alle {totalWords}.'"
-        },
-        "plans_heading": {
-          "name": "plans_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Erst mal reinschnuppern oder gleich dit volle Programm?'"
-        },
-        "lite_note": {
-          "name": "lite_note",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'ohne Anmeldung'"
-        },
-        "full_note": {
-          "name": "full_note",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'einmal zahlen, kein Abo'"
-        },
-        "full_fineprint": {
-          "name": "full_fineprint",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Du zahlst sicher über Polar und lädst das Deck danach dort herunter.'"
-        },
-        "upgrade_lead": {
-          "name": "upgrade_lead",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Die Lite steckt in der Full schon drin.'"
-        },
-        "upgrade_text": {
-          "name": "upgrade_text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Du kannst also klein anfangen. Importierst du später die Full, behält Anki deinen Lernstand und ergänzt die {missingWords} Wörter, die noch fehlen.'"
-        },
-        "support_note": {
-          "name": "support_note",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Dein Kauf hilft, den Server und neue Wörter zu bezahlen. Was das Projekt kostet, steht auf der [Unterstützen-Seite].'"
-        },
-        "dialect_heading": {
-          "name": "dialect_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Berliner Dialekt lernen, ooch inner U-Bahn'"
-        },
-        "dialect_text": {
-          "name": "dialect_text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Vorne steht das Berliner Wort, hinten die Bedeutung auf Hochdeutsch. Wo es passt, stehen auch der Artikel, bis zu zwei Beispielsätze und andere Wörter für dieselbe Sache dabei.'"
-        },
-        "source_text": {
-          "name": "source_text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Die Karten kommen aus dem [Berliner Wörterbuch]. Jede hat einen Link zur Wortseite, dort findest du oft mehr zu Herkunft und Aussprache.'"
-        },
-        "audience_heading": {
-          "name": "audience_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Für wen ist das was?'"
-        },
-        "browse_text": {
-          "name": "browse_text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Erst mal nur stöbern? Dann schau in die [Themen] oder spiel eine Runde [Berliner oder nich?]'"
-        },
-        "image_id": {
-          "name": "image_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "image_caption": {
-          "name": "image_caption",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Früher Kasten, heute App.'"
-        },
-        "image_alt": {
-          "name": "image_alt",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Gezeichneter Karteikasten auf einer Bahnbank, eine orange Karte schaut heraus, daneben eine Stulle und eine Thermoskanne'"
-        },
-        "anki_heading": {
-          "name": "anki_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Wat is’n eigentlich Anki?'"
-        },
-        "anki_text": {
-          "name": "anki_text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Anki ist eine Karteikarten-App. Sie merkt sich, was du schon kannst, und zeigt dir jede Karte kurz bevor du sie vergessen würdest.'"
-        },
-        "repetition_text": {
-          "name": "repetition_text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Was sitzt, siehst du immer seltener. Was nicht sitzt, kommt bald wieder. Das Prinzip heißt verteilte Wiederholung, auf Englisch Spaced Repetition.'"
-        },
-        "pace_text": {
-          "name": "pace_text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Zehn neue Wörter am Tag sind ein guter Anfang. Damit hast du die Lite nach rund zwei Monaten einmal durch.'"
-        },
-        "start_heading": {
-          "name": "start_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'So legste los'"
-        },
-        "get_anki_title": {
-          "name": "get_anki_title",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Anki holen'"
-        },
-        "load_deck_title": {
-          "name": "load_deck_title",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Deck laden'"
-        },
-        "load_deck_text": {
-          "name": "load_deck_text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Am besten zuerst die Lite. Du bekommst eine Datei mit der Endung .apkg.'"
-        },
-        "open_file_title": {
-          "name": "open_file_title",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Datei öffnen'"
-        },
-        "open_file_text": {
-          "name": "open_file_text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Am Rechner doppelklicken, am Handy mit der Anki-App öffnen. Danach steht „Berliner Schnauze“ in deiner Deckliste. Falls nicht: in Anki „Datei“ und dann „Importieren“ wählen.'"
-        },
-        "sync_note": {
-          "name": "sync_note",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Lernst du auf mehreren Geräten? Mit einem AnkiWeb-Konto bleibt dein Lernstand überall gleich.'"
-        },
-        "faq_heading": {
-          "name": "faq_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Noch Fragen, wa?'"
-        },
-        "callout_text": {
-          "name": "callout_text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'{totalWords} Wörter Berliner Schnauze für {price}. Weniger als ’ne Currywurst mit Pommes, und neue Wörter kriegste ohne Aufpreis nachjeliefert.'"
-        },
-        "callout_text_no_price": {
-          "name": "callout_text_no_price",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'{totalWords} Wörter Berliner Schnauze. Weniger als ’ne Currywurst mit Pommes, und neue Wörter kriegste ohne Aufpreis nachjeliefert.'"
         },
         "_status": {
           "name": "_status",
@@ -15574,21 +15256,6 @@
         }
       },
       "indexes": {
-        "anki_image_idx": {
-          "name": "anki_image_idx",
-          "columns": [
-            {
-              "expression": "image_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "anki__status_idx": {
           "name": "anki__status_idx",
           "columns": [
@@ -15605,18 +15272,98 @@
           "with": {}
         }
       },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._anki_v_version_steps": {
+      "name": "_anki_v_version_steps",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "text": {
+          "name": "text",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_anki_v_version_steps_order_idx": {
+          "name": "_anki_v_version_steps_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_anki_v_version_steps_parent_id_idx": {
+          "name": "_anki_v_version_steps_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
-        "anki_image_id_media_id_fk": {
-          "name": "anki_image_id_media_id_fk",
-          "tableFrom": "anki",
-          "tableTo": "media",
+        "_anki_v_version_steps_parent_id_fk": {
+          "name": "_anki_v_version_steps_parent_id_fk",
+          "tableFrom": "_anki_v_version_steps",
+          "tableTo": "_anki_v",
           "columnsFrom": [
-            "image_id"
+            "_parent_id"
           ],
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -15802,100 +15549,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public._anki_v_version_audiences": {
-      "name": "_anki_v_version_audiences",
-      "schema": "",
-      "columns": {
-        "_order": {
-          "name": "_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "who": {
-          "name": "who",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "text": {
-          "name": "text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "_uuid": {
-          "name": "_uuid",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "_anki_v_version_audiences_order_idx": {
-          "name": "_anki_v_version_audiences_order_idx",
-          "columns": [
-            {
-              "expression": "_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_anki_v_version_audiences_parent_id_idx": {
-          "name": "_anki_v_version_audiences_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "_anki_v_version_audiences_parent_id_fk": {
-          "name": "_anki_v_version_audiences_parent_id_fk",
-          "tableFrom": "_anki_v_version_audiences",
-          "tableTo": "_anki_v",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public._anki_v_version_faqs": {
       "name": "_anki_v_version_faqs",
       "schema": "",
@@ -15990,100 +15643,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public._anki_v_version_steps": {
-      "name": "_anki_v_version_steps",
-      "schema": "",
-      "columns": {
-        "_order": {
-          "name": "_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "title": {
-          "name": "title",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "text": {
-          "name": "text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "_uuid": {
-          "name": "_uuid",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "_anki_v_version_steps_order_idx": {
-          "name": "_anki_v_version_steps_order_idx",
-          "columns": [
-            {
-              "expression": "_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_anki_v_version_steps_parent_id_idx": {
-          "name": "_anki_v_version_steps_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "_anki_v_version_steps_parent_id_fk": {
-          "name": "_anki_v_version_steps_parent_id_fk",
-          "tableFrom": "_anki_v_version_steps",
-          "tableTo": "_anki_v",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public._anki_v": {
       "name": "_anki_v",
       "schema": "",
@@ -16093,257 +15652,6 @@
           "type": "serial",
           "primaryKey": true,
           "notNull": true
-        },
-        "version_seo_title": {
-          "name": "version_seo_title",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Berlinerisch lernen mit Anki-Karteikarten | Berliner Schnauze'"
-        },
-        "version_seo_description": {
-          "name": "version_seo_description",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Berliner Dialekt lernen mit Anki: Lite mit {liteWords} Wörtern kostenlos laden oder alle {totalWords} Wörter für einmalig {price}. Mit Übersetzung und Beispielen.'"
-        },
-        "version_seo_description_no_price": {
-          "name": "version_seo_description_no_price",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Berliner Dialekt lernen mit Anki: Lite mit {liteWords} Wörtern kostenlos laden oder alle {totalWords} Wörter kaufen. Mit Übersetzung und Beispielen.'"
-        },
-        "version_title": {
-          "name": "version_title",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Berlinerisch lernen, Karte für Karte'"
-        },
-        "version_intro": {
-          "name": "version_intro",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Berliner Dialekt als Karteikarten für [Anki], mit Übersetzung und oft mit Beispielsatz. Jeden Tag ’n paar Minuten, und bald quatschst du wie ’n Ur-Berliner.'"
-        },
-        "version_hero_note": {
-          "name": "version_hero_note",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Die Lite hat {liteWords} Wörter, die Full alle {totalWords} für einmalig {price}.'"
-        },
-        "version_hero_note_no_price": {
-          "name": "version_hero_note_no_price",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Die Lite hat {liteWords} Wörter, die Full alle {totalWords}.'"
-        },
-        "version_plans_heading": {
-          "name": "version_plans_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Erst mal reinschnuppern oder gleich dit volle Programm?'"
-        },
-        "version_lite_note": {
-          "name": "version_lite_note",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'ohne Anmeldung'"
-        },
-        "version_full_note": {
-          "name": "version_full_note",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'einmal zahlen, kein Abo'"
-        },
-        "version_full_fineprint": {
-          "name": "version_full_fineprint",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Du zahlst sicher über Polar und lädst das Deck danach dort herunter.'"
-        },
-        "version_upgrade_lead": {
-          "name": "version_upgrade_lead",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Die Lite steckt in der Full schon drin.'"
-        },
-        "version_upgrade_text": {
-          "name": "version_upgrade_text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Du kannst also klein anfangen. Importierst du später die Full, behält Anki deinen Lernstand und ergänzt die {missingWords} Wörter, die noch fehlen.'"
-        },
-        "version_support_note": {
-          "name": "version_support_note",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Dein Kauf hilft, den Server und neue Wörter zu bezahlen. Was das Projekt kostet, steht auf der [Unterstützen-Seite].'"
-        },
-        "version_dialect_heading": {
-          "name": "version_dialect_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Berliner Dialekt lernen, ooch inner U-Bahn'"
-        },
-        "version_dialect_text": {
-          "name": "version_dialect_text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Vorne steht das Berliner Wort, hinten die Bedeutung auf Hochdeutsch. Wo es passt, stehen auch der Artikel, bis zu zwei Beispielsätze und andere Wörter für dieselbe Sache dabei.'"
-        },
-        "version_source_text": {
-          "name": "version_source_text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Die Karten kommen aus dem [Berliner Wörterbuch]. Jede hat einen Link zur Wortseite, dort findest du oft mehr zu Herkunft und Aussprache.'"
-        },
-        "version_audience_heading": {
-          "name": "version_audience_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Für wen ist das was?'"
-        },
-        "version_browse_text": {
-          "name": "version_browse_text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Erst mal nur stöbern? Dann schau in die [Themen] oder spiel eine Runde [Berliner oder nich?]'"
-        },
-        "version_image_id": {
-          "name": "version_image_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_image_caption": {
-          "name": "version_image_caption",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Früher Kasten, heute App.'"
-        },
-        "version_image_alt": {
-          "name": "version_image_alt",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Gezeichneter Karteikasten auf einer Bahnbank, eine orange Karte schaut heraus, daneben eine Stulle und eine Thermoskanne'"
-        },
-        "version_anki_heading": {
-          "name": "version_anki_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Wat is’n eigentlich Anki?'"
-        },
-        "version_anki_text": {
-          "name": "version_anki_text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Anki ist eine Karteikarten-App. Sie merkt sich, was du schon kannst, und zeigt dir jede Karte kurz bevor du sie vergessen würdest.'"
-        },
-        "version_repetition_text": {
-          "name": "version_repetition_text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Was sitzt, siehst du immer seltener. Was nicht sitzt, kommt bald wieder. Das Prinzip heißt verteilte Wiederholung, auf Englisch Spaced Repetition.'"
-        },
-        "version_pace_text": {
-          "name": "version_pace_text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Zehn neue Wörter am Tag sind ein guter Anfang. Damit hast du die Lite nach rund zwei Monaten einmal durch.'"
-        },
-        "version_start_heading": {
-          "name": "version_start_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'So legste los'"
-        },
-        "version_get_anki_title": {
-          "name": "version_get_anki_title",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Anki holen'"
-        },
-        "version_load_deck_title": {
-          "name": "version_load_deck_title",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Deck laden'"
-        },
-        "version_load_deck_text": {
-          "name": "version_load_deck_text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Am besten zuerst die Lite. Du bekommst eine Datei mit der Endung .apkg.'"
-        },
-        "version_open_file_title": {
-          "name": "version_open_file_title",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Datei öffnen'"
-        },
-        "version_open_file_text": {
-          "name": "version_open_file_text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Am Rechner doppelklicken, am Handy mit der Anki-App öffnen. Danach steht „Berliner Schnauze“ in deiner Deckliste. Falls nicht: in Anki „Datei“ und dann „Importieren“ wählen.'"
-        },
-        "version_sync_note": {
-          "name": "version_sync_note",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Lernst du auf mehreren Geräten? Mit einem AnkiWeb-Konto bleibt dein Lernstand überall gleich.'"
-        },
-        "version_faq_heading": {
-          "name": "version_faq_heading",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Noch Fragen, wa?'"
-        },
-        "version_callout_text": {
-          "name": "version_callout_text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'{totalWords} Wörter Berliner Schnauze für {price}. Weniger als ’ne Currywurst mit Pommes, und neue Wörter kriegste ohne Aufpreis nachjeliefert.'"
-        },
-        "version_callout_text_no_price": {
-          "name": "version_callout_text_no_price",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'{totalWords} Wörter Berliner Schnauze. Weniger als ’ne Currywurst mit Pommes, und neue Wörter kriegste ohne Aufpreis nachjeliefert.'"
         },
         "version__status": {
           "name": "version__status",
@@ -16387,21 +15695,6 @@
         }
       },
       "indexes": {
-        "_anki_v_version_version_image_idx": {
-          "name": "_anki_v_version_version_image_idx",
-          "columns": [
-            {
-              "expression": "version_image_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "_anki_v_version_version__status_idx": {
           "name": "_anki_v_version_version__status_idx",
           "columns": [
@@ -16463,21 +15756,7 @@
           "with": {}
         }
       },
-      "foreignKeys": {
-        "_anki_v_version_image_id_media_id_fk": {
-          "name": "_anki_v_version_image_id_media_id_fk",
-          "tableFrom": "_anki_v",
-          "tableTo": "media",
-          "columnsFrom": [
-            "version_image_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -18763,6 +18042,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "38e3e0f3-c4e2-4dcf-8235-5889c33f72ed",
+  "id": "9bd4d255-bf81-49a0-84f1-e75b2282075a",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

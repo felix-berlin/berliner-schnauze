@@ -46,6 +46,26 @@ describe("mcpAuditLine", () => {
     expect(line).not.toContain("geheim");
   });
 
+  it("logs only the ids of the bulk tools' entries", () => {
+    const logged = (args: object) => {
+      const line = mcpAuditLine({
+        type: "REQUEST_COMPLETED",
+        method: "tools/call",
+        result: { params: { name: "bulk", arguments: args } },
+      })!;
+      expect(line).not.toContain("geheim");
+      return JSON.parse(line.replace("[mcp] ", ""));
+    };
+    expect(
+      logged({
+        merges: [{ target: 1, duplicates: [2, "geheim"] }, { target: "geheim" }, "geheim"],
+      }),
+    ).toMatchObject({ merges: [{ target: 1, duplicates: [2] }, {}] });
+    expect(logged({ updates: [{ id: 3, set: { stress: "geheim" } }, null] })).toMatchObject({
+      updates: [3],
+    });
+  });
+
   it("logs which global publishGlobal published", () => {
     const line = mcpAuditLine({
       type: "REQUEST_COMPLETED",
