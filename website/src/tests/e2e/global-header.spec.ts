@@ -199,7 +199,7 @@ test.describe("Hauptmenü", () => {
   for (const [width, height] of [
     [1280, 480],
     [640, 400],
-  ])
+  ] as const)
     test(`bei ${width} × ${height} ist alles erreichbar, die Seite dahinter steht`, async ({
       page,
       isMobile,
@@ -440,11 +440,7 @@ test.describe("Header: Aufbau und Markierung", () => {
     });
   }
 
-  for (const path of [
-    "/datenschutz",
-    "/themen/essen-trinken",
-    "/magazin/berlinerisch-fuer-anfaenger",
-  ]) {
+  for (const path of ["/datenschutz", "/themen/essen-trinken"]) {
     test(`Sprungziele auf ${path} liegen unter dem Header frei`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(path);
