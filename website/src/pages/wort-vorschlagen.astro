@@ -33,7 +33,9 @@ const crumbs = [
 
     <div class='grid'>
       <div class='card'>
-        <VorschlagForm client:only='vue' view='seite' word={wort} />
+        <VorschlagForm client:only='vue' view='seite' word={wort}>
+          <div slot='fallback' class='reserve'></div>
+        </VorschlagForm>
       </div>
 
       <aside class='side' aria-label='Hinweise'>
