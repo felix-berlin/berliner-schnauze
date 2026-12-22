@@ -1,5 +1,6 @@
 import type { PushState } from "@stores/pushSubscription.ts";
 
+import AppSettings from "@components/AppSettings.vue";
 import AppSettingsNotifications from "@components/AppSettingsNotifications.vue";
 import { $notificationHour, $notificationKinds } from "@composables/useNotificationSettings.ts";
 import { $notificationPermission } from "@stores/notificationPermission.ts";
@@ -64,8 +65,11 @@ afterEach(() => {
 });
 
 describe("Benachrichtigungen", () => {
-  it("is not in the HTML while nothing is sent", () => {
-    expect(mount(AppSettingsNotifications).find("section").exists()).toBe(false);
+  it("is neither shown nor started while nothing is sent", () => {
+    const w = mount(AppSettings);
+    expect(w.text()).not.toContain("Benachrichtigungen");
+    expect(push.loadPushState).not.toHaveBeenCalled();
+    w.unmount();
   });
 
   it("asks and subscribes in one step, then offers the hour", async () => {

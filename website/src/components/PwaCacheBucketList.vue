@@ -19,7 +19,7 @@
           v-else
           type="button"
           class="c-textlink"
-          data-clear
+          :data-clear="group.key"
           :aria-label="`${group.title} löschen`"
           :disabled="isLocked"
           @click="emit('clear', group)"

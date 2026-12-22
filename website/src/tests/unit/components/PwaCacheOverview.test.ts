@@ -115,7 +115,6 @@ describe("PwaCacheOverview.vue", () => {
       ["Bilder", null],
     ] as const) {
       const target = button(`${title} löschen`)!;
-      target.element.focus();
       // oxlint-disable-next-line no-await-in-loop -- one row after the other
       await target.trigger("click");
       // oxlint-disable-next-line no-await-in-loop

@@ -84,6 +84,8 @@ const run = async (): Promise<void> => {
     if (skipped.has(item.id)) return "keep";
     const current = token.value || (await nextToken());
     if (!current) return "retry";
+    // Deleted on /settings while this run waited for its token: it must not go out any more.
+    if (!(await indexedDbStore.all()).some(({ id }) => id === item.id)) return "gone";
     const outcome = await postSuggestion(item.payload, current);
     spend();
     if (outcome.kind === "sent") sent += 1;
@@ -134,7 +136,7 @@ const run = async (): Promise<void> => {
     backoffTimer = setTimeout(() => (backoff = false), BACKOFF_MS);
     if (retryStreak === 3) notifyStuck();
   }
-  await check();
+  window.dispatchEvent(new CustomEvent(QUEUED_EVENT)); // check() below and /settings read the queue again
 };
 
 /** Something happened that may let the queue go (connection back, page woke up): send now, or ask for a token. */

@@ -1,5 +1,5 @@
 <template>
-  <section v-if="kinds.length" class="section" aria-labelledby="settings-push">
+  <section class="section" aria-labelledby="settings-push">
     <h2 id="settings-push">Benachrichtigungen</h2>
     <div v-if="notice" class="notice" :data-tone="view">
       <component :is="view === 'blocked' ? IconWarning : IconInfo" aria-hidden="true" />

@@ -101,7 +101,11 @@ beforeEach(() => {
     open: async (name: string) => ({
       keys: async () =>
         stored[name]!.map((_, i) => new Request(`https://example.org/${name}/${i}`)),
-      match: async ({ url }: Request) => stored[name]![Number(url.split("/").pop())],
+      match: async ({ url }: Request) => {
+        const found = stored[name]![Number(url.split("/").pop())]!;
+        // A cache hands out a fresh response each time; the doctored ones never read their body.
+        return Object.getOwnPropertyNames(found).length ? found : found.clone();
+      },
     }),
   });
   vi.stubGlobal(
@@ -166,10 +170,10 @@ describe("useCacheStorage", () => {
 
   it("reports a read that failed and never logs an address", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(caches.keys).mockRejectedValue(new Error("SecurityError"));
+    vi.mocked(caches.keys).mockRejectedValue(new Error("https://example.org/wort?q=geheim"));
     const { api } = await setup();
     expect(api.hasError.value).toBe(true);
-    expect(JSON.stringify(log.mock.calls)).not.toContain("http");
+    expect(log.mock.calls.flat().map(String).join(" ")).not.toContain("geheim");
     log.mockRestore();
   });
 
@@ -236,8 +240,18 @@ describe("useCacheStorage", () => {
     );
   });
 
-  it("follows the connection", async () => {
+  it("measures the rest when one entry is broken", async () => {
+    stored.pages!.push(
+      Object.defineProperty(response(1), "blob", { value: () => Promise.reject(new Error("io")) }),
+    );
     const { api } = await setup();
+    expect(api.hasError.value).toBe(false);
+    expect(api.groups.value.find((g) => g.key === "pages")).toMatchObject({ sizeBytes: null });
+  });
+
+  it("follows the connection", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const { api, wrapper } = await setup();
     expect(api.onlineStatus.value).toBe("online");
     window.dispatchEvent(new Event("offline"));
     await nextTick();
@@ -246,5 +260,11 @@ describe("useCacheStorage", () => {
     window.dispatchEvent(new Event("online"));
     await flushPromises();
     expect(api.onlineStatus.value).toBe("offline");
+    online = true; // answers again, no browser event: the page must unlock on its own
+    vi.advanceTimersByTime(10_000);
+    await flushPromises();
+    expect(api.onlineStatus.value).toBe("online");
+    wrapper.unmount();
+    vi.useRealTimers();
   });
 });

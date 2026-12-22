@@ -51,7 +51,7 @@ function onChange(event: Event): void {
   box.checked = tracked.value; // jumps back when the browser kept nothing
 }
 
-// Switched on /datenschutz in another tab meanwhile: cookies fire no event.
+// Switched on /datenschutz in another tab meanwhile: cookies fire no storage event.
 const read = () => {
   tracked.value = isTracked();
 };

@@ -31,7 +31,7 @@ export function fetchSearchIndex(): Promise<OramaSearchIndex[]> {
   pending ??= get(SEARCH_INDEX_URL)
     .then(async (entries) => {
       if (isCurrent(entries)) return entries;
-      // The extra param misses the service worker route (anchored at `?v=2$`).
+      // The extra param misses the service worker route (it matches the query `?v=2` exactly).
       const fresh = await get(`${SEARCH_INDEX_URL}&fresh=${Date.now()}`);
       if (isCurrent(fresh)) return fresh;
       throw new Error("[searchIndex] search index has an outdated shape");

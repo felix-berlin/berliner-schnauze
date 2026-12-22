@@ -7,7 +7,7 @@ import {
   reloadEverything,
 } from "@lib/offlineData.ts";
 import { createToastNotify } from "@stores/toastNotify.ts";
-import { useEventListener, useOnline } from "@vueuse/core";
+import { useEventListener, useIntervalFn, useOnline } from "@vueuse/core";
 import { computed, ref, shallowRef, watch } from "vue";
 
 export interface CacheEntry {
@@ -100,9 +100,15 @@ export function getEntryType(url: string, contentType: string | null): FileExtTy
 
 const readEntry = async (cache: Cache, request: Request): Promise<CacheEntry> => {
   const { url } = request;
-  const response = await cache.match(request);
+  const response = await cache.match(request).catch(() => undefined);
   if (!response) return { contentType: null, date: null, size: null, url };
-  const size = response.type === "opaque" ? null : (await response.clone().blob()).size;
+  const size =
+    response.type === "opaque"
+      ? null
+      : await response.blob().then(
+          (blob) => blob.size,
+          () => null, // one broken entry must not hide the page that can repair it
+        );
   const date = new Date(response.headers.get("Date") ?? "");
   return {
     contentType: response.headers.get("Content-Type"),
@@ -148,6 +154,8 @@ const readWorker = async (): Promise<SwInfo> => {
   }
 };
 
+const RECHECK_MS = 10_000;
+
 const notifyFailed = (): void => {
   createToastNotify({
     status: "error",
@@ -179,7 +187,7 @@ export function useCacheStorage() {
       ]);
       hasError.value = false;
     } catch (err) {
-      console.error("[useCacheStorage] reading the caches failed:", err);
+      console.error("[useCacheStorage] reading the caches failed:", (err as Error)?.name); // no message: it could hold an address
       hasError.value = true;
     } finally {
       isLoading.value = false;
@@ -196,23 +204,28 @@ export function useCacheStorage() {
   const isOnline = useOnline();
   const onlineStatus = ref<"offline" | "online">(isOnline.value ? "online" : "offline");
 
-  watch(
-    isOnline,
-    async (online) => {
-      if (!online) {
-        onlineStatus.value = "offline";
-        return;
-      }
-      // HEAD bypasses Workbox precache (GET-only); /ping is a static file so SW never caches it
-      try {
-        await fetch("/ping", { method: "HEAD", signal: AbortSignal.timeout(3000) });
-        onlineStatus.value = "online";
-      } catch {
-        onlineStatus.value = "offline";
-      }
-    },
-    { immediate: true },
-  );
+  /** `navigator.onLine` only knows the network card: ask the server. */
+  async function checkConnection(): Promise<void> {
+    if (!isOnline.value) {
+      onlineStatus.value = "offline";
+      return;
+    }
+    // HEAD bypasses Workbox precache (GET-only); /ping is a static file so SW never caches it
+    const reached = await fetch("/ping", {
+      method: "HEAD",
+      signal: AbortSignal.timeout(3000),
+    }).then(
+      (response) => response.ok,
+      () => false,
+    );
+    onlineStatus.value = reached && isOnline.value ? "online" : "offline";
+  }
+
+  watch(isOnline, checkConnection, { immediate: true });
+  // One lost ping must not lock the page until the network changes.
+  useIntervalFn(() => {
+    if (isOnline.value && onlineStatus.value === "offline") void checkConnection();
+  }, RECHECK_MS);
 
   /** Deletes the rows' caches and says how much that freed. False when it failed. */
   async function clearGroups(cleared: readonly CacheGroup[], title: string): Promise<boolean> {

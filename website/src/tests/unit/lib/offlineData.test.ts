@@ -210,6 +210,16 @@ describe("Alles neu laden", () => {
     expect(deleted).toEqual([]);
   });
 
+  it("gives up on an update that never ends, with nothing touched", async () => {
+    vi.useFakeTimers();
+    registration.installing = Object.assign(new EventTarget(), { state: "installing" });
+    const outcome = reloadEverything(reload).catch((error: Error) => error.message);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(await outcome).toBe("update timed out");
+    nothingTouched();
+    vi.useRealTimers();
+  });
+
   it("never deletes the app files, even when asked", async () => {
     await deleteCaches([PRECACHE, "pages"]);
     expect(deleted).toEqual(["pages"]);

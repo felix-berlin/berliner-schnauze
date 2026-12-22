@@ -196,6 +196,17 @@ const installFinished = (worker: ServiceWorker): Promise<void> =>
     check();
   });
 
+const UPDATE_TIMEOUT_MS = 60_000;
+
+/** Rejects when the browser never finishes an update: the page would stay locked. */
+const inTime = <T>(work: Promise<T>): Promise<T> =>
+  Promise.race([
+    work,
+    new Promise<never>((_, reject) => {
+      setTimeout(() => reject(new Error("update timed out")), UPDATE_TIMEOUT_MS);
+    }),
+  ]);
+
 /**
  * „Alles neu laden“ (SPEC G3). Throws before anything is deleted when the connection fails. The service worker is
  * never unregistered (that would end the push subscription) and the app files are never deleted first.
@@ -211,8 +222,8 @@ export const reloadEverything = async (reload = () => window.location.reload()):
 
   const registration = await navigator.serviceWorker?.getRegistration();
   if (registration) {
-    await registration.update();
-    if (registration.installing) await installFinished(registration.installing);
+    await inTime(registration.update());
+    if (registration.installing) await inTime(installFinished(registration.installing));
     if (registration.waiting) {
       const { applyWaitingUpdate } = await import("@services/pwa.ts");
       applyWaitingUpdate();

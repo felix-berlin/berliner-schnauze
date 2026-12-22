@@ -9,7 +9,7 @@ Felix, 22. Dezember 2026. Ergänzt `SPEC.md`; bei Widerspruch gilt diese Datei.
 3. **Bildgröße:** kein CORS-Umbau. Nur die Anzahl, kein Balken, Summe mit „ohne Bilder“.
 4. **Besuche zählen:** Aus: „Aus. Dein Besuch wird nicht gezählt. Das merkt sich dein Browser mit einem Cookie.“ „Ohne Cookies, auf meinem eigenen Server.“ steht nur im An-Zustand. Der Link zum Datenschutz steht immer da.
 5. **Spielstand:** „Bestwert, Statistik und Name aus „Berliner oder nich?“. Die Rangliste bleibt, und dein Name dort auch.“
-6. **Wartende Vorschläge:** eigene Zeile, sobald welche in der Warteschlange (IndexedDB) liegen: „2 Vorschläge warten auf Verbindung, mit Name und E-Mail.“, Einzahl „1 Vorschlag wartet auf Verbindung, mit Name und E-Mail.“ „Löschen“ mit „Rückgängig“, „Alles davon löschen“ nimmt sie mit.
+6. **Wartende Vorschläge:** eigene Zeile, sobald welche in der Warteschlange (IndexedDB) liegen: „2 Vorschläge warten auf Verbindung, mit Name und E-Mail.“, Einzahl „1 Vorschlag wartet auf Verbindung, mit Name und E-Mail.“ Der Zusatz steht nur da, wenn Name oder E-Mail dabei sind. „Löschen“ mit „Rückgängig“, „Alles davon löschen“ nimmt sie mit.
 
 ## Zusätzlich geklärt
 
@@ -25,6 +25,7 @@ Felix, 22. Dezember 2026. Ergänzt `SPEC.md`; bei Widerspruch gilt diese Datei.
 - `website/src/components/VorschlagField.vue` und Styles: optionale Angaben `optional` und `alert`, Farbe des Fehlertexts von außen setzbar. Das Vorschlagsformular bleibt unverändert.
 - `website/src/styles/base/_inputs.scss`, `_accordion.scss`, `docs/accordion.md`: Farbe des eingeschalteten Schalters und Seite des Pfeils von außen setzbar, Vorgaben unverändert.
 - Verweise auf ersetzte Komponenten in `website/CLAUDE.md`, `.claude/rules/website-pwa-build.md` und `docs/`.
+- `website/src/lib/vorschlag/queue.ts`, `website/src/components/VorschlagSync.vue`: Warteschlange in einem Schritt leeren und wieder füllen; ein gelöschter Vorschlag geht auch dann nicht mehr raus, wenn das Verschicken schon läuft.
 
 ## Bei der Umsetzung festgelegt
 

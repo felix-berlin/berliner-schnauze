@@ -2,11 +2,17 @@ import type { VorschlagProfile } from "@lib/vorschlag/form.ts";
 
 import { useSearchHistory } from "@composables/useSearchHistory.ts";
 import { QUEUED_EVENT } from "@lib/vorschlag/offline.ts";
-import { indexedDbStore, QUEUE_EMPTY_KEY, type QueueItem } from "@lib/vorschlag/queue.ts";
+import {
+  indexedDbStore,
+  QUEUE_EMPTY_KEY,
+  type QueueItem,
+  refillQueue,
+  takeQueue,
+} from "@lib/vorschlag/queue.ts";
 import { forgetProfile, loadProfile, saveProfile } from "@lib/vorschlag/storage.ts";
 import { useStore } from "@nanostores/vue";
 import { $bonStats, BON_STATS_START, rereadBonStats } from "@stores/bonStats.ts";
-import { createToastNotify, dismissToast } from "@stores/toastNotify.ts";
+import { createToastNotify, dismissToast, type ToastOptions } from "@stores/toastNotify.ts";
 import { $profile, $remember, rereadRemembered, setRemember } from "@stores/wordFeedback.ts";
 import { safeGet, safeSet } from "@utils/safeStorage.ts";
 import { useEventListener } from "@vueuse/core";
@@ -57,9 +63,10 @@ export const queueLabel = (items: readonly QueueItem[]): string => {
   return `${lead} auf Verbindung${personal ? ", mit Name und E-Mail" : ""}.`;
 };
 
-const notifyFailed = (): void => {
+const notifyFailed = (actions?: ToastOptions["actions"]): void => {
   dismissToast(TOAST_ID);
   createToastNotify({
+    actions,
     id: TOAST_ID,
     status: "error",
     text: "Versuch es noch einmal.",
@@ -95,12 +102,12 @@ export function useRememberedData(onRestored: (key: AreaKey) => void) {
   }
 
   /** Clears one area and returns what puts it back. The old value lives in memory only. */
-  const clearArea: Record<AreaKey, () => Promise<() => void | Promise<void>>> = {
+  const clearArea: Record<AreaKey, () => Promise<() => Promise<void>>> = {
     feedback: async () => {
       const old = $profile.get();
       setRemember(false);
       $profile.set({});
-      return () => {
+      return async () => {
         $profile.set(old);
         setRemember(true);
       };
@@ -108,46 +115,57 @@ export function useRememberedData(onRestored: (key: AreaKey) => void) {
     game: async () => {
       const old = { ...$bonStats.get() };
       $bonStats.set({ ...BON_STATS_START });
-      return () => $bonStats.set(old);
+      return async () => $bonStats.set(old);
     },
     history: async () => {
       const old = [...history.all.value];
       history.clear();
-      return () => history.restore(old);
+      return async () => history.restore(old);
     },
     profile: async () => {
       const old = loadProfile();
       forgetProfile();
-      return () => {
+      return async () => {
         if (old) saveProfile(old);
       };
     },
     queue: async () => {
-      const old = await indexedDbStore.all();
-      await Promise.all(old.map(({ id }) => indexedDbStore.remove(id)));
+      const old = await takeQueue();
       window.dispatchEvent(new CustomEvent(QUEUED_EVENT)); // the sender counts again
       return async () => {
-        // One after the other: the queue sends in the order it was filled.
-        // oxlint-disable-next-line no-await-in-loop
-        for (const { payload } of old) await indexedDbStore.add({ payload });
+        await refillQueue(old);
         safeSet(QUEUE_EMPTY_KEY, null);
         window.dispatchEvent(new CustomEvent(QUEUED_EVENT));
       };
     },
   };
 
+  let isForgetting = false;
+
   /** Deletes the given areas that hold something, with „Rückgängig“. False when the browser did not let go. */
   async function forget(keys: readonly AreaKey[], title: string): Promise<boolean> {
-    const filled = keys.filter((key) => present.value[key]);
-    const undo: (() => void | Promise<void>)[] = [];
+    if (isForgetting) return false; // a second click would replace the undo with an empty one
+    isForgetting = true;
+    const undo: (() => Promise<void>)[] = [];
+    let filled: AreaKey[] = [];
     const restore = async () => {
-      for (const step of undo) {
-        // oxlint-disable-next-line no-await-in-loop -- the queue must be filled in order
-        await step();
-      }
+      const steps = await Promise.allSettled(undo.map((step) => step()));
       await refresh();
+      if (steps.some((s) => s.status === "rejected") || filled.some((key) => !present.value[key]))
+        throw new Error("not restored");
+    };
+    const undoAction = {
+      label: "Rückgängig",
+      onClick: () =>
+        void restore().then(
+          () => onRestored(filled[0]!),
+          () => notifyFailed([undoAction]), // the old values are still here: try again
+        ),
     };
     try {
+      await refresh(); // the queue may have been sent meanwhile
+      filled = keys.filter((key) => present.value[key]);
+      if (!filled.length) return true;
       for (const key of filled) {
         // oxlint-disable-next-line no-await-in-loop -- a failure stops here and puts the rest back
         undo.push(await clearArea[key]());
@@ -155,20 +173,18 @@ export function useRememberedData(onRestored: (key: AreaKey) => void) {
       await refresh();
       if (filled.some((key) => present.value[key])) throw new Error("still stored");
     } catch {
-      await restore().catch(() => {});
-      notifyFailed();
+      await restore().then(
+        () => notifyFailed(),
+        () => notifyFailed([undoAction]),
+      );
       return false;
+    } finally {
+      isForgetting = false;
     }
     // Dismissed, not replaced: the store keeps an equal toast, and with it the older „Rückgängig“.
     dismissToast(TOAST_ID);
     createToastNotify({
-      actions: [
-        {
-          label: "Rückgängig",
-          onClick: () =>
-            void restore().then(() => filled[0] && onRestored(filled[0]), notifyFailed),
-        },
-      ],
+      actions: [undoAction],
       id: TOAST_ID,
       status: "success",
       title: `${title} jelöscht`,
@@ -176,7 +192,7 @@ export function useRememberedData(onRestored: (key: AreaKey) => void) {
     return true;
   }
 
-  /** Stores name and e-mail; reads them back first, because a blocked storage stays silent. */
+  /** Stores name and e-mail, then reads them back: a blocked storage fails silently. */
   function saveDetails(next: VorschlagProfile): boolean {
     saveProfile(next);
     profile.value = loadProfile();

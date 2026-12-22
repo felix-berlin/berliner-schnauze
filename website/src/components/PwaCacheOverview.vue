@@ -96,7 +96,8 @@ onMounted(async () => {
 async function onClear(group: CacheGroup): Promise<void> {
   const root = heading.value?.closest("section");
   const buttons = () => [...(root?.querySelectorAll<HTMLElement>("[data-clear]") ?? [])];
-  const index = buttons().indexOf(document.activeElement as HTMLElement);
+  // By row, not by focus: Safari does not focus a clicked button.
+  const index = buttons().findIndex((b) => b.dataset.clear === group.key);
   if (!(await clearGroup(group))) return;
   await nextTick();
   // The next row moved up into the place of the deleted one.

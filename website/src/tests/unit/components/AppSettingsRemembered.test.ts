@@ -18,15 +18,14 @@ const queue = vi.hoisted(() => ({
 }));
 vi.mock("@lib/vorschlag/queue.ts", async (original) => ({
   ...(await original<typeof import("@lib/vorschlag/queue.ts")>()),
-  indexedDbStore: {
-    add: async ({ payload }: { payload: unknown }) => {
-      queue.items.push({ id: queue.items.length + 10, payload });
-    },
-    all: async () => [...queue.items],
-    remove: async (id: number) => {
-      if (queue.broken) throw new Error("blocked");
-      queue.items = queue.items.filter((i) => i.id !== id);
-    },
+  indexedDbStore: { all: async () => [...queue.items] },
+  refillQueue: async (items: typeof queue.items) => {
+    if (queue.broken) throw new Error("blocked");
+    queue.items = [...items];
+  },
+  takeQueue: async () => {
+    if (queue.broken) throw new Error("blocked");
+    return queue.items.splice(0);
   },
 }));
 vi.mock("@stores/toastNotify.ts", () => ({ createToastNotify: vi.fn(), dismissToast: vi.fn() }));
@@ -45,7 +44,6 @@ const button = (name: string) =>
   wrapper.findAll("button").find((b) => b.attributes("aria-label") === name || b.text() === name)!;
 const click = async (name: string) => {
   const target = button(name);
-  target.element.focus();
   await target.trigger("click");
   await flushPromises();
 };
@@ -182,6 +180,49 @@ describe("Was dieser Browser sich merkt", () => {
     expect(lastToast()).toMatchObject({ status: "error", title: "Hat nich jeklappt" });
     expect(snapshot()).toBe(before);
     expect(queue.items).toHaveLength(2);
+  });
+
+  it("offers the undo again when it could not be done", async () => {
+    fill();
+    await render();
+    await click("Wartende Vorschläge löschen");
+    queue.broken = true;
+    await undo();
+    expect(lastToast()).toMatchObject({ status: "error", title: "Hat nich jeklappt" });
+    queue.broken = false;
+    await undo();
+    expect(queue.items).toHaveLength(2);
+    expect(document.activeElement?.getAttribute("data-area")).toBe("queue");
+  });
+
+  it("does not claim to have deleted a suggestion that was sent meanwhile", async () => {
+    fill();
+    await render();
+    queue.items = [];
+    await click("Wartende Vorschläge löschen");
+    expect(createToastNotify).not.toHaveBeenCalled();
+    expect(areas()).not.toContain("queue");
+  });
+
+  it("ignores a second click while the first is running", async () => {
+    fill();
+    await render();
+    const target = button("Suchverlauf löschen");
+    await Promise.all([target.trigger("click"), target.trigger("click")]);
+    await flushPromises();
+    expect(createToastNotify).toHaveBeenCalledOnce();
+    await undo();
+    expect(areas()).toContain("history");
+  });
+
+  it("still shows and deletes everything when the storage is full", async () => {
+    fill();
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    await render();
+    expect(areas()).toContain("history");
+    expect(button("Suchverlauf löschen")).toBeDefined();
   });
 
   it("follows changes from another tab", async () => {

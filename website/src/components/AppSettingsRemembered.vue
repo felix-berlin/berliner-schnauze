@@ -84,7 +84,10 @@ const forgetButtons = () => [
 ];
 
 async function remove(keys: readonly AreaKey[], title: string): Promise<void> {
-  const index = forgetButtons().indexOf(document.activeElement as HTMLElement);
+  // By row, not by focus: Safari does not focus a clicked button.
+  const index = forgetButtons().findIndex(
+    (b) => keys.length === 1 && b.closest<HTMLElement>("[data-area]")?.dataset.area === keys[0],
+  );
   if (!(await forget(keys, title))) return;
   await nextTick();
   // The next row moved up into the place of the deleted one.

@@ -111,6 +111,40 @@ test.describe("Einstellungen (/settings)", () => {
     await expect(page.getByText("jieper, molle, kieken und 1 weitere")).toBeVisible();
   });
 
+  test("deletes waiting suggestions and queues them again", async ({ page }) => {
+    // Nothing may leave the browser here: no captcha, no submit.
+    await page.route(/challenges\.cloudflare\.com/, (route) => route.abort());
+    await page.goto("/settings");
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          const open = indexedDB.open("vorschlag-queue", 1);
+          open.onupgradeneeded = () =>
+            open.result.createObjectStore("items", { autoIncrement: true, keyPath: "id" });
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const tx = open.result.transaction("items", "readwrite");
+            for (const word of ["knorke", "schnafte"])
+              tx.objectStore("items").add({ payload: { userName: "Kim Beispiel", word } });
+            tx.oncomplete = () => {
+              open.result.close();
+              localStorage.removeItem("vorschlag:queue-empty");
+              resolve();
+            };
+          };
+        }),
+    );
+    await page.reload();
+    const row = page.getByText("2 Vorschläge warten auf Verbindung, mit Name und E-Mail.");
+    await expect(row).toBeVisible();
+    await page.getByRole("button", { name: "Wartende Vorschläge löschen" }).click();
+    await expect(row).toHaveCount(0);
+    await page.getByRole("button", { name: "Rückgängig" }).click();
+    await expect(row).toBeVisible();
+    await page.reload();
+    await expect(row).toBeVisible();
+  });
+
   test("the suggestion form takes over the saved name and address", async ({ page }) => {
     await page.goto("/settings");
     await page.getByRole("button", { name: "Name und E-Mail eintragen" }).click();
@@ -140,7 +174,16 @@ test.describe("Einstellungen (/settings)", () => {
         await page.setViewportSize({ height: 800, width: 320 });
         await remember(page);
         await page.goto(path);
-        await expect(page.locator("main h2").last()).toBeVisible();
+        if (path === "/settings/cache") {
+          await page.evaluate(async () => {
+            await (await caches.open("pages")).put("/wort/stulle", new Response("x"));
+          });
+          await page.reload();
+          await page.locator("summary", { hasText: "Besuchte Seiten" }).click();
+          await expect(
+            page.getByRole("group", { name: "Inhalt von Besuchte Seiten" }),
+          ).toBeVisible();
+        } else await expect(page.getByText("jieper, molle, kieken")).toBeVisible();
         await dismissToasts(page);
         expect(await violations(page)).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -174,8 +217,10 @@ test.describe("Offline-Daten (/settings/cache)", () => {
     /** Waits for the worker and spoils one precached file, so a real refresh is visible. */
     const spoil = async (page: Page) => {
       await page.goto("/settings/cache");
+      await page.evaluate(() => navigator.serviceWorker.ready);
+      await page.reload(); // from here on the worker answers this page's requests, as for a returning visitor
+      expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
       return page.evaluate(async () => {
-        await navigator.serviceWorker.ready;
         await caches.open("pages").then((c) => c.put("/spoiled", new Response("alt")));
         const name = (await caches.keys()).find((n) => n.startsWith("workbox-precache"))!;
         const cache = await caches.open(name);
