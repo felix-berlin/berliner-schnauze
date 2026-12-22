@@ -353,9 +353,6 @@ importers:
       '@nanostores/vue':
         specifier: ^1.1.0
         version: 1.1.0(@nanostores/logger@1.1.0(nanostores@1.5.5))(@vue/devtools-api@8.2.1)(nanostores@1.5.5)(vue@3.5.48(typescript@7.1.2))
-      '@orama/highlight':
-        specifier: ^0.1.9
-        version: 0.1.9
       '@orama/orama':
         specifier: ^3.1.18
         version: 3.1.18
@@ -435,12 +432,6 @@ importers:
       '@codecov/astro-plugin':
         specifier: 2.0.1
         version: 2.0.1(astro@7.5.2(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.2.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.2.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
-      '@iconify-json/mdi':
-        specifier: 1.2.3
-        version: 1.2.3
-      '@iconify-json/simple-icons':
-        specifier: 1.2.107
-        version: 1.2.107
       '@infisical/cli':
         specifier: 0.46.3
         version: 0.46.3
@@ -2462,12 +2453,6 @@ packages:
   '@iconify-json/lucide@1.2.168':
     resolution: {integrity: sha512-wxyPaFU/mjTz+3AKZN+bgXshr1bV/t+sHOz4F84NeKDB8w6zkVQPTTefnHuT08DaJL/xWbZGbXPjZ6jc8etIfA==}
 
-  '@iconify-json/mdi@1.2.3':
-    resolution: {integrity: sha512-O3cLwbDOK7NNDf2ihaQOH5F9JglnulNDFV7WprU2dSoZu3h3cWH//h74uQAB87brHmvFVxIOkuBX2sZSzYhScg==}
-
-  '@iconify-json/simple-icons@1.2.107':
-    resolution: {integrity: sha512-rSewGYyWwItIp+wn9sUC6V4ILwwkOxYaVVrw3Tn/oL3R1OuQUEvgyY7Tu9B9sJCBwq2b2yogbyJ7xaxa7EFXFA==}
-
   '@iconify/types@2.0.0':
     resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
 
@@ -3151,9 +3136,6 @@ packages:
   '@opentelemetry/api@1.10.0':
     resolution: {integrity: sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ==}
     engines: {node: '>=8.0.0'}
-
-  '@orama/highlight@0.1.9':
-    resolution: {integrity: sha512-eH4uZMea4R9x9vBFJyS/87oR4Y8oIKxF7e1SItJ9DhPlexZWMVZRlFYvHS1BM/563/dU240ct4ZaGHoYKiCkyQ==}
 
   '@orama/orama@3.1.18':
     resolution: {integrity: sha512-a61ljmRVVyG5MC/698C8/FfFDw5a8LOIvyOLW5fztgUXqUpc1jOfQzOitSCbge657OgXXThmY3Tk8fpiDb4UcA==}
@@ -11725,14 +11707,6 @@ snapshots:
     dependencies:
       '@iconify/types': 2.0.0
 
-  '@iconify-json/mdi@1.2.3':
-    dependencies:
-      '@iconify/types': 2.0.0
-
-  '@iconify-json/simple-icons@1.2.107':
-    dependencies:
-      '@iconify/types': 2.0.0
-
   '@iconify/types@2.0.0': {}
 
   '@iconify/utils@3.1.8':
@@ -12365,8 +12339,6 @@ snapshots:
   '@one-ini/wasm@0.2.1': {}
 
   '@opentelemetry/api@1.10.0': {}
-
-  '@orama/highlight@0.1.9': {}
 
   '@orama/orama@3.1.18': {}
 
