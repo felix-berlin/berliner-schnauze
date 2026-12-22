@@ -419,6 +419,8 @@ test.describe("Header: Aufbau und Markierung", () => {
       // Jumping up shows the header: the target must clear it (and the tab bar).
       await page.goto("/wort/abjang#analyse");
       await page.waitForLoadState("load");
+      // The jump from the URL can land late in WebKit: let it happen first, or it overrides the next one.
+      await expect(page.locator("#analyse")).toBeInViewport();
       await page.evaluate(() => document.querySelector("#bedeutung")!.scrollIntoView());
       await expect(header(page)).toBeInViewport();
       // How far the target sits below what covers the top; negative while the jump is still running.
