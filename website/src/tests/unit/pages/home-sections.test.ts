@@ -24,15 +24,15 @@ const soundRules: HomeSoundRule[] = [
 ];
 
 /** Runs the page's inline scripts at the given viewport side of 808px. */
-const domAt = (html: string, wide: boolean) =>
+const domAt = (html: string, wide: boolean, listeners = new Set<unknown>()) =>
   new JSDOM(`<!doctype html><body>${html}</body>`, {
     beforeParse(window) {
       window.matchMedia = (query: string) =>
         ({
-          addEventListener: () => {},
+          addEventListener: (_: string, fn: unknown) => listeners.add(fn),
           matches: wide && query.includes("808px"),
           media: query,
-          removeEventListener: () => {},
+          removeEventListener: (_: string, fn: unknown) => listeners.delete(fn),
         }) as unknown as MediaQueryList;
     },
     runScripts: "dangerously",
@@ -66,6 +66,14 @@ describe("BerlinerischArticle.astro", () => {
     expect(narrow.open).toBe(false);
     expect(wide.open).toBe(true);
     for (const d of [narrow, wide]) expect(d.textContent).toContain("Absatz vier.");
+  });
+
+  it("lets go of the page when a client-side navigation replaces it", async () => {
+    const listeners = new Set<unknown>();
+    const doc = domAt(await render(props), true, listeners);
+    expect(listeners.size).toBe(1);
+    doc.dispatchEvent(new doc.defaultView!.Event("astro:before-swap"));
+    expect(listeners.size).toBe(0);
   });
 
   it("folds nothing when the text has at most two h3", async () => {

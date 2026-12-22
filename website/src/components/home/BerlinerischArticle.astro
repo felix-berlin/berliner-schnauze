@@ -42,12 +42,13 @@ const typical = TYPICAL.filter((lemma) => linkable.has(lemma));
               (() => {
                 const more = document.currentScript.previousElementSibling;
                 const wide = matchMedia("(min-width: 808px)");
-                const sync = () =>
-                  more.isConnected
-                    ? (more.open = wide.matches)
-                    : wide.removeEventListener("change", sync);
+                const sync = () => (more.open = wide.matches);
                 sync();
                 wide.addEventListener("change", sync);
+                // The listener would keep the whole old page in memory after a client-side navigation.
+                document.addEventListener("astro:before-swap", () => wide.removeEventListener("change", sync), {
+                  once: true,
+                });
               })();
             </script>
           )}
