@@ -8,7 +8,7 @@ import ThemaList from '@components/themen/ThemaList.astro';
 import { formatCount } from '@lib/themen.ts';
 import { fetchThemaPage } from '@services/payload/themen.ts';
 import { metaToSeo } from '@services/payload/seo.ts';
-import { canonicalUrl, jsonLd, routeToWord, seoData } from '@utils/helpers.ts';
+import { canonicalUrl, breadcrumbJsonLd, jsonLd, routeToWord, seoData } from '@utils/helpers.ts';
 import { Breadcrumbs } from 'astro-breadcrumbs';
 import ArrowRight from '~icons/lucide/arrow-right';
 import ChevronDown from '~icons/lucide/chevron-down';
@@ -64,15 +64,7 @@ const termSetJson = jsonLd({
   name: title,
   url,
 });
-const breadcrumbJson = jsonLd({
-  '@context': 'https://schema.org',
-  '@type': 'BreadcrumbList',
-  itemListElement: crumbs.map(({ href, text }, i) => ({
-    '@type': 'ListItem',
-    item: { '@id': canonicalUrl(href, Astro.site), name: text },
-    position: i + 1,
-  })),
-});
+const breadcrumbJson = breadcrumbJsonLd(crumbs, Astro.site);
 Astro.cache?.set({ maxAge: 60, swr: 300 });
 ---
 

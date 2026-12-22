@@ -11,7 +11,7 @@ import { fetchAllWords, translationTexts } from '@services/payload/words.ts';
 import { fetchAnkiContent } from '@services/payload/site.ts';
 import { getPolarFullDeckPrice, getPolarFullDeckPriceAmount } from '@services/polar.ts';
 import { getLiteDeckDownloadUrl } from '@services/githubRelease.ts';
-import { canonicalUrl, jsonLd, seoData, sample } from '@utils/helpers.ts';
+import { canonicalUrl, breadcrumbJsonLd, jsonLd, seoData, sample } from '@utils/helpers.ts';
 import { stripTags } from '@utils/article.ts';
 import { defaultOgImage } from '@utils/defaultOgImage';
 import Layout from '@layouts/Layout.astro';
@@ -137,15 +137,7 @@ const crumbs = [
   { href: '/', text: 'Start' },
   { href: '/anki', text: 'Anki-Deck' },
 ];
-const breadcrumbJson = jsonLd({
-  '@context': 'https://schema.org',
-  '@type': 'BreadcrumbList',
-  itemListElement: crumbs.map(({ href, text }, i) => ({
-    '@type': 'ListItem',
-    item: { '@id': canonicalUrl(href, Astro.site), name: text },
-    position: i + 1,
-  })),
-});
+const breadcrumbJson = breadcrumbJsonLd(crumbs, Astro.site);
 Astro.cache?.set({ maxAge: 300, swr: 600 });
 ---
 

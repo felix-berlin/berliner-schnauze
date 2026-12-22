@@ -99,12 +99,13 @@
 import type { HomeNewestWord } from "@services/payload/home.ts";
 import type { HomeStats } from "payload-app/home-stats-load";
 
+import { useTabs } from "@composables/useTabs.ts";
 import { trackEvent } from "@utils/analytics";
 import { routeToWord } from "@utils/helpers.ts";
 import { relativeTime } from "@utils/relativeTime";
 import { moreMeaningsLabel } from "@utils/wordMeanings.ts";
 import { MIN_GROUP } from "payload-app/word-feedback";
-import { computed, defineAsyncComponent, ref, useId, useTemplateRef, watch } from "vue";
+import { computed, defineAsyncComponent, watch } from "vue";
 
 const IconTrendingUp = defineAsyncComponent(() => import("virtual:icons/lucide/trending-up"));
 
@@ -117,39 +118,14 @@ const props = defineProps<{
 // SPEC §19: a list with fewer than three entries drops.
 const MIN_LIST = 3;
 
-type Key = "popular" | "rising";
-const uid = useId();
-const active = ref<Key>("popular");
-// Click and arrow keys both change the tab; the initial one is no choice.
-watch(active, (key) => trackEvent("Home", "Fresh list tab", key));
-const tabEls = useTemplateRef<HTMLButtonElement[]>("tabEls");
-
 const hasPopular = computed(() => props.popular.length >= MIN_LIST);
 const hasRising = computed(() => props.rising.length >= MIN_LIST);
-const tabs = computed(() =>
-  [
-    { key: "popular" as Key, label: "Gerade beliebt", show: hasPopular.value },
-    { key: "rising" as Key, label: "Im Aufwind", show: hasRising.value },
-  ].filter((t) => t.show),
-);
-// A dropped tab can never stay selected.
-const current = computed(() =>
-  tabs.value.some((t) => t.key === active.value) ? active.value : tabs.value[0]?.key,
-);
-
-const onKey = (e: KeyboardEvent, i: number) => {
-  const last = tabs.value.length - 1;
-  const next = {
-    ArrowLeft: i ? i - 1 : last,
-    ArrowRight: i < last ? i + 1 : 0,
-    End: last,
-    Home: 0,
-  }[e.key];
-  if (next === undefined) return;
-  e.preventDefault();
-  active.value = tabs.value[next]!.key;
-  tabEls.value?.[next]?.focus();
-};
+const { active, current, onKey, tabs, uid } = useTabs<"popular" | "rising">("popular", () => [
+  { key: "popular", label: "Gerade beliebt", show: hasPopular.value },
+  { key: "rising", label: "Im Aufwind", show: hasRising.value },
+]);
+// Click and arrow keys both change the tab; the initial one is no choice.
+watch(active, (key) => trackEvent("Home", "Fresh list tab", key));
 </script>
 
 <style lang="scss">

@@ -96,6 +96,21 @@ export const canonicalUrl = (pathname: string, site: URL | undefined): string =>
 /** JSON for a `<script type="application/ld+json">` via set:html: `<` escaped so a field can't close the tag. */
 export const jsonLd = (data: unknown): string => JSON.stringify(data).replace(/</g, "\\u003c");
 
+/** BreadcrumbList JSON-LD of a trail. */
+export const breadcrumbJsonLd = (
+  crumbs: { href: string; text: string }[],
+  site: URL | undefined,
+): string =>
+  jsonLd({
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map(({ href, text }, i) => ({
+      "@type": "ListItem",
+      item: { "@id": canonicalUrl(href, site), name: text },
+      position: i + 1,
+    })),
+  });
+
 /** True when a key event lands in a text field, select or contenteditable: global shortcuts must leave it alone. */
 export const isEditableTarget = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&

@@ -1,5 +1,7 @@
 import type { AlternativeKind } from "@utils/homeSearch.ts";
 
+import { normalize } from "@lib/search/query.ts";
+
 type AlternativeWord = { label: string; url?: string };
 export type AlternativeGroup = { kind: AlternativeKind | null; words: AlternativeWord[] };
 
@@ -13,8 +15,6 @@ const LABEL: Record<AlternativeKind | "none", string> = {
   spelling: "Auch geschrieben",
 };
 
-const fold = (s: string) => s.trim().toLocaleLowerCase("de");
-
 /**
  * The alternative words of a word, grouped by kind (v23 SPEC §A). A word is a link only when it has an entry of its
  * own, and never when it is the page's own headword (no jump to the same page).
@@ -27,15 +27,15 @@ export const buildAlternatives = (
   refs: readonly { berlinerisch: string; slug: string }[],
   own: { berlinerisch: string; slug: string },
 ): AlternativeGroup[] => {
-  const bySlug = new Map(refs.map((r) => [fold(r.berlinerisch), r.slug]));
+  const bySlug = new Map(refs.map((r) => [normalize(r.berlinerisch), r.slug]));
   return ORDER.flatMap((kind) => {
     const seen = new Set<string>();
     const words = (rows ?? []).flatMap((row): AlternativeWord[] => {
       const label = row.alternativeWord?.trim();
-      if (!label || (row.kind ?? null) !== kind || seen.has(fold(label))) return [];
-      seen.add(fold(label));
-      const slug = bySlug.get(fold(label));
-      const own_ = fold(label) === fold(own.berlinerisch) || slug === own.slug;
+      if (!label || (row.kind ?? null) !== kind || seen.has(normalize(label))) return [];
+      seen.add(normalize(label));
+      const slug = bySlug.get(normalize(label));
+      const own_ = normalize(label) === normalize(own.berlinerisch) || slug === own.slug;
       return [slug && !own_ ? { label, url: `/wort/${slug}` } : { label }];
     });
     return words.length ? [{ kind, words }] : [];
@@ -64,8 +64,8 @@ export const foundVia = (
   },
   q: string,
 ): { label: string; word: string } | undefined => {
-  const needle = fold(q);
-  if (!needle || fold(entry.wordProperties.berlinerisch).includes(needle)) return undefined;
-  const hit = entry.alternatives?.find((a) => fold(a.word).includes(needle));
+  const needle = normalize(q);
+  if (!needle || normalize(entry.wordProperties.berlinerisch).includes(needle)) return undefined;
+  const hit = entry.alternatives?.find((a) => normalize(a.word).includes(needle));
   return hit && { label: VIA[hit.kind ?? "none"], word: hit.word };
 };

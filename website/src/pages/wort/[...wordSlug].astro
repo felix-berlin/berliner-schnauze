@@ -10,7 +10,7 @@ import { fetchDraftWord, translationTexts } from '@services/payload/words.ts';
 import { previewDraft } from '@services/preview.ts';
 import { escapeHtml } from 'payload-app/lexical-html';
 import { wordSeoDescription, wordSeoTitle } from 'payload-app/routes';
-import { canonicalUrl, jsonLd, seoData } from '@utils/helpers.ts';
+import { canonicalUrl, breadcrumbJsonLd, jsonLd, seoData } from '@utils/helpers.ts';
 
 const { wordSlug } = Astro.params;
 // An editor with a preview cookie for this word sees its latest draft.
@@ -137,15 +137,14 @@ const schemaJson = () => {
 };
 
 // The old page's breadcrumb trail emitted this list through astro-breadcrumbs; the v18 design has no visible trail.
-const breadcrumbJson = jsonLd({
-  '@context': 'https://schema.org',
-  '@type': 'BreadcrumbList',
-  itemListElement: [
-    { name: 'Start', url: canonicalUrl('/', Astro.site) },
-    { name: 'Wort', url: canonicalUrl('/wort', Astro.site) },
-    { name: berlinerisch, url: canonicalUrl(Astro.url.pathname, Astro.site) },
-  ].map(({ name, url }, i) => ({ '@type': 'ListItem', item: { '@id': url, name }, position: i + 1 })),
-});
+const breadcrumbJson = breadcrumbJsonLd(
+  [
+    { href: '/', text: 'Start' },
+    { href: '/wort', text: 'Wort' },
+    { href: Astro.url.pathname, text: berlinerisch },
+  ],
+  Astro.site,
+);
 
 const content = seoData({
   seo: {

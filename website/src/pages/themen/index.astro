@@ -6,7 +6,7 @@ import Layout from '@layouts/Layout.astro';
 import { formatCount } from '@lib/themen.ts';
 import { fetchThemenOverview } from '@services/payload/themen.ts';
 import { defaultOgImage } from '@utils/defaultOgImage';
-import { canonicalUrl, jsonLd, seoData } from '@utils/helpers.ts';
+import { canonicalUrl, breadcrumbJsonLd, jsonLd, seoData } from '@utils/helpers.ts';
 import { Breadcrumbs } from 'astro-breadcrumbs';
 
 // Themen v1 (docs/design/themen-v1/SPEC.md C): every Thema with words, by name, with its size as a bar.
@@ -42,15 +42,7 @@ const itemListJson = jsonLd({
   name: 'Berlinerisch nach Themen',
   numberOfItems: themen.length,
 });
-const breadcrumbJson = jsonLd({
-  '@context': 'https://schema.org',
-  '@type': 'BreadcrumbList',
-  itemListElement: crumbs.map(({ href, text }, i) => ({
-    '@type': 'ListItem',
-    item: { '@id': canonicalUrl(href, Astro.site), name: text },
-    position: i + 1,
-  })),
-});
+const breadcrumbJson = breadcrumbJsonLd(crumbs, Astro.site);
 Astro.cache?.set({ maxAge: 60, swr: 300 });
 ---
 

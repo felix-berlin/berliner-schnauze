@@ -195,7 +195,7 @@
 
 <script setup lang="ts">
 import DropdownPopover from "@components/DropdownPopover.vue";
-import { menuItems, onMenuKeydown } from "@composables/useMenuKeys.ts";
+import { onMenuKeydown, useMenuOpen } from "@composables/useMenuKeys.ts";
 import { useWordReaction } from "@composables/useWordReaction.ts";
 import { OFFLINE_HINT } from "@lib/offlineHint.ts";
 import { WORD_ACTIONS_READY } from "@lib/wordActionsReady.ts";
@@ -413,34 +413,18 @@ const popover = useTemplateRef<InstanceType<typeof DropdownPopover>>("popover");
 const citeOpen = ref(false);
 /** The sidebar button that opened the citing panel; null for the ⋮ menu. */
 let opener: HTMLElement | null = null;
-let enterAt: "first" | "last" | null = null;
 
 const closeMenu = (): void => popover.value?.close();
 
-// The toggle event arrives after the open: only then do the items exist to take the focus.
-const onPopoverToggle = async (open: boolean): Promise<void> => {
+const { focusOnOpen, onTriggerClick, onTriggerKey } = useMenuOpen(menu, () =>
+  popover.value?.open(),
+);
+
+const onPopoverToggle = (open: boolean): Promise<void> => {
   // The sidebar's "Mehr" button (an invoker of this popover) mirrors the state.
   for (const b of document.querySelectorAll('[data-word-action="menu"]'))
     b.setAttribute("aria-expanded", String(open));
-  const at = enterAt;
-  enterAt = null;
-  if (!open || !at) return;
-  await nextTick();
-  const list = menuItems(menu.value);
-  (at === "first" ? list[0] : list.at(-1))?.focus();
-};
-
-// Enter and Space click with detail 0 and enter the menu; a pointer click leaves the focus on the button.
-// The popover opens itself (popovertarget) after this handler.
-const onTriggerClick = (event: MouseEvent): void => {
-  if (event.detail === 0) enterAt = "first";
-};
-
-const onTriggerKey = (event: KeyboardEvent): void => {
-  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-  event.preventDefault();
-  enterAt = event.key === "ArrowDown" ? "first" : "last";
-  popover.value?.open();
+  return focusOnOpen(open);
 };
 
 // Esc closes the citing panel (the menu closes itself natively). The listener exists only while the panel is open
@@ -524,9 +508,8 @@ useEventListener(globalThis.document, "click", (event: MouseEvent) => {
   if (!button || button.getAttribute("aria-disabled") === "true") return;
   const action = button.dataset["wordAction"];
   // "Mehr" is a popovertarget invoker: the browser opens and toggles the menu, anchored to this button.
-  if (action === "menu") {
-    if (event.detail === 0) enterAt = "first";
-  } else if (action === "share") void share(button);
+  if (action === "menu") onTriggerClick(event);
+  else if (action === "share") void share(button);
   else void openCite(button);
 });
 

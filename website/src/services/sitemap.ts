@@ -3,6 +3,7 @@ import { fetchAllChangelogs } from "@services/payload/changelogs.ts";
 import { fetchAllPosts } from "@services/payload/posts.ts";
 import { fetchAllThemen } from "@services/payload/themen.ts";
 import { fetchAllWords } from "@services/payload/words.ts";
+import { escapeHtml } from "payload-app/lexical-html";
 import { docPath } from "payload-app/routes";
 
 type SitemapEntry = { lastmod?: string; loc: string };
@@ -60,22 +61,15 @@ export const buildSitemapEntries = async (site: URL): Promise<SitemapEntry[]> =>
   });
 };
 
-const escapeXml = (value: string): string =>
-  value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-
 const XML_HEADER = '<?xml version="1.0" encoding="UTF-8"?>';
 
 export const renderSitemap = (entries: SitemapEntry[]): string =>
   `${XML_HEADER}<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries
     .map(
       (e) =>
-        `<url><loc>${escapeXml(e.loc)}</loc>${e.lastmod ? `<lastmod>${e.lastmod}</lastmod>` : ""}</url>`,
+        `<url><loc>${escapeHtml(e.loc)}</loc>${e.lastmod ? `<lastmod>${e.lastmod}</lastmod>` : ""}</url>`,
     )
     .join("")}</urlset>`;
 
 export const renderSitemapIndex = (site: URL): string =>
-  `${XML_HEADER}<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><sitemap><loc>${escapeXml(new URL("/sitemap-0.xml", site).toString())}</loc></sitemap></sitemapindex>`;
+  `${XML_HEADER}<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><sitemap><loc>${escapeHtml(new URL("/sitemap-0.xml", site).toString())}</loc></sitemap></sitemapindex>`;

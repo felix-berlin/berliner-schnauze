@@ -15,7 +15,7 @@ import { fetchFundingData } from '@services/payload/site.ts';
 import { fetchSupportContent } from '@services/payload/supportPage.ts';
 import DonationBackground from '@components/donation/DonationBackground.astro';
 import { defaultOgImage } from '@utils/defaultOgImage';
-import { canonicalUrl, jsonLd, seoData } from '@utils/helpers.ts';
+import { canonicalUrl, breadcrumbJsonLd, seoData } from '@utils/helpers.ts';
 import { Breadcrumbs } from 'astro-breadcrumbs';
 import { getImage } from 'astro:assets';
 import { SITE_URL } from 'astro:env/client';
@@ -106,15 +106,7 @@ const crumbs = [
   { href: '/', text: 'Start' },
   { href: '/unterstuetzen', text: 'Unterstützen' },
 ];
-const breadcrumbJson = jsonLd({
-  '@context': 'https://schema.org',
-  '@type': 'BreadcrumbList',
-  itemListElement: crumbs.map(({ href, text }, i) => ({
-    '@type': 'ListItem',
-    item: { '@id': canonicalUrl(href, Astro.site), name: text },
-    position: i + 1,
-  })),
-});
+const breadcrumbJson = breadcrumbJsonLd(crumbs, Astro.site);
 
 const help = [
   { href: '/wort-vorschlagen', icon: PlusIcon, text: texts.suggestText, title: texts.suggestTitle },
