@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.8.1](https://github.com/felix-berlin/berliner-schnauze/compare/v7.8.0...v7.8.1) (2026-12-22)
+
+### Bug Fixes
+
+* **dev:** follow the system scheme in Turnstile and selects ([26bf757](https://github.com/felix-berlin/berliner-schnauze/commit/26bf757c3d2e7a0b496435dc2ce3990b115484de))
+
 # [7.8.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.7.0...v7.8.0) (2026-12-22)
 
 ### Bug Fixes
