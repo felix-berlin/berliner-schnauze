@@ -39,7 +39,7 @@ Measured today (273 style files): 384 semantic colour references against 363 dir
 ## 3. Constraints
 
 - No new npm dependency without asking the user.
-- Feature rule of `website/CLAUDE.md`: Baseline Widely and Newly available features are used natively, no polyfill. A feature the page needs in order to work must be supported by the whole browser floor (§9).
+- Feature rule of `website/CLAUDE.md`: Baseline Widely available features are used natively, no polyfill; Newly available ones only as an enhancement with a named fallback (§8). A feature the page needs in order to work must be supported by the whole browser floor (§9).
 - `postcss-preset-env` keeps transpiling for the browserslist target; `"cascade-layers": false` stays.
 - Vue style blocks stay without the `scoped` attribute and contain only `@use`.
 - Every migrated page passes the light + dark check at 390px and 1280px.
