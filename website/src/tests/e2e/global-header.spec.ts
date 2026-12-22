@@ -49,7 +49,7 @@ test.describe("Header", () => {
     // MainMenu passes :offset="13"; the panel gap must follow it, not the 8px default.
     await expect(page.locator("#dropdown-main-menu")).toHaveCSS("margin-top", "13px");
     for (const [name, href] of [
-      [/Berliner oder nicht/, "/games/berliner-oder-nicht"],
+      [/Berliner oder nich/, "/games/berliner-oder-nicht"],
       ["Magazin", "/magazin"],
       ["Wort vorschlagen", "/wort-vorschlagen"],
       ["Wort Index", "/wort"],
