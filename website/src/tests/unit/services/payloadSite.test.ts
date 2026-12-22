@@ -148,8 +148,26 @@ describe("fetchAnkiContent", () => {
     expect(texts.heroNote).toBe("Die Lite hat 600 Wörter, die Full alle 5.934.");
     expect(texts.seoDescription).toContain("alle 5.934 Wörter kaufen.");
     expect(texts.calloutText.startsWith("5.934 Wörter Berliner Schnauze. ")).toBe(true);
-    expect(texts.plansHeading).toBe("Ab ");
+    // No twin for this field: the default replaces the editor's text.
+    expect(texts.plansHeading).not.toContain("Ab ");
+    expect(texts.plansHeading).not.toBe("");
     expect(JSON.stringify(texts)).not.toContain("undefined");
+  });
+
+  it("drops features and faqs that name the price when Polar gives none", async () => {
+    findGlobal.mockResolvedValue({
+      faqs: [
+        { answer: "Einmalig {price}.", question: "Wat kost dit?" },
+        { answer: "Ja.", question: "Geht dit?" },
+      ],
+      fullFeatures: [{ text: "Für {price}" }, { text: "Alles" }],
+      image: { url: "/api/media/file/ohne-masse.svg" },
+    });
+    const { fetchAnkiContent } = await load();
+    const content = await fetchAnkiContent({ ...values, price: undefined });
+    expect(content.faqs).toEqual([{ a: "Ja.", q: "Geht dit?" }]);
+    expect(content.fullFeatures).toEqual(["Alles"]);
+    expect(content.image).toBeUndefined();
   });
 });
 

@@ -80,7 +80,8 @@
       </div>
     </div>
 
-    <p v-if="mounted" class="say" aria-live="polite">{{ say }}</p>
+    <!-- In the server HTML, empty: it holds its room, so hydration moves nothing. -->
+    <p class="say" :aria-live="mounted ? 'polite' : undefined">{{ mounted ? say : "" }}</p>
   </div>
 </template>
 

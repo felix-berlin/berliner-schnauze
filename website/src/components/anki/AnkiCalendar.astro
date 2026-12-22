@@ -25,7 +25,7 @@ const days = Array.from({ length: 98 }, (_, day) => reviews.findIndex((r) => r.d
       ))
     }
   </div>
-  <ol class='legend u-list-reset'>
+  <ol class='legend u-list-reset' role='list'>
     {
       reviews.map(({ label }, i) => (
         <li>

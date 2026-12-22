@@ -1,9 +1,9 @@
 @use "@styles/mixins" as mx;
 @use "@sass-butler/mixins" as butler-mx;
 
-// /anki/danke (docs/design/anki-danke-v1): .grid with .head, .note and .next on the left, the decorative .box (card
-// box with .card, two .sheet edges, .front and the .stamp) on the right. Below 48rem one column; of the box only the
-// stamp stays, above the heading.
+// /anki/danke (docs/design/anki-danke-v1): .grid with .head and .next on the left, on the right the decorative .box
+// (card box with .card, two .sheet edges, .front and the .stamp) and .note below it. Below 48rem one column; of the box
+// only the stamp stays, above the heading.
 @include mx.component("anki-thanks") {
   :scope {
     --_box: 21.75rem; // SPEC D 348px

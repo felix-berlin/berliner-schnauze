@@ -107,7 +107,8 @@ export interface AnkiContent {
 
 /**
  * Texts and image of /anki, the SPEC default for every empty field. `{liteWords}`, `{totalWords}`, `{missingWords}` and
- * `{price}` become the given values; without a price a text that names it is replaced by its `…NoPrice` twin.
+ * `{price}` become the given values; without a price a text that names it is replaced by its `…NoPrice` twin or the
+ * default, and a feature or FAQ row that names it is dropped.
  */
 export const fetchAnkiContent = async (values: {
   liteWords: string;
@@ -125,33 +126,39 @@ export const fetchAnkiContent = async (values: {
   const raw = Object.fromEntries(
     keys.map((key) => [key, data[key]?.trim() || ANKI_TEXTS[key]]),
   ) as Record<AnkiTextKey, string>;
-  const texts = Object.fromEntries(
-    keys.map((key) => {
-      const twin = `${key}NoPrice` as AnkiTextKey;
-      return [
-        key,
-        fill(!values.price && raw[key].includes("{price}") ? (raw[twin] ?? raw[key]) : raw[key]),
-      ];
-    }),
-  ) as Record<AnkiTextKey, string>;
+  // Without a price no text may name it: filling would leave a broken sentence.
+  const lacksPrice = (text: string) => !values.price && text.includes("{price}");
+  const pick = (key: AnkiTextKey) => {
+    if (!lacksPrice(raw[key])) return raw[key];
+    const twin = `${key}NoPrice` as AnkiTextKey;
+    console.warn(`[anki] no price, replacing "${key}"`);
+    return [raw[twin], ANKI_TEXTS[twin], ANKI_TEXTS[key]].find((t) => t && !lacksPrice(t)) ?? "";
+  };
+  const texts = Object.fromEntries(keys.map((key) => [key, fill(pick(key))])) as Record<
+    AnkiTextKey,
+    string
+  >;
 
   const rows = <T>(stored: T[] | null | undefined, fallback: T[]) =>
     stored?.length ? stored : fallback;
   const media = data.image;
   const url = mediaUrl(media);
+  const image =
+    url && typeof media === "object" && media?.width && media.height
+      ? { height: media.height, url, width: media.width }
+      : undefined;
+  if (media && !image) console.warn("[anki] image set but unusable (no URL or dimensions)");
+  const features = (list: { text: string }[]) =>
+    list.filter(({ text }) => !lacksPrice(text)).map(({ text }) => fill(text));
 
   return {
     audiences: rows(data.audiences, ANKI_AUDIENCES).map(({ text, who }) => ({ text, who })),
-    faqs: rows(data.faqs, ANKI_FAQS).map(({ answer, question }) => ({
-      a: fill(answer),
-      q: fill(question),
-    })),
-    fullFeatures: rows(data.fullFeatures, ANKI_FULL_FEATURES).map(({ text }) => fill(text)),
-    image:
-      url && typeof media === "object" && media?.width && media.height
-        ? { height: media.height, url, width: media.width }
-        : undefined,
-    liteFeatures: rows(data.liteFeatures, ANKI_LITE_FEATURES).map(({ text }) => fill(text)),
+    faqs: rows(data.faqs, ANKI_FAQS)
+      .filter(({ answer, question }) => !lacksPrice(`${question} ${answer}`))
+      .map(({ answer, question }) => ({ a: fill(answer), q: fill(question) })),
+    fullFeatures: features(rows(data.fullFeatures, ANKI_FULL_FEATURES)),
+    image,
+    liteFeatures: features(rows(data.liteFeatures, ANKI_LITE_FEATURES)),
     texts,
   };
 };

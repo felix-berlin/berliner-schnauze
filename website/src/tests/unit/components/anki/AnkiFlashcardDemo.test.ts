@@ -15,7 +15,9 @@ beforeEach(() => {
   reducedMotion = false;
   trackEvent.mockClear();
   vi.useFakeTimers();
-  vi.stubGlobal("matchMedia", () => ({ matches: reducedMotion }));
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: reducedMotion && query === "(prefers-reduced-motion: reduce)",
+  }));
 });
 afterEach(() => {
   vi.useRealTimers();

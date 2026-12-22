@@ -25,6 +25,8 @@ const open = async (page: Page) => {
   await page.goto("/anki");
   await card(page).scrollIntoViewIfNeeded();
   await expect(flipButton(page)).toBeVisible();
+  // Positions are compared exactly: a late web font must not move them.
+  await page.evaluate(() => document.fonts.ready);
 };
 
 /** Turns and sorts the top card by keyboard only; the next control has the focus afterwards. */
@@ -110,6 +112,33 @@ test("every Lite link downloads and shows one toast that leads to the steps", as
   await page.getByRole("button", { name: "So geht’s weiter" }).click();
   await expect(page.locator("#los h2")).toBeFocused();
   await expect(page.locator("#los h2")).toBeInViewport();
+});
+
+test("tracks link clicks by their data-track and a FAQ only when it opens", async ({ page }) => {
+  await page.goto("/anki", { waitUntil: "networkidle" });
+  // After the page's own handler on the document: nothing navigates or downloads.
+  await page.evaluate(() =>
+    window.addEventListener("click", (e) => {
+      if ((e.target as Element).closest("a")) e.preventDefault();
+    }),
+  );
+  const links = page.locator("a[data-track]:visible");
+  const expected: string[][] = [];
+  for (const link of await links.all()) {
+    expected.push(["Anki", ...(await link.getAttribute("data-track"))!.split("|")]);
+    await link.click();
+  }
+  expect(expected.length).toBeGreaterThan(0);
+  const summary = page.locator(".c-anki-faq summary").filter({ hasText: "Lite?" });
+  await summary.click();
+  await summary.click();
+  expected.push(["Anki", "FAQ Open", (await summary.innerText()).trim()]);
+  const tracked = await page.evaluate(() =>
+    ((window as { _paq?: unknown[][] })._paq ?? [])
+      .filter((e) => e[0] === "trackEvent" && e[1] === "Anki")
+      .map((e) => e.slice(1)),
+  );
+  expect(tracked).toEqual(expected);
 });
 
 test("marks the review days and reads only the legend aloud", async ({ page }) => {

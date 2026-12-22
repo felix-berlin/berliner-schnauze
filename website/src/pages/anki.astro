@@ -465,12 +465,13 @@ Astro.cache?.set({ maxAge: 300, swr: 600 });
 
   const goToSteps = () => {
     const section = document.getElementById('los');
-    if (!section) return;
+    trackEvent('Anki', 'Lite Next Steps', 'toast');
+    // The toast outlives a client navigation.
+    if (!section) return location.assign('/anki#los');
     const smooth = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
     section.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
     // Later than the toast: closing, it hands the focus it held to the next toast.
     setTimeout(() => section.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }));
-    trackEvent('Anki', 'Lite Next Steps', 'toast');
   };
 
   // Delegated once per tab, also for the links inside the Vue island and the footer callout. The script outlives a

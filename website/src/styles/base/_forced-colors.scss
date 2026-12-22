@@ -13,8 +13,10 @@
     }
 
     // /anki: the compartments that can be pressed.
-    .c-anki-flashcard button.front {
-      border-block-start-color: Highlight;
+    // Outline, not border: the component layer beats this one for the border colour.
+    .c-anki-flashcard button.front:not(:focus-visible) {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
     }
 
     [aria-pressed="true"],

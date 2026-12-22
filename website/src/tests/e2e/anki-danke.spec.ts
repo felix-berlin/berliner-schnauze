@@ -3,6 +3,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 // /anki/danke (docs/design/anki-danke-v1). The purchase count is read from the Matomo queue: analytics is off in E2E.
 
+// A service worker would fetch past page.route.
+test.use({ serviceWorkers: "block" });
+
 const purchases = (page: Page) =>
   page.evaluate(
     () =>
@@ -17,6 +20,25 @@ test("counts a purchase once per checkout, and none without checkout_id", async 
   expect(await purchases(page)).toBe(0);
   await page.goto("/anki/danke", { waitUntil: "networkidle" });
   expect(await purchases(page)).toBe(0);
+});
+
+test("reports the price of the deck as the value of the purchase", async ({ page }) => {
+  // E2E has no Polar price: put one where the server would.
+  await page.route("**/anki/danke?checkout_id=e2e-price", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text())
+      .replace(/ data-price="[^"]*"/, "")
+      .replace('class="c-anki-thanks"', 'class="c-anki-thanks" data-price="5.99"');
+    await route.fulfill({ body, response });
+  });
+  await page.goto("/anki/danke?checkout_id=e2e-price", { waitUntil: "networkidle" });
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        (window as { _paq?: unknown[][] })._paq?.find((e) => e[2] === "Purchase Full"),
+      ),
+    )
+    .toEqual(["trackEvent", "Anki", "Purchase Full", "full-deck", 5.99]);
 });
 
 test("has no purchase button, no support column and no callout", async ({ page }) => {

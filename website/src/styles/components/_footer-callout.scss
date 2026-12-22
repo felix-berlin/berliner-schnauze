@@ -3,7 +3,8 @@
 
 // Footer v21 closing callout above the dark band (docs/superpowers/specs/2026-11-22-footer-v21-design.md; handoff
 // SPEC §4). One look for the app and the Anki callout. Parts: .inner (the split; carries the padding because the root
-// is the container) of .text (.title, .lead) and .actions (one c-button).
+// is the container) of .text (.title, .lead) and .actions (one c-button; the Anki callout adds a second text link, .lite, and marks
+// numbers in the lead with .digits).
 // Variant "book" (FooterCalloutBook, mock FooterV21 slot buch): cover left, text right; extra parts .cover, .label,
 // .disclosure; "book plain" has no cover. Variant is a word list, so match with ~=.
 @include mx.component("footer-callout") {

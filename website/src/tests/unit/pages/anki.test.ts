@@ -54,7 +54,10 @@ vi.mock("@services/githubRelease.ts", () => ({ getLiteDeckDownloadUrl: mocks.lit
 vi.mock("@services/payload/site.ts", async () => {
   const { ANKI_TEXTS } = await import("payload-app/anki-page");
   return {
-    fetchAnkiContent: async () => ({ ...(await mocks.findGlobal()), texts: ANKI_TEXTS }),
+    fetchAnkiContent: async (values: object) => ({
+      ...(await mocks.findGlobal(values)),
+      texts: ANKI_TEXTS,
+    }),
   };
 });
 
@@ -99,6 +102,7 @@ describe("anki.astro", () => {
     expect(html).toContain("Click Buy Full|farewell");
     expect(html).not.toContain("Click Buy Full|hero");
     expect(html).toContain('"@type":"Product"');
+    expect(html).toContain('"price":"5.99"');
     expect(html).toContain('"@type":"BreadcrumbList"');
     expect(html).toContain("Übungskarte zum Ausprobieren");
     expect(html).toContain("kasten.png");
@@ -147,6 +151,38 @@ describe("anki.astro", () => {
     expect(html).not.toContain("Übungskarte zum Ausprobieren");
     expect(html).not.toContain("<figure");
     expect(count(html, 'data-variant="single"')).toBe(2);
+  });
+
+  it("computes the Lite as a tenth per letter, rounded up, over publishable words", async () => {
+    mocks.fetchAllWords.mockResolvedValue([
+      // 11 under A (mixed case) -> 2, 1 under B -> 1, one without translation -> not in the deck.
+      ...Array.from({ length: 11 }, (_, i) => ({
+        ...word(`Atze${i}`),
+        derived: { wordGroup: i % 2 ? "a" : "A " },
+      })),
+      word("Bulette"),
+      { ...word("Ohne"), translations: [] },
+    ]);
+    await render();
+    expect(mocks.findGlobal).toHaveBeenLastCalledWith({
+      liteWords: "3",
+      missingWords: "9",
+      price: "5,99 €",
+      totalWords: "12",
+    });
+  });
+
+  it("links the bracketed words of the CMS texts", async () => {
+    const html = await render();
+    for (const [href, label] of [
+      ["/unterstuetzen", "Unterstützen-Seite"],
+      ["/wort", "Berliner Wörterbuch"],
+      ["/themen", "Themen"],
+      ["/games/berliner-oder-nicht", "Berliner oder nich?"],
+    ]) {
+      expect(html).toMatch(new RegExp(`href="${href}"[^>]*>${label!.replace("?", "\\?")}</a>`));
+      expect(html).not.toContain(`[${label}]`);
+    }
   });
 
   it("fits the card count to the fitting words and skips long ones", async () => {
