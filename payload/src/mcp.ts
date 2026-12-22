@@ -5,9 +5,12 @@ import { mcpPlugin } from "@payloadcms/plugin-mcp";
 import { version } from "../package.json";
 import { readChangelogTool, writeChangelogTool } from "./lib/mcpChangelog";
 import { mcpAuditLine } from "./lib/mcpGuards";
+import { mergeWordsTool } from "./lib/mcpMergeWords";
 import { addPostImagesTool } from "./lib/mcpPostImages";
 import { MCP_GLOBAL_LABELS, MCP_GLOBALS, mcpDocTools } from "./lib/mcpPublish";
+import { createRedirectsBulkTool } from "./lib/mcpRedirects";
 import { getStatsTool } from "./lib/mcpStats";
+import { updateWordsBulkTool } from "./lib/mcpWords";
 
 /** The plugin ticks every custom tool on every key by default (and on every existing key via the migration default). */
 const toolsOffByDefault = (fields: Field[]): Field[] => {
@@ -40,8 +43,8 @@ const read = (what: string) => `${what}. Bei find immer \`select\` setzen.`;
  * MCP endpoint (`/api/mcp`) so Claude can read the site's content, inbox, BON games and media, and edit content as
  * drafts. Auth is a per-user API key made in the admin; the tools run with that user's access. No delete, no users/BON
  * players, media read only (uploads stay in the admin); personal fields are hidden by `notOverMcp` field access.
- * Plugin writes stay drafts (hooks/mcpDraftOnly), and so does addPostImages; only the tools in lib/mcpPublish.ts change
- * what is live.
+ * Plugin writes stay drafts (hooks/mcpDraftOnly), and so does addPostImages; only the tools in lib/mcpPublish.ts,
+ * lib/mcpRedirects.ts and lib/mcpMergeWords.ts and the plugin's createRedirects change what is live.
  */
 export const mcp = mcpPlugin({
   // Kill switch without a schema change (the keys table stays): MCP_DISABLED=true on the cms container.
@@ -52,7 +55,16 @@ export const mcp = mcpPlugin({
   }),
   mcp: {
     // One checkbox per key for each tool (default off); the tools that change the live site also have `ask` rules in .claude/settings.json.
-    tools: [...mcpDocTools, getStatsTool, addPostImagesTool, writeChangelogTool, readChangelogTool],
+    tools: [
+      ...mcpDocTools,
+      getStatsTool,
+      addPostImagesTool,
+      writeChangelogTool,
+      readChangelogTool,
+      createRedirectsBulkTool,
+      updateWordsBulkTool,
+      mergeWordsTool,
+    ],
     serverOptions: { serverInfo: { name: "Berliner Schnauze CMS", version } },
     // Audit trail of what runs over the keys, in the cms container's log (metadata only, see mcpAuditLine).
     handlerOptions: {
@@ -103,7 +115,7 @@ export const mcp = mcpPlugin({
     redirects: {
       enabled: { find: true, create: true },
       description:
-        '301-Weiterleitungen alter Pfade. Anlegen geht sofort live (kein Entwurf): from = alter Pfad mit führendem "/" (z. B. /themen/alt), to = {"type":"reference","reference":{"relationTo":"themen|words|posts|pages","value":<id>}} oder {"type":"custom","url":"/interner/pfad"}; type "301". Greift nur bei einem 404; bei einem Dokument-Ziel nur, wenn es veröffentlicht ist. Vorher mit find prüfen, ob from schon existiert. Bei find immer `select` setzen.',
+        '301-Weiterleitungen alter Pfade. Ab zwei Weiterleitungen createRedirectsBulk nehmen (eine Freigabe für alle). Anlegen geht sofort live (kein Entwurf): from = alter Pfad mit führendem "/" (z. B. /themen/alt), to = {"type":"reference","reference":{"relationTo":"themen|words|posts|pages","value":<id>}} oder {"type":"custom","url":"/interner/pfad"}; type "301". Greift nur bei einem 404; bei einem Dokument-Ziel nur, wenn es veröffentlicht ist. Vorher mit find prüfen, ob from schon existiert. Bei find immer `select` setzen.',
     },
     // authorName/authorTag/editKeyHash are hidden from MCP (field access in collections/Comments.ts).
     comments: {

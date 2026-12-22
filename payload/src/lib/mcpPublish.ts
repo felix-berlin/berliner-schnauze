@@ -59,39 +59,76 @@ export const orNull = (error: unknown) => {
 const MAX_SYSTEM_FAILURES = 3;
 
 /**
- * Runs `fn` for each id with its own local request: the MCP-only guards (`mcpDraftOnly`, `mcpUpdateDraftOnly`,
- * `notOverMcp`, `mcpKeepCredits`) must not apply, or a publish would save the credit-stripped MCP view of the draft.
- * Each doc commits on its own, so one failing id leaves the others done. Ids are de-duplicated.
+ * Runs `run` for each item with its own local request, not marked as MCP: a publish must skip the MCP-only guards
+ * (`mcpDraftOnly`, `mcpUpdateDraftOnly`, `notOverMcp`, `mcpKeepCredits`), or it would save the credit-stripped MCP view
+ * of the draft. A `run` that should stay guarded sets `local.payloadAPI = "MCP"` itself.
+ * Each item commits on its own, so one failing item leaves the others done; `fail` builds its result.
  */
-export const forEachDoc = async (
+export const forEachItem = async <Item, Result>(
   req: PayloadRequest,
   op: string,
-  ids: number[],
-  fn: (local: PayloadRequest, id: number) => Promise<DocResult>,
-): Promise<DocResult[]> => {
+  items: Iterable<Item>,
+  label: (item: Item) => string,
+  run: (local: PayloadRequest, item: Item) => Promise<Result>,
+  fail: (item: Item, error: string) => Result,
+): Promise<Result[]> => {
   if (!req.user) throw new APIError("Nicht angemeldet.", 401);
-  const results: DocResult[] = [];
+  const results: Result[] = [];
   let systemFailures = 0;
-  // One doc after another: publishes run slug, redirect and IndexNow hooks that must not race each other.
-  for (const id of new Set(ids)) {
+  // One item after another: publishes run slug, redirect and IndexNow hooks that must not race each other.
+  for (const item of items) {
     if (systemFailures >= MAX_SYSTEM_FAILURES) {
-      results.push({ id, ok: false, error: "abgebrochen nach wiederholten Systemfehlern" });
+      results.push(fail(item, "abgebrochen nach wiederholten Systemfehlern"));
       continue;
     }
     // oxlint-disable-next-line no-await-in-loop -- sequential on purpose, see above
     const local = await createLocalReq({ user: req.user }, req.payload);
     try {
       // oxlint-disable-next-line no-await-in-loop -- sequential on purpose, see above
-      results.push(await fn(local, id));
+      results.push(await run(local, item));
       systemFailures = 0;
     } catch (error) {
-      const { message, system } = describeError(req, `${op} id=${id}`, error);
+      const { message, system } = describeError(req, `${op} ${label(item)}`, error);
       if (system) systemFailures += 1;
-      results.push({ id, ok: false, error: message });
+      results.push(fail(item, message));
     }
   }
   return results;
 };
+
+/** Logs who did what to which docs and answers with one entry per item; an error only when every item failed. */
+export const batchResult = <Result extends { ok: boolean }>(
+  req: PayloadRequest,
+  what: string,
+  results: Result[],
+  idOf: (result: Result) => number,
+) => {
+  const ids = (ok: boolean) => results.filter((r) => r.ok === ok).map(idOf);
+  const [ok, failed] = [ids(true), ids(false)];
+  req.payload.logger.info(
+    `[mcp] ${what} user=${String(req.user?.id)} ok=[${ok.join(",")}] failed=[${failed.join(",")}]`,
+  );
+  return textResult(
+    { ok: ok.length, failed: failed.length, results },
+    failed.length === results.length,
+  );
+};
+
+/** `forEachItem` over document ids; ids are de-duplicated. */
+export const forEachDoc = (
+  req: PayloadRequest,
+  op: string,
+  ids: number[],
+  fn: (local: PayloadRequest, id: number) => Promise<DocResult>,
+): Promise<DocResult[]> =>
+  forEachItem<number, DocResult>(
+    req,
+    op,
+    new Set(ids),
+    (id) => `id=${id}`,
+    fn,
+    (id, error) => ({ id, ok: false, error }),
+  );
 
 /**
  * Validation and access errors are about the doc and safe to show; anything else stays in the cms log and reaches the
@@ -100,6 +137,10 @@ export const forEachDoc = async (
 export const describeError = (req: PayloadRequest, what: string, error: unknown) => {
   if (error instanceof APIError && error.status < 500)
     return { message: error.message, system: false };
+  // Draft saves skip validation, so a wrong id in a relation only fails at the foreign key.
+  const { cause, code } = error as { cause?: { code?: string }; code?: string };
+  if ((cause?.code ?? code) === "23503")
+    return { message: "eine verknüpfte id existiert nicht", system: false };
   req.payload.logger.error({ err: error, msg: `[mcp] ${what} failed` });
   return { message: "interner Fehler (siehe CMS-Log)", system: true };
 };
@@ -107,30 +148,37 @@ export const describeError = (req: PayloadRequest, what: string, error: unknown)
 export const NOT_FOUND = "nicht gefunden oder im Papierkorb";
 const SCHEDULED = "geplante (Un-)Veröffentlichung vorhanden: erst im Admin entfernen";
 
-/** Publishes the stored latest draft of each doc as is (no data from the model). */
-export const publishDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
-  forEachDoc(req, "publishDocs", ids, async (local, id) => {
-    const latest = await local.payload
-      .findByID({ collection, id, draft: true, overrideAccess: false, req: local })
-      .catch(orNull);
-    if (!latest) return { id, ok: false, error: NOT_FOUND };
-    if (await hasSchedule(local, collection, id)) return { id, ok: false, error: SCHEDULED };
-    const doc = await local.payload.update({
-      collection,
-      id,
-      data: { ...latest, _status: "published" } as never,
-      draft: false,
-      overrideAccess: false,
-      req: local,
-    });
-    return { id, ok: true, status: "published", url: liveHref(collection, doc) };
+/** Publishes the stored latest draft of one doc as is (no data from the model). */
+export const publishOne = async (
+  local: PayloadRequest,
+  collection: DocCollection,
+  id: number,
+): Promise<DocResult> => {
+  const latest = await local.payload
+    .findByID({ collection, id, depth: 0, draft: true, overrideAccess: false, req: local })
+    .catch(orNull);
+  if (!latest) return { id, ok: false, error: NOT_FOUND };
+  if (await hasSchedule(local, collection, id)) return { id, ok: false, error: SCHEDULED };
+  const doc = await local.payload.update({
+    collection,
+    id,
+    data: { ...latest, _status: "published" } as never,
+    depth: 0,
+    draft: false,
+    overrideAccess: false,
+    req: local,
   });
+  return { id, ok: true, status: "published", url: liveHref(collection, doc) };
+};
+
+export const publishDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
+  forEachDoc(req, "publishDocs", ids, (local, id) => publishOne(local, collection, id));
 
 /** Takes each published doc off the site (back to draft); a doc that is not live is reported, not touched. */
 export const unpublishDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
   forEachDoc(req, "unpublishDocs", ids, async (local, id) => {
     const live = await local.payload
-      .findByID({ collection, id, draft: false, overrideAccess: false, req: local })
+      .findByID({ collection, id, depth: 0, draft: false, overrideAccess: false, req: local })
       .catch(orNull);
     if (!live) return { id, ok: false, error: NOT_FOUND };
     if (live._status !== "published") return { id, ok: false, error: "nicht veröffentlicht" };
@@ -148,29 +196,44 @@ export const unpublishDocs = (req: PayloadRequest, collection: DocCollection, id
   });
 
 /** Soft delete: the doc leaves the site and the admin lists but stays restorable (no permanent delete over MCP). */
-export const trashDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
-  forEachDoc(req, "trashDocs", ids, async (local, id) => {
-    const doc = await local.payload
-      .findByID({ collection, id, draft: false, overrideAccess: false, req: local })
-      .catch(orNull);
-    if (!doc) return { id, ok: false, error: NOT_FOUND };
-    // Without the stored doc as data, Payload merges onto the newest draft and a live doc would come back as that draft.
-    await local.payload.update({
-      collection,
-      id,
-      data: { ...doc, deletedAt: new Date().toISOString() } as never,
-      draft: false,
-      overrideAccess: false,
-      req: local,
-    });
-    return { id, ok: true, status: "trashed", url: null };
+export const trashOne = async (
+  local: PayloadRequest,
+  collection: DocCollection,
+  id: number,
+): Promise<DocResult> => {
+  const doc = await local.payload
+    .findByID({ collection, id, depth: 0, draft: false, overrideAccess: false, req: local })
+    .catch(orNull);
+  if (!doc) return { id, ok: false, error: NOT_FOUND };
+  // Without the stored doc as data, Payload merges onto the newest draft and a live doc would come back as that draft.
+  await local.payload.update({
+    collection,
+    id,
+    data: { ...doc, deletedAt: new Date().toISOString() } as never,
+    depth: 0,
+    draft: false,
+    overrideAccess: false,
+    req: local,
   });
+  return { id, ok: true, status: "trashed", url: null };
+};
+
+export const trashDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
+  forEachDoc(req, "trashDocs", ids, (local, id) => trashOne(local, collection, id));
 
 /** Brings trashed docs back with the status they had. */
 export const restoreDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
   forEachDoc(req, "restoreDocs", ids, async (local, id) => {
     const doc = await local.payload
-      .findByID({ collection, id, draft: false, overrideAccess: false, req: local, trash: true })
+      .findByID({
+        collection,
+        id,
+        depth: 0,
+        draft: false,
+        overrideAccess: false,
+        req: local,
+        trash: true,
+      })
       .catch(orNull);
     if (!doc) return { id, ok: false, error: "nicht gefunden" };
     if (!doc.deletedAt) return { id, ok: false, error: "nicht im Papierkorb" };
@@ -203,18 +266,8 @@ const tool = (name: string, description: string, run: Batch) => ({
   parameters: docTarget,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) => {
     const { collection, ids } = z.object(docTarget).parse(args);
-    const results = await run(req, collection, ids);
-    const idsOf = (ok: boolean) => results.filter((r) => r.ok === ok).map((r) => r.id);
-    const okIds = idsOf(true);
-    const failed = idsOf(false);
     // The audit line (mcpGuards) only knows the request; who did what to which docs is logged here.
-    req.payload.logger.info(
-      `[mcp] ${name} ${collection} user=${String(req.user?.id)} ok=[${okIds.join(",")}] failed=[${failed.join(",")}]`,
-    );
-    return textResult(
-      { ok: okIds.length, failed: failed.length, results },
-      failed.length === results.length,
-    );
+    return batchResult(req, `${name} ${collection}`, await run(req, collection, ids), (r) => r.id);
   },
 });
 
