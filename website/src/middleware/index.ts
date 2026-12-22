@@ -1,6 +1,8 @@
+import { outagePage, RETRY_SECONDS } from "@lib/outagePage.ts";
 import { fetchRedirects, normalizePath } from "@services/payload/redirects.ts";
 import { setPageCache } from "@utils/cacheHeaders.ts";
 import { clientIp, rateLimited, rateLimitRule } from "@utils/rateLimit.ts";
+import { reportError } from "@utils/reportError.ts";
 import { defineMiddleware } from "astro:middleware";
 
 /** A 404 whose path has a redirect in the CMS (a renamed slug, ...) answers with that redirect instead. */
@@ -17,6 +19,29 @@ const redirectFor404 = async (pathname: string): Promise<Response | undefined> =
     console.error("[redirects] lookup failed:", error);
     return undefined;
   }
+};
+
+/** A visitor opening a page gets the designed outage page; APIs, assets, crawler probes and fetch() get one line. */
+const unavailable = async (request: Request, pathname: string): Promise<Response> => {
+  const headers = { "Retry-After": String(RETRY_SECONDS) };
+  const wantsPage =
+    (request.method === "GET" || request.method === "HEAD") &&
+    !pathname.startsWith("/api/") &&
+    (request.headers.get("Accept") ?? "").includes("text/html");
+  if (wantsPage) {
+    try {
+      return new Response(await outagePage(), {
+        headers: { ...headers, "Content-Type": "text/html; charset=utf-8" },
+        status: 503,
+      });
+    } catch (error) {
+      reportError(error, "[render] outage page failed");
+    }
+  }
+  return new Response("Service vorübergehend nicht verfügbar", {
+    headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" },
+    status: 503,
+  });
 };
 
 const movedPermanently = (location: string) =>
@@ -58,11 +83,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
     if (response.status === 404)
       response = (await redirectFor404(context.url.pathname)) ?? response;
   } catch (error) {
-    console.error("[render] failed:", error);
-    response = new Response("Service vorübergehend nicht verfügbar", {
-      headers: { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "30" },
-      status: 503,
-    });
+    reportError(error, "[render] failed");
+    response = await unavailable(context.request, context.url.pathname);
   }
   // Astro sends pages as bare "text/html"; without a charset, tools that skip the <meta> guess the encoding.
   if (response.headers.get("Content-Type") === "text/html")

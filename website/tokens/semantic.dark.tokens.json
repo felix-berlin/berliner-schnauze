@@ -977,6 +977,14 @@
       "hex": "#b9ac9c"
     }
   },
+  "sign-post": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [0.356863, 0.407843, 0.454902],
+      "hex": "#5b6874"
+    }
+  },
   "sign-bg-hover": {
     "$type": "color",
     "$value": {

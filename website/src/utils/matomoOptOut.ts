@@ -4,6 +4,8 @@
 // once; opting back in is picked up by the next full page load.
 const REMOVED = "mtm_consent_removed";
 const THIRTY_YEARS = 946_080_000_000;
+// A full day back: `expires` has whole seconds, and WebKit still returns a cookie that expired this very second.
+const EXPIRED = -86_400_000;
 
 // document.cookie throws in sandboxed frames and some hardened browsers: treat that as "cannot store".
 const readCookie = (): boolean => {
@@ -29,29 +31,50 @@ export const isTracked = () => !readCookie();
 /** Sets or clears the opt-out; false when the browser did not keep the cookie. */
 const setTracked = (tracked: boolean): boolean => {
   // matomo.js ignores an empty value, so the cookie carries a timestamp.
-  writeCookie(tracked ? "" : String(Date.now()), tracked ? -1 : THIRTY_YEARS);
+  writeCookie(tracked ? "" : String(Date.now()), tracked ? EXPIRED : THIRTY_YEARS);
   return isTracked() === tracked;
 };
 
-/** Fills `root` with the opt-out checkbox; safe to call again after a page swap. */
-export const renderMatomoOptOut = (root: HTMLElement, failed = false) => {
-  const tracked = isTracked();
+const TEXTS = {
+  failed: [
+    "",
+    "Dein Browser lässt das Speichern nicht zu. Erlaube Cookies und versuch es noch mal.",
+  ],
+  off: ["Aus.", " Dein Besuch wird nicht gezählt."],
+  on: ["An.", " Schalte es hier aus, wenn du nicht mitgezählt werden willst."],
+} as const;
+
+/** Adds the switch once, in place of the server-rendered fallback line. */
+const build = (root: HTMLElement) => {
   const box = document.createElement("input");
   box.type = "checkbox";
+  box.className = "c-input c-input--checkbox c-switch"; // the house switch
+  box.dataset.size = "lg";
+  box.role = "switch";
   box.id = "matomo-track-visits";
-  box.checked = tracked;
+  box.setAttribute("aria-describedby", "matomo-track-state");
   const label = document.createElement("label");
-  label.htmlFor = box.id;
-  label.textContent = failed
-    ? "Dein Browser lässt das Speichern des Opt-outs nicht zu (Cookies aktivieren und noch mal versuchen)."
-    : tracked
-      ? "Dein Besuch wird aktuell von der Reichweitenmessung erfasst. Häkchen entfernen, um nicht mehr erfasst zu werden."
-      : "Dein Besuch wird aktuell nicht erfasst (Opt-out aktiv). Häkchen setzen, um wieder erfasst zu werden.";
+  label.append(box, " Meinen Besuch mitzählen");
+  const state = document.createElement("p");
+  state.id = "matomo-track-state";
+  state.setAttribute("aria-live", "polite");
   box.addEventListener("change", () => renderMatomoOptOut(root, !setTracked(box.checked)));
-  root.replaceChildren(box, " ", label);
+  root.querySelector(".fallback")?.remove();
+  root.append(label, state);
+  return box;
 };
 
-/** Draws the box into `#matomo-opt-out` now and after every ClientRouter page swap. */
+/** Draws the switch into `root`, updating it in place so focus stays; safe to call again after a page swap. */
+export const renderMatomoOptOut = (root: HTMLElement, failed = false) => {
+  const box = root.querySelector("input") ?? build(root);
+  box.checked = isTracked();
+  const [lead, rest] = TEXTS[failed ? "failed" : box.checked ? "on" : "off"];
+  const strong = document.createElement("strong");
+  strong.textContent = lead;
+  root.querySelector("p")!.replaceChildren(strong, rest);
+};
+
+/** Draws the switch into `#matomo-opt-out` now and after every ClientRouter page swap. */
 export const initMatomoOptOut = () => {
   const render = () => {
     const root = document.getElementById("matomo-opt-out");
@@ -59,4 +82,6 @@ export const initMatomoOptOut = () => {
   };
   render();
   document.addEventListener("astro:page-load", render);
+  // A page restored by Back may have been switched off elsewhere meanwhile.
+  window.addEventListener("pageshow", render);
 };

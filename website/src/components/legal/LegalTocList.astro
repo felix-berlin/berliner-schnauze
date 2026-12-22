@@ -1,0 +1,23 @@
+---
+import type { LegalSection } from '@lib/legal.ts';
+
+interface Props {
+  class?: string;
+  sections: LegalSection[];
+}
+
+const { class: className, sections } = Astro.props;
+---
+
+<ol class={className}>
+  {
+    sections.map(({ id, number, titleHtml }) => (
+      <li>
+        <a href={`#${id}`} data-numbered={number ? '' : undefined}>
+          {number && <span class='number'>{number}</span>}
+          <span set:html={titleHtml} />
+        </a>
+      </li>
+    ))
+  }
+</ol>

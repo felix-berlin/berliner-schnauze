@@ -21,6 +21,15 @@ export const Pages: CollectionConfig = {
   fields: [
     { name: "title", type: "text", required: true },
     { name: "content", type: "richText" },
+    {
+      name: "image",
+      type: "upload",
+      relationTo: "media",
+      admin: {
+        condition: (data) => data?.slug === "impressum",
+        description: "Nur Impressum: Bild neben dem Text. Ohne Bild bleibt die Spalte weg.",
+      },
+    },
     ...identityFields,
     liveLinkField,
   ],

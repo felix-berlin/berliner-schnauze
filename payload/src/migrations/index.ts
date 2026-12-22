@@ -60,6 +60,7 @@ import * as migration_20261216_140904_changelog_hero_image from './20261216_1409
 import * as migration_20261220_204951_themen_h1 from './20261220_204951_themen_h1';
 import * as migration_20261221_170910_suggestions_more_word_fields from './20261221_170910_suggestions_more_word_fields';
 import * as migration_20261222_010718_company_support_page from './20261222_010718_company_support_page';
+import * as migration_20261222_030149_page_image from './20261222_030149_page_image';
 
 export const migrations = [
   {
@@ -370,6 +371,11 @@ export const migrations = [
   {
     up: migration_20261222_010718_company_support_page.up,
     down: migration_20261222_010718_company_support_page.down,
-    name: '20261222_010718_company_support_page'
+    name: '20261222_010718_company_support_page',
+  },
+  {
+    up: migration_20261222_030149_page_image.up,
+    down: migration_20261222_030149_page_image.down,
+    name: '20261222_030149_page_image'
   },
 ];

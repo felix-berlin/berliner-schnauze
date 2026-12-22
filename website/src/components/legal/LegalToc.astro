@@ -1,0 +1,53 @@
+---
+// Table of contents of a legal page: a sticky column on wide screens, a sticky disclosure below 48rem content width.
+import type { LegalSection } from '@lib/legal.ts';
+
+import LegalTocList from './LegalTocList.astro';
+import ChevronIcon from '~icons/lucide/chevron-down';
+
+interface Props {
+  sections: LegalSection[];
+}
+
+const { sections } = Astro.props;
+---
+
+<nav class='toc' aria-label='Inhalt'>
+  <p class='label' aria-hidden='true'>Inhalt</p>
+  <LegalTocList class='js-legal-toc' sections={sections} />
+</nav>
+
+<details class='toc-mobile js-legal-toc-mobile'>
+  <summary>Inhalt, {sections.length} Punkte <ChevronIcon aria-hidden='true' /></summary>
+  <nav aria-label='Inhalt'>
+    <LegalTocList sections={sections} />
+  </nav>
+</details>
+
+<script>
+  import { initScrollSpy } from '@utils/scrollSpy';
+
+  let stop = () => {};
+
+  document.addEventListener('astro:page-load', () => {
+    stop();
+    stop = initScrollSpy({
+      getSectionId: (link) => link.hash.slice(1),
+      linkSelector: 'a',
+      navSelector: '.js-legal-toc',
+      onActivate: (link, list) => {
+        list.querySelector('[aria-current]')?.removeAttribute('aria-current');
+        link.setAttribute('aria-current', 'location');
+        // Only the list scrolls: scrollIntoView would move the page too.
+        const box = list.parentElement!.getBoundingClientRect();
+        const item = link.getBoundingClientRect();
+        if (item.top < box.top || item.bottom > box.bottom)
+          list.parentElement!.scrollTop += item.top - box.top - box.height / 3;
+      },
+    });
+    const mobile = document.querySelector<HTMLDetailsElement>('.js-legal-toc-mobile');
+    mobile?.addEventListener('click', (event) => {
+      if ((event.target as Element).closest('a')) mobile.open = false;
+    });
+  });
+</script>

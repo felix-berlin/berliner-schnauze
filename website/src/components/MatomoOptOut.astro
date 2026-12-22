@@ -1,11 +1,18 @@
 ---
-// Opt-out checkbox for the privacy page. The cookies it sets are described in the privacy policy.
+// Opt-out switch for the privacy page. The cookie it sets is described in the privacy policy.
+import '@styles/components/_matomo-opt-out.scss';
 ---
 
-<div id="matomo-opt-out"></div>
+<div class='c-matomo-opt-out' id='matomo-opt-out'>
+  {/* The script removes it, so it also shows when the script cannot load, not only without JavaScript. */}
+  <span class='fallback'>
+    Zum Abschalten braucht diese Seite JavaScript. Du kannst mir auch schreiben:{' '}
+    <a href='mailto:mail@berliner-schnauze.wtf'>mail@berliner-schnauze.wtf</a>
+  </span>
+</div>
 
 <script>
-  import { initMatomoOptOut } from "@utils/matomoOptOut.ts";
+  import { initMatomoOptOut } from '@utils/matomoOptOut.ts';
 
   initMatomoOptOut();
 </script>

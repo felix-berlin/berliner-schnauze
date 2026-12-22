@@ -354,6 +354,19 @@
     }
   }
 
+  // 52 x 30px, the opt-out switch on /datenschutz.
+  input[type="checkbox"].c-switch[data-size="lg"] {
+    --_track-width: 3.25rem;
+    --_track-radius: var(--radius-pill);
+    --_thumb: 1.25rem;
+    --_thumb-inset: 3px;
+    --_travel: 1.375rem;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- control size, no token scale for heights
+    --height: 1.875rem;
+
+    flex: none;
+  }
+
   /* stylelint-disable selector-class-pattern -- c-input--* modifiers are Vue markup; they become type selectors with the form component migration */
   .c-input--radio {
     /* stylelint-enable selector-class-pattern */

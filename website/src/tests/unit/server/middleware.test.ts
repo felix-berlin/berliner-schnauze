@@ -117,6 +117,59 @@ describe("middleware", () => {
     error.mockRestore();
   });
 
+  it("shows the outage page only to a page view, everything else gets one line", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const down = async () => {
+      throw new Error("db down");
+    };
+    const headers = { accept: "text/html,*/*" };
+    const html = await run(down, "/datenschutz?<script>", { headers });
+    expect(html.status).toBe(503);
+    expect(html.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
+    expect(html.headers.get("Retry-After")).toBe("30");
+    expect(html.headers.get("Cache-Control")).toBe("no-store");
+    const body = await html.text();
+    expect(body).toContain("Hier klemmt wat.");
+    expect(body).toContain('<meta name="robots" content="noindex">');
+    expect(body).toContain('<meta http-equiv="refresh" content="30">');
+    expect(body).toContain('data-kalle-sheet="scare"');
+    expect(body).not.toContain("<link");
+    expect(body).not.toContain("datenschutz");
+    const head = await run(down, "/datenschutz", { headers, method: "HEAD" });
+    expect(head.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
+    for (const [path, init] of [
+      ["/api/search/index.json", { headers }],
+      ["/datenschutz", { headers: { accept: "*/*" } }],
+      ["/datenschutz", { headers, method: "POST" }],
+    ] as const) {
+      const res = await run(down, path, init);
+      expect(res.status).toBe(503);
+      expect(res.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
+    }
+    error.mockRestore();
+  }, 30_000);
+
+  it("falls back to the text line when the outage page cannot be built", async () => {
+    vi.resetModules();
+    vi.doMock("@lib/outagePage", () => ({
+      RETRY_SECONDS: 30,
+      outagePage: () => Promise.reject(new Error("no asset")),
+    }));
+    const { onRequest: fresh } = await import("../../../middleware/index.ts");
+    const url = new URL("https://berliner-schnauze.wtf/datenschutz");
+    const request = new Request(url, { headers: { Accept: "text/html" } });
+    const res = await (fresh as (ctx: unknown, next: () => Promise<Response>) => Promise<Response>)(
+      { clientAddress: "10.0.0.2", request, url },
+      async () => {
+        throw new Error("db");
+      },
+    );
+    expect(res.status).toBe(503);
+    expect(res.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
+    vi.doUnmock("@lib/outagePage");
+    vi.resetModules();
+  });
+
   it("answers 429 once a client is over the limit of an expensive route, before rendering", async () => {
     const page = vi.fn(async () => new Response("png"));
     const headers = { "x-forwarded-for": "6.6.6.6, 203.0.113.9" };

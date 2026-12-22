@@ -1,13 +1,142 @@
 ---
-import "@styles/objects/_error-page.scss";
-import Layout from "@layouts/Layout.astro";
+import '@styles/components/_error-page.scss';
+import '@styles/objects/_dot-ground.scss';
+import BerlinerBaer from '@components/kalle/BerlinerBaer.vue';
+import Layout from '@layouts/Layout.astro';
+import { missingWord, shownPath } from '@lib/notFound.ts';
+import { didYouMean } from '@lib/search/run.ts';
+import { MAX_QUERY } from '@lib/search/url.ts';
+import { fetchFooterData } from '@services/payload/footerWords.ts';
+import { reportAndFallback } from '@utils/reportError.ts';
+
+import { getSearchIndexEntries } from '@/pages/api/search/index.json.ts';
 
 // Also when another page rewrites here (unknown slug): the middleware then marks the error page uncacheable.
 Astro.response.status = 404;
+
+const path = Astro.originPathname;
+const word = missingWord(path);
+
+// A failing lookup must never turn the 404 into a 503.
+const [{ wordCount }, suggestions] = await Promise.all([
+  fetchFooterData(undefined, 0),
+  word
+    ? reportAndFallback('[404] suggestions', [], async () =>
+        didYouMean(await getSearchIndexEntries(), word.full.slice(0, MAX_QUERY)),
+      )
+    : [],
+]);
+const known = Math.floor(wordCount / 100) * 100;
+
+const stops = [
+  {
+    href: '/wort',
+    name: 'Wort-Index',
+    note: known > 0 ? `über ${known.toLocaleString('de-DE')} Wörter` : 'alle Wörter von A bis Z',
+  },
+  { href: '/themen', name: 'Themen', note: 'nach Themen stöbern' },
+  { href: '/magazin', name: 'Magazin', note: 'Geschichten aus Berlin' },
+  { href: '/games/berliner-oder-nicht', name: 'Berliner oder nich?', note: 'eine Runde spielen' },
+];
 ---
 
-<Layout content={{ title: "Seite konnte nicht gefunden werden" }}>
-  <section class="o-error-page" data-not-found>
-    <h1>Blöd jelaufen, die Seite gibts nicht.</h1>
-  </section>
+<Layout
+  content={{ title: 'Seite konnte nicht gefunden werden' }}
+  bodyClasses='o-dot-ground'
+  farewell={false}
+>
+  <div class='c-error-page' data-not-found>
+    <div class='grid'>
+      <div class='lead'>
+        <h1>
+          {word ? `„${word.short}“ kenn ick nich.` : 'Blöd jelaufen, die Seite gibt’s nicht.'}
+        </h1>
+        <p class='text'>
+          {
+            word
+              ? 'Das Wort steht nicht im Wörterbuch. Vielleicht wird es nur anders geschrieben.'
+              : 'Vielleicht ist sie umgezogen, oder im Link steckt ein Tippfehler. Such das Wort direkt oder steig in den Ersatzverkehr um.'
+          }
+        </p>
+
+        {
+          suggestions.length > 0 && (
+            <div class='suggestions'>
+              <h2>Meinst du eins davon?</h2>
+              <ul>
+                {suggestions.map(({ slug, wordProperties }) => (
+                  <li>
+                    <a href={`/wort/${slug}`}>
+                      <b>{wordProperties.berlinerisch}</b>
+                      <span>{wordProperties.translations[0]}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        }
+
+        <form class='search' method='get' action='/wort'>
+          <label for='not-found-search'>Such im Wörterbuch</label>
+          <div>
+            <input
+              id='not-found-search'
+              type='search'
+              name='q'
+              maxlength={MAX_QUERY}
+              placeholder='zum Beispiel Schrippe'
+            />
+            <button type='submit'>Suchen</button>
+          </div>
+        </form>
+
+        <p class='links'>
+          {
+            word && (
+              <a href={`/wort-vorschlagen?wort=${encodeURIComponent(word.full)}`}>
+                „{word.short}“ vorschlagen
+              </a>
+            )
+          }
+          <a href='/'>Zur Startseite</a>
+        </p>
+      </div>
+
+      <div class='stop'>
+        <div class='sign'>
+          <p class='sign-head'>
+            <b>Nüscht</b>
+            <span>Haltestelle<br />außer Betrieb</span>
+          </p>
+          <p class='path'>
+            <span class='u-sr-only'>Gesuchte Adresse: </span>
+            <s>{shownPath(path)}</s>
+          </p>
+          <nav aria-labelledby='replacement-heading'>
+            <h2 id='replacement-heading'>Ersatzverkehr</h2>
+            <ul>
+              {
+                stops.map(({ href, name, note }) => (
+                  <li>
+                    <a href={href}>
+                      <b>{name}</b>
+                      <span>{note}</span>
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+          </nav>
+        </div>
+        <span class='post' aria-hidden='true'></span>
+        <div class='bear narrow' data-slot>
+          <BerlinerBaer mood='dismiss' size={158} label='Kalle, der Berliner Bär, winkt ab' />
+        </div>
+        <div class='bear wide' data-slot>
+          <BerlinerBaer mood='dismiss' size={246} label='Kalle, der Berliner Bär, winkt ab' />
+        </div>
+      </div>
+    </div>
+  </div>
 </Layout>

@@ -338,6 +338,9 @@ importers:
       '@felix_berlin/sass-butler':
         specifier: 4.0.0
         version: 4.0.0(sass@2.2.0)
+      '@fontsource/fira-sans':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/fira-sans-extra-condensed':
         specifier: ^5.3.0
         version: 5.3.1
@@ -2426,6 +2429,9 @@ packages:
 
   '@fontsource/fira-sans-extra-condensed@5.3.1':
     resolution: {integrity: sha512-cEfOolGP373Da91K7VNDv0sDEuo39KSMko3nkZYKo+uSRpnzl5VktPe6khTMttyXlSShVkZMyNAGVKYIMr+nuQ==}
+
+  '@fontsource/fira-sans@5.3.1':
+    resolution: {integrity: sha512-sBUso9lfQLENKKZXRPOesCtp7t/JmiivYGGI0lmK2s4eVneQxD1gkDcu8MoU39ovpJilcfU0VYraKLBMa2MHZA==}
 
   '@hono/node-server@2.1.13':
     resolution: {integrity: sha512-/GunSCimhJKMmv3jREzs5qk1DlWxjETtyxlqsQBSEsG7LUUeVpD2VEwrDsCqU4jdedRodnhJpOHW/64iugnQiw==}
@@ -11692,6 +11698,8 @@ snapshots:
   '@floating-ui/utils@0.2.13': {}
 
   '@fontsource/fira-sans-extra-condensed@5.3.1': {}
+
+  '@fontsource/fira-sans@5.3.1': {}
 
   '@hono/node-server@2.1.13(hono@4.13.27)':
     dependencies:

@@ -48,7 +48,7 @@ function distance(a: string, b: string): number {
 }
 
 /** Same sound or within two edits, closest first. Ignores filters: the user typed something unknown. */
-function didYouMean(entries: SearchEntry[], q: string): SearchEntry[] {
+export function didYouMean(entries: SearchEntry[], q: string): SearchEntry[] {
   const nq = normalize(q);
   const sx = soundex(nq);
   return entries
