@@ -1,8 +1,16 @@
 // @vitest-environment node
 import BerlinerOderNicht from "@components/games/BerlinerOderNicht.vue";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
+
+// The start view renders none of these. Compiled for the server here, their never-run code would count
+// as uncovered next to the tests that do run it.
+vi.mock("@components/games/BonCard.vue", () => ({ default: {} }));
+vi.mock("@components/games/BonFeedback.vue", () => ({ default: {} }));
+vi.mock("@components/games/BonHUD.vue", () => ({ default: {} }));
+vi.mock("@components/games/BonPlayerCode.vue", () => ({ default: {} }));
+vi.mock("@components/games/BonResult.vue", () => ({ default: {} }));
 
 describe("BerlinerOderNicht on the server", () => {
   it("renders the start, the trial card and the sections without touching browser globals", async () => {

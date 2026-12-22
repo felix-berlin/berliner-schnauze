@@ -70,6 +70,19 @@ describe("BonCard.vue", () => {
     expect(wrapper.text()).toContain("Geht gleich weiter. Maus auf der Karte hält an.");
   });
 
+  it.each([
+    ["question", "Wischen geht auch."],
+    ["feedback", "Geht gleich weiter. Tippen für sofort."],
+  ] as const)("words the %s hint for touch", (state, hint) => {
+    vi.stubGlobal("matchMedia", () => ({
+      addEventListener: vi.fn(),
+      matches: true,
+      removeEventListener: vi.fn(),
+    }));
+    expect(card({ state }).text()).toContain(hint);
+    vi.unstubAllGlobals();
+  });
+
   it("says the result is next on the last life", () => {
     expect(card({ lastLife: true, state: "feedback" }).text()).toContain(
       "Gleich kommt dein Ergebnis.",
