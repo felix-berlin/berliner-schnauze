@@ -8,7 +8,7 @@
 
 **Tech Stack:** Astro API routes, Payload Local API, Vue 3 `<script setup>`, Nanostores, VueUse, `uqr` (already a dependency), Vitest, Playwright.
 
-**Spec:** `docs/design/bon/SPEC.md` (handoff, copied into the repo in Task 0). Mocks are in `docs/design/bon/design/*.dc.html`, tokens and the DS bundle in `docs/design/bon/ds/`. The copy in the spec is binding, except for the deviations listed below.
+**Spec:** `docs/design/bon/SPEC.md` (handoff, copied into the repo in Task 0). The copy in the spec is binding, except for the deviations listed below.
 
 ## Global Constraints
 
@@ -43,7 +43,7 @@
 
 **Files:**
 
-- Create: `docs/design/bon/SPEC.md` (from `bon-handoff.zip`, identical to `SPEC (1).md`), `docs/design/bon/design/*.dc.html`, `docs/design/bon/ds/*`, `docs/design/bon/README.md` (3 lines like `docs/design/wortseite/README.md`)
+- Create: `docs/design/bon/SPEC.md` (from `bon-handoff.zip`, identical to `SPEC (1).md`)
 - Modify: `website/CLAUDE.md` (BON paragraph: pointer to `docs/design/bon/SPEC.md`, „copy binding, deviations in the plan“)
 
 - [ ] **Step 1:** Unpack the zip into `docs/design/bon/`. In `SPEC.md`, write the deviations from „Global Constraints“ into §1 (path), §2 (settled assumption), §6/§7/§9 (copy erfunden/Hochdeutsch), §12 (code format) and §16 (point 1 settled). Leave the user's `SPEC (1).md` and `bon-handoff.zip` in the root untouched; they are not committed.
@@ -139,7 +139,7 @@
   - `offline` → `.c-state--offline` with the spec text, and „Los jeht’s“ has `aria-disabled="true"` and starts nothing.
   - „Spielercode einlösen“ opens `BonPlayerCode` in place, in redeem mode.
   - With a code from the link (`takeRedeemCode()`), the code card sits at the top of the left column (spec §6, last paragraph).
-- [ ] **Step 2:** FAIL. **Step 3:** Implement the layout from §3 (mobile one column; from `word`, 2 columns `1.1fr / 1fr`, `gap: 3rem`, `max-width: 1060px`, padding `56px 24px 96px`; mobile `1.5rem 1rem 3rem`). Offline comes from `useOnline()` (VueUse). Exact sizes come from `BonGame.dc.html`, prop `start=intro|offline|link`.
+- [ ] **Step 2:** FAIL. **Step 3:** Implement the layout from §3 (mobile one column; from `word`, 2 columns `1.1fr / 1fr`, `gap: 3rem`, `max-width: 1060px`, padding `56px 24px 96px`; mobile `1.5rem 1rem 3rem`). Offline comes from `useOnline()` (VueUse).
 - [ ] **Step 4:** PASS. Browser check light/dark × 390/1280.
 - [ ] **Step 5: Commit** `feat(bon): redesign the start screen`
 

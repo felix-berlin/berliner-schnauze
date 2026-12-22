@@ -103,7 +103,6 @@ Alle bisherigen Fang- und Durchlass-Listen in `bonNames.test.ts` bleiben grün.
 ## Doku
 
 - `docs/design/bon/SPEC.md` (verbindliche Fassung im Repo) bekommt die 12b-Änderungen aus `bon-SPEC.md` (Abschnitt 12b, Verweise in §§ Start/Ergebnis/Rangliste, Datei- und Komponententabelle, API-Zeile, offene Frage → als entschieden markiert: Limit 5/24 h, alte Namen sofort ersetzt, gemeldete Namen änderbar). Die vorhandenen „Abweichung (Umsetzung)“-Vermerke bleiben. Abweichungen dieser Umsetzung (24 h rollierend statt Kalendertag, GET-Route, 422 auch für rechtsextreme Namen ohne EXIT-Hinweis) werden so markiert.
-- `docs/design/bon/design/`: `BonName.dc.html` neu, `BonGame.dc.html` und `BonLeaderboard.dc.html` durch die neue Fassung ersetzen.
 - `website/CLAUDE.md`, Abschnitt Bon: Umbenennen, Limit, Zurücksetzen der Meldungen; `payload/CLAUDE.md` nur, falls sich an `bon-games` etwas Beschreibendes ändert.
 
 ## Tests

@@ -89,7 +89,6 @@
 - Create: `website/src/components/games/BonName.vue`
 - Create: `website/src/styles/components/_bon-name.scss`
 - Modify: `website/src/services/bonPlayerApi.ts`
-- Create: `docs/design/bon/design/BonName.dc.html` (copy from the extracted handoff); replace `docs/design/bon/design/BonGame.dc.html` and `BonLeaderboard.dc.html` with the handoff (1) versions.
 - Test: `website/src/tests/unit/components/games/BonName.test.ts`, `website/src/tests/unit/services/bonPlayerApi.test.ts`
 
 **Interfaces:**

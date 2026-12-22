@@ -6,28 +6,6 @@ Stand: 11. November 2026 · Design System „Berliner Schnauze“ v3.1
 
 **Boards:** Canvas „Wortseite vereinheitlichen“, Seite **„v3 · Berliner oder nicht?“**.
 
-**Dateien in `design/`:**
-
-| Datei                              | Inhalt                              |
-| ---------------------------------- | ----------------------------------- |
-| `BonGame.dc.html`                  | Start, Spiel, Rückmeldung, Ergebnis |
-| `BonLeaderboard.dc.html`           | Rangliste                           |
-| `BonCode.dc.html`                  | Spielercode                         |
-| `BonName.dc.html`                  | Spielername anzeigen und ändern     |
-| `Header.dc.html`, `Footer.dc.html` | Rahmen der Seite                    |
-
-Gemeinsame Klassen stehen in `ds/components/bundle.css` und sind im Design System dokumentiert (`ds/components-v3.md`).
-
-**So liest du die `.dc.html`-Dateien:**
-
-- `{{x}}` ist ein Wert aus `renderVals()`.
-- `<sc-if>` und `<sc-for>` entsprechen `v-if` und `v-for`.
-- `<dc-import>` ist eine Kindkomponente.
-- Inline-Styles enthalten die exakten Maße.
-- Der Prop `start` schaltet zwischen den Zuständen um.
-
-Die Wortlisten in den Mocks sind Platzhalter. Die Namen in den Mocks sind erfunden, echte Namen oder Texte aus der Datenbank gehören nicht hinein.
-
 ---
 
 ## 1. Überblick
@@ -431,22 +409,3 @@ function vt(update: () => void, type: string) {
 5. **Standzeiten 900 / 2.500 ms:** Startwerte, nach Tests nachjustieren.
 6. **Teilen-Text** und Pfad der Rangliste bestätigen.
 7. **Namen ändern:** Limit pro Tag (Vorschlag 5)? Sollen alte Namen in der Rangliste sofort ersetzt werden (Annahme: ja)?
-
----
-
-## 17. Dateien
-
-```
-bon-handoff/
-├── SPEC.md
-├── design/
-│   ├── BonGame.dc.html        ← Start, Spiel, Rückmeldung, Ergebnis (Prop start: intro|link|spiel|richtig|falsch|stapel|fehler|vorbei|vorbeiOhneRang|offline)
-│   ├── BonLeaderboard.dc.html ← Rangliste (Props size, me, status)
-│   ├── BonName.dc.html        ← Name anzeigen/ändern (Prop start: anzeigen|bearbeiten|abgelehnt|fehler|gespeichert)
-│   ├── BonCode.dc.html        ← Spielercode (Prop start: zu|keinCode|code|qr|erneuern|erneuert|einloesen|falsch|gesperrt|wechseln|erfolg|link)
-│   └── Header.dc.html, Footer.dc.html
-└── ds/
-    ├── components/bundle.css  ← DS v3.1
-    ├── tokens.css, colors_and_type.css
-    └── components-v3.md
-```
