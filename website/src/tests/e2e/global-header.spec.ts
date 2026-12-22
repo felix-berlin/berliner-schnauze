@@ -48,10 +48,9 @@ test.describe("Header", () => {
     await menuButton(page).click();
     await expect(menuButton(page)).toHaveAttribute("aria-expanded", "true");
     // Full width, directly under the header.
-    const header = (await page.getByRole("banner").locator(".o-header-inner").boundingBox())!;
-    const panel = (await page.locator("#dropdown-main-menu").boundingBox())!;
-    expect(panel.x).toBe(0);
-    expect(Math.abs(panel.y - (header.y + header.height + 1))).toBeLessThanOrEqual(1);
+    const sheet = (await panel(page).boundingBox())!;
+    expect(sheet.x).toBe(0);
+    expect(Math.abs(sheet.y - (await headerBottom(page)))).toBeLessThanOrEqual(1);
     for (const [name, href] of [
       [/Berliner oder nicht/, "/games/berliner-oder-nicht"],
       ["Magazin", "/magazin"],
@@ -60,7 +59,7 @@ test.describe("Header", () => {
       ["Einstellungen", "/settings"],
       ["Was ist neu?", "/changelog"],
     ] as const) {
-      await expect(page.getByRole("link", { name }).first()).toHaveAttribute("href", href);
+      await expect(panel(page).getByRole("link", { name })).toHaveAttribute("href", href);
     }
 
     await page.keyboard.press("Escape");
@@ -73,7 +72,9 @@ test.describe("Header", () => {
     await dismissToasts(page);
 
     await menuButton(page).click();
-    await page.getByRole("link", { name: "Wort Index" }).first().click();
+    await panel(page)
+      .getByRole("link", { name: /Wort.Index/ })
+      .click();
 
     await expect(page).toHaveURL(/\/wort$/, { timeout: 15_000 });
     await expect(menuButton(page)).toHaveAttribute("aria-expanded", "false");
@@ -86,6 +87,7 @@ const headerBottom = async (page: Page) => {
   const box = (await header(page).boundingBox())!;
   return box.y + box.height;
 };
+const headerHeight = async (page: Page) => (await header(page).boundingBox())!.height;
 const scrollBy = (page: Page, y: number) =>
   page.evaluate((dy) => window.scrollBy({ behavior: "instant", top: dy }), y);
 
@@ -113,6 +115,7 @@ test.describe("Hauptmenü", () => {
   });
 
   test("Klick neben das Menü und auf „Menü“ schließt", async ({ page }) => {
+    await page.setViewportSize({ height: 800, width: 1280 }); // below 808px the sheet fills the screen
     await page.goto("/magazin");
     await openMenu(page);
     const box = (await panel(page).boundingBox())!;
@@ -126,6 +129,31 @@ test.describe("Hauptmenü", () => {
     await expect(menuButton(page)).toHaveAttribute("aria-expanded", "false");
   });
 
+  test("Zurück im Browser schließt das Menü", async ({ page }) => {
+    await page.goto("/magazin");
+    await openMenu(page);
+    await panel(page).getByRole("link", { name: "Projekt unterstützen" }).click();
+    await expect(page).toHaveURL(/\/unterstuetzen$/);
+    await openMenu(page);
+
+    await page.goBack();
+
+    await expect(page).toHaveURL(/\/magazin$/);
+    await expect(menuButton(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("html")).not.toHaveCSS("overflow", "hidden");
+  });
+
+  test("„App installieren“ ist eine Textzeile, sobald der Browser es kann", async ({ page }) => {
+    await page.goto("/magazin");
+    await openMenu(page);
+    await page.evaluate(() => window.dispatchEvent(new Event("beforeinstallprompt")));
+
+    const row = panel(page).getByRole("button", { name: "App installieren" });
+    await expect(row).toBeVisible();
+    await expect(row).toHaveCSS("border-top-width", "0px");
+    await expect(row).toHaveCSS("display", "flex");
+  });
+
   test("Buchstabe auf /wort filtert und schließt das Menü", async ({ page }) => {
     await page.goto("/wort");
     await openMenu(page);
@@ -133,6 +161,9 @@ test.describe("Hauptmenü", () => {
     await panel(page).getByRole("link", { exact: true, name: "A" }).click();
 
     await expect(page).toHaveURL(/\/wort\?buchstabe=a$/);
+    await expect(
+      page.getByRole("main").getByRole("button", { name: /^Filter entfernen: Buchstabe a$/i }),
+    ).toBeVisible();
     await expect(menuButton(page)).toHaveAttribute("aria-expanded", "false");
   });
 
@@ -152,6 +183,7 @@ test.describe("Hauptmenü", () => {
 
   test("„/“ tauscht Menü gegen Suche, die Seite scrollt danach wieder", async ({ page }) => {
     await page.goto("/magazin");
+    await expect(page.locator("astro-island[ssr]:has(.c-searchbar)")).toHaveCount(0);
     await openMenu(page);
     await expect(page.locator("html")).toHaveCSS("overflow", "hidden");
 
@@ -176,7 +208,9 @@ test.describe("Hauptmenü", () => {
     expect(box.y + box.height).toBeLessThanOrEqual(481);
     await panel(page).getByRole("radio", { name: "Dunkel" }).focus();
     await expect(panel(page).getByTitle("Dunkel")).toBeInViewport();
+    await page.mouse.move(640, 300);
     await page.mouse.wheel(0, 600);
+    await page.waitForTimeout(300); // nothing to wait for: the page must stay where it is
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 
@@ -207,15 +241,80 @@ test.describe("Header beim Scrollen", () => {
     await expect(header(page)).toBeInViewport();
   });
 
+  test("blendet auch nach einer Client-Navigation aus", async ({ page }) => {
+    await page.goto("/magazin");
+    await header(page).evaluate((el) => el.setAttribute("data-marker", "same element"));
+    await openMenu(page);
+    await panel(page).getByRole("link", { name: "Projekt unterstützen" }).click();
+    await expect(page).toHaveURL(/\/unterstuetzen$/);
+    await expect(header(page)).toHaveAttribute("data-marker", "same element");
+
+    await scrollBy(page, 600);
+    await expect(header(page)).not.toBeInViewport();
+  });
+
   test("Tastaturfokus holt ihn zurück", async ({ page }) => {
     await page.goto("/unterstuetzen");
     await scrollBy(page, 600);
     await expect(header(page)).not.toBeInViewport();
 
-    await page.getByRole("banner").getByRole("link", { name: "Berliner Schnauze" }).focus();
-    await page.keyboard.press("Shift+Tab");
-    await page.keyboard.press("Tab");
+    await page
+      .getByRole("banner")
+      .getByRole("link", { name: "Berliner Schnauze" })
+      .evaluate((el) =>
+        (el as HTMLElement).focus({ focusVisible: true, preventScroll: true } as never),
+      );
     await expect(header(page)).toBeInViewport();
+    expect(await page.evaluate(() => window.scrollY)).toBe(600);
+
+    // Held while the focus stays inside.
+    await scrollBy(page, 200);
+    await expect(header(page)).toBeInViewport();
+  });
+
+  test("bleibt stehen, solange die Schnellsuche offen war und den Fokus zurückgab", async ({
+    page,
+  }) => {
+    await page.goto("/unterstuetzen");
+    await expect(page.locator("astro-island[ssr]:has(.c-searchbar)")).toHaveCount(0);
+    await page.keyboard.press("/");
+    await expect(page.getByRole("dialog", { name: "Schnellsuche" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+
+    await scrollBy(page, 600);
+    await expect(header(page)).toBeInViewport();
+  });
+
+  test("ein Mausklick auf Suche und Schließen hält ihn nicht fest", async ({ page }) => {
+    await page.setViewportSize({ height: 800, width: 1280 }); // a scrim to click beside the box
+    await page.goto("/unterstuetzen");
+    await expect(page.locator("astro-island[ssr]:has(.c-searchbar)")).toHaveCount(0);
+    await page.getByRole("banner").getByRole("button", { name: "Wort suchen" }).click();
+    const search = page.getByRole("dialog", { name: "Schnellsuche" });
+    await expect(search).toBeVisible();
+    await page.mouse.click(20, 700);
+    await expect(search).toBeHidden();
+
+    await scrollBy(page, 600);
+    await expect(header(page)).not.toBeInViewport();
+  });
+
+  test("bleibt bei offenem Menü stehen", async ({ page }) => {
+    await page.goto("/unterstuetzen");
+    await openMenu(page);
+    // The page is locked for the user; a script (or a jump) may still move it.
+    await scrollBy(page, 600);
+    await expect(header(page)).toBeInViewport();
+  });
+
+  test("der Suchknopf schließt das Menü und öffnet die Suche", async ({ page }) => {
+    await page.goto("/unterstuetzen");
+    await expect(page.locator("astro-island[ssr]:has(.c-searchbar)")).toHaveCount(0);
+    await openMenu(page);
+    await page.getByRole("banner").getByRole("button", { name: "Wort suchen" }).click();
+    await expect(page.getByRole("dialog", { name: "Schnellsuche" })).toBeVisible();
+    await expect(menuButton(page)).toHaveAttribute("aria-expanded", "false");
   });
 
   for (const { width, rail } of [
@@ -235,12 +334,10 @@ test.describe("Header beim Scrollen", () => {
 
       await scrollBy(page, -20);
       await expect(header(page)).toBeInViewport();
-      await expect.poll(async () => (await top()) - (await headerBottom(page))).toBeCloseTo(gap, 0);
+      await expect.poll(top).toBeCloseTo((await headerHeight(page)) + gap, 0);
       // The rail ends inside the window in both states, so its last entry is reachable.
-      if (rail)
-        await expect
-          .poll(async () => (await top()) + (await toc.boundingBox())!.height)
-          .toBeLessThanOrEqual(800);
+      // The poll above settled the transition: the rail ends inside the window, so its last entry is reachable.
+      if (rail) expect((await top()) + (await toc.boundingBox())!.height).toBeLessThanOrEqual(800);
     });
   }
 });
@@ -324,9 +421,13 @@ test.describe("Header: Aufbau und Markierung", () => {
       await page.waitForLoadState("load");
       await page.evaluate(() => document.querySelector("#bedeutung")!.scrollIntoView());
       await expect(header(page)).toBeInViewport();
-      const top = (await page.locator("#bedeutung").boundingBox())!.y;
-      const bar = width === 834 ? (await page.locator(".o-word-v18 > .toc").boundingBox())! : null;
-      expect(top).toBeGreaterThanOrEqual(bar ? bar.y + bar.height : await headerBottom(page));
+      // How far the target sits below what covers the top; negative while the jump is still running.
+      const clearance = async () => {
+        const top = (await page.locator("#bedeutung").boundingBox())!.y;
+        const bar = width === 834 ? (await page.locator(".o-word-v18 > .toc").boundingBox())! : null;
+        return top - (bar ? bar.y + bar.height : await headerBottom(page));
+      };
+      await expect.poll(clearance).toBeGreaterThanOrEqual(0);
     });
   }
 
@@ -344,11 +445,19 @@ test.describe("Header: Aufbau und Markierung", () => {
       await page.goto(`/themen/${slug}`);
       if ((await links.count()) > 1) break;
     }
-    test.skip((await links.count()) < 2, "the seed has no theme with two letters");
+    expect(await links.count()).toBeGreaterThan(1);
     const last = links.last();
     const letter = (await last.getAttribute("data-letter"))!;
 
     await last.click();
+    // The click marks the letter itself: wait for the jump to settle and the scroll spy to have its say.
+    await expect
+      .poll(async () => {
+        const before = await page.evaluate(() => window.scrollY);
+        await page.waitForTimeout(200);
+        return before > 0 && before === (await page.evaluate(() => window.scrollY));
+      })
+      .toBe(true);
 
     await expect(page.locator(`.abc a[data-letter="${letter}"]`).first()).toHaveAttribute(
       "aria-current",

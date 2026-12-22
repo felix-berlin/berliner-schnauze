@@ -324,7 +324,7 @@ test.describe("tablet 834px", () => {
     await open(page, WORD, 834);
     const toc = page.locator(".c-word-toc");
     await expect(toc).toBeVisible();
-    // The sticky wrapper rests at the viewport top; the bar's own 12px padding sits inside it.
+    // Scrolling down hides the header, so the sticky wrapper rests at the viewport top; the bar's padding sits inside it.
     const top = () =>
       page
         .locator(".o-word-v18 > .toc")

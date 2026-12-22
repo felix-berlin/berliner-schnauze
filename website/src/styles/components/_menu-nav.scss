@@ -69,7 +69,7 @@
     }
   }
 
-  // Breakpoint md (1024px) minus the two 20px body gutters.
+  // Breakpoint md (1024px) minus the header row's two 20px side paddings.
   @container header (inline-size >= 61.5rem) {
     .links {
       display: flex;

@@ -6,9 +6,16 @@ describe("headerLinks", () => {
     const items = [
       { link: "/anki", title: "Anki" },
       { link: "/games/berliner-oder-nicht", title: "Berliner oder nich?" },
+      { link: "/magazin", title: "Magazin" },
+      { link: "/themen", title: "Themen" },
       { link: "/wort", title: "Wort-Index" },
     ];
-    expect(headerLinks(items).map((i) => i.title)).toEqual(["Spiel", "Wort-Index"]);
+    expect(headerLinks(items).map((i) => i.title)).toEqual([
+      "Spiel",
+      "Magazin",
+      "Themen",
+      "Wort-Index",
+    ]);
   });
 });
 

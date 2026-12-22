@@ -38,7 +38,7 @@
     --_max-width: 1208px;
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3: anchors land 16px below the header (mobile, desktop)
     --_anchor: calc(var(--site-header-height) + var(--space-4));
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3: tablet anchors clear the tab bar, 72px
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3: tablet anchors clear the header and the tab bar (header + 72px)
     --_anchor-bar: calc(var(--site-header-height) + 4.5rem);
 
     display: grid;

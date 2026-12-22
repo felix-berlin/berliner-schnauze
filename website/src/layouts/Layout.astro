@@ -58,7 +58,7 @@ const footerMode = resolveFooterMode(Astro.slots.has('footer-callout'), footerCa
     <slot name='head' />
   </head>
   <body class='o-body' class:list={bodyClasses}>
-    <MainHeader transition:persist />
+    <MainHeader />
     <main class='o-content u-max-body-width' class:list={contentClasses}>
       <div id='docStart' style='position: absolute'></div>
       <slot />

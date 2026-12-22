@@ -24,8 +24,15 @@ export function initHeaderScroll(header: HTMLElement): void {
     window.dispatchEvent(new Event(HEADER_TOGGLE_EVENT));
   };
 
+  // :focus-visible alone is not enough: WebKit draws a focus restored after a tap or click that way too.
+  let pointer = false;
+  window.addEventListener("pointerdown", () => (pointer = true), { capture: true, passive: true });
+  window.addEventListener("keydown", () => (pointer = false), { capture: true });
+
   // Menu open, quick search open or keyboard focus inside: stay.
-  const held = () => header.querySelector(":popover-open, dialog[open], :focus-visible") !== null;
+  const held = () =>
+    header.querySelector(":popover-open, dialog[open]") !== null ||
+    (!pointer && header.querySelector(":focus-visible") !== null);
 
   window.addEventListener(
     "scroll",
@@ -41,7 +48,7 @@ export function initHeaderScroll(header: HTMLElement): void {
   );
 
   header.addEventListener("focusin", (event) => {
-    if ((event.target as Element).matches(":focus-visible")) set(false);
+    if (!pointer && (event.target as Element).matches(":focus-visible")) set(false);
   });
 
   // The header is persisted across navigations: show it and forget the old page's position.

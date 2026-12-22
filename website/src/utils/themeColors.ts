@@ -1,2 +1,2 @@
 /** Browser chrome colour (`<meta name="theme-color">`) per scheme. Shared by the inline script and the store. */
-export const THEME_COLORS = { dark: "#2b333b", light: "#fad0b0" } as const;
+export const THEME_COLORS = { dark: "#1b2127", light: "#efe6db" } as const;

@@ -163,7 +163,8 @@ const measureTocTop = (): void => {
 };
 useEventListener(globalThis.window, "scroll", syncTocTop, { passive: true });
 useEventListener(globalThis.window, "resize", measureTocTop, { passive: true });
-// The header comes or goes: the offset changes at once without motion, at the end of the transition with it.
+// Measure again when the header hides or shows: at once (reduced motion), and on transitionend, once the rail
+// has moved.
 useEventListener(globalThis.window, HEADER_TOGGLE_EVENT, measureTocTop);
 useEventListener(
   () => root.value?.closest<HTMLElement>(".o-word-v18 > .toc"),

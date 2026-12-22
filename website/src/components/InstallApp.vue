@@ -8,8 +8,7 @@
       disabled: showButton,
       placement: 'top',
     }"
-    class="c-install-button"
-    :class="{ 'c-button': !plain }"
+    :class="{ 'c-install-button c-button': !plain }"
     :disabled="!showButton"
     data-track-content
     data-content-name="PWA Install Prompt"
@@ -36,7 +35,7 @@ import { ref } from "vue";
 export interface InstallAppProps {
   hideIfInstalled?: boolean;
   showText?: boolean;
-  /** Without the button look, for a text row (main menu). */
+  /** No classes of its own, for a text row: the parent styles it (a `c-` root would end the parent's @scope). */
   plain?: boolean;
 }
 

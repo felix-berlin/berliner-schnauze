@@ -56,6 +56,20 @@ describe("initHeaderScroll", () => {
     expect(hidden()).toBe(false);
   });
 
+  it("is not held by a focus that followed a tap or click", () => {
+    header.querySelector = ((selector: string) =>
+      selector === ":focus-visible" ? document.body : null) as typeof header.querySelector;
+    scrollTo(400);
+    expect(hidden()).toBe(false);
+    window.dispatchEvent(new Event("pointerdown"));
+    scrollTo(500);
+    expect(hidden()).toBe(true);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));
+    scrollTo(490);
+    scrollTo(600);
+    expect(hidden()).toBe(false);
+  });
+
   it("returns for keyboard focus only", () => {
     const button = document.createElement("button");
     header.append(button);

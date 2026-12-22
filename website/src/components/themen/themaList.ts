@@ -110,6 +110,7 @@ export const initThemaList = (): void => {
     nav.querySelector("[data-cur-count]")!.textContent = formatCount(count);
     nav.querySelector("[data-cur-unit]")!.textContent = count === 1 ? "Wort" : "Wörter";
   };
+  // The real height, not --site-header-offset: jump targets are padded by it (kopf-v1 DECISIONS 5).
   const headerHeight = () =>
     Number.parseFloat(getComputedStyle(html).getPropertyValue("--site-header-height")) || 0;
   const pickCurrent = (): string => {

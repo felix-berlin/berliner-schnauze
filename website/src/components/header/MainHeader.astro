@@ -9,7 +9,8 @@ const isIndex = /^\/(index(\.html)?)?$/.test(Astro.url.pathname);
 const mainMenuItems = await fetchMenu('main');
 ---
 
-<header class='o-header js-site-header'>
+<!-- Persisted here: a directive on the component tag in the layout never reaches the element. -->
+<header class='o-header js-site-header' transition:persist='site-header'>
   <div class='o-header-inner'>
     <a class='o-logo-link' href='/'>Berliner Schnauze</a>
 
@@ -38,7 +39,8 @@ const mainMenuItems = await fetchMenu('main');
   import { initHeaderScroll } from '@utils/headerScroll.ts';
 
   // Runs once: the header is `transition:persist`ed, so the element (and its observers)
-  // survive client-side navigations. Pages read --site-header-height for sticky offsets.
+  // survive client-side navigations. Jump targets read --site-header-height, sticky parts
+  // --site-header-offset (utils/headerScroll.ts).
   function syncHeaderHeight() {
     const header = document.querySelector<HTMLElement>('.js-site-header');
     if (!header) return;

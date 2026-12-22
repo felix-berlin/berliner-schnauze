@@ -151,6 +151,12 @@ describe("MainMenu.vue", () => {
     expect(wrapper.find(".words a[href='/wort']").attributes("aria-current")).toBeUndefined();
   });
 
+  it("closes before a navigation swaps the page", async () => {
+    await mountMenu();
+    document.dispatchEvent(new Event("astro:before-swap"));
+    expect(hide).toHaveBeenCalledOnce();
+  });
+
   it("closes on a link, not on other clicks", async () => {
     const wrapper = await mountMenu();
     await wrapper.find(".split").trigger("click");

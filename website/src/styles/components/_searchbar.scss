@@ -2,7 +2,7 @@
 @use "@sass-butler/mixins" as butler-mx;
 
 // The header's quick search trigger: a 46px symbol below 808px (container "site-header"), a field-like
-// button from there on. Parts: .icon, .label, .slash.
+// button from there on. Parts: svg, .label, .slash.
 @include mx.component("searchbar") {
   :scope {
     --_size: 46px; // SPEC C: symbol button, no token

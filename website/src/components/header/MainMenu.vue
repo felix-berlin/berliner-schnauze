@@ -149,6 +149,8 @@ function onToggle(open: boolean) {
   isOpen = open;
   if (open) path.value = location.pathname;
 }
+// Back and forward navigate without a click in the menu: it would stay over the new page.
+useEventListener(defaultDocument, "astro:before-swap", () => popover.value?.hide());
 useEventListener(defaultDocument, "astro:page-load", () => {
   path.value = location.pathname;
 });

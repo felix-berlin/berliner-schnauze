@@ -54,6 +54,7 @@
       min-inline-size: var(--_letter);
       block-size: var(--size-tap-target);
       border-radius: var(--radius-xs);
+      outline-offset: -2px; // the scrolling list would clip a ring outside the letter
       font-family: var(--font-condensed);
       font-size: 1.375rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC D1
       font-weight: 800;

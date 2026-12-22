@@ -30,7 +30,7 @@ describe("darkMode store", () => {
     setDarkMode(true);
     expect(document.documentElement.classList.contains("dark")).toBe(true);
     expect(document.documentElement.style.colorScheme).toBe("dark");
-    expect(metaThemeColor.getAttribute("content")).toBe("#2b333b");
+    expect(metaThemeColor.getAttribute("content")).toBe("#1b2127");
   });
 
   it("setDarkMode(false) removes dark, sets colorScheme light, sets light meta", async () => {
@@ -40,7 +40,7 @@ describe("darkMode store", () => {
     setDarkMode(false);
     expect(document.documentElement.classList.contains("dark")).toBe(false);
     expect(document.documentElement.style.colorScheme).toBe("light");
-    expect(metaThemeColor.getAttribute("content")).toBe("#fad0b0");
+    expect(metaThemeColor.getAttribute("content")).toBe("#efe6db");
   });
 
   it("setDarkMode(null) with system dark preference resolves to dark", async () => {
