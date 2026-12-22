@@ -80,6 +80,9 @@ beforeAll(async () => {
         addPostImages: true,
         writeChangelog: true,
         readChangelog: true,
+        createRedirectsBulk: true,
+        updateWordsBulk: true,
+        mergeWords: true,
       },
     },
   });
@@ -171,6 +174,9 @@ describe("mcp endpoint", () => {
         "addPostImages",
         "writeChangelog",
         "readChangelog",
+        "createRedirectsBulk",
+        "updateWordsBulk",
+        "mergeWords",
         "findHome",
         "findWordPage",
         "findAnki",
@@ -793,6 +799,9 @@ describe("mcp read access", () => {
         "addPostImages",
         "writeChangelog",
         "readChangelog",
+        "createRedirectsBulk",
+        "updateWordsBulk",
+        "mergeWords",
       ])
         expect(flags["payload-mcp-tool"]?.[tool] ?? null).toBe(false);
     } finally {

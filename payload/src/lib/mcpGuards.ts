@@ -1,3 +1,9 @@
+const integers = (list: unknown): number[] | undefined =>
+  Array.isArray(list) ? list.filter((x): x is number => Number.isInteger(x)) : undefined;
+/** The object entries of an argument list; the arguments are logged before their schema is checked. */
+const rows = (list: unknown): Record<string, unknown>[] | undefined =>
+  Array.isArray(list) ? list.filter((x) => typeof x === "object" && x !== null) : undefined;
+
 /**
  * `onEvent` of the MCP handler as one audit line, or `null` for events not worth a line. Only the metadata is logged
  * (method, tool, document ids, status, duration), never the tool arguments: they hold the documents themselves.
@@ -13,7 +19,14 @@ export const mcpAuditLine = (event: unknown): string | null => {
     result?: {
       params?: {
         name?: unknown;
-        arguments?: { id?: unknown; collection?: unknown; ids?: unknown; global?: unknown };
+        arguments?: {
+          id?: unknown;
+          collection?: unknown;
+          ids?: unknown;
+          global?: unknown;
+          merges?: unknown;
+          updates?: unknown;
+        };
       };
     };
     error?: unknown;
@@ -29,7 +42,12 @@ export const mcpAuditLine = (event: unknown): string | null => {
     collection: args?.collection,
     global: args?.global,
     // integers only (ids of the batch tools), so no document content can slip into the log
-    ids: Array.isArray(args?.ids) ? args.ids.filter(Number.isInteger) : undefined,
+    ids: integers(args?.ids),
+    updates: integers(rows(args?.updates)?.map((u) => u.id)),
+    merges: rows(args?.merges)?.map((m) => ({
+      target: integers([m.target])?.[0],
+      duplicates: integers(m.duplicates),
+    })),
     status: e.status,
     ms: e.duration,
     requestId: e.requestId,

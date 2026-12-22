@@ -59,39 +59,57 @@ export const orNull = (error: unknown) => {
 const MAX_SYSTEM_FAILURES = 3;
 
 /**
- * Runs `fn` for each id with its own local request: the MCP-only guards (`mcpDraftOnly`, `mcpUpdateDraftOnly`,
+ * Runs `run` for each item with its own local request: the MCP-only guards (`mcpDraftOnly`, `mcpUpdateDraftOnly`,
  * `notOverMcp`, `mcpKeepCredits`) must not apply, or a publish would save the credit-stripped MCP view of the draft.
- * Each doc commits on its own, so one failing id leaves the others done. Ids are de-duplicated.
+ * Each item commits on its own, so one failing item leaves the others done; `fail` builds its result.
  */
-export const forEachDoc = async (
+export const forEachItem = async <Item, Result>(
   req: PayloadRequest,
   op: string,
-  ids: number[],
-  fn: (local: PayloadRequest, id: number) => Promise<DocResult>,
-): Promise<DocResult[]> => {
+  items: Iterable<Item>,
+  label: (item: Item) => string,
+  run: (local: PayloadRequest, item: Item) => Promise<Result>,
+  fail: (item: Item, error: string) => Result,
+): Promise<Result[]> => {
   if (!req.user) throw new APIError("Nicht angemeldet.", 401);
-  const results: DocResult[] = [];
+  const results: Result[] = [];
   let systemFailures = 0;
-  // One doc after another: publishes run slug, redirect and IndexNow hooks that must not race each other.
-  for (const id of new Set(ids)) {
+  // One item after another: publishes run slug, redirect and IndexNow hooks that must not race each other.
+  for (const item of items) {
     if (systemFailures >= MAX_SYSTEM_FAILURES) {
-      results.push({ id, ok: false, error: "abgebrochen nach wiederholten Systemfehlern" });
+      results.push(fail(item, "abgebrochen nach wiederholten Systemfehlern"));
       continue;
     }
     // oxlint-disable-next-line no-await-in-loop -- sequential on purpose, see above
     const local = await createLocalReq({ user: req.user }, req.payload);
     try {
       // oxlint-disable-next-line no-await-in-loop -- sequential on purpose, see above
-      results.push(await fn(local, id));
+      results.push(await run(local, item));
       systemFailures = 0;
     } catch (error) {
-      const { message, system } = describeError(req, `${op} id=${id}`, error);
+      const { message, system } = describeError(req, `${op} ${label(item)}`, error);
       if (system) systemFailures += 1;
-      results.push({ id, ok: false, error: message });
+      results.push(fail(item, message));
     }
   }
   return results;
 };
+
+/** `forEachItem` over document ids; ids are de-duplicated. */
+export const forEachDoc = (
+  req: PayloadRequest,
+  op: string,
+  ids: number[],
+  fn: (local: PayloadRequest, id: number) => Promise<DocResult>,
+): Promise<DocResult[]> =>
+  forEachItem<number, DocResult>(
+    req,
+    op,
+    new Set(ids),
+    (id) => `id=${id}`,
+    fn,
+    (id, error) => ({ id, ok: false, error }),
+  );
 
 /**
  * Validation and access errors are about the doc and safe to show; anything else stays in the cms log and reaches the
@@ -107,24 +125,30 @@ export const describeError = (req: PayloadRequest, what: string, error: unknown)
 export const NOT_FOUND = "nicht gefunden oder im Papierkorb";
 const SCHEDULED = "geplante (Un-)Veröffentlichung vorhanden: erst im Admin entfernen";
 
-/** Publishes the stored latest draft of each doc as is (no data from the model). */
-export const publishDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
-  forEachDoc(req, "publishDocs", ids, async (local, id) => {
-    const latest = await local.payload
-      .findByID({ collection, id, draft: true, overrideAccess: false, req: local })
-      .catch(orNull);
-    if (!latest) return { id, ok: false, error: NOT_FOUND };
-    if (await hasSchedule(local, collection, id)) return { id, ok: false, error: SCHEDULED };
-    const doc = await local.payload.update({
-      collection,
-      id,
-      data: { ...latest, _status: "published" } as never,
-      draft: false,
-      overrideAccess: false,
-      req: local,
-    });
-    return { id, ok: true, status: "published", url: liveHref(collection, doc) };
+/** Publishes the stored latest draft of one doc as is (no data from the model). */
+export const publishOne = async (
+  local: PayloadRequest,
+  collection: DocCollection,
+  id: number,
+): Promise<DocResult> => {
+  const latest = await local.payload
+    .findByID({ collection, id, draft: true, overrideAccess: false, req: local })
+    .catch(orNull);
+  if (!latest) return { id, ok: false, error: NOT_FOUND };
+  if (await hasSchedule(local, collection, id)) return { id, ok: false, error: SCHEDULED };
+  const doc = await local.payload.update({
+    collection,
+    id,
+    data: { ...latest, _status: "published" } as never,
+    draft: false,
+    overrideAccess: false,
+    req: local,
   });
+  return { id, ok: true, status: "published", url: liveHref(collection, doc) };
+};
+
+export const publishDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
+  forEachDoc(req, "publishDocs", ids, (local, id) => publishOne(local, collection, id));
 
 /** Takes each published doc off the site (back to draft); a doc that is not live is reported, not touched. */
 export const unpublishDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
@@ -148,23 +172,29 @@ export const unpublishDocs = (req: PayloadRequest, collection: DocCollection, id
   });
 
 /** Soft delete: the doc leaves the site and the admin lists but stays restorable (no permanent delete over MCP). */
-export const trashDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
-  forEachDoc(req, "trashDocs", ids, async (local, id) => {
-    const doc = await local.payload
-      .findByID({ collection, id, draft: false, overrideAccess: false, req: local })
-      .catch(orNull);
-    if (!doc) return { id, ok: false, error: NOT_FOUND };
-    // Without the stored doc as data, Payload merges onto the newest draft and a live doc would come back as that draft.
-    await local.payload.update({
-      collection,
-      id,
-      data: { ...doc, deletedAt: new Date().toISOString() } as never,
-      draft: false,
-      overrideAccess: false,
-      req: local,
-    });
-    return { id, ok: true, status: "trashed", url: null };
+export const trashOne = async (
+  local: PayloadRequest,
+  collection: DocCollection,
+  id: number,
+): Promise<DocResult> => {
+  const doc = await local.payload
+    .findByID({ collection, id, draft: false, overrideAccess: false, req: local })
+    .catch(orNull);
+  if (!doc) return { id, ok: false, error: NOT_FOUND };
+  // Without the stored doc as data, Payload merges onto the newest draft and a live doc would come back as that draft.
+  await local.payload.update({
+    collection,
+    id,
+    data: { ...doc, deletedAt: new Date().toISOString() } as never,
+    draft: false,
+    overrideAccess: false,
+    req: local,
   });
+  return { id, ok: true, status: "trashed", url: null };
+};
+
+export const trashDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
+  forEachDoc(req, "trashDocs", ids, (local, id) => trashOne(local, collection, id));
 
 /** Brings trashed docs back with the status they had. */
 export const restoreDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>

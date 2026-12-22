@@ -1,4 +1,3 @@
-import type { PostgresAdapter } from "@payloadcms/db-postgres";
 import type {
   CollectionBeforeChangeHook,
   CollectionBeforeOperationHook,
@@ -10,6 +9,7 @@ import { APIError } from "payload";
 
 import type { Suggestion } from "../payload-types";
 
+import { requestDb } from "../lib/requestDb";
 import { findSlugHolder } from "../lib/slugHolder";
 import { compactSources } from "../lib/sources";
 import {
@@ -91,11 +91,9 @@ const moreWordFields = (d: MoreFieldsSource) => {
  * comments and feedback hold `KEY SHARE` locks on the word through their foreign keys.
  */
 const lockWord = async (req: PayloadRequest, id: number): Promise<void> => {
-  const db = req.payload.db as unknown as PostgresAdapter;
-  const session = req.transactionID ? db.sessions?.[await req.transactionID]?.db : undefined;
-  await (session ?? db.drizzle).execute(
-    sql`select id from words where id = ${id} for no key update`,
-  );
+  await (
+    await requestDb(req)
+  ).execute(sql`select id from words where id = ${id} for no key update`);
 };
 
 /**

@@ -30,7 +30,9 @@
       "mcp__payload__trashDocs",
       "mcp__payload__restoreDocs",
       "mcp__payload__publishGlobal",
-      "mcp__payload__createRedirects"
+      "mcp__payload__createRedirects",
+      "mcp__payload__createRedirectsBulk",
+      "mcp__payload__mergeWords"
     ],
     "deny": [
       "Read(./.env)",

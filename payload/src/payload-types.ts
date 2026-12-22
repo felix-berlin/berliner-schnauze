@@ -1289,6 +1289,18 @@ export interface PayloadMcpApiKey {
      * Nutzer-Changelog einer version lesen (neuester Entwurf, sonst Live-Fassung) mit dem Text als Markdown, z. B. um ihn zu überarbeiten und mit writeChangelog zurückzuschreiben. status: draft | published.
      */
     readChangelog?: boolean | null;
+    /**
+     * Legt bis zu 100 dauerhafte Weiterleitungen (301) auf einmal an, sofort live. redirects = [{ from: "/wort/alt", to: { collection: "words" | "posts" | "themen" | "pages", id } oder { url: "/interner/pfad" } }]. Ein Ergebnis pro Eintrag; ein Pfad mit gleicher Weiterleitung zählt als erledigt (status "exists"), mit anderem Ziel wird er abgelehnt. Greift nur bei einem 404. Nur nach ausdrücklicher Freigabe der Liste durch den Owner. Für Dubletten von Wörtern mergeWords nehmen, das legt sie selbst an.
+     */
+    createRedirectsBulk?: boolean | null;
+    /**
+     * Ändert bis zu 50 Wörter auf einmal, nur als Entwurf (live erst mit publishDocs oder mergeWords nach Freigabe). updates = [{ id, set?, append? }]. set ersetzt Felder (Listen komplett), append hängt Zeilen an die Liste des neuesten Entwurfs an und überspringt vorhandene: zum Ergänzen immer append nehmen. translations sind einfache Texte, facts[].text ist Klartext (Leerzeile = neuer Absatz), themen und wordTypes sind ids. Ein Ergebnis pro Wort.
+     */
+    updateWordsBulk?: boolean | null;
+    /**
+     * Legt Dubletten live zu einem Wort zusammen, bis zu 50 Gruppen: merges = [{ target, duplicates: [ids] }]. Vorher den zusammengeführten Inhalt als Entwurf ins Hauptwort schreiben (updateWordsBulk): Texte werden hier nicht kombiniert. Je Gruppe, alles oder nichts: veröffentlicht den neuesten Entwurf des Hauptworts, hängt Jeschichten, Bewertungen, Meldungen, Tagesstatistik und Verweise (verwandte Wörter, Verkleinerungsform, Startseite, Vorschläge) um, leitet die alten Adressen weiter und legt die Dubletten in den Papierkorb. Dubletten im Papierkorb sind erlaubt (holt ihre Daten nach). restoreDocs bringt nur das Wort zurück, nicht die umgehängten Daten. Nur nach ausdrücklicher Freigabe genau dieser Gruppen durch den Owner.
+     */
+    mergeWords?: boolean | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -2138,6 +2150,9 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         addPostImages?: T;
         writeChangelog?: T;
         readChangelog?: T;
+        createRedirectsBulk?: T;
+        updateWordsBulk?: T;
+        mergeWords?: T;
       };
   updatedAt?: T;
   createdAt?: T;
