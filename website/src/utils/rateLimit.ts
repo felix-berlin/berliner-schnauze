@@ -40,8 +40,8 @@ const RULES: Rule[] = [
   // A daily cap per IP lives in the route.
   { max: 60, method: "POST", prefix: "/api/word-pulse", windowMs: 60_000 },
   { max: 60, method: "GET", prefix: "/api/trending", windowMs: 60_000 },
-  // A search with a query skips the page cache (~20 ms of CPU each); the live search in the browser never asks the server.
-  { max: 60, prefix: "/wort", query: true, windowMs: 60_000 },
+  // A query skips the page cache; the live search in the browser never asks the server. Generous: a school shares one address.
+  { max: 120, prefix: "/wort", query: true, windowMs: 60_000 },
 ];
 
 // shortcut: in memory, one process; a second web container would need a shared store.

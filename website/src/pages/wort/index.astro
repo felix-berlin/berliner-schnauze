@@ -9,7 +9,7 @@ import { fetchAllThemen } from "@services/payload/themen.ts";
 import { getTrendRanks } from "@services/payload/trending.ts";
 import { pickWordOfTheDay } from "@utils/wordOfTheDay.ts";
 
-// Awaiting here holds back the shell; the data is memoized (60 s / 5 min), so only the first request per window pays.
+// Awaiting here holds back the shell; the data is memoized, so only the first load (after a start or a CMS edit) blocks.
 const [entries, themen, trendRanks] = await Promise.all([
   getSearchIndexEntries(),
   fetchAllThemen(),

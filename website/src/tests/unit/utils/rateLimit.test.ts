@@ -20,7 +20,7 @@ describe("rateLimit", () => {
   });
 
   it("limits the server-side search only with a query, never the word pages", () => {
-    expect(rateLimitRule("/wort", "GET", "?q=kiez")?.max).toBe(60);
+    expect(rateLimitRule("/wort", "GET", "?q=kiez")?.max).toBe(120);
     expect(rateLimitRule("/wort", "GET", "")).toBeUndefined();
     expect(rateLimitRule("/wort/wat", "GET", "?ref=x")).toBeUndefined();
   });

@@ -123,7 +123,7 @@ server.listen(port, process.env.HOST ?? "0.0.0.0", () => {
     .then(() => warm("/"))
     .then(() => warm("/wort"))
     .then(() => warm("/wort?q=kiez"))
-    .catch(() => {});
+    .catch((error) => console.warn("[warm-up] failed:", error));
 });
 
 // Node as PID 1 ignores SIGTERM by default; without this `docker stop` waits 10 s.

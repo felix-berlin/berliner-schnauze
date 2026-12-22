@@ -1,5 +1,5 @@
 const BATCH = 25;
-/** Longest stretch of work before other work gets a turn; well under the 50 ms of a long task. */
+/** Other work gets a turn after about this much; well under the 50 ms of a long task. */
 const SLICE_MS = 12;
 
 /** `scheduler.yield` continues ahead of other queued tasks; without it (Safari, Node) a timer does. */

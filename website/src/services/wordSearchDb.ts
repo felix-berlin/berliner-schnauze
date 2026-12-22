@@ -67,8 +67,7 @@ const tokenizerConfig = {
 
 /**
  * Builds the Orama DB from index entries (extra entry fields are ignored by the schema). In slices: in one piece it
- * blocked a mid-range phone for ~1.5 s and every request of the server for ~400 ms. Orama's own `timeout` option
- * does not help, it blocks the thread while it waits.
+ * froze phones for over a second. Orama's own `timeout` option does not help, it blocks the thread while it waits.
  */
 export async function buildWordDb(entries: OramaSearchIndex[]): Promise<WordDb> {
   const db = create({ components: { tokenizer: tokenizerConfig }, schema: wordSchema });

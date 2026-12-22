@@ -167,10 +167,14 @@ describe("runSearch", () => {
 });
 
 describe("runSearch without a full-text index", () => {
-  it("lists and filters all words when there is no query", async () => {
-    const state = st({ themes: ["b"] });
-    expect(await runSearch(undefined, entries, state, ctx)).toEqual(
-      await runSearch(db, entries, state, ctx),
+  it("filters when there is no query and refuses one", async () => {
+    const { rows, total } = await runSearch(undefined, entries, st({ themes: ["b"] }), ctx);
+    expect(total).toBe(1);
+    expect(rows.flatMap((r) => (r.kind === "hit" ? [r.hit.entry.slug] : []))).toEqual([
+      "zappelbude",
+    ]);
+    await expect(runSearch(undefined, entries, st({ q: "zappel" }), ctx)).rejects.toThrow(
+      "needs the word db",
     );
   });
 });

@@ -109,7 +109,7 @@ export const fetchWordPage = async (
 
   const now = new Date();
   const ref = toWordRef(word);
-  const refs = await fetchWordRefs(); // memoized per words array: wordHelper keys its indexes on it
+  const refs = await fetchWordRefs(); // memoized per words array: wordHelper and slugIndex key their indexes on it
   const { after, before } = alphabeticNeighbors(refs, ref, 1);
   const [stories, trend, promptTemplate, affiliate, poll] = await Promise.all([
     soft("stories", NO_STORIES, () => fetchStories(word.id, 1)),
@@ -124,8 +124,8 @@ export const fetchWordPage = async (
   const moreBooks = pickMoreBooks(affiliate.books, book);
   const disclosure = book?.href ? disclosureFor(book.href, affiliate.disclaimers) : undefined;
   const { day, month, year } = berlinParts(now);
-  // The CMS hook stored only parts that are dictionary words (decomposeCompoundWord); a part with an entry of its own links.
   const pos = resolvePos(word.wordTypes[0]?.name, word.derived.nlpTags)?.pos ?? "";
+  // The CMS hook stored only parts that are dictionary words (decomposeCompoundWord); a part with an entry of its own links.
   const decomposition = decompositionRow(
     word.derived.decomposition ?? [],
     (part) => {
