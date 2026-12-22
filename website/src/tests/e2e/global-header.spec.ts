@@ -1,8 +1,9 @@
-import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { type Page, expect, test } from "@playwright/test";
 
 import { dismissToasts } from "./helpers";
 
-const menuButton = (page: import("@playwright/test").Page) =>
+const menuButton = (page: Page) =>
   page.getByRole("banner").getByRole("button", { exact: true, name: "Menü" });
 
 test.describe("Header", () => {
@@ -46,8 +47,11 @@ test.describe("Header", () => {
 
     await menuButton(page).click();
     await expect(menuButton(page)).toHaveAttribute("aria-expanded", "true");
-    // MainMenu passes :offset="13"; the panel gap must follow it, not the 8px default.
-    await expect(page.locator("#dropdown-main-menu")).toHaveCSS("margin-top", "13px");
+    // Full width, directly under the header.
+    const header = (await page.getByRole("banner").locator(".o-header-inner").boundingBox())!;
+    const panel = (await page.locator("#dropdown-main-menu").boundingBox())!;
+    expect(panel.x).toBe(0);
+    expect(Math.abs(panel.y - (header.y + header.height + 1))).toBeLessThanOrEqual(1);
     for (const [name, href] of [
       [/Berliner oder nicht/, "/games/berliner-oder-nicht"],
       ["Magazin", "/magazin"],
@@ -73,5 +77,282 @@ test.describe("Header", () => {
 
     await expect(page).toHaveURL(/\/wort$/, { timeout: 15_000 });
     await expect(menuButton(page)).toHaveAttribute("aria-expanded", "false");
+  });
+});
+
+const panel = (page: Page) => page.locator("#dropdown-main-menu");
+const header = (page: Page) => page.locator(".o-header");
+const headerBottom = async (page: Page) => {
+  const box = (await header(page).boundingBox())!;
+  return box.y + box.height;
+};
+const scrollBy = (page: Page, y: number) =>
+  page.evaluate((dy) => window.scrollBy({ behavior: "instant", top: dy }), y);
+
+/** Opens the menu once the island is hydrated. */
+const openMenu = async (page: Page) => {
+  await expect(page.locator("astro-island[ssr]:has(.c-header-control)")).toHaveCount(0);
+  await menuButton(page).click();
+  await expect(panel(page).getByRole("navigation", { name: "Hauptmenü" })).toBeVisible();
+};
+
+test.describe("Hauptmenü", () => {
+  test.beforeEach(async ({ page }) => {
+    await dismissToasts(page);
+  });
+
+  test("Escape schließt und gibt den Fokus an „Menü“ zurück", async ({ page }) => {
+    await page.goto("/magazin");
+    await openMenu(page);
+    await panel(page).getByRole("link", { exact: true, name: "A" }).focus();
+
+    await page.keyboard.press("Escape");
+
+    await expect(menuButton(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(menuButton(page)).toBeFocused();
+  });
+
+  test("Klick neben das Menü und auf „Menü“ schließt", async ({ page }) => {
+    await page.goto("/magazin");
+    await openMenu(page);
+    const box = (await panel(page).boundingBox())!;
+
+    // On the dimmed backdrop below the sheet.
+    await page.mouse.click(20, box.y + box.height + 20);
+    await expect(menuButton(page)).toHaveAttribute("aria-expanded", "false");
+
+    await openMenu(page);
+    await menuButton(page).click();
+    await expect(menuButton(page)).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("Buchstabe auf /wort filtert und schließt das Menü", async ({ page }) => {
+    await page.goto("/wort");
+    await openMenu(page);
+
+    await panel(page).getByRole("link", { exact: true, name: "A" }).click();
+
+    await expect(page).toHaveURL(/\/wort\?buchstabe=a$/);
+    await expect(menuButton(page)).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("Alphabet ist eine Tab-Station mit Pfeiltasten", async ({ page }) => {
+    await page.goto("/magazin");
+    await openMenu(page);
+    const letter = (name: string) => panel(page).getByRole("link", { exact: true, name });
+
+    await letter("A").focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(letter("B")).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(letter("Z")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(panel(page).getByRole("link", { name: /Wort.Index/ })).toBeFocused();
+  });
+
+  test("„/“ tauscht Menü gegen Suche, die Seite scrollt danach wieder", async ({ page }) => {
+    await page.goto("/magazin");
+    await openMenu(page);
+    await expect(page.locator("html")).toHaveCSS("overflow", "hidden");
+
+    await page.keyboard.press("/");
+    await expect(page.getByRole("dialog", { name: "Schnellsuche" })).toBeVisible();
+    await expect(menuButton(page)).toHaveAttribute("aria-expanded", "false");
+
+    await page.keyboard.press("Escape");
+    await expect(page.locator("html")).not.toHaveCSS("overflow", "hidden");
+  });
+
+  test("bei 1280 × 480 ist alles erreichbar, die Seite dahinter steht", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "needs a mouse wheel (not supported in mobile WebKit)");
+    await page.setViewportSize({ height: 480, width: 1280 });
+    await page.goto("/magazin");
+    await openMenu(page);
+
+    const box = (await panel(page).boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(481);
+    await panel(page).getByRole("radio", { name: "Dunkel" }).focus();
+    await expect(panel(page).getByTitle("Dunkel")).toBeInViewport();
+    await page.mouse.wheel(0, 600);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test("kein waagerechtes Scrollen bei 320px, offen und zu", async ({ page }) => {
+    await page.setViewportSize({ height: 640, width: 320 });
+    await page.goto("/magazin");
+    const overflow = () =>
+      page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(await overflow()).toBeLessThanOrEqual(0);
+    await openMenu(page);
+    expect(await overflow()).toBeLessThanOrEqual(0);
+    expect(await panel(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  });
+});
+
+test.describe("Header beim Scrollen", () => {
+  test.beforeEach(async ({ page }) => {
+    await dismissToasts(page);
+  });
+
+  test("weg beim Runterscrollen, sofort da beim Hochscrollen", async ({ page }) => {
+    await page.goto("/unterstuetzen");
+    await expect(header(page)).toBeInViewport();
+
+    await scrollBy(page, 600);
+    await expect(header(page)).not.toBeInViewport();
+    await scrollBy(page, -10);
+    await expect(header(page)).toBeInViewport();
+  });
+
+  test("Tastaturfokus holt ihn zurück", async ({ page }) => {
+    await page.goto("/unterstuetzen");
+    await scrollBy(page, 600);
+    await expect(header(page)).not.toBeInViewport();
+
+    await page.getByRole("banner").getByRole("link", { name: "Berliner Schnauze" }).focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(header(page)).toBeInViewport();
+  });
+
+  for (const { width, rail } of [
+    { rail: false, width: 834 },
+    { rail: true, width: 1280 },
+  ]) {
+    test(`Wortseite ${width}px: Verzeichnis rückt mit dem Header`, async ({ page }) => {
+      await page.setViewportSize({ height: 800, width });
+      await page.goto("/wort/abjang");
+      const toc = page.locator(".o-word-v18 > .toc");
+      const top = async () => (await toc.boundingBox())!.y;
+      const gap = rail ? 16 : 0;
+
+      await scrollBy(page, 900);
+      await expect(header(page)).not.toBeInViewport();
+      await expect.poll(top).toBeCloseTo(gap, 0);
+
+      await scrollBy(page, -20);
+      await expect(header(page)).toBeInViewport();
+      await expect.poll(async () => (await top()) - (await headerBottom(page))).toBeCloseTo(gap, 0);
+      // The rail ends inside the window in both states, so its last entry is reachable.
+      if (rail)
+        await expect
+          .poll(async () => (await top()) + (await toc.boundingBox())!.height)
+          .toBeLessThanOrEqual(800);
+    });
+  }
+});
+
+for (const scheme of ["light", "dark"] as const) {
+  for (const width of [390, 834, 1280]) {
+    test(`Header und Menü ohne axe-Befund (${scheme}, ${width}px)`, async ({ page }) => {
+      await dismissToasts(page);
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      await page.setViewportSize({ height: 800, width });
+      await page.goto("/magazin");
+      const scan = async () =>
+        (await new AxeBuilder({ page }).include(".o-header").analyze()).violations;
+
+      expect(await scan()).toEqual([]);
+      await openMenu(page);
+      expect(await scan()).toEqual([]);
+    });
+  }
+}
+
+test.describe("Header: Aufbau und Markierung", () => {
+  test.beforeEach(async ({ page }) => {
+    await dismissToasts(page);
+  });
+
+  const marked = (page: Page) => page.getByRole("banner").locator(".js-header-link[aria-current]");
+
+  test("Direktlinks ab 1024px mit „Spiel“, darunter keine", async ({ page }) => {
+    await page.setViewportSize({ height: 800, width: 1280 });
+    await page.goto("/magazin");
+    const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
+    await expect(nav.getByRole("link", { name: "Spiel" })).toBeVisible();
+    await page.setViewportSize({ height: 800, width: 834 });
+    await expect(nav).toBeHidden();
+  });
+
+  test("Markierung auf Unterseiten und nach Client-Navigation, nicht bei /wort-vorschlagen", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 800, width: 1280 });
+    await page.goto("/wort/anmachen");
+    await expect(marked(page)).toHaveAttribute("href", "/wort");
+    await expect(marked(page)).toHaveAttribute("aria-current", "true");
+
+    await page.getByRole("banner").getByRole("link", { name: "Magazin" }).click();
+    await expect(marked(page)).toHaveAttribute("href", "/magazin");
+    await expect(marked(page)).toHaveAttribute("aria-current", "page");
+
+    await page.goto("/wort-vorschlagen");
+    await expect(marked(page)).toHaveCount(0);
+  });
+
+  test("„Wort vorschlagen“ im Menü führt auf die Seite, nicht ins Modal", async ({ page }) => {
+    await page.goto("/magazin");
+    await openMenu(page);
+
+    await panel(page).getByRole("link", { name: "Wort vorschlagen" }).click();
+
+    await expect(page).toHaveURL(/\/wort-vorschlagen$/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
+  test("reduzierte Bewegung: keine Übergänge", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ height: 800, width: 1280 });
+    await page.goto("/wort/abjang");
+    // base/_reset caps every transition at 0.01ms under reduced motion.
+    const seconds = (selector: string) =>
+      page.locator(selector).evaluate((el) => parseFloat(getComputedStyle(el).transitionDuration));
+    expect(await seconds(".o-header")).toBeLessThan(0.001);
+    expect(await seconds(".o-word-v18 > .toc")).toBeLessThan(0.001);
+  });
+
+  for (const width of [390, 834, 1280]) {
+    test(`Sprungziele auf der Wortseite liegen frei (${width}px)`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize({ height: 800, width });
+      // Jumping up shows the header: the target must clear it (and the tab bar).
+      await page.goto("/wort/abjang#analyse");
+      await page.waitForLoadState("load");
+      await page.evaluate(() => document.querySelector("#bedeutung")!.scrollIntoView());
+      await expect(header(page)).toBeInViewport();
+      const top = (await page.locator("#bedeutung").boundingBox())!.y;
+      const bar = width === 834 ? (await page.locator(".o-word-v18 > .toc").boundingBox())! : null;
+      expect(top).toBeGreaterThanOrEqual(bar ? bar.y + bar.height : await headerBottom(page));
+    });
+  }
+
+  test("Themenseite: der angesprungene Buchstabe ist der markierte", async ({ page }) => {
+    await page.setViewportSize({ height: 500, width: 1280 });
+    const links = page.locator(".abc a[data-letter]:visible");
+    // The first seeded theme with two letters or more.
+    for (const slug of [
+      "alltag-wohnen",
+      "essen-trinken",
+      "bewegung-gehen",
+      "berlin-orte",
+      "tiere-natur",
+    ]) {
+      await page.goto(`/themen/${slug}`);
+      if ((await links.count()) > 1) break;
+    }
+    test.skip((await links.count()) < 2, "the seed has no theme with two letters");
+    const last = links.last();
+    const letter = (await last.getAttribute("data-letter"))!;
+
+    await last.click();
+
+    await expect(page.locator(`.abc a[data-letter="${letter}"]`).first()).toHaveAttribute(
+      "aria-current",
+      "location",
+    );
   });
 });

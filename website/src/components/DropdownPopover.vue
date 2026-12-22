@@ -139,12 +139,15 @@ const onToggle = (event: ToggleEvent): void => {
 
 const open = (): void => panel.value?.showPopover();
 
+/** Close without pulling focus to the trigger: something else has just taken it. */
+const hide = (): void => panel.value?.hidePopover();
+
 const close = (): void => {
-  panel.value?.hidePopover();
+  hide();
   focusTrigger();
 };
 
-defineExpose({ close, open });
+defineExpose({ close, hide, open });
 </script>
 
 <style lang="scss">

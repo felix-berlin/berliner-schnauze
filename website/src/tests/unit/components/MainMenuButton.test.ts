@@ -7,7 +7,7 @@ describe("MainMenuButton.vue", () => {
     const btn = mount(MainMenuButton).find("button");
     expect(btn.attributes("aria-label")).toBeUndefined();
     expect(btn.attributes("type")).toBe("button");
-    expect(btn.text()).toBe("Menü");
+    expect(btn.text()).toBe("Menü"); // visually hidden below 808px
   });
 
   it("keeps both icons mounted for the CSS crossfade", () => {

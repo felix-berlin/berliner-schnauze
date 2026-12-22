@@ -104,6 +104,7 @@ import type { GapItem, TocItem, WordIdentity } from "@lib/wordToc.ts";
 import WordSeal from "@components/WordSeal.vue";
 import { morse } from "@lib/morse.ts";
 import { WORD_ACTIONS_READY } from "@lib/wordActionsReady.ts";
+import { HEADER_TOGGLE_EVENT } from "@utils/headerScroll";
 import { initScrollSpy } from "@utils/scrollSpy";
 import { useEventListener, useIntersectionObserver } from "@vueuse/core";
 import EllipsisVertical from "virtual:icons/lucide/ellipsis-vertical";
@@ -141,9 +142,9 @@ useIntersectionObserver(head, ([entry]) => {
   if (entry) headGone.value = !entry.isIntersecting && entry.boundingClientRect.top < 0;
 });
 
-// Keep the sticky desktop sidebar's max-block-size matched to its real top offset: at scrollY = 0 the static header
-// sits above it, and once scrolled past the header the full viewport height (minus sticky top/bottom padding) is free.
-// The rail and its sticky offset are read once (and again on resize): a scroll only needs the one rect read.
+// Keep the sticky desktop sidebar's max-block-size matched to its real top offset: below the header while it
+// shows, higher up once it is hidden.
+// The rail and its sticky offset are read once and again when it moves (resize, header): a scroll only needs the one rect read.
 let toc: HTMLElement | null = null;
 let stickyTop = 16;
 let lastTocTop = "";
@@ -162,6 +163,13 @@ const measureTocTop = (): void => {
 };
 useEventListener(globalThis.window, "scroll", syncTocTop, { passive: true });
 useEventListener(globalThis.window, "resize", measureTocTop, { passive: true });
+// The header comes or goes: the offset changes at once without motion, at the end of the transition with it.
+useEventListener(globalThis.window, HEADER_TOGGLE_EVENT, measureTocTop);
+useEventListener(
+  () => root.value?.closest<HTMLElement>(".o-word-v18 > .toc"),
+  "transitionend",
+  measureTocTop,
+);
 
 // Tablet bar: keep the active tab in view. block "nearest" so the page itself never scrolls.
 watch(current, async () => {

@@ -2,8 +2,6 @@
 // Read by the contract test (src/tests/unit/styles/contract.test.ts).
 export default [
   "src/styles/components/_berliner-oder-nicht.scss",
-  "src/styles/components/_color-mode-picker.scss",
   "src/styles/components/_form.scss",
-  "src/styles/components/_searchbar.scss",
   "src/styles/plugins/astro-breadcrumbs.scss",
 ];

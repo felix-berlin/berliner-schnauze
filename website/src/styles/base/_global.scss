@@ -1,8 +1,19 @@
+@use "@styles/mixins" as mx;
+
 @layer base {
   :root {
-    --padding-y-header: calc(var(--space-4) * 0.6);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- start value until MainHeader.astro measures the header
-    --site-header-height: 60px; // JS-updated by MainHeader.astro
+    // Start values until MainHeader.astro measures the header: 56px (68px from 808px) plus its 1px line.
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- see above
+    --site-header-height: 57px;
+    // What sticky parts stick below: the height while the header shows, 0px while it is hidden.
+    --site-header-offset: var(--site-header-height);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC F: 220ms, one curve for header and sticky parts
+    --site-header-motion: 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    @include mx.breakpoint("word") {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- see above
+      --site-header-height: 69px;
+    }
   }
 
   // Keyboard focus indicator for every interactive element; mouse clicks stay ring-free.

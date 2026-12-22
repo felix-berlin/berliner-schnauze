@@ -2,6 +2,7 @@
 import type { TocItem } from "@lib/wordToc.ts";
 
 import WordToc from "@components/word/WordToc.vue";
+import { HEADER_TOGGLE_EVENT } from "@utils/headerScroll";
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -179,5 +180,33 @@ describe("WordToc", () => {
     window.dispatchEvent(new Event("resize"));
     expect(toc.style.getPropertyValue("--word-toc-top")).toBe("16px");
     w.unmount();
+  });
+
+  it("measures again when the site header comes or goes", async () => {
+    const shell = document.createElement("article");
+    shell.className = "o-word-v18";
+    const toc = document.createElement("div");
+    toc.className = "toc";
+    shell.append(toc);
+    document.body.append(shell);
+
+    let top = 85; // header shown: offset 69 plus 16
+    toc.style.insetBlockStart = "85px";
+    toc.getBoundingClientRect = () => ({ height: 600, top }) as DOMRect;
+    const w = mount(WordToc, { attachTo: toc, props: { items, slug } });
+    await w.vm.$nextTick(); // the transitionend listener binds once the rail is found
+    expect(toc.style.getPropertyValue("--word-toc-top")).toBe("85px");
+
+    top = 16; // header hidden
+    toc.style.insetBlockStart = "16px";
+    window.dispatchEvent(new Event(HEADER_TOGGLE_EVENT));
+    expect(toc.style.getPropertyValue("--word-toc-top")).toBe("16px");
+
+    top = 85; // header back, at the end of the transition
+    toc.style.insetBlockStart = "85px";
+    toc.dispatchEvent(new Event("transitionend"));
+    expect(toc.style.getPropertyValue("--word-toc-top")).toBe("85px");
+    w.unmount();
+    shell.remove();
   });
 });

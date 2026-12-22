@@ -1,3 +1,4 @@
+@use "@sass-butler/mixins" as butler-mx;
 @use "@styles/mixins" as mx;
 
 // /datenschutz and /impressum. One column below 48rem content
@@ -8,7 +9,8 @@
   :scope {
     --_rule: 1px solid var(--color-border-card);
     --_header: var(--site-header-height, 4rem); // MainHeader sets it; 4rem before its script ran
-    --_offset: calc(var(--_header) + var(--space-4));
+    --_offset: calc(var(--_header) + var(--space-4)); // jump targets
+    --_stick: var(--site-header-offset, 4rem); // sticky parts follow the header
     --_bleed: calc(-1 * var(--page-gutter, 1.25rem));
     --_mono: monospace; // no token
     --_code: 0.875em;
@@ -108,7 +110,12 @@
 
   .toc-mobile {
     position: sticky;
-    inset-block-start: var(--_header);
+    inset-block-start: var(--_stick);
+
+    @include butler-mx.feature("motion") {
+      transition: inset-block-start var(--site-header-motion);
+    }
+
     z-index: var(--z-sticky);
     border-block-end: var(--_rule);
     background: var(--color-warm-ground);
@@ -372,8 +379,13 @@
     .toc {
       display: block;
       position: sticky;
-      inset-block-start: var(--_offset);
-      max-block-size: calc(100dvh - var(--_offset) - var(--space-6));
+      inset-block-start: calc(var(--_stick) + var(--space-4));
+
+      @include butler-mx.feature("motion") {
+        transition: inset-block-start var(--site-header-motion);
+      }
+
+      max-block-size: calc(100dvh - var(--_stick) - var(--space-4) - var(--space-6));
       margin-block-start: var(--space-8);
       overflow-y: auto;
       overscroll-behavior: contain;

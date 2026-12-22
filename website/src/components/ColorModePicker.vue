@@ -1,17 +1,19 @@
 <template>
   <fieldset class="c-color-mode-picker">
-    <legend class="u-sr-only">Farbschema wählen</legend>
-    <label v-for="m in MODES" :key="m.label" class="c-color-mode-picker__option" :title="m.label">
-      <input
-        class="u-sr-only"
-        type="radio"
-        :name="name"
-        :checked="isDarkMode === m.value"
-        @change="applyDarkMode(m.value)"
-      />
-      <component :is="m.icon" aria-hidden="true" />
-      <span class="u-sr-only">{{ m.label }}</span>
-    </label>
+    <legend>Aussehen</legend>
+    <div class="options">
+      <label v-for="m in MODES" :key="m.label" class="option" :title="m.title ?? m.label">
+        <input
+          class="u-sr-only"
+          type="radio"
+          :name="name"
+          :checked="isDarkMode === m.value"
+          @change="applyDarkMode(m.value)"
+        />
+        <component :is="m.icon" aria-hidden="true" />
+        <span>{{ m.label }}</span>
+      </label>
+    </div>
   </fieldset>
 </template>
 
@@ -39,7 +41,8 @@ const MODES = [
   },
   {
     icon: defineAsyncComponent(() => import("virtual:icons/lucide/monitor")),
-    label: "System",
+    label: "Gerät",
+    title: "Wie mein Gerät",
     value: null,
   },
 ];

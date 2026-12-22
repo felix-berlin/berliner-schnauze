@@ -1,12 +1,16 @@
-import { flushPromises, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { atom } from "nanostores";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const isPwaInstalled = atom(false);
-const setDarkMode = vi.fn();
+const showInstallButton = atom(true);
+const close = vi.fn();
+const hide = vi.fn();
 
 vi.mock("@components/DropdownPopover.vue", () => ({
   default: {
+    emits: ["toggle"],
+    methods: { close, hide },
     name: "DropdownPopover",
     template: '<div><slot :trigger-props="{}" /><slot name="panel" /></div>',
   },
@@ -23,136 +27,171 @@ vi.mock("@components/InstallApp.vue", () => ({
   default: { name: "InstallApp", template: '<button class="install-app"><slot /></button>' },
 }));
 
-vi.mock("@stores/installApp.ts", () => ({ $isPwaInstalled: isPwaInstalled }));
+vi.mock("@stores/installApp.ts", () => ({
+  $isPwaInstalled: isPwaInstalled,
+  $showInstallButton: showInstallButton,
+}));
 
 vi.mock("@stores/darkMode.ts", async () => {
   const { atom: a } = await import("nanostores");
-  return { $isDarkMode: a<boolean | null>(null), setDarkMode };
+  return { $isDarkMode: a<boolean | null>(null), setDarkMode: vi.fn() };
 });
 
 const menuItems = [
-  { description: "Alle Wörter von A bis Z", link: "/wort", title: "Wort Index" },
-  {
-    description: "Berlinerisch lernen, Karte für Karte",
-    link: "/anki",
-    title: "Anki-Karteikarten",
-  },
+  { description: "Alle Berliner Wörter", link: "/wort", title: "Wort-Index" },
+  { description: "Das Spiel", link: "/games/berliner-oder-nicht", title: "Berliner oder nich?" },
+  { description: "Karte für Karte", link: "/anki", title: "Anki-Karteikarten" },
   { link: "/wort-vorschlagen", title: "Wort vorschlagen" },
   { link: "/changelog", title: "Was ist neu?" },
 ];
 
-const mountMenu = async () => {
+const mountMenu = async (items = menuItems) => {
   const MainMenu = (await import("@components/header/MainMenu.vue")).default;
-  return mount(MainMenu, { props: { menuItems } });
+  const wrapper = mount(MainMenu, { attachTo: document.body, props: { menuItems: items } });
+  await vi.dynamicImportSettled();
+  await flushPromises();
+  return wrapper;
 };
+type Menu = Awaited<ReturnType<typeof mountMenu>>;
+const open = (wrapper: Menu, value = true) =>
+  wrapper.findComponent({ name: "DropdownPopover" }).vm.$emit("toggle", value);
+const press = (init: KeyboardEventInit, target: EventTarget = document.body) =>
+  target.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, ...init }));
+
+enableAutoUnmount(afterEach); // the window key listener is per instance
 
 describe("MainMenu.vue", () => {
   beforeEach(() => {
     isPwaInstalled.set(false);
-    setDarkMode.mockClear();
+    showInstallButton.set(true);
+    vi.clearAllMocks();
+    history.replaceState(null, "", "/");
+  });
+  afterEach(() => {
+    document.body.innerHTML = "";
   });
 
-  it("renders items with a description as discover cards", async () => {
+  it("lists the alphabet as word index links with one tab stop", async () => {
+    const letters = (await mountMenu()).findAll(".letters a");
+    expect(letters).toHaveLength(26);
+    expect(letters[0]!.attributes("href")).toBe("/wort?buchstabe=a");
+    expect(letters.map((a) => a.attributes("tabindex")).filter((t) => t === "0")).toHaveLength(1);
+  });
+
+  it.each([
+    ["ArrowRight", "B"],
+    ["ArrowLeft", "Z"],
+    ["End", "Z"],
+    ["Home", "A"],
+  ])("%s moves the letter focus", async (key, expected) => {
     const wrapper = await mountMenu();
-    // Discover cards are the links with a title/description block (spans); plain links hold icon + text.
-    const cards = wrapper.findAll("nav a").filter((a) => a.find("span").exists());
-    expect(cards.map((c) => c.attributes("href"))).toEqual(["/wort", "/anki"]);
-    expect(cards[0]?.text()).toContain("Alle Wörter von A bis Z");
+    (wrapper.find(".letters a").element as HTMLElement).focus();
+    await wrapper.find(".letters").trigger("keydown", { key });
+    expect(document.activeElement?.textContent).toBe(expected);
+    expect(document.activeElement?.getAttribute("tabindex")).toBe("0");
   });
 
-  it("drops the discover column when no CMS item has a description", async () => {
-    const MainMenu = (await import("@components/header/MainMenu.vue")).default;
-    const wrapper = mount(MainMenu, {
-      props: { menuItems: [{ link: "/unterstuetzen", title: "Spenden" }] },
-    });
-    expect(wrapper.text()).not.toContain("Entdecken");
-  });
-
-  it("tags only the Anki entry as new", async () => {
+  it("wraps around at both ends and ignores other keys", async () => {
     const wrapper = await mountMenu();
-    const tags = wrapper.findAll("nav span").filter((t) => t.text() === "Neu");
-    expect(tags).toHaveLength(1);
-    expect(wrapper.find("a[href='/anki']").text()).toContain("Neu");
+    const list = wrapper.find(".letters");
+    await list.trigger("keydown", { key: "End" });
+    await list.trigger("keydown", { key: "ArrowRight" });
+    expect(document.activeElement?.textContent).toBe("A");
+    await list.trigger("keydown", { key: "x" });
+    expect(document.activeElement?.textContent).toBe("A");
   });
 
-  it("splits the remaining links into Mitmachen and App groups", async () => {
-    const wrapper = await mountMenu();
-    const labels = wrapper.findAll("nav p").map((l) => l.text());
-    expect(labels).toEqual(["Entdecken", "Mitmachen", "App"]);
-    const links = wrapper
-      .findAll("nav a")
-      .filter((a) => !a.find("span").exists())
-      .map((l) => l.attributes("href"));
-    expect(links).toEqual(["/wort-vorschlagen", "/changelog"]);
-  });
-
-  it("renders the icon-only colour mode picker", async () => {
-    const wrapper = await mountMenu();
-    const picker = wrapper.findComponent({ name: "ColorModePicker" });
-    expect(picker.props()).toMatchObject({ source: "Main Menu" });
-  });
-
-  it("renders items without a known path without an icon", async () => {
-    const MainMenu = (await import("@components/header/MainMenu.vue")).default;
-    const wrapper = mount(MainMenu, {
-      props: {
-        menuItems: [
-          { description: "Ohne Icon", link: "/unbekannt", title: "Unbekannt" },
-          { link: "/auch-unbekannt", title: "Auch unbekannt" },
-        ],
-      },
-    });
-    expect(wrapper.find("a[href='/unbekannt'] span").element.children).toHaveLength(0);
-    const plain = wrapper.find("a[href='/auch-unbekannt']");
-    expect(plain.text()).toBe("Auch unbekannt");
-    expect(plain.find("svg, [data-testid]").exists()).toBe(false);
-  });
-
-  it("renders an icon for every known menu path", async () => {
-    const paths = [
-      "/anki",
-      "/changelog",
-      "/games/berliner-oder-nicht",
-      "/magazin",
-      "/settings",
-      "/unterstuetzen",
+  it("shows entries with a description as headwords, in CMS order, a new one included", async () => {
+    const wrapper = await mountMenu([
+      ...menuItems,
+      { description: "Frisch", link: "/neu", title: "Ganz neu" },
+    ]);
+    expect(wrapper.findAll(".words a").map((a) => a.attributes("href"))).toEqual([
       "/wort",
-      "/wort-vorschlagen",
-    ];
-    const MainMenu = (await import("@components/header/MainMenu.vue")).default;
-    const wrapper = mount(MainMenu, {
-      props: { menuItems: paths.map((link) => ({ link, title: link })) },
+      "/games/berliner-oder-nicht",
+      "/anki",
+      "/neu",
+    ]);
+  });
+
+  it("keeps the Neu tag with the last word and tags only Anki", async () => {
+    const wrapper = await mountMenu();
+    expect(wrapper.findAll(".tag")).toHaveLength(1);
+    expect(wrapper.find("a[href='/anki'] .keep").text()).toBe("Anki-KarteikartenNeu");
+    expect(wrapper.find("a[href='/games/berliner-oder-nicht'] .keep").text()).toBe("nich?");
+  });
+
+  it("makes the suggest entry a button and the rest text links", async () => {
+    const wrapper = await mountMenu();
+    expect(wrapper.find(".suggest").attributes("href")).toBe("/wort-vorschlagen");
+    expect(wrapper.findAll(".links a").map((a) => a.attributes("href"))).toEqual(["/changelog"]);
+  });
+
+  it("keeps the alphabet and the look picker without any CMS entry", async () => {
+    const wrapper = await mountMenu([]);
+    expect(wrapper.find(".words").exists()).toBe(false);
+    expect(wrapper.find(".suggest").exists()).toBe(false);
+    expect(wrapper.findAll(".letters a")).toHaveLength(26);
+    expect(wrapper.findComponent({ name: "ColorModePicker" }).props()).toMatchObject({
+      source: "Main Menu",
     });
-    await vi.dynamicImportSettled();
-    await flushPromises();
-    for (const name of [
-      "layers",
-      "sparkles",
-      "gamepad-2",
-      "newspaper",
-      "settings",
-      "heart",
-      "book-a",
-      "message-square-plus",
-    ]) {
-      expect(wrapper.find(`[data-testid='icon-lucide-${name}']`).exists()).toBe(true);
-    }
   });
 
-  it("renders the install button with its label", async () => {
+  it("marks the current page only once the menu opens, sections below it too", async () => {
+    history.replaceState(null, "", "/wort/schrippe");
     const wrapper = await mountMenu();
-    await vi.dynamicImportSettled();
-    await flushPromises();
-    const button = wrapper.find("nav .install-app");
-    expect(button.text()).toContain("App installieren");
-    expect(button.find("[data-testid='icon-lucide-download']").exists()).toBe(true);
+    expect(wrapper.find("[aria-current]").exists()).toBe(false);
+    open(wrapper);
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find(".words a[href='/wort']").attributes("aria-current")).toBe("true");
+    history.replaceState(null, "", "/changelog");
+    document.dispatchEvent(new Event("astro:page-load"));
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find(".links a").attributes("aria-current")).toBe("page");
+    expect(wrapper.find(".words a[href='/wort']").attributes("aria-current")).toBeUndefined();
   });
 
-  it("hides the install bar once the app is installed", async () => {
+  it("closes on a link, not on other clicks", async () => {
     const wrapper = await mountMenu();
-    expect(wrapper.text()).toContain("Mit der App bleibst Du");
+    await wrapper.find(".split").trigger("click");
+    expect(close).not.toHaveBeenCalled();
+    wrapper.find("nav a").element.addEventListener("click", (e) => e.preventDefault());
+    await wrapper.find("nav a").trigger("click");
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it.each([{ key: "/" }, { ctrlKey: true, key: "k" }])(
+    "closes for the search key %o only while open",
+    async (init) => {
+      const wrapper = await mountMenu();
+      press(init);
+      expect(close).not.toHaveBeenCalled();
+      open(wrapper);
+      press(init);
+      expect(close).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("does not pull the focus back from a field that already took it", async () => {
+    const wrapper = await mountMenu();
+    open(wrapper);
+    const field = document.createElement("input");
+    document.body.append(field);
+    field.focus();
+    press({ key: "/" });
+    expect(hide).toHaveBeenCalledOnce();
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it("offers the install row only when the browser can and the app is missing", async () => {
+    const wrapper = await mountMenu();
+    expect(wrapper.find(".install-app").text()).toContain("App installieren");
+    showInstallButton.set(false);
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find(".install-app").exists()).toBe(false);
+    showInstallButton.set(true);
     isPwaInstalled.set(true);
     await wrapper.vm.$nextTick();
-    expect(wrapper.text()).not.toContain("Mit der App bleibst Du");
+    expect(wrapper.find(".install-app").exists()).toBe(false);
   });
 });

@@ -103,8 +103,10 @@ test.describe("Berliner oder nicht (/games/berliner-oder-nicht)", () => {
     await page.getByRole("link", { name: /Ganze Rangliste ansehen/ }).click();
     await expect(page).toHaveURL(new RegExp(`${LEADERBOARD}$`));
     await expect(page.getByRole("heading", { level: 1, name: "Rangliste" })).toBeVisible();
-    await expect(page.locator('[aria-current="true"]')).toBeVisible();
-    await expect(page.locator('[aria-current="true"]').getByText("E2E Kalle")).toBeVisible();
+    await expect(page.getByRole("main").locator('[aria-current="true"]')).toBeVisible();
+    await expect(
+      page.getByRole("main").locator('[aria-current="true"]').getByText("E2E Kalle"),
+    ).toBeVisible();
 
     await page.getByRole("button", { name: "Allzeit" }).click();
     await expect(page.getByRole("button", { name: "Allzeit" })).toHaveAttribute(
@@ -112,7 +114,7 @@ test.describe("Berliner oder nicht (/games/berliner-oder-nicht)", () => {
       "true",
     );
     await expect(page.getByRole("heading", { name: "Rangliste Allzeit" })).toBeAttached();
-    await expect(page.locator('[aria-current="true"]')).toBeVisible();
+    await expect(page.getByRole("main").locator('[aria-current="true"]')).toBeVisible();
 
     await page.goto(new URL(link).pathname + new URL(link).search);
     await expect(page.locator(".c-bon-share-view dl")).toContainText(points);

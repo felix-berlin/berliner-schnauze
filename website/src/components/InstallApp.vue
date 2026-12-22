@@ -8,7 +8,8 @@
       disabled: showButton,
       placement: 'top',
     }"
-    class="c-install-button c-button"
+    class="c-install-button"
+    :class="{ 'c-button': !plain }"
     :disabled="!showButton"
     data-track-content
     data-content-name="PWA Install Prompt"
@@ -35,9 +36,11 @@ import { ref } from "vue";
 export interface InstallAppProps {
   hideIfInstalled?: boolean;
   showText?: boolean;
+  /** Without the button look, for a text row (main menu). */
+  plain?: boolean;
 }
 
-const { hideIfInstalled = true, showText = true } = defineProps<InstallAppProps>();
+const { hideIfInstalled = true, plain = false, showText = true } = defineProps<InstallAppProps>();
 
 const root = ref<HTMLElement | null>(null);
 useContentTracking(root);

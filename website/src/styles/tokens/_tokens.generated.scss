@@ -75,6 +75,10 @@
     --color-mascot-shadow: light-dark(rgb(0 0 0 / 18%), rgb(0 0 0 / 35%));
     --color-mascot-vest: light-dark(#4a5560, #2c353e);
     --color-mascot-white: #ffffff;
+    --color-nav-current: light-dark(var(--color-orange-600), var(--color-orange-500));
+    --color-nav-hover: var(--color-orange-500);
+    --color-nav-new: light-dark(var(--color-orange-600), var(--color-orange-300));
+    --color-nav-on-new: light-dark(var(--color-white-pure), #1b2127);
     --color-orange-100: #fcead7;
     --color-orange-200: #fad0b0;
     --color-orange-300: #f0ac85;
@@ -199,6 +203,7 @@
     --shadow-dialog: 0 24px 64px 0 rgb(0 0 0 / 40%), 0 0 0 1px var(--color-warm-line);
     --shadow-hover-glow: 0 0 12px 0 light-dark(color(srgb 0.887059 0.604706 0.527059), var(--color-orange-500));
     --shadow-menu: 0 14px 32px 0 rgb(0 0 0 / 28%), 0 0 0 1px var(--color-border-card);
+    --shadow-nav-panel: 0 18px 30px 0 rgb(0 0 0 / 16%);
     --shadow-paper-lift: 0 0.5px 0.6px 0 rgb(0 0 0 / 8%), 0 4px 5px 0 rgb(0 0 0 / 16%);
     --sign-accent: var(--color-orange-600);
     --sign-bg: #fff8f0;

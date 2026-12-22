@@ -1,37 +1,73 @@
-// Site header (MainHeader.astro): sticky chrome bar with the logo and the menu nav. Page shell, so an
-// object; MainHeader keeps --site-header-height current for sticky offsets elsewhere.
+@use "@styles/mixins" as mx;
+@use "@sass-butler/mixins" as butler-mx;
+
+// Site header (MainHeader.astro): sticky bar with the wordmark and the menu nav. Page shell, so an
+// object. MainHeader keeps --site-header-height current; utils/headerScroll.ts hides the bar.
 @layer objects {
   .o-header {
-    background-color: var(--color-surface-chrome); // colour inventory R38
-    box-shadow: var(--shadow-paper-lift);
+    container: site-header / inline-size; // the full width: header controls switch at the window width
     position: sticky;
     inset-block-start: 0;
     inset-inline-start: 0;
     z-index: var(--z-header);
     inline-size: 100%;
-    padding: var(--padding-y-header) 0;
+    background-color: var(--color-warm-ground);
+    color: var(--color-text-strong);
+    border-block-end: 1px solid var(--color-border-card);
+
+    @include butler-mx.feature("motion") {
+      transition: translate var(--site-header-motion);
+    }
+
+    &[data-state="hidden"] {
+      translate: 0 -100%;
+    }
   }
 
   // Container "header": the menu nav shows its desktop links by this row's width.
   .o-header-inner {
+    --_max-width: 1160px; // SPEC K2: content width of header and menu, no token
+    --_block-size: 3.5rem; // SPEC C: 56px
+
+    // No content-box here: descendants inherit box-sizing (the quick search dialog sits inside).
     container: header / inline-size;
-    display: grid;
-    grid-template-areas: "logo menu-nav";
-    grid-template-columns: 1fr max-content;
+    display: flex;
     align-items: center;
-    gap: var(--space-6);
+    block-size: var(--_block-size);
+    max-inline-size: calc(var(--_max-width) + 2 * var(--space-5));
+    margin-inline: auto;
+    // Narrow: the 46px symbol buttons sit optically on the edge.
+    padding-inline: var(--space-4) var(--space-1);
+
+    @include mx.breakpoint("word") {
+      --_block-size: 4.25rem; // SPEC C: 68px
+
+      padding-inline: var(--space-5);
+    }
   }
 
-  .o-logo {
-    grid-area: logo;
-  }
-
+  // Wordmark as text (SPEC C): Fira 800, no Fraktur, no sign.
   .o-logo-link {
-    --_size: clamp(1.5625rem, 1.2434rem + 1.5957vw, 2.5rem); // fluid 25px at 320 to 40px at 1260
+    --_size: 1.8125rem; // 29px
 
-    font-family: var(--font-family-display);
-    text-decoration: none;
-    color: var(--color-text-body); // colour inventory R80
+    font-family: var(--font-condensed);
     font-size: var(--_size);
+    font-weight: 800;
+    letter-spacing: 0;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    color: var(--color-text-strong);
+
+    @include mx.breakpoint("word") {
+      --_size: 2.125rem; // 34px
+    }
+  }
+
+  // The page behind the open main menu does not scroll; the reserved gutter keeps it from jumping.
+  // CSS only: a second JS scroll lock would fight the quick search's lock when "/" swaps one for the other.
+  html:has(#dropdown-main-menu:popover-open) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
   }
 }

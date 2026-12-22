@@ -1,216 +1,313 @@
 @use "@styles/mixins" as mx;
 @use "@sass-butler/mixins" as butler-mx;
 
-// Main menu: the <nav> inside the header's DropdownPopover (theme "nav"). Parts: .columns, .col
-// (.discover: the card column), .label, .card (.tile, .text, .title, .tag, .desc), .link, .modes,
-// .install (.install-text, .install-action). Items drift in on open (the panel content mounts then).
+// Main menu: the <nav> inside the header's DropdownPopover (theme "nav"), read like a dictionary page.
+// Parts: .inner, .letters, .split, .words (.word, .title, .keep, .tag, .desc), .side, .suggest, .more
+// (.links, .app), .modes. The nav spans the window: below 50.5rem one column, from there the side column,
+// from 64rem (1024px, as the header links) headword and explanation side by side.
 @include mx.component("main-menu") {
   :scope {
-    // stylelint-disable-next-line function-disallowed-list -- colour inventory R51: one-off column rule
-    --_rule: light-dark(rgb(122 140 158), rgb(107 112 118));
-    --_icon: 18px; // every icon in the menu shares one size
+    --_rule: 1px solid var(--color-border-card);
+    --_max-width: 1160px; // SPEC K2, no token
+    --_pad-x: var(--space-4);
+    --_current: 3px; // SPEC D2
 
     container: main-menu / inline-size;
-
-    svg {
-      flex: none;
-      inline-size: var(--_icon);
-      block-size: var(--_icon);
-    }
+    letter-spacing: 0.4px; // stylelint-disable-line declaration-property-value-disallowed-list -- mock value, no token
   }
 
-  .columns {
-    display: grid;
-  }
-
-  .col {
-    --_hairline: 2px; // below every space step
-
-    display: flex;
-    flex-direction: column;
-    gap: var(--_hairline);
-    padding: var(--space-4) var(--space-5) var(--space-3);
-
-    & + & {
-      border-block-start: 1px dashed var(--_rule);
-    }
-
-    &.discover {
-      padding: var(--space-4) var(--space-3) var(--space-3);
-    }
-  }
-
-  // After .col: same specificity and proximity, so only source order lets `none` win.
-  @container main-menu (inline-size >= 36rem) {
-    .columns {
-      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-    }
-
-    .col + .col {
-      border-block-start: none;
-      border-inline-start: 1px dashed var(--_rule);
-    }
-  }
-
-  .label {
+  ul {
     margin: 0;
-    padding: 0 0 var(--space-1);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text-muted);
-
-    .discover & {
-      padding: 0 var(--space-3) var(--space-1);
-    }
-
-    // "App" group follows the "Mitmachen" links
-    .link + & {
-      padding-block-start: var(--space-3);
-    }
+    padding: 0;
+    list-style: none;
   }
 
-  .card {
-    --_tile: 34px; // one-off icon tile
-
-    display: grid;
-    grid-template-columns: var(--_tile) 1fr;
-    gap: var(--space-3);
-    align-items: center;
-    padding: var(--space-2) var(--space-3);
+  a {
     text-decoration: none;
-    border: 1px solid transparent;
-    border-radius: var(--radius-xs);
-    transition:
-      border-color var(--duration-base) ease-in-out,
-      background-color var(--duration-base) ease-in-out;
+  }
 
-    @include butler-mx.hover {
-      border: 1px dashed var(--color-border-control);
-      background: var(--color-surface-floating); // colour inventory R34 → R33
+  .inner {
+    max-inline-size: calc(var(--_max-width) + 2 * var(--_pad-x));
+    // Fills the screen below 808px: the panel itself is capped at the same height.
+    min-block-size: calc(100dvh - var(--site-header-height));
+    margin-inline: auto;
+    padding: var(--space-2) var(--_pad-x) var(--space-8);
+  }
+
+  .letters {
+    --_letter: 2.75rem; // 44px
+
+    display: flex;
+    margin-inline: calc(-1 * var(--_pad-x));
+    margin-block-end: var(--space-1);
+    padding-inline: var(--space-2);
+    overflow-x: auto;
+    // scroll alternative: swipe, and arrow keys with the focused letter scrolled into view
+    scrollbar-width: none;
+    // stylelint-disable-next-line function-disallowed-list, declaration-property-value-disallowed-list -- mask alpha (SPEC D1: 30%), not a colour
+    mask-image: linear-gradient(90deg, var(--color-text-strong) 88%, rgb(0 0 0 / 30%));
+
+    a {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: var(--_letter);
+      block-size: var(--size-tap-target);
+      border-radius: var(--radius-xs);
+      font-family: var(--font-condensed);
+      font-size: 1.375rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC D1
+      font-weight: 800;
+
+      @include butler-mx.hover {
+        background: var(--color-text-strong);
+        color: var(--color-warm-ground);
+      }
     }
   }
 
-  .tile {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    inline-size: var(--_tile);
-    block-size: var(--_tile);
-    background: var(--color-control-bg);
-    border: 1px solid var(--color-border-control);
-    border-radius: var(--radius-xs);
-    color: var(--color-control-text);
+  .words {
+    border-block-start: var(--_rule);
+
+    li {
+      border-block-end: var(--_rule);
+    }
+
+    a {
+      display: block;
+      padding-block: var(--space-2) var(--space-3);
+    }
   }
 
-  .text {
-    --_hair: 1px; // below every space step
-
-    display: flex;
-    flex-direction: column;
-    gap: var(--_hair);
+  .word {
+    display: block;
+    font-family: var(--font-condensed);
+    font-size: 1.75rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC D2
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: 0;
   }
 
+  // Underlines sit on the text only: the inline-block tag takes none.
   .title {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--font-size-base);
-    font-weight: var(--font-weight-bold);
+    text-decoration: underline 2px dashed transparent;
+    text-underline-offset: 0.2em;
   }
 
-  .tag {
-    --_pad: 1px var(--space-1); // 1px: a hairline, below every space step
-
-    padding: var(--_pad);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-regular);
-    border: 1px dashed var(--color-border-control);
-    border-radius: var(--radius-xs);
-    background: var(--color-control-bg);
+  a:is(:hover, :focus-visible) .title {
+    text-decoration-color: var(--color-nav-hover);
   }
 
-  .desc {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
+  a[aria-current] .title {
+    text-decoration: underline var(--_current) solid var(--color-nav-current);
   }
 
-  .link {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-1) 0;
-    font-size: var(--font-size-base);
-    text-decoration: none;
-
-    @include butler-mx.hover {
-      text-decoration: underline dashed from-font;
-      text-underline-position: from-font;
-    }
-  }
-
-  .modes {
+  a[aria-current] .desc {
     margin-block-start: var(--space-2);
   }
 
-  .install {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    padding: var(--space-3) var(--space-6);
-    border-block-start: 1px dashed var(--_rule);
-    border-end-start-radius: var(--radius-sm);
-    border-end-end-radius: var(--radius-sm);
-    background: var(--color-surface-floating); // colour inventory R35 → R33
+  .keep {
+    white-space: nowrap;
   }
 
-  @container main-menu (inline-size < 34rem) {
-    .install {
-      flex-direction: column;
-      align-items: stretch;
-    }
+  .tag {
+    --_pad: 2px var(--space-2) 1px; // optical centring
+
+    display: inline-block;
+    margin-inline-start: var(--space-2);
+    padding: var(--_pad);
+    border-radius: var(--radius-xs);
+    background: var(--color-nav-new);
+    color: var(--color-nav-on-new);
+    font-size: var(--font-size-md);
+    font-weight: 600;
+    letter-spacing: 0.3px; // stylelint-disable-line declaration-property-value-disallowed-list -- mock value
+    vertical-align: middle;
   }
 
-  .install-text {
-    flex: 1;
+  .desc {
+    display: block;
+    color: var(--color-warm-muted);
+    font-family: var(--font-family-body);
     font-size: var(--font-size-md);
     line-height: 1.4;
   }
 
-  // Stretches the install button (c-header-control, compact variant) in the narrow layout.
-  .install-action {
+  .suggest {
+    --_block-size: 3rem; // SPEC D3: 48px
+
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-block-size: var(--_block-size);
+    margin-block-start: var(--space-5);
+    border: 1px solid var(--color-text-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-warm-sheet);
+    font-weight: var(--font-weight-bold);
+
+    @include butler-mx.hover {
+      background: var(--color-text-strong);
+      color: var(--color-warm-ground);
+    }
   }
 
-  // Items drift in from the right out of a soft blur, one after another. The stagger uses
-  // sibling-index() (not Baseline yet): without it all items come at once.
-  @include butler-mx.feature("motion") {
-    .col > *,
-    .install {
-      --_delay: 0ms;
-      --_blur-time: 0.35s; // kept from the mock: the blur clears a little after the fade
-      --_slide-time: 0.4s;
+  svg {
+    --_icon: 18px; // every icon in the menu shares one size
 
-      transition:
-        opacity var(--duration-base) ease var(--_delay),
-        filter var(--_blur-time) ease var(--_delay),
-        translate var(--_slide-time) cubic-bezier(0.2, 0.8, 0.2, 1) var(--_delay),
-        border-color var(--duration-base) ease-in-out,
-        background-color var(--duration-base) ease-in-out;
+    flex: none;
+    inline-size: var(--_icon);
+    block-size: var(--_icon);
+  }
 
-      @supports (order: sibling-index()) {
-        --_delay: calc(60ms + (sibling-index() - 1) * 40ms);
-      }
+  // Narrow: two columns of text rows, the install row is one of them.
+  .more {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--space-4);
+    margin-block-start: var(--space-3);
+  }
 
-      @starting-style {
-        opacity: 0;
-        filter: blur(4px);
-        translate: 12px 0;
+  .links {
+    display: contents;
+  }
+
+  .links a,
+  .app {
+    --_row: 2.875rem; // SPEC D3: 46px
+
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--_row);
+    font-size: 1.0625rem; // stylelint-disable-line declaration-property-value-disallowed-list -- mock value, 17px
+
+    @include butler-mx.hover {
+      span {
+        text-decoration: underline;
+        text-underline-offset: 4px; // stylelint-disable-line declaration-property-value-disallowed-list -- mock value
       }
     }
+  }
 
-    .install {
-      --_delay: 260ms;
+  .links a[aria-current] span {
+    text-decoration: underline var(--_current) solid var(--color-nav-current);
+    text-underline-offset: 6px; // stylelint-disable-line declaration-property-value-disallowed-list -- mock value
+  }
+
+  .app {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .modes {
+    margin-block-start: var(--space-4);
+  }
+
+  @container main-menu (inline-size >= 50.5rem) {
+    .inner {
+      --_pad-x: var(--space-5);
+
+      min-block-size: 0;
+      padding-block: var(--space-4) var(--space-8);
+    }
+
+    .letters {
+      --_letter: 2.875rem; // 46px
+
+      margin-block-end: var(--space-2);
+      // stylelint-disable-next-line function-disallowed-list, declaration-property-value-disallowed-list -- mask alpha, not a colour
+      mask-image: linear-gradient(90deg, var(--color-text-strong) 92%, rgb(0 0 0 / 30%));
+    }
+
+    .split {
+      --_side: 230px; // SPEC D3
+
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--_side);
+      gap: var(--space-8);
+      align-items: start;
+    }
+
+    // Without headwords the side column stays on the right.
+    .side {
+      grid-column: -2;
+    }
+
+    .word {
+      font-size: 1.875rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC D2
+    }
+
+    .desc {
+      font-size: var(--font-size-base);
+    }
+
+    .suggest {
+      margin-block-start: 0;
+    }
+
+    .more {
+      display: block;
+      margin-block-start: var(--space-2);
+    }
+
+    .links {
+      display: block;
+    }
+
+    .app {
+      inline-size: 100%;
+    }
+
+    .modes {
+      --color-mode-picker-icon-display: none;
+    }
+  }
+  @container main-menu (inline-size >= 64rem) {
+    .inner {
+      padding-block: var(--space-5) var(--space-8);
+    }
+
+    .letters {
+      --_letter: 36px; // SPEC A: the one exception from 44px
+
+      justify-content: space-between;
+      margin-inline: calc(-1 * var(--space-2));
+      padding: 0;
+      mask-image: none;
+    }
+
+    .split {
+      --_side: 288px; // SPEC D3
+
+      gap: var(--space-16);
+    }
+
+    .words a {
+      --_row: 4.5rem; // SPEC D2: 72px
+
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: center;
+      column-gap: var(--space-6);
+      min-block-size: var(--_row);
+      padding-block: var(--space-2);
+    }
+
+    .word {
+      font-size: 2.125rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC D2
+    }
+
+    .words a[aria-current] .desc {
+      margin-block-start: 0;
+    }
+
+    .modes {
+      --color-mode-picker-icon-display: block;
     }
   }
 }

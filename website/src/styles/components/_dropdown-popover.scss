@@ -6,7 +6,7 @@
 // (DropdownPopover.vue). Parts: .trigger, .panel, .arrow (positioned by JS), .content (panel slot).
 // Variants (space-separated): placement (bottom-start, bottom-end, bottom, top-start, top-end, top)
 // plus a theme: menu (action menu on control colours), bare (the slot draws the sheet: word menu),
-// nav (main menu: no padding, wide, drops in from the trigger corner).
+// nav (main menu: full window width under the header).
 // Public: --dropdown-popover-offset, --dropdown-popover-display, --dropdown-popover-trigger-display, --dropdown-popover-anchor.
 @include mx.component("dropdown-popover") {
   :scope {
@@ -176,39 +176,56 @@
     }
   }
 
-  :scope[data-variant~="nav"] .panel {
-    --_nav-width: min(600px, 100% - 2rem); // one-off menu width with a space-4 gutter each side
-    --_drop: translateY(-6px) scale(0.98);
-    --_open: 0.22s; // between duration-fast and -base, kept from the menu mock
+  // Main menu (SPEC D, G): a sheet over the full window width directly under the header, no anchor, no arrow.
+  // It opens by unrolling from the top; the exit stays at duration-fast to match the content-unmount timeout.
+  :scope[data-variant~="nav"] {
+    --_open: 0.22s; // between duration-fast and -base, SPEC G
 
-    inline-size: var(--_nav-width);
-    padding: 0;
+    .panel {
+      position-area: none;
+      position-try-fallbacks: none;
+      inset: var(--site-header-height) 0 auto;
+      translate: none;
+      margin: 0;
+      inline-size: 100%;
+      max-block-size: calc(100dvh - var(--site-header-height));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border-radius: 0;
+      border-block-end: 1px solid var(--color-border-card);
+      filter: none;
+      box-shadow: var(--shadow-nav-panel);
+      padding: 0;
+      background: var(--color-warm-ground);
+      color: var(--color-text-strong);
 
-    // Drops in from the trigger corner: slide + scale on top of the fade. The exit stays at
-    // duration-fast to match DropdownPopover's content-unmount timeout.
-    @include butler-mx.feature("motion") {
-      transform-origin: top right;
-      transition:
-        opacity var(--_fade) ease,
-        transform var(--_fade) ease,
-        display var(--_fade) allow-discrete,
-        overlay var(--_fade) allow-discrete;
-
-      &:not(:popover-open) {
-        transform: var(--_drop);
+      // The dimming starts under the header, so the header stays bright and usable.
+      &::backdrop {
+        inset-block-start: var(--site-header-height);
+        background: var(--color-warm-scrim);
       }
 
-      &:popover-open {
-        transition-duration: var(--_open);
-        transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-      }
+      @include butler-mx.feature("motion") {
+        clip-path: inset(0 0 -60px); // keeps the shadow
 
-      @starting-style {
         &:popover-open {
-          opacity: 0;
-          transform: var(--_drop);
+          transition:
+            clip-path var(--_open) cubic-bezier(0.2, 0.8, 0.2, 1),
+            display var(--_open) allow-discrete,
+            overlay var(--_open) allow-discrete;
+        }
+
+        @starting-style {
+          &:popover-open {
+            opacity: 1;
+            clip-path: inset(0 0 100%);
+          }
         }
       }
+    }
+
+    .arrow {
+      display: none;
     }
   }
 }

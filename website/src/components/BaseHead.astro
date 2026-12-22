@@ -16,10 +16,9 @@ interface Props {
 const { seo, title } = Astro.props;
 // An editor-set canonical (CMS SEO field) wins; empty means the page's own URL on the main domain.
 const canonicalURL = seo?.canonical || canonicalUrl(Astro.url.pathname, Astro.site);
-// Fira 800 (latin, the first 800 file in astro.config.mjs) sets the section titles: without it the wider fallback
-// wraps the count under the title and the section below jumps when the font swaps in (CLS 0.05 on word pages).
-// Low priority: it must not compete with the first-screen fonts (preload guide).
+// Fira 800 (latin, the first 800 file in astro.config.mjs) sets the wordmark of every page and the section titles.
 const sectionTitleFont = fontData['--font-condensed']?.find((font) => font.weight === '800')?.src[0]?.url;
+const hasFraktur = /^\/(unterstuetzen|anki|themen|magazin|changelog|games)(\/|$)/.test(Astro.url.pathname);
 ---
 
 <!-- Global Metadata -->
@@ -31,8 +30,8 @@ const sectionTitleFont = fontData['--font-condensed']?.find((font) => font.weigh
 <meta content='light dark' name='color-scheme' />
 <!-- Chromium: follow the OS text size. Never set font-size on html/:root, or the scale is lost. -->
 <meta content='scale' name='text-scale' />
-<meta content='#fad0b0' media='(prefers-color-scheme: light)' name='theme-color' />
-<meta content='#2b333b' media='(prefers-color-scheme: dark)' name='theme-color' />
+<meta content='#efe6db' media='(prefers-color-scheme: light)' name='theme-color' />
+<meta content='#1b2127' media='(prefers-color-scheme: dark)' name='theme-color' />
 <link href={IMAGOR_HOST} rel='preconnect' />
 <SetColorMode />
 
@@ -40,11 +39,12 @@ const sectionTitleFont = fontData['--font-condensed']?.find((font) => font.weigh
   {seo?.title || title}
 </title>
 
-<Font cssVariable="--font-berliner" preload />
+<!-- Fraktur only where it is in the first screen; elsewhere it loads when used. -->
+<Font cssVariable="--font-berliner" preload={hasFraktur} />
 <!-- Only the faces of the first screen: italic and 900 are rare and swap in late (5 preloads delayed LCP ~100 ms, 4x CPU Slow 4G). -->
 <Font cssVariable="--font-berlin" preload={[{ weight: 400, style: 'normal' }, { weight: 700 }]} />
 <Font cssVariable="--font-condensed" />
-{sectionTitleFont && <link rel='preload' href={sectionTitleFont} as='font' type='font/woff2' fetchpriority='low' crossorigin />}
+{sectionTitleFont && <link rel='preload' href={sectionTitleFont} as='font' type='font/woff2' crossorigin />}
 <Font cssVariable="--font-punkt" />
 
 <script src='../plugins/sentryBrowser.ts'></script>

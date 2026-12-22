@@ -19,11 +19,11 @@ describe("ColorModePicker.vue", () => {
 
   it("renders a labelled fieldset with three radios", () => {
     const wrapper = mountPicker();
-    expect(wrapper.find("fieldset legend").text()).toBe("Farbschema wählen");
+    expect(wrapper.find("fieldset legend").text()).toBe("Aussehen");
     expect(wrapper.findAll("input[type=radio]")).toHaveLength(3);
     expect(wrapper.text()).toContain("Hell");
     expect(wrapper.text()).toContain("Dunkel");
-    expect(wrapper.text()).toContain("System");
+    expect(wrapper.text()).toContain("Gerät");
   });
 
   it.each([
@@ -49,10 +49,10 @@ describe("ColorModePicker.vue", () => {
     expect(trackEvent).toHaveBeenCalledWith("Color Mode", action, "Main Menu");
   });
 
-  it("hides the text labels and adds titles", () => {
-    const iconOnly = mountPicker();
-    expect(iconOnly.find("label").attributes("title")).toBe("Hell");
-    expect(iconOnly.find("label span").classes()).toContain("u-sr-only");
+  it("shows the text labels and keeps the titles", () => {
+    const labels = mountPicker().findAll("label");
+    expect(labels.map((l) => l.attributes("title"))).toEqual(["Hell", "Dunkel", "Wie mein Gerät"]);
+    expect(labels.map((l) => l.text())).toEqual(["Hell", "Dunkel", "Gerät"]);
   });
 
   it("names the radio group after its source", () => {

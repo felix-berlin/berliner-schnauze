@@ -99,4 +99,5 @@ export const jsonLd = (data: unknown): string => JSON.stringify(data).replace(/<
 /** True when a key event lands in a text field, select or contenteditable: global shortcuts must leave it alone. */
 export const isEditableTarget = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&
-  (target.isContentEditable || target.matches("input, textarea, select"));
+  (target.isContentEditable ||
+    target.matches("input:not([type=radio], [type=checkbox]), textarea, select"));

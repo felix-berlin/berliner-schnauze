@@ -390,11 +390,16 @@
 
       @include mx.breakpoint("desktop") {
         display: block;
-        // Below the sticky site header (MainHeader keeps --site-header-height current); a long list scrolls itself.
-        --_toc-top: calc(var(--site-header-height) + var(--space-6));
+        // Below the sticky site header while it shows; a long list scrolls itself.
+        --_toc-top: calc(var(--site-header-offset) + var(--space-6));
 
         position: sticky;
         inset-block-start: var(--_toc-top);
+
+        @include butler-mx.feature("motion") {
+          transition: inset-block-start var(--site-header-motion);
+        }
+
         grid-column: 1;
         grid-row: 1 / span 20;
         align-self: start;

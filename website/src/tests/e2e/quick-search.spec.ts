@@ -10,7 +10,8 @@ const HISTORY_KEY = "schnellsuche-verlauf";
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Schnellsuche" });
 const field = (page: Page) =>
   dialog(page).getByRole("combobox", { name: "Wort oder Bedeutung suchen" });
-const trigger = (page: Page) => page.getByRole("button", { name: "Suche aktivieren" });
+const trigger = (page: Page) =>
+  page.getByRole("banner").getByRole("button", { name: "Wort suchen" });
 
 /** Opens a page with the header island hydrated (client:idle) and an optional history. */
 async function visit(page: Page, path = "/wort/anmachen", history?: string[]) {
@@ -228,6 +229,7 @@ test.describe("quick search, desktop", () => {
     await expect
       .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overflow))
       .not.toBe("hidden");
+    await page.mouse.move(640, 700); // the text column: the sidebar rail at the left scrolls itself
     await page.mouse.wheel(0, 200);
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before);
   });

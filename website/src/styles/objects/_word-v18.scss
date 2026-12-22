@@ -5,12 +5,7 @@
 // anchor targets and the community surface. Mobile: one column, no table of contents. From the "word-page" breakpoint (768px) the
 // table of contents is a sticky tab bar (wortseite-v22 SPEC §10) above the column (tablet); from "desktop" (1000px) a 220px sticky
 // column left of it. Parts: .toc (wrapper of the WordToc island), .main, .anchor, .community (.community-label, .surface), .end (.actions, .topics, .topics-label).
-// The tab bar needs a header that scrolls away (SPEC §3: top: 0), so the site header is static here.
 @layer objects {
-  html:has(.o-word-v18) .o-header {
-    position: static;
-  }
-
   // Word page ground (SPEC §4 `--color-warm-ground`): a flat beige/blue-black, no dot grid. Scoped to this page: the site-wide
   // body keeps its tokens. Value: `color.warm.ground` in tokens/semantic.*.tokens.json.
   html:has(.o-word-v18) {
@@ -41,10 +36,10 @@
     --_toc-width: 220px;
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3: wrap max width 1208px incl. padding
     --_max-width: 1208px;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3: anchors land 16px below the top (mobile, desktop)
-    --_anchor: var(--space-4);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3: anchors land 16px below the header (mobile, desktop)
+    --_anchor: calc(var(--site-header-height) + var(--space-4));
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §3: tablet anchors clear the tab bar, 72px
-    --_anchor-bar: 4.5rem;
+    --_anchor-bar: calc(var(--site-header-height) + 4.5rem);
 
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -89,12 +84,18 @@
   }
 
   .o-word-v18 .toc {
+    @include butler-mx.feature("motion") {
+      transition: inset-block-start var(--site-header-motion);
+    }
+  }
+
+  .o-word-v18 .toc {
     display: none;
 
     @include mx.breakpoint("word-page") {
       display: block;
       position: sticky;
-      inset-block-start: 0;
+      inset-block-start: var(--site-header-offset);
       z-index: var(--z-sticky);
       // Full bleed up to the viewport edge; the padding keeps the tabs on the column.
       margin-inline: calc(-1 * var(--space-6));
@@ -104,14 +105,14 @@
       border-block-end: 1px solid var(--color-border-card);
     }
     @include mx.breakpoint("desktop") {
-      inset-block-start: var(--space-4);
+      inset-block-start: calc(var(--site-header-offset) + var(--space-4));
       margin: 0;
       padding: 0;
       border: 0;
       background: none;
       box-shadow: none;
-      // Track the rail's live top offset (--word-toc-top from WordToc) so it neither clips at scrollY = 0 nor shows a scrollbar once the static header has scrolled away.
-      --_toc-default-top: calc(var(--site-header-height) + var(--space-8));
+      // Track the rail's live top offset (--word-toc-top from WordToc) so it is neither clipped at scrollY = 0 nor when the header comes or goes.
+      --_toc-default-top: calc(var(--site-header-offset) + var(--space-8));
 
       max-block-size: calc(100dvh - var(--word-toc-top, var(--_toc-default-top)) - var(--space-4));
       overflow-x: clip;

@@ -463,7 +463,12 @@
     // B4 letter bar: sticky below the site header
     .abc:not([hidden]) {
       position: sticky;
-      inset-block-start: var(--site-header-height, 0);
+      inset-block-start: var(--site-header-offset, 0);
+
+      @include butler-mx.feature("motion") {
+        transition: inset-block-start var(--site-header-motion);
+      }
+
       z-index: var(--z-sticky);
       display: flex;
       flex-wrap: wrap;
@@ -609,7 +614,12 @@
 
         @include mx.breakpoint("word") {
           position: sticky;
-          inset-block-start: calc(var(--site-header-height) + var(--_bar) + var(--space-4));
+          inset-block-start: calc(var(--site-header-offset) + var(--_bar) + var(--space-4));
+
+          @include butler-mx.feature("motion") {
+            transition: inset-block-start var(--site-header-motion);
+          }
+
           align-self: start;
           margin: 0;
           font-size: var(--_fs56);

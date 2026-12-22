@@ -1,61 +1,64 @@
+@use "@styles/mixins" as mx;
 @use "@sass-butler/mixins" as butler-mx;
 
-@layer legacy {
-  // Hell / Dunkel / System segment. Native radios; inactive options are muted, the
-  // active one gets a light tint.
-  .c-color-mode-picker {
-    --_border: color-mix(in srgb, var(--orange-400) 50%, transparent);
-    --_active-bg: color-mix(in srgb, var(--orange-400) 20%, transparent);
+// "Aussehen": three equal fields, native radios, the chosen one filled. Parts: legend, .options, .option.
+// Public: --color-mode-picker-icon-display (the menu hides the symbols in its narrow column).
+@include mx.component("color-mode-picker") {
+  :scope {
+    --_rule: 1px solid var(--color-border-card);
 
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    min-width: 0;
+    min-inline-size: 0;
     margin: 0;
     padding: 0;
-    border: 1px solid var(--_border);
-    border-radius: 4px;
-    overflow: hidden;
+    border: 0;
+  }
 
-    @include butler-mx.dark-mode-class {
-      --_border: var(--control-border);
-      --_active-bg: color-mix(in srgb, var(--blue) 30%, transparent);
+  legend {
+    padding: 0;
+    font-size: var(--font-size-md);
+    color: var(--color-warm-muted);
+  }
+
+  .options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin-block-start: var(--space-2);
+    border: var(--_rule);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+
+  .option {
+    --_icon: 16px; // one-off icon size
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-block-size: var(--size-tap-target);
+    font-size: var(--font-size-md);
+    cursor: pointer;
+
+    & + & {
+      border-inline-start: var(--_rule);
     }
 
-    &__option {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 7px 0;
-      cursor: pointer;
-      color: var(--color-muted);
-      transition:
-        color 0.15s ease,
-        background-color 0.15s ease;
+    svg {
+      display: var(--color-mode-picker-icon-display, block);
+      flex: none;
+      inline-size: var(--_icon);
+      block-size: var(--_icon);
+    }
 
-      & + & {
-        border-inline-start: 1px solid var(--_border);
-      }
+    &:has(:checked) {
+      background: var(--color-text-strong);
+      color: var(--color-warm-ground);
+      font-weight: var(--font-weight-bold);
+    }
 
-      svg {
-        flex: none;
-        width: 18px;
-        height: 18px;
-      }
-
-      @include butler-mx.hover {
-        color: var(--color-body);
-      }
-
-      &:has(:checked) {
-        color: var(--color-body);
-        background-color: var(--_active-bg);
-      }
-
-      &:has(:focus-visible) {
-        outline: 2px solid var(--accent);
-        outline-offset: -2px;
-      }
+    &:has(:focus-visible) {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: -2px;
     }
   }
 }
