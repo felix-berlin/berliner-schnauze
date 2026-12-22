@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.7.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.6.0...v7.7.0) (2026-12-22)
+
+### Bug Fixes
+
+* **bon:** answer a repeated finish with the stored result ([729e348](https://github.com/felix-berlin/berliner-schnauze/commit/729e34812df1fdacb9330fb8de082c996f765eb2))
+* **bon:** close the gaps the review of the rebuild found ([cc03cac](https://github.com/felix-berlin/berliner-schnauze/commit/cc03cacab19f466fa29eb238d4524a179fc352ce))
+* **bon:** match the handoff design ([2beed7f](https://github.com/felix-berlin/berliner-schnauze/commit/2beed7f9b09d464d5571ed1a8261b7b69c026457))
+* **bon:** show the breadcrumbs on a shared result ([262d716](https://github.com/felix-berlin/berliner-schnauze/commit/262d716f4a6c4e66e8c969c4d0cbf36b0c0c4242))
+* **word:** drop the pending draft save when the form goes away ([3d47b29](https://github.com/felix-berlin/berliner-schnauze/commit/3d47b291daeadb725ca21450b4e263ef0cb2b2c6))
+
+### Features
+
+* **bon:** rebuild game, result, leaderboard and shared result ([17c0246](https://github.com/felix-berlin/berliner-schnauze/commit/17c02466ba42731378fade2067a63e4005b27de5))
+
 # [7.6.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.5.0...v7.6.0) (2026-12-22)
 
 ### Bug Fixes
