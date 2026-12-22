@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.1.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.0.0...v7.1.0) (2026-12-22)
+
+### Features
+
+* rebuild the support page as /unterstuetzen ([ab03aad](https://github.com/felix-berlin/berliner-schnauze/commit/ab03aad332ef9592c43f7b9676af1051f9babdaf))
+
 # [7.0.0](https://github.com/felix-berlin/berliner-schnauze/compare/v6.20.1...v7.0.0) (2026-12-21)
 
 * refactor(dev)!: drop the technical changelog from sitemap, e2e and legacy list ([ff24a58](https://github.com/felix-berlin/berliner-schnauze/commit/ff24a584a7f621e2abd4b6f32bd7aeae3b8bb962))
