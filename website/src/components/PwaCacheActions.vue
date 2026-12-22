@@ -1,5 +1,5 @@
 <template>
-  <div class="actions" :data-locked="isLocked || undefined">
+  <div class="actions">
     <button
       type="button"
       class="c-button"
@@ -26,11 +26,14 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{
+import { computed } from "vue";
+
+const { isOnline, isReloading } = defineProps<{
   hasRest: boolean;
-  isLocked: boolean;
   isOnline: boolean;
   isReloading: boolean;
 }>();
 const emit = defineEmits<{ "clear-rest": []; reload: [] }>();
+
+const isLocked = computed(() => !isOnline || isReloading);
 </script>

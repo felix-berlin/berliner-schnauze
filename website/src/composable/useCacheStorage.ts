@@ -23,21 +23,6 @@ export interface CacheBucket {
   name: string;
 }
 
-export type FileExtType =
-  | "avif"
-  | "css"
-  | "html"
-  | "jpg"
-  | "js"
-  | "json"
-  | "other"
-  | "png"
-  | "svg"
-  | "woff"
-  | "woff2"
-  | "webp"
-  | (string & {});
-
 export interface StorageQuota {
   quotaBytes: number;
   usedBytes: number;
@@ -63,7 +48,7 @@ export function formatUrl(url: string): string {
   return path.length > 60 ? `${path.slice(0, 57)}…` : path;
 }
 
-export const CONTENT_TYPE_TO_EXT: Readonly<Record<string, FileExtType>> = {
+const CONTENT_TYPE_TO_EXT: Readonly<Record<string, string>> = {
   "application/javascript": "js",
   "application/json": "json",
   "font/woff": "woff",
@@ -78,7 +63,7 @@ export const CONTENT_TYPE_TO_EXT: Readonly<Record<string, FileExtType>> = {
   "text/javascript": "js",
 };
 
-export function getEntryType(url: string, contentType: string | null): FileExtType {
+export function getEntryType(url: string, contentType: string | null): string {
   if (contentType) {
     const type = contentType.split(";")[0]?.trim() ?? "";
     const extension = Object.hasOwn(CONTENT_TYPE_TO_EXT, type)
@@ -201,13 +186,13 @@ export function useCacheStorage() {
     if (event.persisted) void loadCaches();
   });
 
-  const isOnline = useOnline();
-  const onlineStatus = ref<"offline" | "online">(isOnline.value ? "online" : "offline");
+  const hasNetwork = useOnline();
+  const isOnline = ref(hasNetwork.value);
 
   /** `navigator.onLine` only knows the network card: ask the server. */
   async function checkConnection(): Promise<void> {
-    if (!isOnline.value) {
-      onlineStatus.value = "offline";
+    if (!hasNetwork.value) {
+      isOnline.value = false;
       return;
     }
     // HEAD bypasses Workbox precache (GET-only); /ping is a static file so SW never caches it
@@ -218,13 +203,13 @@ export function useCacheStorage() {
       (response) => response.ok,
       () => false,
     );
-    onlineStatus.value = reached && isOnline.value ? "online" : "offline";
+    isOnline.value = reached && hasNetwork.value;
   }
 
-  watch(isOnline, checkConnection, { immediate: true });
+  watch(hasNetwork, checkConnection, { immediate: true });
   // One lost ping must not lock the page until the network changes.
   useIntervalFn(() => {
-    if (isOnline.value && onlineStatus.value === "offline") void checkConnection();
+    if (hasNetwork.value && !isOnline.value) void checkConnection();
   }, RECHECK_MS);
 
   /** Deletes the rows' caches and says how much that freed. False when it failed. */
@@ -273,10 +258,10 @@ export function useCacheStorage() {
     hasError,
     isCacheAvailable,
     isLoading,
+    isOnline,
     isReloading,
     loadCaches,
     offline,
-    onlineStatus,
     reloadAll,
     storageQuota,
     swInfo,

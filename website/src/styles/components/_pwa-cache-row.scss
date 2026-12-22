@@ -1,6 +1,6 @@
 @use "@styles/mixins" as mx;
 
-// The <summary> of one row on /settings/cache: .text (.title, .note), .bar, .size. Its columns follow the page's
+// The <summary> of one row on /settings/cache: .title and .note, .bar, .size. Its columns follow the page's
 // container (c-pwa-cache).
 @include mx.component("pwa-cache-row") {
   :scope {

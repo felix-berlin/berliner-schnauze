@@ -28,12 +28,19 @@ function write(list: string[]) {
 // One list per page: the quick search in the persisted header must not write back what /settings just cleared.
 const all = ref<string[]>([]);
 
+/** Reads the stored list again. */
+export const rereadSearchHistory = (): void => {
+  all.value = read();
+};
+// Deleted on /settings in another tab: the next search here must not store the old list again.
+if (typeof window !== "undefined") window.addEventListener("storage", rereadSearchHistory);
+
 /**
  * Quick search history, local to the browser only (SPEC „Entscheidungen“ §26.1). Newest first, deduped case-insensitively.
  * `save` runs only when the caller decides (Task 17: on picking a hit).
  */
 export function useSearchHistory() {
-  all.value = read();
+  rereadSearchHistory();
   const set = (list: string[]) => {
     all.value = list;
     write(list);

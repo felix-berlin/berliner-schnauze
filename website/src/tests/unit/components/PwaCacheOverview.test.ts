@@ -17,7 +17,7 @@ const offline = ref<OfflineState>({ pages: 0, search: false, word: false });
 const isLoading = ref(false);
 const isReloading = ref(false);
 const hasError = ref(false);
-const onlineStatus = ref("online");
+const isOnline = ref(true);
 const storageQuota = ref<StorageQuota | null>(null);
 const swInfo = ref<SwInfo | null>(null);
 const clearGroup = vi.fn();
@@ -48,10 +48,10 @@ const render = async (isCacheAvailable = true) => {
     hasError,
     isCacheAvailable,
     isLoading,
+    isOnline,
     isReloading,
     loadCaches: vi.fn(),
     offline,
-    onlineStatus,
     reloadAll,
     storageQuota,
     swInfo,
@@ -68,7 +68,7 @@ beforeEach(() => {
   buckets.value = FULL;
   offline.value = { pages: 0, search: false, word: false };
   isLoading.value = isReloading.value = hasError.value = false;
-  onlineStatus.value = "online";
+  isOnline.value = true;
   storageQuota.value = null;
   swInfo.value = null;
   clearGroup.mockImplementation(async ({ names }: { names: string[] }) => {
@@ -137,14 +137,14 @@ describe("PwaCacheOverview.vue", () => {
   });
 
   it("locks every action without a connection and frees them again", async () => {
-    onlineStatus.value = "offline";
+    isOnline.value = false;
     await render();
     const locked = () => wrapper.findAll("button").map((b) => b.element.disabled);
     expect(locked()).toEqual([true, true, true, true, true]);
     expect(wrapper.text()).toContain("Du bist gerade offline");
     expect(wrapper.text()).toContain("Löschen und neu laden geht erst wieder mit Verbindung.");
     expect(wrapper.findAll("summary").length).toBeGreaterThan(0);
-    onlineStatus.value = "online";
+    isOnline.value = true;
     await flushPromises();
     expect(locked()).toEqual([false, false, false, false, false]);
   });

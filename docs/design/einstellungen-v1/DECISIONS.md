@@ -21,6 +21,7 @@ Felix, 22. Dezember 2026. Ergänzt `SPEC.md`; bei Widerspruch gilt diese Datei.
 - `website/src/components/ConfirmDialog.vue` samt Styles und Test: entfernt, nur die alte Cache-Seite benutzte ihn.
 - `website/astro.config.mjs`: Route der Wortliste gilt für die eigene Herkunft statt fest für `https://berliner-schnauze.wtf`, sonst speichern lokale Builds und E2E sie nie. Die Fristen stehen in `website/src/lib/cacheLimits.ts`.
 - `website/src/composable/useSearchHistory.ts`: eine gemeinsame Liste je Seite. Sonst schreibt die Schnellsuche im Kopf gelöschte Begriffe zurück.
+- `website/src/components/ColorModePicker.vue`: Option `showLabels` entfernt, nur die alte Einstellungsseite benutzte sie. Das Menü sieht aus wie vorher.
 - `website/src/stores/bonStats.ts`, `wordFeedback.ts`: neu lesen, wenn ein anderer Tab etwas geändert hat; Startwerte des Spielstands exportiert.
 - `website/src/components/VorschlagField.vue` und Styles: optionale Angaben `optional` und `alert`, Farbe des Fehlertexts von außen setzbar. Das Vorschlagsformular bleibt unverändert.
 - `website/src/styles/base/_inputs.scss`, `_accordion.scss`, `docs/accordion.md`: Farbe des eingeschalteten Schalters und Seite des Pfeils von außen setzbar, Vorgaben unverändert.

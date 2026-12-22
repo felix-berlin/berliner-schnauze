@@ -10,7 +10,7 @@
             :data-area="key"
             :profile="profile"
             :save="save"
-            @forget="remove([key], AREA_TITLES[key])"
+            @forget="remove(key)"
           />
           <li v-else-if="present[key]" :data-area="key" tabindex="-1">
             <div>
@@ -22,7 +22,7 @@
               class="c-textlink"
               data-forget
               :aria-label="`${AREA_TITLES[key]} löschen`"
-              @click="remove([key], AREA_TITLES[key])"
+              @click="remove(key)"
             >
               Löschen
             </button>
@@ -34,12 +34,7 @@
         sobald es ihn gibt.
       </p>
       <div v-if="hasOthers || present.profile" class="all">
-        <button
-          type="button"
-          class="c-button"
-          data-variant="outline center-icon"
-          @click="remove(AREA_KEYS, 'Alles davon')"
-        >
+        <button type="button" class="c-button" data-variant="outline center-icon" @click="remove()">
           Alles davon löschen
         </button>
       </div>
@@ -59,6 +54,7 @@ import {
   termsLabel,
   useRememberedData,
 } from "@composables/useRememberedData.ts";
+import { focusAfterRemoval } from "@utils/focusAfterRemoval.ts";
 import { computed, nextTick, useTemplateRef } from "vue";
 
 const section = useTemplateRef<HTMLElement>("section");
@@ -83,16 +79,14 @@ const forgetButtons = () => [
   ...(section.value?.querySelectorAll<HTMLElement>("[data-forget]") ?? []),
 ];
 
-async function remove(keys: readonly AreaKey[], title: string): Promise<void> {
-  // By row, not by focus: Safari does not focus a clicked button.
-  const index = forgetButtons().findIndex(
-    (b) => keys.length === 1 && b.closest<HTMLElement>("[data-area]")?.dataset.area === keys[0],
+/** One area, or everything without a key. */
+const remove = (key?: AreaKey): Promise<void> =>
+  focusAfterRemoval(
+    forgetButtons,
+    (button) => button.closest<HTMLElement>("[data-area]")?.dataset.area === key,
+    () => (key ? forget([key], AREA_TITLES[key]) : forget(AREA_KEYS, "Alles davon")),
+    () => section.value?.querySelector("h2"),
   );
-  if (!(await forget(keys, title))) return;
-  await nextTick();
-  // The next row moved up into the place of the deleted one.
-  (forgetButtons()[index] ?? section.value?.querySelector("h2"))?.focus();
-}
 
 /** Both fields empty means the same as „Löschen“. */
 async function save(next: VorschlagProfile): Promise<boolean> {

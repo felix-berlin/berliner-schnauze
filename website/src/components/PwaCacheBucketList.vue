@@ -1,5 +1,5 @@
 <template>
-  <ul class="buckets" role="list" :data-locked="isLocked || undefined">
+  <ul class="buckets" role="list">
     <li v-for="group in groups" :key="group.key">
       <!-- One accordion per row: the delete button sits beside it, never inside the <summary>. -->
       <BaseAccordion>

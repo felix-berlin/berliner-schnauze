@@ -79,11 +79,8 @@
       column-gap: var(--space-6);
       align-items: center;
       padding-block: var(--_row);
-      border-block-end: var(--_rule);
 
-      &:last-child {
-        border-block-end: 0;
-      }
+      @include mx.row-divider(false);
     }
 
     .note {

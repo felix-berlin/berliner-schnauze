@@ -10,11 +10,16 @@
 
 <script setup lang="ts">
 import AppSettingsApp from "@components/AppSettingsApp.vue";
-import AppSettingsNotifications from "@components/AppSettingsNotifications.vue";
 import AppSettingsRemembered from "@components/AppSettingsRemembered.vue";
 import AppSettingsTheme from "@components/AppSettingsTheme.vue";
 import AppSettingsTracking from "@components/AppSettingsTracking.vue";
 import { ENABLED_KINDS } from "@lib/notificationKinds.ts";
+import { defineAsyncComponent } from "vue";
+
+// Loaded only once a kind is enabled.
+const AppSettingsNotifications = defineAsyncComponent(
+  () => import("@components/AppSettingsNotifications.vue"),
+);
 </script>
 
 <style lang="scss">

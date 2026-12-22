@@ -66,4 +66,13 @@ describe("useSearchHistory", () => {
     settings.restore(["quark", "knust"]);
     expect(header.all.value).toEqual(["quark", "knust"]);
   });
+
+  it("does not bring back what another tab deleted", () => {
+    const h = useSearchHistory();
+    h.save("quark");
+    localStorage.clear();
+    window.dispatchEvent(new Event("storage"));
+    h.save("knust");
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual(["knust"]);
+  });
 });

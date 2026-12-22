@@ -1,6 +1,6 @@
 <template>
   <span class="c-pwa-cache-row">
-    <span class="text">
+    <span>
       <span class="title">{{ group.title }}</span>
       <span class="note">{{ group.text }}</span>
     </span>

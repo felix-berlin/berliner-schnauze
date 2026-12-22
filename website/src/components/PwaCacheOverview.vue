@@ -1,5 +1,5 @@
 <template>
-  <div class="c-pwa-cache">
+  <div ref="root" class="c-pwa-cache">
     <p v-if="!isCacheAvailable">
       Dieser Browser kann nichts für unterwegs speichern. Nachschlagen klappt trotzdem.
     </p>
@@ -9,7 +9,11 @@
     <template v-else>
       <PwaCacheOffline :state="offline" :is-loading="isLoading" :is-online="isOnline" />
 
-      <section aria-labelledby="cache-stored" :aria-busy="isLoading">
+      <section
+        aria-labelledby="cache-stored"
+        :aria-busy="isLoading"
+        :data-locked="isLocked || undefined"
+      >
         <div class="head stored">
           <h2 id="cache-stored" ref="heading" tabindex="-1">
             {{ isEmpty ? "Noch nichts gespeichert" : "Was gespeichert ist" }}
@@ -29,7 +33,6 @@
           <PwaCacheBucketList :groups="groups" :is-locked="isLocked" @clear="onClear" />
           <PwaCacheActions
             :has-rest="groups.some((g) => g.key !== 'app')"
-            :is-locked="isLocked"
             :is-online="isOnline"
             :is-reloading="isReloading"
             @clear-rest="onClearRest"
@@ -60,6 +63,7 @@ import { useCacheStorage } from "@composables/useCacheStorage";
 import { totalLabel } from "@lib/offlineData.ts";
 import { useStore } from "@nanostores/vue";
 import { $installPrompt, $isPwaInstalled } from "@stores/installApp.ts";
+import { focusAfterRemoval } from "@utils/focusAfterRemoval.ts";
 import { computed, nextTick, onMounted, useTemplateRef } from "vue";
 
 const {
@@ -69,10 +73,10 @@ const {
   hasError,
   isCacheAvailable,
   isLoading,
+  isOnline,
   isReloading,
   loadCaches,
   offline,
-  onlineStatus,
   reloadAll,
   storageQuota,
   swInfo,
@@ -81,8 +85,8 @@ const {
 useStore($installPrompt); // its onMount sets $isPwaInstalled (as in InstallApp.vue)
 const isPwaInstalled = useStore($isPwaInstalled);
 
+const root = useTemplateRef<HTMLElement>("root");
 const heading = useTemplateRef<HTMLElement>("heading");
-const isOnline = computed(() => onlineStatus.value === "online");
 const isLocked = computed(() => !isOnline.value || isReloading.value);
 const isEmpty = computed(() => !isLoading.value && groups.value.length === 0);
 const total = computed(() => totalLabel(groups.value));
@@ -93,16 +97,13 @@ onMounted(async () => {
   if (!swInfo.value?.active) void navigator.serviceWorker?.ready.then(loadCaches);
 });
 
-async function onClear(group: CacheGroup): Promise<void> {
-  const root = heading.value?.closest("section");
-  const buttons = () => [...(root?.querySelectorAll<HTMLElement>("[data-clear]") ?? [])];
-  // By row, not by focus: Safari does not focus a clicked button.
-  const index = buttons().findIndex((b) => b.dataset.clear === group.key);
-  if (!(await clearGroup(group))) return;
-  await nextTick();
-  // The next row moved up into the place of the deleted one.
-  (buttons()[index] ?? heading.value)?.focus();
-}
+const onClear = (group: CacheGroup): Promise<void> =>
+  focusAfterRemoval(
+    () => [...(root.value?.querySelectorAll<HTMLElement>("[data-clear]") ?? [])],
+    (button) => button.dataset.clear === group.key,
+    () => clearGroup(group),
+    () => heading.value,
+  );
 
 async function onClearRest(): Promise<void> {
   if (!(await clearRest())) return;

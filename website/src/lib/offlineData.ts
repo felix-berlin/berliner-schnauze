@@ -3,8 +3,7 @@ import type { CacheBucket, CacheEntry } from "@composables/useCacheStorage.ts";
 import { CACHE_MAX_AGE } from "@lib/cacheLimits.ts";
 import { berlinDayKey } from "@utils/berlinTime.ts";
 
-export const PRECACHE = "workbox-precache";
-const isAppCache = (name: string): boolean => name.startsWith(PRECACHE);
+const isAppCache = (name: string): boolean => name.startsWith("workbox-precache");
 
 type GroupDef = {
   key: string;

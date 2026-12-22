@@ -156,7 +156,6 @@
       grid-template-columns: minmax(0, 1fr) 4rem; // SPEC G2: 64px for the action
       column-gap: var(--space-2);
       align-items: start;
-      justify-items: stretch;
       border-block-end: var(--_rule);
     }
 

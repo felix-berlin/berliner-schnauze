@@ -1,7 +1,7 @@
 import type { VorschlagProfile } from "@lib/vorschlag/form.ts";
 
-import { useSearchHistory } from "@composables/useSearchHistory.ts";
-import { QUEUED_EVENT } from "@lib/vorschlag/offline.ts";
+import { rereadSearchHistory, useSearchHistory } from "@composables/useSearchHistory.ts";
+import { announceQueued, QUEUED_EVENT } from "@lib/vorschlag/offline.ts";
 import {
   indexedDbStore,
   QUEUE_EMPTY_KEY,
@@ -14,7 +14,7 @@ import { useStore } from "@nanostores/vue";
 import { $bonStats, BON_STATS_START, rereadBonStats } from "@stores/bonStats.ts";
 import { createToastNotify, dismissToast, type ToastOptions } from "@stores/toastNotify.ts";
 import { $profile, $remember, rereadRemembered, setRemember } from "@stores/wordFeedback.ts";
-import { safeGet, safeSet } from "@utils/safeStorage.ts";
+import { safeGet } from "@utils/safeStorage.ts";
 import { useEventListener } from "@vueuse/core";
 import { computed, ref, shallowRef } from "vue";
 
@@ -94,7 +94,7 @@ export function useRememberedData(onRestored: (key: AreaKey) => void) {
   }));
 
   async function refresh(): Promise<void> {
-    useSearchHistory(); // reads the shared list again
+    rereadSearchHistory();
     rereadBonStats();
     rereadRemembered();
     profile.value = loadProfile();
@@ -134,8 +134,7 @@ export function useRememberedData(onRestored: (key: AreaKey) => void) {
       window.dispatchEvent(new CustomEvent(QUEUED_EVENT)); // the sender counts again
       return async () => {
         await refillQueue(old);
-        safeSet(QUEUE_EMPTY_KEY, null);
-        window.dispatchEvent(new CustomEvent(QUEUED_EVENT));
+        void announceQueued(); // waits for a service worker, which may never come
       };
     },
   };

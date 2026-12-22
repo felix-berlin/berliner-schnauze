@@ -252,18 +252,18 @@ describe("useCacheStorage", () => {
   it("follows the connection", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     const { api, wrapper } = await setup();
-    expect(api.onlineStatus.value).toBe("online");
+    expect(api.isOnline.value).toBe(true);
     window.dispatchEvent(new Event("offline"));
     await nextTick();
-    expect(api.onlineStatus.value).toBe("offline");
+    expect(api.isOnline.value).toBe(false);
     online = false; // the device says online, the server does not answer
     window.dispatchEvent(new Event("online"));
     await flushPromises();
-    expect(api.onlineStatus.value).toBe("offline");
+    expect(api.isOnline.value).toBe(false);
     online = true; // answers again, no browser event: the page must unlock on its own
     vi.advanceTimersByTime(10_000);
     await flushPromises();
-    expect(api.onlineStatus.value).toBe("online");
+    expect(api.isOnline.value).toBe(true);
     wrapper.unmount();
     vi.useRealTimers();
   });

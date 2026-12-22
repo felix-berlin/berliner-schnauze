@@ -83,6 +83,8 @@ export const rereadRemembered = () => {
   $remember.set(safeGet(REMEMBER_KEY) === "yes");
   if ($remember.get()) $profile.set(parseProfile(safeGetJson(PROFILE_KEY)));
 };
+// Withdrawn on /settings in another tab: the next answer here must not store the profile again.
+if (typeof window !== "undefined") window.addEventListener("storage", rereadRemembered);
 
 export const nextStep = (
   profile: Profile,
