@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.5.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.4.0...v7.5.0) (2026-12-22)
+
+### Features
+
+* **word:** let updateWordsBulk change slugs in drafts ([540cf68](https://github.com/felix-berlin/berliner-schnauze/commit/540cf68d6fbb771fd610c95a8c847fe5d12b460f))
+
 # [7.4.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.3.0...v7.4.0) (2026-12-22)
 
 ### Bug Fixes
