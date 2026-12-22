@@ -125,7 +125,6 @@ describe("BonRedeem", () => {
     await w.get("button").trigger("click");
     await w.get(".mock-code .go").trigger("click");
     expect(assign).toHaveBeenCalledWith("/games/berliner-oder-nicht#los");
-    expect(w.emitted("redeemed")).toHaveLength(1);
   });
 });
 

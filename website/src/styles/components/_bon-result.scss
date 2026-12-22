@@ -1,7 +1,7 @@
 @use "@styles/mixins" as mx;
 
 // Result (docs/design/bon-v2/SPEC.md G): own numbers left, the place right from 808px, then „Deine Runde“ and the code.
-// Parts: .inner with .main (.hero with .title, .points > .value, .record, .facts, .bear; .actions) and .place
+// Parts: .inner with .main (.hero with .title, .points > .value, .record, .facts, .bear; .actions, .problem) and .place
 // (.heading, .note, .name), then .round.
 @include mx.component("bon-result") {
   :scope {

@@ -3,7 +3,7 @@
     <div class="inner">
       <!-- A code from a shared link opens above everything else (SPEC J); it is never redeemed by itself. -->
       <div v-if="linkRedeem" class="redeem">
-        <BonPlayerCode mode="redeem" @play="emit('start')" />
+        <BonPlayerCode mode="redeem" @play="emit('start')" @close="emit('closeRedeem')" />
       </div>
 
       <div class="text">
@@ -59,7 +59,7 @@ defineProps<{
   linkRedeem: boolean;
   probe?: BonCard | null;
 }>();
-const emit = defineEmits<{ start: [] }>();
+const emit = defineEmits<{ start: []; closeRedeem: [] }>();
 </script>
 
 <style lang="scss">

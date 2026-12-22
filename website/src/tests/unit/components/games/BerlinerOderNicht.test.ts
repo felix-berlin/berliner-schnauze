@@ -158,6 +158,23 @@ describe("BerlinerOderNicht", () => {
     history_replace("/");
   });
 
+  it("starts when #los is set later on the same page (redeemed code)", () => {
+    mount(BerlinerOderNicht);
+    history_replace("/games/berliner-oder-nicht#los");
+    window.dispatchEvent(new Event("hashchange"));
+    expect(mockStart).toHaveBeenCalledOnce();
+    history_replace("/");
+  });
+
+  it("does not answer while „Aufhören?“ is open", async () => {
+    phase.value = "play";
+    card.value = { id: "1", word: "Quatsch" };
+    const wrapper = mount(BerlinerOderNicht);
+    await wrapper.find(".mock-ask").trigger("click");
+    await wrapper.find(".mock-card").trigger("click");
+    expect(mockAnswer).not.toHaveBeenCalled();
+  });
+
   it("plays: shows the card, marks the intro as seen and answers", async () => {
     phase.value = "play";
     card.value = { id: "1", word: "Quatsch" };

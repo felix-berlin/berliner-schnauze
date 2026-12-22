@@ -46,10 +46,13 @@
 
     &[data-chosen="true"] {
       border-color: var(--color-text-strong);
-      // A second ring drawn inwards, so nothing moves.
-      outline: 1px solid var(--color-text-strong);
-      outline-offset: -2px;
       color: var(--color-text-strong);
+
+      // A second ring drawn inwards, so nothing moves; a keyboard focus keeps its own ring.
+      &:not(:focus-visible) {
+        outline: 1px solid var(--color-text-strong);
+        outline-offset: -2px;
+      }
     }
   }
 

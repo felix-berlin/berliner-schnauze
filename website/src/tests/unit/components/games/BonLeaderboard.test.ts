@@ -195,6 +195,19 @@ describe("BonLeaderboard", () => {
     expect(bar().exists()).toBe(true);
   });
 
+  it("mobile: the bar still follows the own row after a period switch moved it up", async () => {
+    desktop.value = false;
+    const w = await mountBoard(withMe(40));
+    vi.mocked(fetchLeaderboard).mockResolvedValue(withMe(3));
+    await w
+      .findAll("button")
+      .find((b) => b.text() === "Insgesamt")!
+      .trigger("click");
+    await flushPromises();
+    await w.get('[aria-label="Dein Platz in Kürze"] button').trigger("click");
+    expect(document.activeElement?.getAttribute("aria-current")).toBe("true");
+  });
+
   it("the Dein-Platz card holds the name editor", async () => {
     vi.mocked(fetchPlayerName).mockResolvedValue({ name: "Kalle" });
     const w = await mountBoard(withMe(40));

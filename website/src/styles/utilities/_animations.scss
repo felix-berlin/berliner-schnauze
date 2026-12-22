@@ -54,7 +54,7 @@
     }
   }
 
-  // BON HUD: the points pop, a lost heart wobbles (bon-hud).
+  // BON HUD: the points pop, a lost heart wobbles (bon-hearts).
   @keyframes c-bon-hud-pop {
     35% {
       scale: 1.2;
@@ -72,7 +72,7 @@
     }
   }
 
-  // BON card: the intro wiggle and the swipe hand (bon-card).
+  // BON card: the intro wiggle and the swipe hand (bon-card, bon-probe).
   @keyframes c-bon-card-intro {
     0%,
     50%,

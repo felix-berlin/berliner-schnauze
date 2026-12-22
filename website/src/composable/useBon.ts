@@ -68,6 +68,7 @@ export function useBon() {
   let upcoming: PublicCard[] | undefined;
   let prefetch: Promise<void> | undefined;
   let gameOver = false;
+  let saving = false;
   let busy = false;
   let ending = false;
   // Bumped by start(): replies of an earlier game must not touch the current one.
@@ -127,7 +128,7 @@ export function useBon() {
     finishing.value = false;
     upcoming = prefetch = undefined;
     token = "";
-    gameOver = busy = ending = false;
+    gameOver = busy = ending = saving = false;
     chain = Promise.resolve();
     phase.value = "loading";
     try {
@@ -218,6 +219,8 @@ export function useBon() {
 
   /** Stores the run; a failure costs the ranking, not the result screen. */
   async function saveResult() {
+    if (saving) return; // a second tap on „Nochmal speichern“
+    saving = true;
     const g = gen;
     const name = $bonStats.get().playerName;
     try {
@@ -227,8 +230,15 @@ export function useBon() {
       finishError.value = undefined;
     } catch (e) {
       if (g !== gen) return;
+      // 409 on a retry: the first call got through and only its reply was lost.
+      if (finishError.value && (e as { status?: number }).status === 409) {
+        finishError.value = undefined;
+        return;
+      }
       finishError.value = toBonError(e);
       trackEvent("Game", "Finish Failed", LABEL, (e as { status?: number }).status ?? 0);
+    } finally {
+      if (g === gen) saving = false;
     }
   }
 
@@ -248,14 +258,14 @@ export function useBon() {
       try {
         await loadNext();
       } catch (e) {
-        if (g !== gen) return;
+        if (g !== gen || ending) return;
         return fail(() => {
           phase.value = "feedback";
           void advance();
         }, e);
       }
     }
-    if (g !== gen) return;
+    if (g !== gen || ending) return;
     if (!upcoming) return fail(start, new Error("empty stack"));
     cards = upcoming;
     upcoming = prefetch = undefined;
@@ -271,7 +281,8 @@ export function useBon() {
   }
 
   async function end() {
-    if (!token || ["intro", "over", "loading"].includes(phase.value)) return;
+    // While new cards load the run can end too; not while it starts or is already finishing.
+    if (!token || finishing.value || ["intro", "over"].includes(phase.value)) return;
     ending = true;
     await finish();
   }

@@ -82,7 +82,7 @@
           <button ref="stay" class="c-button" data-variant="lg" type="button" @click="close">
             Weiterspielen
           </button>
-          <button class="c-textlink" type="button" @click="emit('end')">Runde beenden</button>
+          <button class="c-textlink" type="button" @click="confirmEnd">Runde beenden</button>
         </span>
       </div>
       <button v-else ref="endLink" class="c-textlink" type="button" @click="askEnd">
@@ -159,6 +159,11 @@ async function askEnd() {
   emit("asking", true);
   await nextTick();
   stay.value?.focus();
+}
+
+function confirmEnd() {
+  asking.value = false;
+  emit("end");
 }
 
 async function close() {

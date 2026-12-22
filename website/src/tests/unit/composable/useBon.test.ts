@@ -316,6 +316,36 @@ describe("useBon", () => {
     expect(bon.finishError.value).toBeUndefined();
   });
 
+  it("sends one save at a time and reads a 409 on the retry as stored", async () => {
+    vi.mocked(api.finishRun)
+      .mockRejectedValueOnce(Object.assign(new Error("weg"), { status: 502 }))
+      .mockRejectedValue(Object.assign(new Error("schon jewertet"), { status: 409 }));
+    const bon = await started();
+    await lose(bon);
+    await Promise.all([bon.retryFinish(), bon.retryFinish()]);
+    expect(api.finishRun).toHaveBeenCalledTimes(2);
+    expect(bon.finishError.value).toBeUndefined();
+  });
+
+  it("end() while new cards load ends the run, and the late cards are not shown", async () => {
+    let deliver: (cards: ReturnType<typeof stack>) => void = () => {};
+    // The prefetch fails, so the stack runs out and the cards are asked for again.
+    vi.mocked(api.nextCards)
+      .mockRejectedValueOnce(new Error("weg"))
+      .mockReturnValue(new Promise((r) => (deliver = r)));
+    const bon = await started();
+    await play(bon, 19);
+    await bon.answer(true);
+    const advancing = bon.advance();
+    expect(bon.phase.value).toBe("loading");
+    const ending = bon.end();
+    deliver(stack(20));
+    await Promise.all([advancing, ending]);
+    expect(bon.phase.value).toBe("over");
+    expect(bon.endedEarly.value).toBe(true);
+    expect(api.finishRun).not.toHaveBeenCalled();
+  });
+
   it("a refused finish (4xx) cannot be retried", async () => {
     vi.mocked(api.finishRun).mockRejectedValue(
       Object.assign(new Error("Ohne Cookie jibt's keen Ranking."), { status: 400 }),

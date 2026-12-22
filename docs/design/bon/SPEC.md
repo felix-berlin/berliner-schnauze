@@ -1,6 +1,6 @@
 # Handoff Spec: Berliner oder nicht? (BON) – Spiel, Rangliste, Spielercode
 
-> **Überholt für Start, Spiel, Ergebnis, Rangliste und geteiltes Ergebnis:** dort gilt [`../bon-v2/SPEC.md`](../bon-v2/SPEC.md) mit [`DECISIONS.md`](../bon-v2/DECISIONS.md). Wertung, Endpunkte und Spielercode bleiben wie hier beschrieben.
+> **Überholt für Start, Spiel, Ergebnis, Rangliste und geteiltes Ergebnis:** dort gilt [`../bon-v2/SPEC.md`](../bon-v2/SPEC.md) mit [`DECISIONS.md`](../bon-v2/DECISIONS.md). Wertung, Endpunkte und die Logik des Spielercodes bleiben wie hier beschrieben (dessen Platz und Texte stehen in bon-v2 §J).
 
 Stand: 11. November 2026 · Design System „Berliner Schnauze“ v3.1
 

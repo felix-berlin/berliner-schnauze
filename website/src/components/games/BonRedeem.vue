@@ -12,11 +12,9 @@
 import BonPlayerCode from "@components/games/BonPlayerCode.vue";
 import { ref } from "vue";
 
-/** „Spielercode einlösen“, opening in place (start page and empty leaderboard). */
-const emit = defineEmits<{ redeemed: [] }>();
+/** „Spielercode einlösen“, opening in place (start page and leaderboard without an own place). */
 const open = ref(false);
 function play() {
-  emit("redeemed");
   location.assign("/games/berliner-oder-nicht#los");
 }
 </script>

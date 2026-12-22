@@ -91,6 +91,10 @@
     justify-content: center;
     padding-block-end: var(--space-4);
     pointer-events: none;
+
+    @include butler-mx.feature("no-motion") {
+      display: none;
+    }
   }
 
   .swipe-hint-icon {

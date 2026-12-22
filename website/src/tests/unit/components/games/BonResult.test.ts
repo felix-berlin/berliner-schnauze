@@ -272,6 +272,14 @@ describe("BonResult", () => {
       );
     });
 
+    it("names no place when an earlier run of the week was better", async () => {
+      const nativeShare = vi.fn().mockResolvedValue(undefined);
+      vi.stubGlobal("navigator", { share: nativeShare });
+      const better = { ...props.result, around: [{ isMe: true, rank: 12, score: 999 }] } as never;
+      await mountResult({ result: better }).find(SHARE).trigger("click");
+      expect(nativeShare.mock.calls[0]?.[0].text).toContain("jeschafft. Schaffst du mehr?");
+    });
+
     it("builds the share link with the cleaned name", async () => {
       vi.stubGlobal("navigator", { share: vi.fn().mockResolvedValue(undefined) });
       await mountResult({ playerName: "Heil Hitler" }).find(SHARE).trigger("click");

@@ -66,7 +66,10 @@
               <span class="score">Punkte</span>
             </div>
             <ol class="list" role="list" :aria-label="periodTitle">
-              <template v-for="item in items" :key="item.gap ? 'gap' : item.entry.rank">
+              <template
+                v-for="item in items"
+                :key="item.gap ? 'gap' : item.entry.isMe ? 'me' : item.entry.rank"
+              >
                 <li v-if="item.gap" class="gap" aria-hidden="true">…</li>
                 <li v-else>
                   <div
@@ -144,7 +147,12 @@
             <template v-else>
               <h2 id="bon-lb-me-title" class="mine-title">Du fehlst hier noch</h2>
               <p>Spiel eine Runde, dann siehst du, wo du landest.</p>
-              <a class="c-button" data-variant="primary lg" :href="GAME_PATH">Los jeht’s</a>
+              <a
+                class="c-button"
+                :data-variant="entries.length ? 'primary lg' : 'lg'"
+                :href="GAME_PATH"
+                >Los jeht’s</a
+              >
               <BonRedeem />
             </template>
           </section>
@@ -236,7 +244,7 @@ const toNext = computed(() => {
 // Not in this period's list yet: the box about playing comes first on mobile.
 const unplayed = computed(() => status.value === "ready" && !me.value && entries.value.length > 0);
 
-// Mobile shows the top 10 until "Mehr laden" is pressed; desktop shows everything loaded.
+// Mobile shows the top 10 until "Mehr anzeigen" is pressed; desktop shows everything loaded.
 const shown = computed(() =>
   isDesktop.value || expanded.value ? entries.value : entries.value.slice(0, MOBILE_TOP),
 );
@@ -257,6 +265,7 @@ async function load(keepList = false): Promise<void> {
   const mine = ++request;
   const asked = period.value;
   if (!keepList) status.value = "loading";
+  moreError.value = "";
   try {
     const data = await fetchLeaderboard(asked, 0, PAGE);
     if (mine !== request) return;
@@ -275,7 +284,8 @@ async function load(keepList = false): Promise<void> {
     if (keepList) vt(apply, "period");
     else apply();
   } catch {
-    if (mine === request) status.value = "error";
+    // A failed refresh of the period already shown keeps its list.
+    if (mine === request && !(keepList && listed.value === asked)) status.value = "error";
   }
 }
 
@@ -292,7 +302,7 @@ async function more(): Promise<void> {
     const data = await fetchLeaderboard(period.value, entries.value.length, PAGE);
     if (mine === request) {
       entries.value = entries.value.concat(data.entries);
-      // An empty page although the total says more: stop offering "Mehr laden".
+      // An empty page although the total says more: stop offering "Mehr anzeigen".
       if (!data.entries.length) total.value = entries.value.length;
     }
   } catch {

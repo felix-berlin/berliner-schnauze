@@ -3,9 +3,9 @@
     ref="root"
     class="c-bon-player-code"
     :data-variant="mode === 'redeem' ? 'box' : undefined"
-    aria-labelledby="bon-player-code-title"
+    :aria-labelledby="`${uid}-title`"
   >
-    <h2 id="bon-player-code-title" class="title">{{ title }}</h2>
+    <h2 :id="`${uid}-title`" class="title">{{ title }}</h2>
 
     <!-- Persistent live region: screen readers only announce changes to an existing one. -->
     <div class="u-sr-only" role="status" aria-live="polite" data-test="status">{{ status }}</div>
@@ -75,9 +75,9 @@
         die Ergebnisse.
       </p>
       <p v-if="fromLink">Der Code kommt aus einem Link. Löse ihn nur ein, wenn es deiner ist.</p>
-      <label for="bon-player-code-input" class="label">Spielercode</label>
+      <label :for="`${uid}-input`" class="label">Spielercode</label>
       <input
-        id="bon-player-code-input"
+        :id="`${uid}-input`"
         v-model="input"
         class="c-input"
         type="text"
@@ -86,9 +86,9 @@
         autocapitalize="characters"
         spellcheck="false"
         :aria-invalid="wrong ? 'true' : undefined"
-        aria-describedby="bon-player-code-hint bon-player-code-error"
+        :aria-describedby="`${uid}-hint ${uid}-error`"
       />
-      <span id="bon-player-code-hint" class="hint">
+      <span :id="`${uid}-hint`" class="hint">
         Groß und klein, Leerzeichen und Striche sind egal.
       </span>
       <div class="actions">
@@ -129,7 +129,7 @@
     </template>
 
     <!-- Persistent assertive region (also the field's error description). -->
-    <div id="bon-player-code-error" aria-live="assertive" aria-atomic="true" data-test="error">
+    <div :id="`${uid}-error`" aria-live="assertive" aria-atomic="true" data-test="error">
       <p v-if="error" class="error">
         <CircleAlertIcon aria-hidden="true" height="18" width="18" />
         <span>{{ error }}</span>
@@ -152,7 +152,7 @@ import { normalizeCode } from "@utils/bonPlayerCode.ts";
 import { ANONYM } from "payload-app/bon-names";
 import CircleAlertIcon from "virtual:icons/lucide/circle-alert";
 import WarnIcon from "virtual:icons/lucide/triangle-alert";
-import { computed, nextTick, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref, useId } from "vue";
 
 const props = defineProps<{ mode?: "none" | "redeem" }>();
 /** `play`: „Los jeht’s“ after a redeemed code; `redeemed`: the browser now is that player. */
@@ -172,6 +172,7 @@ const qrSvg = ref("");
 const copied = ref<"" | "code" | "link">("");
 const status = ref("");
 const root = ref<HTMLElement>();
+const uid = useId(); // the start can hold two forms
 const name = ref("");
 const welcomeName = ref("");
 const bestScore = ref(0);

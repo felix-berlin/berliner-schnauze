@@ -72,12 +72,6 @@
       gap: var(--space-16);
     }
 
-    .title {
-      --_size: 3.5rem; // SPEC D
-
-      font-size: var(--_size);
-    }
-
     .cta {
       flex-direction: row;
       align-items: center;

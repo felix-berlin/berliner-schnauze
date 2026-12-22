@@ -1,6 +1,6 @@
 import { computed, nextTick, onBeforeUnmount, ref, type Ref } from "vue";
 
-const FLY_MS = 450; // the card's fly-out (docs/design/startseite-v20)
+const FLY_MS = 450; // the teaser card's fly-out (docs/design/startseite-v20); the game start just waits it out
 const SWIPE_PX = 60;
 
 /** A trial card outside a run (start page teaser, game start): it never calls the BON API. */

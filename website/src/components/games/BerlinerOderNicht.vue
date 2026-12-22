@@ -12,6 +12,7 @@
         :link-redeem="linkRedeem"
         :probe="probe"
         @start="startGame"
+        @close-redeem="linkRedeem = false"
       />
 
       <div v-else-if="view !== 'over'" class="game">
@@ -55,7 +56,7 @@
         :tag="tag"
         :ended-early="endedEarly"
         :finish-error="finishError"
-        @restart="startGame"
+        @restart="start"
         @retry-finish="retryFinish"
       />
 
@@ -120,7 +121,16 @@ const mounted = ref(false);
 const linkRedeem = ref(false);
 
 function startGame() {
-  if (isOnline.value) void start();
+  if (!isOnline.value) return;
+  linkRedeem.value = false;
+  void start();
+}
+
+// „Herausforderung annehmen“ and „Weiterspielen“ start at once (SPEC L3); the anchor goes.
+function startFromHash() {
+  if (location.hash !== "#los") return;
+  window.history.replaceState(window.history.state, "", location.pathname + location.search);
+  startGame();
 }
 
 // Spec §7 input lock, as long as the animation (§13): answers stay closed from the first answer
@@ -228,11 +238,9 @@ onMounted(() => {
     else if (e.key === "ArrowRight") onAnswer(true);
   });
 
-  // „Herausforderung annehmen“ and „Weiterspielen“ start at once (SPEC L3); the anchor goes.
-  if (location.hash === "#los") {
-    window.history.replaceState(window.history.state, "", location.pathname + location.search);
-    startGame();
-  }
+  // „Los jeht’s“ after a redeemed code sets the anchor on this very page, without a reload.
+  useEventListener(window, "hashchange", startFromHash);
+  startFromHash();
 });
 </script>
 
