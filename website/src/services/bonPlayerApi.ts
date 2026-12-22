@@ -10,6 +10,8 @@ export interface PlayerStats {
 
 const FALLBACK_ERROR = "Das hat leida nich jeklappt. Versuch's jleich nochma.";
 
+const TIMEOUT_MS = 15_000;
+
 /** JSON request to a BON route; a 204 resolves without a value. */
 export async function send<T>(
   method: string,
@@ -19,12 +21,15 @@ export async function send<T>(
 ): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(
-      url,
-      body === undefined
-        ? { method }
-        : { body: JSON.stringify(body), headers: { "Content-Type": "application/json" }, method },
-    );
+    res = await fetch(url, {
+      ...(body !== undefined && {
+        body: JSON.stringify(body),
+        headers: { "Content-Type": "application/json" },
+      }),
+      method,
+      // A hung server ends in the same error as no network, with its „Nochmal“.
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
   } catch {
     throw new Error(fallback);
   }
@@ -32,7 +37,10 @@ export async function send<T>(
   const data = (await res.json().catch(() => undefined)) as (T & { error?: string }) | undefined;
   // The status lets callers tell a lockout (429) from a wrong code (404).
   if (!res.ok || !data)
-    throw Object.assign(new Error(data?.error ?? fallback), { status: res.status });
+    // A body that never arrived has no status of its own, so it can be retried.
+    throw Object.assign(new Error(data?.error ?? fallback), {
+      status: res.ok ? undefined : res.status,
+    });
   return data;
 }
 

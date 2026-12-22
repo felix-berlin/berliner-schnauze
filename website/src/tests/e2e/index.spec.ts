@@ -81,7 +81,8 @@ test.describe("Startseite (/)", () => {
 
     await expect(page.getByRole("link", { name: "Jetzt spielen" })).toHaveAttribute(
       "href",
-      "/games/berliner-oder-nicht",
+      // The play link starts a run at once (docs/design/bon-v2/SPEC.md L3).
+      "/games/berliner-oder-nicht#los",
     );
   });
 

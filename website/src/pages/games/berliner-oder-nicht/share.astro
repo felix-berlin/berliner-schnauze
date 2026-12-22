@@ -1,14 +1,31 @@
 ---
+import '@styles/plugins/astro-breadcrumbs.scss';
 import BonShareView from '@components/games/BonShareView.vue'
 import Layout from '@layouts/Layout.astro'
+import '@styles/objects/_dot-ground.scss'
+import { Breadcrumbs } from 'astro-breadcrumbs';
+
+const crumbs = [
+  { href: '/', text: 'Start' },
+  { href: '/games/berliner-oder-nicht', text: 'Berliner oder nich?' },
+  { href: '/games/berliner-oder-nicht/share', text: 'Geteiltes Ergebnis' },
+];
 
 const page = {
-  description: 'Sieh dir das Spielergebnis an — Berliner oder nicht? Das Swipe-Game.',
-  title: 'Spielergebnis – Berliner oder nicht? | Berliner Schnauze',
+  seo: {
+    opengraphDescription: 'Sieh dir das Ergebnis an und schaff mehr bei Berliner oder nich?',
+    // The content comes from the link only; without it the page looks like an error.
+    robots: 'noindex, follow',
+  },
+  title: 'Spielergebnis: Berliner oder nich? | Berliner Schnauze',
 }
 // TODO(footer): game callout (leaderboard), copy still open (footer design doc); until then no callout.
 ---
 
-<Layout content={page} footerCallout='none'>
-  <BonShareView client:only="vue" />
+<Layout bodyClasses='o-dot-ground' content={page} footerCallout='none'>
+  <BonShareView client:only="vue">
+    <Breadcrumbs slot='crumbs' ariaLabel='Brotkrumen' crumbs={crumbs} schemaJsonScript={false}>
+      <span aria-hidden='true' slot='separator'>/</span>
+    </Breadcrumbs>
+  </BonShareView>
 </Layout>

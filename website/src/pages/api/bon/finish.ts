@@ -21,6 +21,27 @@ import { plausibleTiming, verifyRun } from "payload-app/bon-rules";
 const INVALID = { error: "Ungültiges Spiel" };
 const DONE = { error: "Dett Spiel is schon jewertet." };
 
+/** The stored run with the place the week's leaderboard shows: the identity's best game, among players. */
+async function ranked(run: ReturnType<typeof verifyRun> & object, identity: string) {
+  // The result is stored; a failed rank lookup must not hide it.
+  const week = await loadRanking("week").catch((error: unknown) => {
+    logRouteError("bon rank lookup", error);
+    return undefined;
+  });
+  const index = week?.findIndex((e) => e.identity === identity) ?? -1;
+  const mine = week?.[index];
+  return reply(
+    {
+      ...run,
+      // The neighbours for "Hier stehste", so the result needs no leaderboard call.
+      around: mine && aroundOf(week!, index),
+      rank: mine?.rank,
+      totalPlayers: mine && week!.length,
+    } satisfies FinishResult,
+    200,
+  );
+}
+
 export const POST: APIRoute = async ({ cookies, request }) => {
   // A client with blocked cookies plays, but never ranks.
   const cookie = visitorId(cookies, false);
@@ -38,14 +59,26 @@ export const POST: APIRoute = async ({ cookies, request }) => {
         const payload = await getPayloadClient();
         const game = await findGame(payload, token, bonVisitor(cookie));
         if (!game) return reply({ error: "Spiel nich jefunden." }, 404);
-        if (game.status !== "playing") return reply(DONE, 409);
-
         const playerId =
           game.player == null
             ? undefined
             : typeof game.player === "object"
               ? game.player.id
               : game.player;
+        // A repeat (the first reply was lost) gets the stored result again and changes nothing.
+        if (game.status === "finished") {
+          const { bestStreak, correctAnswers, score, totalAnswered } = game;
+          return ranked(
+            {
+              bestStreak: bestStreak!,
+              correctAnswers: correctAnswers!,
+              score: score!,
+              totalAnswered: totalAnswered!,
+            },
+            bonIdentityOf(playerId, game.visitor),
+          );
+        }
+
         // A code player's name lives on the player, so a game on another device cannot bring back an old name.
         // Race: a rename that lands after this read leaves this one game with the old name.
         let lookupFailed = false;
@@ -140,25 +173,7 @@ export const POST: APIRoute = async ({ cookies, request }) => {
             })
             .catch((error: unknown) => logRouteError("bon player name update", error));
 
-        // The same place the week's leaderboard shows: the identity's best game this week, among players.
-        // The result is stored; a failed rank lookup must not hide it.
-        const identity = bonIdentityOf(playerId, game.visitor);
-        const week = await loadRanking("week").catch((error: unknown) => {
-          logRouteError("bon rank lookup", error);
-          return undefined;
-        });
-        const index = week?.findIndex((e) => e.identity === identity) ?? -1;
-        const mine = week?.[index];
-        return reply(
-          {
-            ...result,
-            // The neighbours for "Hier stehste", so the result needs no leaderboard call.
-            around: mine && aroundOf(week!, index),
-            rank: mine?.rank,
-            totalPlayers: mine && week!.length,
-          } satisfies FinishResult,
-          200,
-        );
+        return ranked(result, bonIdentityOf(playerId, game.visitor));
       } catch (error) {
         logRouteError("bon finish", error);
         return reply({ error: "Dett Ergebnis konnte nich jespeichert werden." }, 502);

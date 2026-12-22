@@ -67,7 +67,10 @@ describe("API calls", () => {
   it("createPlayerCode returns the code", async () => {
     respond({ code: "K7QD-M2X9-ZT4B" });
     expect(await createPlayerCode()).toBe("K7QD-M2X9-ZT4B");
-    expect(fetch).toHaveBeenCalledWith("/api/bon/player", { method: "POST" });
+    expect(fetch).toHaveBeenCalledWith("/api/bon/player", {
+      method: "POST",
+      signal: expect.any(AbortSignal),
+    });
   });
 
   it("throws the server's German text", async () => {
@@ -108,6 +111,7 @@ describe("player name", () => {
       body: JSON.stringify({ name: "Kalle" }),
       headers: { "Content-Type": "application/json" },
       method: "PATCH",
+      signal: expect.any(AbortSignal),
     });
   });
 

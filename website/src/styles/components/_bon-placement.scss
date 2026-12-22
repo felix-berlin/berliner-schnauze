@@ -1,81 +1,47 @@
 @use "@styles/mixins" as mx;
 
-// "Hier stehste" on the result (docs/design/bon/SPEC.md §9): five rows around the own place.
-// Parts: .title, .list of .row (own row aria-current="true") with .rank, .name, .tag, .score.
+// Ranking rows (docs/design/bon-v2/SPEC.md D2, G2): place, name, points; places 1 to 3 in accent, the own row on a
+// sheet with a 4px stripe. Parts: .row with .rank, .name, .score.
 @include mx.component("bon-placement") {
   :scope {
-    --textlink-place-self: start;
+    --_stripe: 4px;
 
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-
-  p {
-    margin: 0;
-  }
-
-  .title {
-    margin: 0 0 var(--space-1);
-    font-size: var(--font-size-xl);
-    line-height: 1.2;
-  }
-
-  .list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
     margin: 0;
     padding: 0;
+    border-block-start: 1px solid var(--color-border-card);
     list-style: none;
   }
 
   .row {
-    display: grid;
-    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-3);
-    min-block-size: 44px;
-    padding: 0 var(--space-3);
-    background: var(--color-surface-chip);
-    border-radius: var(--radius-sm);
-    font-variant-numeric: tabular-nums;
-
-    &[aria-current="true"] {
-      background: var(--color-surface-wash-strong); // colour inventory R18
-      // Morphs into the own row of the leaderboard, which carries the same name.
-      view-transition-name: bon-me;
-    }
+    @include mx.rank-row;
   }
 
   .rank {
-    font-weight: var(--font-weight-black);
-    color: var(--color-text-muted);
+    font-family: var(--font-condensed);
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
     text-align: end;
-  }
 
-  .name {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-1);
-    min-inline-size: 0;
-
-    b {
-      overflow: hidden;
-      color: var(--color-text-strong);
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    &[data-state="top"] {
+      font-size: var(--font-size-2xl);
+      color: var(--color-text-accent);
     }
   }
 
-  .tag {
-    flex-shrink: 0;
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
+  .name {
+    font-weight: var(--font-weight-bold);
+    overflow-wrap: anywhere;
+
+    small {
+      margin-inline-start: var(--space-1);
+      font-weight: var(--font-weight-regular);
+      color: var(--color-warm-muted);
+    }
   }
 
   .score {
-    font-weight: var(--font-weight-black);
-    color: var(--color-text-strong);
+    font-family: var(--font-condensed);
+    font-size: var(--font-size-xl);
+    font-variant-numeric: tabular-nums;
   }
 }

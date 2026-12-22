@@ -23,7 +23,6 @@ const TASK8 = [
     "link",
     "icon-button",
     "reaction",
-    "band",
     "state",
     "skeleton",
     "badge",

@@ -178,6 +178,40 @@
     border-radius: var(--radius-sm);
   }
 
+  // „Berliner oder nich?“ (docs/design/bon-v2): 52px, small radius, a card line when not primary.
+  :scope[data-variant~="card"] {
+    --_height: 3.25rem; // mock 52px
+
+    display: var(--button-display, inline-flex);
+    align-items: center;
+    justify-content: center;
+    gap: var(--button-gap, var(--space-2));
+    min-block-size: var(--button-min-block-size, var(--_height));
+    padding: var(--button-padding, 0 var(--space-5));
+    border-radius: var(--radius-sm);
+    font-size: var(--button-font-size, var(--font-size-base));
+    font-weight: var(--font-weight-bold);
+    text-decoration: none;
+  }
+
+  :scope[data-variant~="card"]:not([data-variant~="primary"]) {
+    --_bg: var(--button-bg, transparent);
+    --_color: var(--button-color, var(--color-text-strong));
+    --_border-color: var(--button-border-color, var(--color-border-card));
+
+    @include butler-mx.hover {
+      --_bg: var(--color-surface-tint);
+    }
+  }
+
+  :scope[data-variant~="card"][aria-disabled="true"] {
+    --_bg: var(--color-surface-tint);
+    --_color: var(--color-warm-muted);
+    --_border-color: transparent;
+
+    cursor: not-allowed;
+  }
+
   :scope[data-variant~="filter"] {
     padding: var(--button-padding, var(--space-1) var(--space-2));
     gap: var(--space-1);

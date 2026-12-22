@@ -12,7 +12,7 @@
 // overlap by their border).
 // Public (a parent's layout knobs, the old :where() let parents override these): --choice-display,
 // --choice-justify, --choice-min-block-size, --choice-padding-block, --choice-padding-inline,
-// --choice-font-size, --choice-text-align (wrapping labels).
+// --choice-font-size, --choice-background (chip), --choice-text-align (wrapping labels).
 @include mx.component("choice") {
   :scope {
     --_text-gap: 0.125rem; // between 0 and space-1, no step within 0.1rem
@@ -223,7 +223,7 @@
     padding: 0 var(--choice-padding-inline, var(--space-3));
     border-color: var(--color-border-card);
     border-radius: var(--radius-pill);
-    background: var(--color-surface-sheet);
+    background: var(--choice-background, var(--color-surface-sheet));
     font-size: var(--choice-font-size, var(--font-size-md));
     letter-spacing: normal;
 
