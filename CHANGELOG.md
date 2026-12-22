@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.2.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.1.0...v7.2.0) (2026-12-22)
+
+### Bug Fixes
+
+* switch tracking on again in Safari ([2e38689](https://github.com/felix-berlin/berliner-schnauze/commit/2e38689d1df7c6559fed7630a3ef5d72997b3d65))
+
+### Features
+
+* redesign the legal pages, the 404 and the outage page ([ace328c](https://github.com/felix-berlin/berliner-schnauze/commit/ace328cf696e303eb6bd01df77d2c0d32a02aaa6))
+
 # [7.1.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.0.0...v7.1.0) (2026-12-22)
 
 ### Features
