@@ -59,8 +59,9 @@ export const orNull = (error: unknown) => {
 const MAX_SYSTEM_FAILURES = 3;
 
 /**
- * Runs `run` for each item with its own local request: the MCP-only guards (`mcpDraftOnly`, `mcpUpdateDraftOnly`,
- * `notOverMcp`, `mcpKeepCredits`) must not apply, or a publish would save the credit-stripped MCP view of the draft.
+ * Runs `run` for each item with its own local request, not marked as MCP: a publish must skip the MCP-only guards
+ * (`mcpDraftOnly`, `mcpUpdateDraftOnly`, `notOverMcp`, `mcpKeepCredits`), or it would save the credit-stripped MCP view
+ * of the draft. A `run` that should stay guarded sets `local.payloadAPI = "MCP"` itself.
  * Each item commits on its own, so one failing item leaves the others done; `fail` builds its result.
  */
 export const forEachItem = async <Item, Result>(
@@ -118,6 +119,10 @@ export const forEachDoc = (
 export const describeError = (req: PayloadRequest, what: string, error: unknown) => {
   if (error instanceof APIError && error.status < 500)
     return { message: error.message, system: false };
+  // Draft saves skip validation, so a wrong id in a relation only fails at the foreign key.
+  const { cause, code } = error as { cause?: { code?: string }; code?: string };
+  if ((cause?.code ?? code) === "23503")
+    return { message: "eine verknüpfte id existiert nicht", system: false };
   req.payload.logger.error({ err: error, msg: `[mcp] ${what} failed` });
   return { message: "interner Fehler (siehe CMS-Log)", system: true };
 };

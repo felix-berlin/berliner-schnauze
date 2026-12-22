@@ -7,9 +7,11 @@ import { z } from "zod";
 import type { Word } from "../payload-types";
 
 import { stampCacheChange } from "../hooks/cacheStamp";
+import { pingIndexNow } from "./indexNow";
 import { type DocResult, forEachItem, NOT_FOUND, publishOne, trashOne } from "./mcpPublish";
 import { textResult } from "./mcpResult";
-import { requestDb } from "./requestDb";
+import { type Row, rowKey } from "./mcpWords";
+import { transactionDb } from "./requestDb";
 import { docPath } from "./routes";
 
 const id = z.number().int().positive();
@@ -28,20 +30,32 @@ const schema = z.object(params).refine(
 );
 type Merge = z.infer<(typeof params)["merges"]>[number];
 
+const CREDITED = ["examples", "facts", "related"] as const;
+type CreditedField = (typeof CREDITED)[number];
+
 /** What a merge needs of a word; a draft may lack its required fields. */
-type LinkedWord = Pick<Word, "_status" | "grammar" | "id" | "related">;
+type LinkedWord = Pick<Word, "_status" | "examples" | "facts" | "grammar" | "id" | "related">;
 
 type Moved = Record<
   "comments" | "feedback" | "reports" | "statDays" | "references" | "redirects" | "trashed",
   number
 >;
+/** A credited row of a duplicate whose text is not on the target, so its credit is no longer shown. */
+type LostCredit = { word: number; field: CreditedField; text: string };
+type Merged = { moved: Moved; lostCredits: LostCredit[] };
 type MergeResult =
-  | { target: number; ok: true; moved: Moved }
+  | ({ target: number; ok: true } & Merged)
   | { target: number; ok: false; error: string };
 
 const refuse = (message: string) => new APIError(message, 400);
 const orThrow = (result: DocResult) => {
   if (!result.ok) throw refuse(`Wort ${result.id}: ${result.error}`);
+};
+/** Says which document a validation error is about; the result itself only names the target. */
+const naming = (what: string) => (error: unknown) => {
+  throw error instanceof APIError && error.status < 500
+    ? refuse(`${what}: ${error.message}`)
+    : error;
 };
 const base = (local: PayloadRequest) =>
   ({ depth: 0, overrideAccess: false, pagination: false, req: local }) as const;
@@ -86,16 +100,53 @@ const referencingWords = async (local: PayloadRequest, { target, duplicates }: M
   return latest.docs;
 };
 
+/** Fills the empty fields of a kept row from another row that says the same. */
+const fill = (kept: Row, other: Row, fields: readonly string[]) => {
+  for (const field of fields) kept[field] ??= other[field];
+};
+const CREDIT_FIELDS = ["contributorName", "contributorSuggestion"] as const;
+
+/** Copies the credits of the duplicates onto the target's rows with the same text, as a draft; lists the others. */
+const carryCredits = async (local: PayloadRequest, main: LinkedWord, duplicates: Word[]) => {
+  const data: Record<string, Row[]> = {};
+  const lostCredits: LostCredit[] = [];
+  for (const field of CREDITED) {
+    const rows = ((main[field] ?? []) as Row[]).map((row) => Object.assign({}, row));
+    for (const word of duplicates)
+      for (const old of (word[field] ?? []) as Row[]) {
+        if (!CREDIT_FIELDS.some((f) => old[f])) continue;
+        const key = rowKey(field, old);
+        const row = rows.find((r) => rowKey(field, r) === key);
+        if (!row) lostCredits.push({ word: word.id, field, text: key.slice(0, 80) });
+        else if (!CREDIT_FIELDS.some((f) => row[f])) {
+          fill(row, old, CREDIT_FIELDS);
+          data[field] = rows;
+        }
+      }
+  }
+  const changed = Object.keys(data).length > 0;
+  if (changed)
+    await local.payload.update({
+      collection: "words",
+      id: main.id,
+      data,
+      draft: true,
+      overrideAccess: false,
+      req: local,
+    });
+  return { changed, lostCredits };
+};
+
 /** The word's link fields with every duplicate replaced by the target; no row twice and none pointing at itself. */
 const relink = (word: LinkedWord, { target, duplicates }: Merge) => {
   const swap = (ref: unknown) => (duplicates.includes(ref as number) ? target : ref);
-  const seen = new Set<unknown>();
-  const related = (word.related ?? []).flatMap((row) => {
-    const wordId = swap(row.word);
-    if (wordId === target && (word.id === target || seen.has(target))) return [];
-    seen.add(wordId);
-    return [{ ...row, word: wordId as number | null }];
-  });
+  const related: NonNullable<Word["related"]> = [];
+  for (const row of word.related ?? []) {
+    const wordId = swap(row.word) as number | null;
+    const kept = wordId === target ? related.find((r) => r.word === target) : undefined;
+    if (kept) fill(kept, row, ["note", "relation", ...CREDIT_FIELDS]);
+    else if (wordId !== word.id) related.push({ ...row, word: wordId });
+  }
   const diminutive = swap(word.grammar?.diminutive);
   return {
     related,
@@ -121,19 +172,21 @@ const updateReferences = async (local: PayloadRequest, merge: Merge, words: Link
   for (const word of all) {
     const live = word._status === "published";
     // oxlint-disable-next-line no-await-in-loop -- one shared transaction
-    await local.payload.update({
-      collection: "words",
-      id: word.id,
-      data: { ...relink(word, merge), ...(live && { _status: "published" as const }) },
-      draft: !live,
-      overrideAccess: false,
-      req: local,
-    });
+    await local.payload
+      .update({
+        collection: "words",
+        id: word.id,
+        data: { ...relink(word, merge), ...(live && { _status: "published" as const }) },
+        draft: !live,
+        overrideAccess: false,
+        req: local,
+      })
+      .catch(naming(`Wort ${word.id}`));
   }
   return all.length;
 };
 
-/** The start page's try words; refused with a pending draft of the start page, which would go live with it. */
+/** The start page's try words. If they hold a duplicate, a pending draft is refused: it would go live with the change. */
 const updateHome = async (local: PayloadRequest, { target, duplicates }: Merge) => {
   const read = (draft: boolean) =>
     local.payload.findGlobal({ slug: "home", depth: 0, draft, overrideAccess: false, req: local });
@@ -150,22 +203,25 @@ const updateHome = async (local: PayloadRequest, { target, duplicates }: Merge) 
       ),
     ),
   ];
-  await local.payload.updateGlobal({
-    slug: "home",
-    data: { ...latest, tryWords, _status: "published" } as never,
-    draft: false,
-    overrideAccess: false,
-    req: local,
-  });
+  await local.payload
+    .updateGlobal({
+      slug: "home",
+      data: { ...latest, tryWords, _status: "published" } as never,
+      draft: false,
+      overrideAccess: false,
+      req: local,
+    })
+    .catch(naming("Startseite"));
   return 1;
 };
 
 /**
- * Moves what visitors left on the duplicates. Raw SQL: the collection hooks would mail the editors, refuse locked
- * suggestions or close reports. The feedback's visitor hash is made per word, so it means nothing on the target.
+ * Moves what visitors left on the duplicates. Raw SQL: one statement per table, and the hooks would refuse locked
+ * suggestions and a second featured Jeschichte. No hook runs, so the caller stamps the cache. The feedback's visitor
+ * hash is made per word, so it means nothing on the target.
  */
 const moveVisitorData = async (local: PayloadRequest, { target, duplicates }: Merge) => {
-  const db = await requestDb(local);
+  const db = await transactionDb(local);
   const from = sql.join(
     duplicates.map((d) => sql`${d}`),
     sql`, `,
@@ -205,15 +261,13 @@ const moveVisitorData = async (local: PayloadRequest, { target, duplicates }: Me
   return { comments, feedback, reports, suggestions, statDays };
 };
 
-/** Redirects to a duplicate go to the target (their target would no longer be public), and its own path gets one. */
+/** Redirects to a duplicate or from its path go to the target; a path without one gets one (it only acts on a 404). */
 const updateRedirects = async (
   local: PayloadRequest,
   { target, duplicates }: Merge,
   words: Word[],
 ) => {
-  const paths = words
-    .filter((w) => w._status === "published" && w.slug)
-    .map((w) => docPath("words", w.slug!));
+  const paths = words.filter((w) => w.slug).map((w) => docPath("words", w.slug!));
   const { docs } = await local.payload.find({
     collection: "redirects",
     where: {
@@ -257,17 +311,22 @@ const updateRedirects = async (
   return stale.length + missing.length;
 };
 
-const mergeOne = async (local: PayloadRequest, merge: Merge): Promise<Moved> => {
+/** Like `lockWord` in `adoptSuggestion.ts`: an accepted suggestion or a second merge of the same words waits here. */
+const lockWords = async (local: PayloadRequest, ids: number[]) => {
+  if (!ids.length) return;
+  const list = sql.join(
+    ids.map((i) => sql`${i}`),
+    sql`, `,
+  );
+  await (
+    await transactionDb(local)
+  ).execute(sql`select id from words where id in (${list}) order by id for no key update`);
+};
+
+const mergeOne = async (local: PayloadRequest, merge: Merge): Promise<Merged> => {
   const { target, duplicates } = merge;
   const ids = [target, ...duplicates];
-  const db = await requestDb(local);
-  // Like `lockWord`: an accepted suggestion or a second merge of the same words waits here.
-  await db.execute(
-    sql`select id from words where id in (${sql.join(
-      ids.map((i) => sql`${i}`),
-      sql`, `,
-    )}) order by id for no key update`,
-  );
+  await lockWords(local, ids);
   // `find`, not `findByID`: a thrown NotFound would roll the transaction back underneath the caller.
   const { docs } = await local.payload.find({
     collection: "words",
@@ -288,8 +347,14 @@ const mergeOne = async (local: PayloadRequest, merge: Merge): Promise<Moved> => 
     ...base(local),
   });
 
+  await lockWords(
+    local,
+    (await referencingWords(local, merge)).map((w) => w.id),
+  );
+  // Read again under the lock: their link lists are written back as a whole.
   const references = await referencingWords(local, merge);
-  if (main._status !== "published") orThrow(await publishOne(local, "words", target));
+  const { changed, lostCredits } = await carryCredits(local, main, stored);
+  if (changed || main._status !== "published") orThrow(await publishOne(local, "words", target));
   const linked = await updateReferences(local, merge, references);
   const home = await updateHome(local, merge);
   const { suggestions, ...moved } = await moveVisitorData(local, merge);
@@ -298,13 +363,21 @@ const mergeOne = async (local: PayloadRequest, merge: Merge): Promise<Moved> => 
   const live = stored.filter((w) => !w.deletedAt);
   for (const word of live)
     // oxlint-disable-next-line no-await-in-loop -- one shared transaction
-    orThrow(await trashOne(local, "words", word.id));
+    orThrow(await trashOne(local, "words", word.id).catch(naming(`Wort ${word.id}`)));
+  // The trash hook does not ping: these addresses now answer with a 301.
+  pingIndexNow(
+    live.flatMap((w) => (w._status === "published" && w.slug ? [docPath("words", w.slug)] : [])),
+    (message) => local.payload.logger.warn(message),
+  );
   if (moved.comments) await stampCacheChange(local);
   return {
-    ...moved,
-    references: linked + home + suggestions,
-    redirects,
-    trashed: live.length,
+    moved: {
+      ...moved,
+      references: linked + home + suggestions,
+      redirects,
+      trashed: live.length,
+    },
+    lostCredits,
   };
 };
 
@@ -318,11 +391,12 @@ export const mergeWords = (req: PayloadRequest, merges: Merge[]) =>
     async (local, merge) => {
       await initTransaction(local);
       try {
-        const moved = await mergeOne(local, merge);
-        // Payload rolls the transaction back inside a failing operation, even when a hook swallows the error.
-        if (!local.transactionID) throw new Error("mergeWords: transaction was rolled back");
+        const merged = await mergeOne(local, merge);
+        // Payload swallows some errors (cleaning up old versions). Postgres then turns COMMIT into a silent rollback,
+        // but refuses this query.
+        await (await transactionDb(local)).execute(sql`select 1`);
         await commitTransaction(local);
-        return { target: merge.target, ok: true, moved };
+        return { target: merge.target, ok: true, ...merged };
       } catch (error) {
         await killTransaction(local);
         throw error;
@@ -334,7 +408,7 @@ export const mergeWords = (req: PayloadRequest, merges: Merge[]) =>
 export const mergeWordsTool = {
   name: "mergeWords",
   description:
-    "Legt Dubletten live zu einem Wort zusammen, bis zu 50 Gruppen: merges = [{ target, duplicates: [ids] }]. Vorher den zusammengeführten Inhalt als Entwurf ins Hauptwort schreiben (updateWordsBulk): Texte werden hier nicht kombiniert. Je Gruppe, alles oder nichts: veröffentlicht den neuesten Entwurf des Hauptworts, hängt Jeschichten, Bewertungen, Meldungen, Tagesstatistik und Verweise (verwandte Wörter, Verkleinerungsform, Startseite, Vorschläge) um, leitet die alten Adressen weiter und legt die Dubletten in den Papierkorb. Dubletten im Papierkorb sind erlaubt (holt ihre Daten nach). restoreDocs bringt nur das Wort zurück, nicht die umgehängten Daten. Nur nach ausdrücklicher Freigabe genau dieser Gruppen durch den Owner.",
+    "Legt Dubletten live zu einem Wort zusammen, bis zu 50 Gruppen: merges = [{ target, duplicates: [ids] }]. Vorher den zusammengeführten Inhalt als Entwurf ins Hauptwort schreiben (updateWordsBulk): Texte werden hier nicht kombiniert, Namensnennungen der Dubletten gehen auf gleiche Texte im Hauptwort über (lostCredits nennt die ohne gleichen Text: dem Owner melden). Jede Wort-id darf im ganzen Aufruf nur einmal vorkommen, sonst wird der ganze Aufruf abgelehnt. Eine Gruppe wird abgelehnt, wenn ein veröffentlichtes Wort, das auf eine Dublette verweist, oder die Startseite, wenn sie eine zeigt, unveröffentlichte Änderungen hat. Je Gruppe, alles oder nichts: veröffentlicht den neuesten Entwurf des Hauptworts, hängt Jeschichten, Bewertungen, Meldungen, Tagesstatistik und Verweise (verwandte Wörter, Verkleinerungsform, Startseite, Vorschläge zum Wort) um, leitet die alten Adressen weiter (auch vorhandene Weiterleitungen) und legt die Dubletten in den Papierkorb. Dubletten im Papierkorb sind erlaubt (holt ihre Daten nach). restoreDocs bringt nur das Wort zurück, nicht die umgehängten Daten. Nur nach ausdrücklicher Freigabe genau dieser Gruppen durch den Owner.",
   parameters: params,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) => {
     const { merges } = schema.parse(args);

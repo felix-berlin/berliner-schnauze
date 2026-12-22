@@ -1,5 +1,6 @@
 import type { PayloadRequest } from "payload";
 
+import { sql } from "@payloadcms/db-postgres/drizzle";
 import { createLocalReq } from "payload";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,6 +9,7 @@ import type { Word } from "../src/payload-types";
 import { mergeWordsTool } from "../src/lib/mcpMergeWords";
 import { createRedirectsBulkTool } from "../src/lib/mcpRedirects";
 import { updateWordsBulkTool } from "../src/lib/mcpWords";
+import { transactionDb } from "../src/lib/requestDb";
 import { textToLexical } from "../src/lib/suggestionEntry";
 import { getTestPayload } from "./helpers/payload";
 
@@ -16,6 +18,7 @@ const PREFIX = "mcp-bulk-wort";
 const payloadP = getTestPayload();
 let req: PayloadRequest;
 let n = 0;
+let intro: string | null | undefined;
 
 type Tool = {
   handler: (
@@ -23,7 +26,14 @@ type Tool = {
     req: PayloadRequest,
   ) => Promise<{ content: { text: string }[]; isError?: boolean }>;
 };
-type Row = { ok: boolean; error?: string; status?: string; moved?: Record<string, number> };
+type Row = {
+  ok: boolean;
+  error?: string;
+  status?: string;
+  skipped?: number;
+  moved?: Record<string, number>;
+  lostCredits?: unknown[];
+};
 /** Calls the tool the way the plugin does: with a request marked as MCP. */
 const call = async (tool: Tool, args: Record<string, unknown>) => {
   const result = await tool.handler(args, req);
@@ -70,10 +80,17 @@ const stats = async (wordId: number) =>
       sort: "day",
     })
   ).docs.map((s) => [s.day, s.views, s.audio, s.shares, s.clicks]);
-const stat = async (wordId: number, day: string, views: number, audio = 0) =>
+const stat = async (
+  wordId: number,
+  day: string,
+  views: number,
+  audio = 0,
+  shares = 0,
+  clicks = 0,
+) =>
   (await payloadP).create({
     collection: "word-stats",
-    data: { word: wordId, day, views, audio, shares: 0, clicks: 0 },
+    data: { word: wordId, day, views, audio, shares, clicks },
   });
 
 beforeAll(async () => {
@@ -84,13 +101,14 @@ beforeAll(async () => {
   });
   req = await createLocalReq({ user: { ...user, collection: "users" } as never }, payload);
   req.payloadAPI = "MCP";
+  ({ intro } = await payload.findGlobal({ slug: "home", depth: 0 }));
 });
 
 afterAll(async () => {
   const payload = await payloadP;
   await payload.updateGlobal({
     slug: "home",
-    data: { tryWords: [], _status: "published" } as never,
+    data: { tryWords: [], intro, _status: "published" } as never,
   });
   await payload.delete({ collection: "redirects", where: { from: { like: PREFIX } } });
   await payload.delete({ collection: "suggestions", where: { text: { equals: PREFIX } } });
@@ -126,6 +144,9 @@ describe("createRedirectsBulk", () => {
       ...Array.from({ length: 5 }, () => "refused"),
     ]);
     expect([ok, failed]).toEqual([3, 5]);
+    expect(results.map((r) => r.error ?? "").join()).not.toMatch(/interner Fehler|abgebrochen/);
+    expect(results[3]!.error).toContain("gibt es schon");
+    expect(results[5]!.error).toContain("nicht veröffentlicht");
     expect(results[4]!.error).toContain("interne Ziele");
     expect((await redirectFrom(`${p}1`))[0]).toMatchObject({
       type: "301",
@@ -174,6 +195,7 @@ describe("updateWordsBulk", () => {
       ],
     });
     expect(results.map((r) => r.ok)).toEqual([true, false, false]);
+    expect(results[0]!.skipped).toBe(5);
     const draft = await get(live.id, true);
     expect(draft.translations?.map((t) => t.translation)).toEqual(["eins", "zwei", "drei"]);
     expect(draft.examples?.map((e) => [e.example, e.contributorName ?? null])).toEqual([
@@ -197,6 +219,68 @@ describe("updateWordsBulk", () => {
     expect((await get(w.id, true)).translations?.map((t) => t.translation)).toEqual(["neu"]);
   });
 
+  it("set keeps credit, audio link and formatting with the row, wherever it moves", async () => {
+    const payload = await payloadP;
+    const suggestion = await payload.create({
+      collection: "suggestions",
+      data: { type: "example", targetWord: (await word()).id, text: PREFIX } as never,
+    });
+    const credit = { contributorName: "Cora Geheim", contributorSuggestion: suggestion.id };
+    const bold = textToLexical("Fetter Text.");
+    (bold.root.children[0] as unknown as { children: { format: number }[] }).children[0]!.format =
+      1;
+    const w = await word({
+      examples: [{ example: "Mit Namen.", ...credit }, { example: "Ohne." }],
+      facts: [
+        { kind: "herkunft", text: bold },
+        { kind: "gebrauch", text: textToLexical("Tipfehler."), ...credit },
+      ],
+    });
+    await call(updateWordsBulkTool, {
+      updates: [
+        {
+          id: w.id,
+          set: {
+            examples: [{ example: "Neu." }, { example: "Ohne." }, { example: "Mit Namen." }],
+            facts: [
+              { kind: "geschichte", text: "Fetter Text." },
+              { kind: "gebrauch", text: "Tippfehler." },
+            ],
+          },
+        },
+      ],
+    });
+    const draft = await get(w.id, true);
+    expect(
+      draft.examples?.map((e) => [e.contributorName ?? null, e.contributorSuggestion ?? null]),
+    ).toEqual([
+      [null, null],
+      [null, null],
+      ["Cora Geheim", suggestion.id],
+    ]);
+    expect(draft.facts?.[0]).toMatchObject({ kind: "geschichte", text: bold });
+    expect(draft.facts?.[1]).toMatchObject(credit);
+  });
+
+  it("saves no draft when every row is there already", async () => {
+    const w = await word({ translations: [{ translation: "eins" }] });
+    const { results } = await call(updateWordsBulkTool, {
+      updates: [{ id: w.id, append: { translations: ["eins"] } }],
+    });
+    expect(results[0]).toMatchObject({ ok: true, status: "unchanged", skipped: 1 });
+    expect((await get(w.id, true))._status).toBe("published");
+  });
+
+  it("names a wrong linked id and goes on after several of them", async () => {
+    const w = await word();
+    const bad = { id: w.id, append: { themen: [99_999_999] } };
+    const { results } = await call(updateWordsBulkTool, {
+      updates: [bad, bad, bad, { id: w.id, set: { stress: "vorn" } }],
+    });
+    expect(results.map((r) => r.ok)).toEqual([false, false, false, true]);
+    expect(results[0]!.error).toContain("verknüpfte id");
+  });
+
   it("takes neither a status nor a slug", async () => {
     const w = await word();
     for (const set of [{ _status: "published" }, { slug: "x" }, { deletedAt: "2026-01-01" }])
@@ -208,17 +292,25 @@ describe("mergeWords", () => {
   beforeEach(async () => {
     await (
       await payloadP
-    ).updateGlobal({ slug: "home", data: { tryWords: [], _status: "published" } as never });
+    ).updateGlobal({ slug: "home", data: { tryWords: [], intro, _status: "published" } as never });
   });
 
   it("publishes the draft and moves everything that hangs on the duplicates", async () => {
     const payload = await payloadP;
     const [target, dup, dup2, third] = [await word(), await word(), await word(), await word()];
-    await saveDraft(target.id, { stress: "neu", related: [{ word: dup.id }] });
+    await saveDraft(target.id, {
+      stress: "neu",
+      related: [{ word: dup.id }],
+      grammar: { diminutive: dup.id },
+    });
+    // Its live address counts, not the one of a pending draft.
+    await saveDraft(dup.id, { slug: `${dup.slug}-entwurf` });
     const ref = await word({
       related: [
-        { word: dup.id, note: "bleibt", contributorName: "Cora Geheim" },
         { word: target.id },
+        { word: dup.id, note: "bleibt", contributorName: "Cora Geheim" },
+        { label: "ohne Link" },
+        { label: "noch eins" },
         { word: third.id },
       ],
       grammar: { diminutive: dup2.id, plural: "Mehrzahl" },
@@ -241,10 +333,10 @@ describe("mergeWords", () => {
       collection: "suggestions",
       data: { type: "example", targetWord: dup.id, text: PREFIX } as never,
     });
-    await stat(target.id, "2026-01-01", 5, 1);
-    await stat(dup.id, "2026-01-01", 3, 2);
+    await stat(target.id, "2026-01-01", 5, 1, 10, 100);
+    await stat(dup.id, "2026-01-01", 3, 2, 20, 300);
     await stat(dup2.id, "2026-01-01", 4);
-    await stat(dup.id, "2026-01-02", 7);
+    await stat(dup.id, "2026-01-02", 7, 0, 1, 2);
     // An older redirect to the duplicate must not end at a trashed word.
     const chain = `/wort/${PREFIX}-kette`;
     await payload.create({
@@ -271,9 +363,10 @@ describe("mergeWords", () => {
 
     const after = await get(target.id);
     expect(after).toMatchObject({ _status: "published", stress: "neu", related: [] });
+    expect(after.grammar?.diminutive ?? null).toBeNull();
     const linked = await get(ref.id);
     expect(linked._status).toBe("published");
-    expect(linked.related?.map((r) => r.word)).toEqual([target.id, third.id]);
+    expect(linked.related?.map((r) => r.word)).toEqual([target.id, null, null, third.id]);
     expect(linked.related?.[0]).toMatchObject({ note: "bleibt", contributorName: "Cora Geheim" });
     expect(linked.grammar).toMatchObject({ diminutive: target.id, plural: "Mehrzahl" });
     const home = await payload.findGlobal({ slug: "home", depth: 0 });
@@ -292,8 +385,8 @@ describe("mergeWords", () => {
         .targetWord,
     ).toBe(target.id);
     expect(await stats(target.id)).toEqual([
-      ["2026-01-01", 12, 3, 0, 0],
-      ["2026-01-02", 7, 0, 0, 0],
+      ["2026-01-01", 12, 3, 30, 400],
+      ["2026-01-02", 7, 0, 1, 2],
     ]);
     expect(await stats(dup.id)).toEqual([]);
     for (const from of [chain, `/wort/${dup.slug}`, `/wort/${dup2.slug}`])
@@ -308,6 +401,77 @@ describe("mergeWords", () => {
     expect(await stats(target.id)).toHaveLength(2);
   });
 
+  it("moves credits to the same text, also from the trash, and lists the others", async () => {
+    const [target, dup] = [
+      await word({ examples: [{ example: "Gleicher Satz." }] }),
+      await word({
+        examples: [
+          { example: "Gleicher  Satz.", contributorName: "Cora Geheim" },
+          { example: "Fehlt drüben.", contributorName: "Cora Geheim" },
+          { example: "Ohne Namen." },
+        ],
+      }),
+    ];
+    await (
+      await payloadP
+    ).update({
+      collection: "words",
+      id: dup.id,
+      data: { deletedAt: new Date().toISOString() },
+    });
+    const result = await merge(target.id, dup.id);
+    expect(result.lostCredits).toEqual([
+      { word: dup.id, field: "examples", text: "Fehlt drüben." },
+    ]);
+    expect(JSON.stringify(result)).not.toContain("Cora");
+    const after = await get(target.id);
+    expect(after._status).toBe("published");
+    expect(after.examples).toMatchObject([
+      { example: "Gleicher Satz.", contributorName: "Cora Geheim" },
+    ]);
+  });
+
+  it("keeps a linking word that is only a draft a draft", async () => {
+    const [target, dup] = [await word(), await word()];
+    const ref = await word({ related: [{ word: dup.id }] }, true);
+    expect((await merge(target.id, dup.id)).ok).toBe(true);
+    expect((await get(ref.id))._status).toBe("draft");
+    expect((await get(ref.id, true)).related?.map((r) => r.word)).toEqual([target.id]);
+  });
+
+  it("goes on with the next group after a refused one", async () => {
+    const [a, b, c] = [await word(), await word(), await word()];
+    const { results } = await call(mergeWordsTool, {
+      merges: [
+        { target: 99_999_999, duplicates: [a.id] },
+        { target: b.id, duplicates: [c.id] },
+      ],
+    });
+    expect(results.map((r) => r.ok)).toEqual([false, true]);
+    expect((await get(a.id)).deletedAt ?? null).toBeNull();
+    expect((await get(c.id)).deletedAt).toBeTruthy();
+  });
+
+  it("reports a failure when an SQL error was swallowed on the way", async () => {
+    const payload = await payloadP;
+    const [target, dup] = [await word(), await word()];
+    const update = payload.update.bind(payload);
+    // Like Payload's own cleanup of old versions: the error is caught, the transaction stays aborted.
+    const spy = vi.spyOn(payload, "update").mockImplementation((async (args: never) => {
+      const result = await update(args);
+      const { data, req: local } = args as { data: { deletedAt?: string }; req: PayloadRequest };
+      if (data.deletedAt)
+        await (await transactionDb(local)).execute(sql`select 1 / 0`).catch(() => null);
+      return result;
+    }) as never);
+    try {
+      expect((await merge(target.id, dup.id)).ok).toBe(false);
+    } finally {
+      spy.mockRestore();
+    }
+    expect((await get(dup.id)).deletedAt ?? null).toBeNull();
+  });
+
   it("fetches the data of a duplicate that is already in the trash", async () => {
     const payload = await payloadP;
     const [target, dup] = [await word(), await word()];
@@ -320,13 +484,17 @@ describe("mergeWords", () => {
     await call(createRedirectsBulkTool, {
       redirects: [{ from: `/wort/${dup.slug}`, to: { collection: "words", id: target.id } }],
     });
+    await comment(dup.id);
     const before = (await get(target.id)).contentModifiedAt;
+    const old = "2020-01-01T00:00:00.000Z";
+    await payload.updateGlobal({ slug: "cache-stamp", data: { changedAt: old } });
     expect(await merge(target.id, dup.id)).toMatchObject({
       ok: true,
       moved: { statDays: 1, redirects: 0, trashed: 0 },
     });
     expect(await stats(target.id)).toEqual([["2026-02-01", 9, 0, 0, 0]]);
     expect((await get(target.id)).contentModifiedAt).toBe(before);
+    expect((await payload.findGlobal({ slug: "cache-stamp" })).changedAt).not.toBe(old);
   });
 
   it("keeps one featured Jeschichte: the target's, else the oldest of the duplicates", async () => {
@@ -370,6 +538,9 @@ describe("mergeWords", () => {
       data: { tryWords: [dup.id], _status: "published" } as never,
     });
     await payload.updateGlobal({ slug: "home", data: { intro: "ungeprüft" }, draft: true });
+    expect((await merge(target.id, dup.id)).error).toContain("Startseite");
+    // Same when its draft no longer shows the duplicate but the live page does.
+    await payload.updateGlobal({ slug: "home", data: { tryWords: [] }, draft: true });
     expect((await merge(target.id, dup.id)).error).toContain("Startseite");
     // The target was published before the start page refused: rolled back with the rest.
     expect((await get(target.id)).stress ?? null).toBeNull();

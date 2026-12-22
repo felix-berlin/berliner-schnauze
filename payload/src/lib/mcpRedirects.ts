@@ -30,7 +30,7 @@ const params = {
 type Item = z.infer<(typeof params)["redirects"]>[number];
 
 type RedirectResult =
-  | { from: string; ok: true; status: "created" | "exists" }
+  | { from: string; id: number; ok: true; status: "created" | "exists" }
   | { from: string; ok: false; error: string };
 
 const refTo = (relationTo: RoutedCollection, value: number) =>
@@ -60,22 +60,6 @@ export const createRedirectsBulk = (req: PayloadRequest, items: Item[]) =>
         "url" in item.to
           ? { type: "custom", url: item.to.url }
           : refTo(item.to.collection, item.to.id);
-      const { docs } = await local.payload.find({
-        collection: "redirects",
-        where: { from: { equals: from } },
-        depth: 0,
-        limit: 1,
-        overrideAccess: false,
-        req: local,
-      });
-      if (docs[0]) {
-        if (targetKey(docs[0].to) === targetKey(to))
-          return { from: item.from, ok: true, status: "exists" };
-        throw new APIError(
-          `Weiterleitung ${docs[0].id} für diesen Pfad gibt es schon, Ziel: ${targetKey(docs[0].to)}`,
-          400,
-        );
-      }
       if ("id" in item.to) {
         const { totalDocs } = await local.payload.count({
           collection: item.to.collection,
@@ -85,13 +69,29 @@ export const createRedirectsBulk = (req: PayloadRequest, items: Item[]) =>
         });
         if (!totalDocs) throw new APIError("Ziel nicht gefunden oder nicht veröffentlicht", 400);
       }
-      await local.payload.create({
+      const { docs } = await local.payload.find({
+        collection: "redirects",
+        where: { from: { equals: from } },
+        depth: 0,
+        limit: 1,
+        overrideAccess: false,
+        req: local,
+      });
+      if (docs[0]) {
+        if (docs[0].type === "301" && targetKey(docs[0].to) === targetKey(to))
+          return { from: item.from, id: docs[0].id, ok: true, status: "exists" };
+        throw new APIError(
+          `Weiterleitung ${docs[0].id} für diesen Pfad gibt es schon (${docs[0].type}), Ziel: ${targetKey(docs[0].to)}`,
+          400,
+        );
+      }
+      const { id } = await local.payload.create({
         collection: "redirects",
         data: { from, to, type: "301" },
         overrideAccess: false,
         req: local,
       });
-      return { from: item.from, ok: true, status: "created" };
+      return { from: item.from, id, ok: true, status: "created" };
     },
     (item, error) => ({ from: item.from, ok: false, error }),
   );
@@ -99,15 +99,16 @@ export const createRedirectsBulk = (req: PayloadRequest, items: Item[]) =>
 export const createRedirectsBulkTool = {
   name: "createRedirectsBulk",
   description:
-    'Legt bis zu 100 dauerhafte Weiterleitungen (301) auf einmal an, sofort live. redirects = [{ from: "/wort/alt", to: { collection: "words" | "posts" | "themen" | "pages", id } oder { url: "/interner/pfad" } }]. Ein Ergebnis pro Eintrag; ein Pfad mit gleicher Weiterleitung zählt als erledigt (status "exists"), mit anderem Ziel wird er abgelehnt. Greift nur bei einem 404. Nur nach ausdrücklicher Freigabe der Liste durch den Owner. Für Dubletten von Wörtern mergeWords nehmen, das legt sie selbst an.',
+    'Legt bis zu 100 dauerhafte Weiterleitungen (301) auf einmal an, sofort live. redirects = [{ from: "/wort/alt", to: { collection: "words" | "posts" | "themen" | "pages", id } oder { url: "/interner/pfad" } }]. Ein Dokument als Ziel muss veröffentlicht sein. Ein Ergebnis pro Eintrag; ein Pfad mit gleicher Weiterleitung zählt als erledigt (status "exists"), mit anderem Ziel wird er abgelehnt. Greift nur bei einem 404. Nur nach ausdrücklicher Freigabe der Liste durch den Owner. Für Dubletten von Wörtern mergeWords nehmen, das legt sie selbst an.',
   parameters: params,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) => {
     const { redirects } = z.object(params).parse(args);
     const results = await createRedirectsBulk(req, redirects);
     const ok = results.filter((r) => r.ok).length;
     const failed = results.length - ok;
+    const created = results.flatMap((r) => (r.ok && r.status === "created" ? [r.id] : []));
     req.payload.logger.info(
-      `[mcp] createRedirectsBulk user=${String(req.user?.id)} ok=${ok} failed=${failed}`,
+      `[mcp] createRedirectsBulk user=${String(req.user?.id)} created=[${created.join(",")}] ok=${ok} failed=${failed}`,
     );
     return textResult({ ok, failed, results }, failed === results.length);
   },

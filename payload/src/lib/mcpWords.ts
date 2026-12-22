@@ -61,7 +61,7 @@ const params = {
 };
 type Update = z.infer<(typeof params)["updates"]>[number];
 type Lists = z.infer<typeof append>;
-type Row = Record<string, unknown>;
+export type Row = Record<string, unknown>;
 
 /** The model sends plain strings for translations and facts; the word stores rows and rich text. */
 const toRows = (field: keyof Lists, values: unknown[]): unknown[] => {
@@ -78,7 +78,7 @@ const toRows = (field: keyof Lists, values: unknown[]): unknown[] => {
 const plain = (value: unknown) =>
   (typeof value === "string" ? value : nodeText(value ?? {})).replace(/\s+/g, " ").trim();
 /** What makes a row "already there": its main text or its linked word. */
-const rowKey = (field: keyof Lists, row: unknown): string => {
+export const rowKey = (field: keyof Lists, row: unknown): string => {
   if (typeof row !== "object" || row === null) return String(row);
   const r = row as Row;
   switch (field) {
@@ -95,6 +95,36 @@ const rowKey = (field: keyof Lists, row: unknown): string => {
   }
 };
 
+/**
+ * `set` rows with what the schema cannot carry (row id, audio, link to the suggestion) from the stored row they stand
+ * for: the one with the same main text, else the one at the same place when no other row claims it (a corrected typo).
+ */
+const replaceRows = (field: keyof Lists, stored: unknown[], rows: unknown[]): unknown[] => {
+  if (field !== "examples" && field !== "facts" && field !== "related") return rows;
+  const free = [...(stored as Row[])] as (Row | undefined)[];
+  const take = (index: number) => {
+    const row = free[index];
+    free[index] = undefined;
+    return row;
+  };
+  const same = rows.map((row) =>
+    take(free.findIndex((old) => old && rowKey(field, old) === rowKey(field, row))),
+  );
+  return (rows as Row[]).map((row, index) => {
+    const old = same[index] ?? take(index);
+    if (!old) return row;
+    const { contributorSuggestion, exampleAudio, id: rowId } = old;
+    return Object.assign(
+      {},
+      row,
+      { id: rowId, contributorSuggestion },
+      field === "examples" && { exampleAudio },
+      // unchanged text keeps its formatting
+      field === "facts" && same[index] && { text: old.text },
+    );
+  });
+};
+
 const appendRows = (field: keyof Lists, stored: unknown[], added: unknown[]): unknown[] => {
   const seen = new Set(stored.map((row) => rowKey(field, row)));
   return [
@@ -106,15 +136,18 @@ const appendRows = (field: keyof Lists, stored: unknown[], added: unknown[]): un
   ];
 };
 
+/** `skipped`: rows of `append` the word already has. */
+type UpdateResult = DocResult & { skipped?: number };
+
 /** Saves changes to up to 50 words as drafts; what is live stays as it is. */
 export const updateWordsBulk = (req: PayloadRequest, updates: Update[]) =>
-  forEachItem<Update, DocResult>(
+  forEachItem<Update, UpdateResult>(
     req,
     "updateWordsBulk",
     updates,
     (u) => `id=${u.id}`,
     async (local, update) => {
-      // An MCP write like updateWords: `mcpDraftOnly` refuses a publish, `mcpKeepCredits` keeps the credits by row.
+      // An MCP write like updateWords: `mcpDraftOnly` refuses a publish, `mcpKeepCredits` restores the credits.
       local.payloadAPI = "MCP";
       const latest = await local.payload
         .findByID({
@@ -129,18 +162,24 @@ export const updateWordsBulk = (req: PayloadRequest, updates: Update[]) =>
       if (!latest) throw new APIError(NOT_FOUND, 400);
       const data: Row = { ...update.set };
       if (update.set?.grammar) data.grammar = { ...latest.grammar, ...update.set.grammar };
+      let skipped = 0;
       for (const field of Object.keys(lists) as (keyof Lists)[]) {
         const replaced = update.set?.[field];
         const added = update.append?.[field];
-        if (replaced) data[field] = toRows(field, replaced);
-        if (added)
-          data[field] = appendRows(
-            field,
-            (data[field] ?? latest[field] ?? []) as unknown[],
-            toRows(field, added),
-          );
+        const stored = (latest[field] ?? []) as unknown[];
+        if (replaced) data[field] = replaceRows(field, stored, toRows(field, replaced));
+        if (added) {
+          const before = (data[field] ?? stored) as unknown[];
+          const after = appendRows(field, before, toRows(field, added));
+          skipped += before.length + added.length - after.length;
+          if (after.length > before.length) data[field] = after;
+        }
       }
-      if (Object.keys(data).length === 0) throw new APIError("set oder append angeben", 400);
+      if (Object.keys(data).length === 0) {
+        if (!skipped) throw new APIError("set oder append angeben", 400);
+        // No draft without a change: it would block a later mergeWords.
+        return { id: update.id, ok: true, status: "unchanged", url: null, skipped };
+      }
       await local.payload.update({
         collection: "words",
         id: update.id,
@@ -149,7 +188,7 @@ export const updateWordsBulk = (req: PayloadRequest, updates: Update[]) =>
         overrideAccess: false,
         req: local,
       });
-      return { id: update.id, ok: true, status: "draft", url: null };
+      return { id: update.id, ok: true, status: "draft", url: null, skipped };
     },
     (u, error) => ({ id: u.id, ok: false, error }),
   );
@@ -157,7 +196,7 @@ export const updateWordsBulk = (req: PayloadRequest, updates: Update[]) =>
 export const updateWordsBulkTool = {
   name: "updateWordsBulk",
   description:
-    "Ändert bis zu 50 Wörter auf einmal, nur als Entwurf (live erst mit publishDocs oder mergeWords nach Freigabe). updates = [{ id, set?, append? }]. set ersetzt Felder (Listen komplett), append hängt Zeilen an die Liste des neuesten Entwurfs an und überspringt vorhandene: zum Ergänzen immer append nehmen. translations sind einfache Texte, facts[].text ist Klartext (Leerzeile = neuer Absatz), themen und wordTypes sind ids. Ein Ergebnis pro Wort.",
+    "Ändert bis zu 50 Wörter auf einmal, nur als Entwurf (live erst mit publishDocs oder mergeWords nach Freigabe). updates = [{ id, set?, append? }]. set ersetzt Felder (Listen komplett, geänderte Fakten verlieren ihre Formatierung). append hängt Zeilen an die Liste des neuesten Entwurfs an: zum Ergänzen immer append nehmen. Verglichen wird nur der Haupttext bzw. das verknüpfte Wort: eine vorhandene Zeile wird übersprungen (skipped im Ergebnis), auch wenn Quellen, Erklärung oder Beziehung abweichen; solche Zeilen ändert nur set. translations sind einfache Texte, facts[].text ist Klartext (Leerzeile = neuer Absatz), themen und wordTypes sind ids. Ein Ergebnis pro Wort.",
   parameters: params,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) => {
     const { updates } = z.object(params).parse(args);

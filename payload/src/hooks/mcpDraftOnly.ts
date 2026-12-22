@@ -15,7 +15,7 @@ const NO_PUBLISH_MSG = `${DRAFT_ONLY_MSG.slice(0, -1)} und kein "_status": "publ
 
 /**
  * Documents of the drafts-enabled collections reached through the MCP endpoint (`mcp.ts`) never go live (except through
- * the approved batch tools in `lib/mcpPublish.ts`, which run on their own local request): a write that publishes, or
+ * the approved tools in `lib/mcpPublish.ts` and `lib/mcpMergeWords.ts`, which run on their own local request): a write that publishes, or
  * that edits a published document without `draft: true`, is refused. The MCP tools default to `draft: false` and take `_status` as an argument,
  * so a leaked key could otherwise change the public site. `req.payloadAPI === "MCP"` is the documented way to tell
  * plugin-triggered calls apart (the plugin sets it on every request; the tools pass `req` on to the Local API).
@@ -75,14 +75,15 @@ export const withDrafts = (global: GlobalConfig): GlobalConfig => ({
   },
 });
 
-type Credited = { contributorName?: string | null };
+type Credited = { id?: string | null; contributorName?: string | null };
 const CREDITED_ARRAYS = ["examples", "facts", "related"] as const;
 
 /**
  * `contributorName` (a public credit) is hidden from MCP, and the MCP tool schema has no row `id`, so an MCP update
  * replaces `examples` / `facts` / `related` wholesale and the credit of every row would be lost. Merge it back from the stored
  * document by row index; a row beyond the old length has none. Moving or deleting rows through MCP can therefore shift
- * a credit to its neighbour: the editors review MCP drafts before publishing.
+ * a credit to its neighbour: the editors review MCP drafts before publishing. `updateWordsBulk` sends the ids of the rows
+ * it keeps, so there the credit follows the row.
  */
 export const mcpKeepCredits: CollectionBeforeChangeHook = ({
   data,
@@ -95,9 +96,12 @@ export const mcpKeepCredits: CollectionBeforeChangeHook = ({
     const rows: unknown = data[field];
     if (!Array.isArray(rows)) continue;
     const stored: Credited[] = Array.isArray(originalDoc?.[field]) ? originalDoc[field] : [];
-    data[field] = rows.map((row: Credited, index) =>
-      Object.assign({}, row, { contributorName: stored[index]?.contributorName ?? null }),
-    );
+    // Payload has given every row an id by now, so only a known one tells.
+    const byId = rows.some((row: Credited) => stored.some((s) => s.id === row.id));
+    data[field] = rows.map((row: Credited, index) => {
+      const old = byId ? stored.find((s) => s.id === row.id) : stored[index];
+      return Object.assign({}, row, { contributorName: old?.contributorName ?? null });
+    });
   }
   return data;
 };

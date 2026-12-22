@@ -852,6 +852,22 @@ describe("mcp publish tools", () => {
     expect(after._status).toBe("published");
   });
 
+  it("runs the bulk tools through the endpoint", async () => {
+    const live = await word();
+    const [updated] = await call("updateWordsBulk", {
+      updates: [
+        { id: live.id, set: { ipa: null, stress: "vorn" }, append: { translations: ["neu"] } },
+      ],
+    });
+    expect(updated).toMatchObject({ id: live.id, ok: true });
+    expect((await stored(live.id)).stress ?? null).toBeNull();
+    const refused = await rpc("tools/call", `Bearer ${KEY}`, {
+      name: "mergeWords",
+      arguments: { merges: [{ target: live.id, duplicates: [live.id] }] },
+    });
+    expect(text(refused)).toContain("nur einmal");
+  });
+
   it("keeps every credit when publishing", async () => {
     const live = await word({
       examples: [{ example: "Ein Satz.", contributorName: "Cora Geheim" }],
