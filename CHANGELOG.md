@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.6.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.5.0...v7.6.0) (2026-12-22)
+
+### Bug Fixes
+
+* **pwa:** address the review findings on settings and offline data ([ca02b8c](https://github.com/felix-berlin/berliner-schnauze/commit/ca02b8cb5b89e2d81e3741eab8e8113af54caab7))
+
+### Features
+
+* **pwa:** rebuild settings and offline data pages ([bbfaff6](https://github.com/felix-berlin/berliner-schnauze/commit/bbfaff63cfa63431a836d26af00bc211960ecf65))
+
 # [7.5.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.4.0...v7.5.0) (2026-12-22)
 
 ### Features
