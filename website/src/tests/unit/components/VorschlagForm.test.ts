@@ -189,6 +189,16 @@ describe("VorschlagForm", () => {
     expect(w.findAll("button").some((b) => b.text() === "Bedeutung hinzufügen")).toBe(false);
   });
 
+  it("leaves no pending draft save behind once the form is gone", async () => {
+    vi.useFakeTimers();
+    const w = mountForm();
+    await fillValid(w);
+    mounted.pop()!.unmount();
+    sessionStorage.clear();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(sessionStorage.getItem("vorschlag:draft")).toBeNull();
+  });
+
   it("sends the suggestion and clears the draft", async () => {
     vi.mocked(fetch).mockResolvedValue({
       json: async () => ({}),
