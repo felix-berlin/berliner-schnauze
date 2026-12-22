@@ -7,11 +7,18 @@ import { z } from "zod";
 import type { Word } from "../payload-types";
 
 import { stampCacheChange } from "../hooks/cacheStamp";
+import { CREDITED_ARRAYS } from "../hooks/mcpDraftOnly";
 import { pingIndexNow } from "./indexNow";
-import { type DocResult, forEachItem, NOT_FOUND, publishOne, trashOne } from "./mcpPublish";
-import { textResult } from "./mcpResult";
+import {
+  batchResult,
+  type DocResult,
+  forEachItem,
+  NOT_FOUND,
+  publishOne,
+  trashOne,
+} from "./mcpPublish";
 import { type Row, rowKey } from "./mcpWords";
-import { transactionDb } from "./requestDb";
+import { inList, transactionDb } from "./requestDb";
 import { docPath } from "./routes";
 
 const id = z.number().int().positive();
@@ -30,18 +37,15 @@ const schema = z.object(params).refine(
 );
 type Merge = z.infer<(typeof params)["merges"]>[number];
 
-const CREDITED = ["examples", "facts", "related"] as const;
-type CreditedField = (typeof CREDITED)[number];
-
 /** What a merge needs of a word; a draft may lack its required fields. */
-type LinkedWord = Pick<Word, "_status" | "examples" | "facts" | "grammar" | "id" | "related">;
+type LinkedWord = Pick<Word, "_status" | "grammar" | "id" | "related">;
 
 type Moved = Record<
   "comments" | "feedback" | "reports" | "statDays" | "references" | "redirects" | "trashed",
   number
 >;
 /** A credited row of a duplicate whose text is not on the target, so its credit is no longer shown. */
-type LostCredit = { word: number; field: CreditedField; text: string };
+type LostCredit = { word: number; field: (typeof CREDITED_ARRAYS)[number]; text: string };
 type Merged = { moved: Moved; lostCredits: LostCredit[] };
 type MergeResult =
   | ({ target: number; ok: true } & Merged)
@@ -73,31 +77,32 @@ const referencingWords = async (local: PayloadRequest, { target, duplicates }: M
       },
     ],
   };
-  const [live, latest] = [
-    await local.payload.find({ collection: "words", where, draft: false, ...base(local) }),
-    await local.payload.find({ collection: "words", where, draft: true, ...base(local) }),
-  ];
-  const published = new Set(live.docs.filter((w) => w._status === "published").map((w) => w.id));
-  const latestIds = new Set(latest.docs.map((w) => w.id));
-  // Live link already removed in a draft (not in `latest`), or a draft on top of the live page.
-  const candidates = latest.docs.filter((w) => w._status !== "published").map((w) => w.id);
-  const { docs: alsoLive } = candidates.length
-    ? await local.payload.find({
-        collection: "words",
-        where: { id: { in: candidates }, _status: { equals: "published" } },
-        draft: false,
-        ...base(local),
-      })
-    : { docs: [] };
-  const pending = [
-    ...[...published].filter((wordId) => !latestIds.has(wordId)),
-    ...alsoLive.map((w) => w.id),
-  ];
+  const { docs: latest } = await local.payload.find({
+    collection: "words",
+    where,
+    draft: true,
+    select: { _status: true, grammar: true, related: true },
+    ...base(local),
+  });
+  const ids = (published: boolean) =>
+    latest.filter((w) => (w._status === "published") === published).map((w) => w.id);
+  // Live words that link to a duplicate, even if a draft has dropped the link, or whose draft links to one.
+  const { docs: live } = await local.payload.find({
+    collection: "words",
+    where: {
+      and: [{ _status: { equals: "published" } }, { or: [where, { id: { in: ids(false) } }] }],
+    },
+    draft: false,
+    select: { _status: true },
+    ...base(local),
+  });
+  const clean = ids(true);
+  const pending = live.map((w) => w.id).filter((wordId) => !clean.includes(wordId));
   if (pending.length)
     throw refuse(
-      `Verweisende Wörter mit unveröffentlichten Änderungen, erst veröffentlichen: ${[...new Set(pending)].join(", ")}`,
+      `Verweisende Wörter mit unveröffentlichten Änderungen, erst veröffentlichen: ${pending.join(", ")}`,
     );
-  return latest.docs;
+  return latest;
 };
 
 /** Fills the empty fields of a kept row from another row that says the same. */
@@ -107,10 +112,14 @@ const fill = (kept: Row, other: Row, fields: readonly string[]) => {
 const CREDIT_FIELDS = ["contributorName", "contributorSuggestion"] as const;
 
 /** Copies the credits of the duplicates onto the target's rows with the same text, as a draft; lists the others. */
-const carryCredits = async (local: PayloadRequest, main: LinkedWord, duplicates: Word[]) => {
+const carryCredits = async (
+  local: PayloadRequest,
+  main: Pick<Word, "examples" | "facts" | "id" | "related">,
+  duplicates: Word[],
+) => {
   const data: Record<string, Row[]> = {};
   const lostCredits: LostCredit[] = [];
-  for (const field of CREDITED) {
+  for (const field of CREDITED_ARRAYS) {
     const rows = ((main[field] ?? []) as Row[]).map((row) => Object.assign({}, row));
     for (const word of duplicates)
       for (const old of (word[field] ?? []) as Row[]) {
@@ -130,6 +139,7 @@ const carryCredits = async (local: PayloadRequest, main: LinkedWord, duplicates:
       collection: "words",
       id: main.id,
       data,
+      depth: 0,
       draft: true,
       overrideAccess: false,
       req: local,
@@ -137,17 +147,20 @@ const carryCredits = async (local: PayloadRequest, main: LinkedWord, duplicates:
   return { changed, lostCredits };
 };
 
+const swap = <Ref>({ target, duplicates }: Merge, ref: Ref) =>
+  duplicates.includes(ref as number) ? target : ref;
+
 /** The word's link fields with every duplicate replaced by the target; no row twice and none pointing at itself. */
-const relink = (word: LinkedWord, { target, duplicates }: Merge) => {
-  const swap = (ref: unknown) => (duplicates.includes(ref as number) ? target : ref);
+const relink = (word: LinkedWord, merge: Merge) => {
+  const { target } = merge;
   const related: NonNullable<Word["related"]> = [];
   for (const row of word.related ?? []) {
-    const wordId = swap(row.word) as number | null;
+    const wordId = swap(merge, row.word) as number | null;
     const kept = wordId === target ? related.find((r) => r.word === target) : undefined;
     if (kept) fill(kept, row, ["note", "relation", ...CREDIT_FIELDS]);
     else if (wordId !== word.id) related.push({ ...row, word: wordId });
   }
-  const diminutive = swap(word.grammar?.diminutive);
+  const diminutive = swap(merge, word.grammar?.diminutive);
   return {
     related,
     grammar: {
@@ -166,6 +179,7 @@ const updateReferences = async (local: PayloadRequest, merge: Merge, words: Link
     collection: "words",
     id: merge.target,
     draft: false,
+    select: { _status: true, grammar: true, related: true },
     ...base(local),
   });
   const all = [...words, ...(linksTo(target, merge.duplicates) ? [target] : [])];
@@ -177,6 +191,7 @@ const updateReferences = async (local: PayloadRequest, merge: Merge, words: Link
         collection: "words",
         id: word.id,
         data: { ...relink(word, merge), ...(live && { _status: "published" as const }) },
+        depth: 0,
         draft: !live,
         overrideAccess: false,
         req: local,
@@ -187,26 +202,21 @@ const updateReferences = async (local: PayloadRequest, merge: Merge, words: Link
 };
 
 /** The start page's try words. If they hold a duplicate, a pending draft is refused: it would go live with the change. */
-const updateHome = async (local: PayloadRequest, { target, duplicates }: Merge) => {
+const updateHome = async (local: PayloadRequest, merge: Merge) => {
   const read = (draft: boolean) =>
     local.payload.findGlobal({ slug: "home", depth: 0, draft, overrideAccess: false, req: local });
   const latest = await read(true);
-  const uses = (home: typeof latest) =>
-    (home.tryWords ?? []).some((w) => duplicates.includes(w as number));
+  const words = (home: typeof latest) => (home.tryWords ?? []) as number[];
+  const uses = (home: typeof latest) => words(home).some((w) => merge.duplicates.includes(w));
   if (!uses(latest) && !uses(await read(false))) return 0;
   if (latest._status !== "published")
     throw refuse("Die Startseite hat unveröffentlichte Änderungen, erst veröffentlichen");
-  const tryWords = [
-    ...new Set(
-      (latest.tryWords ?? []).map((w) =>
-        duplicates.includes(w as number) ? target : (w as number),
-      ),
-    ),
-  ];
+  const tryWords = [...new Set(words(latest).map((w) => swap(merge, w)))];
   await local.payload
     .updateGlobal({
       slug: "home",
       data: { ...latest, tryWords, _status: "published" } as never,
+      depth: 0,
       draft: false,
       overrideAccess: false,
       req: local,
@@ -222,10 +232,7 @@ const updateHome = async (local: PayloadRequest, { target, duplicates }: Merge) 
  */
 const moveVisitorData = async (local: PayloadRequest, { target, duplicates }: Merge) => {
   const db = await transactionDb(local);
-  const from = sql.join(
-    duplicates.map((d) => sql`${d}`),
-    sql`, `,
-  );
+  const from = inList(duplicates);
   // At most one published featured Jeschichte per word: the target's own, else the oldest of the duplicates.
   await db.execute(sql`
     update comments set featured = false
@@ -297,6 +304,7 @@ const updateRedirects = async (
       collection: "redirects",
       id: redirect.id,
       data: { to, type: "301" },
+      depth: 0,
       overrideAccess: false,
       req: local,
     });
@@ -305,6 +313,7 @@ const updateRedirects = async (
     await local.payload.create({
       collection: "redirects",
       data: { from, to, type: "301" },
+      depth: 0,
       overrideAccess: false,
       req: local,
     });
@@ -314,13 +323,9 @@ const updateRedirects = async (
 /** Like `lockWord` in `adoptSuggestion.ts`: an accepted suggestion or a second merge of the same words waits here. */
 const lockWords = async (local: PayloadRequest, ids: number[]) => {
   if (!ids.length) return;
-  const list = sql.join(
-    ids.map((i) => sql`${i}`),
-    sql`, `,
-  );
   await (
     await transactionDb(local)
-  ).execute(sql`select id from words where id in (${list}) order by id for no key update`);
+  ).execute(sql`select id from words where id in (${inList(ids)}) order by id for no key update`);
 };
 
 const mergeOne = async (local: PayloadRequest, merge: Merge): Promise<Merged> => {
@@ -412,15 +417,6 @@ export const mergeWordsTool = {
   parameters: params,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) => {
     const { merges } = schema.parse(args);
-    const results = await mergeWords(req, merges);
-    const targets = (ok: boolean) => results.filter((r) => r.ok === ok).map((r) => r.target);
-    const [ok, failed] = [targets(true), targets(false)];
-    req.payload.logger.info(
-      `[mcp] mergeWords words user=${String(req.user?.id)} ok=[${ok.join(",")}] failed=[${failed.join(",")}]`,
-    );
-    return textResult(
-      { ok: ok.length, failed: failed.length, results },
-      failed.length === results.length,
-    );
+    return batchResult(req, "mergeWords words", await mergeWords(req, merges), (r) => r.target);
   },
 };

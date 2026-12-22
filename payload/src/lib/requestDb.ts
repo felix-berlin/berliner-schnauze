@@ -1,6 +1,15 @@
 import type { PostgresAdapter } from "@payloadcms/db-postgres";
 import type { PayloadRequest } from "payload";
 
+import { sql } from "@payloadcms/db-postgres/drizzle";
+
+/** Ids as the inside of an SQL `in (…)`. */
+export const inList = (ids: number[]) =>
+  sql.join(
+    ids.map((id) => sql`${id}`),
+    sql`, `,
+  );
+
 const sessionDb = async (req: PayloadRequest) => {
   const db = req.payload.db as unknown as PostgresAdapter;
   return req.transactionID ? db.sessions?.[await req.transactionID]?.db : undefined;

@@ -76,7 +76,8 @@ export const withDrafts = (global: GlobalConfig): GlobalConfig => ({
 });
 
 type Credited = { id?: string | null; contributorName?: string | null };
-const CREDITED_ARRAYS = ["examples", "facts", "related"] as const;
+/** Word lists whose rows can carry a public contributor credit. */
+export const CREDITED_ARRAYS = ["examples", "facts", "related"] as const;
 
 /**
  * `contributorName` (a public credit) is hidden from MCP, and the MCP tool schema has no row `id`, so an MCP update

@@ -17,6 +17,7 @@ import {
   type UsageCounts,
   type WordRef,
 } from "./homeStats";
+import { inList } from "./requestDb";
 import { PUBLISHED_WORD } from "./statsQueries";
 import { AREA_NAMES, AREAS, MIN_GROUP, type Age, type Area, type Usage } from "./wordFeedback";
 import { trending } from "./wordStats";
@@ -61,11 +62,6 @@ const TOP_SIZE = 5;
 const DAYS = 7;
 
 const emptyCounts = (): UsageCounts => ({ say: 0, know: 0, never: 0 });
-const inList = (ids: number[]) =>
-  sql.join(
-    ids.map((id) => sql`${id}`),
-    sql`, `,
-  );
 
 const query = async <R>(payload: BasePayload, q: ReturnType<typeof sql>) =>
   (await (payload.db as unknown as PostgresAdapter).drizzle.execute(q)).rows as R[];

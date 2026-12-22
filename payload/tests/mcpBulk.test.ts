@@ -1,4 +1,4 @@
-import type { PayloadRequest } from "payload";
+import type { Payload, PayloadRequest } from "payload";
 
 import { sql } from "@payloadcms/db-postgres/drizzle";
 import { createLocalReq } from "payload";
@@ -15,7 +15,7 @@ import { getTestPayload } from "./helpers/payload";
 
 const EMAIL = "mcp-bulk@test.local";
 const PREFIX = "mcp-bulk-wort";
-const payloadP = getTestPayload();
+let payload: Payload;
 let req: PayloadRequest;
 let n = 0;
 let intro: string | null | undefined;
@@ -44,36 +44,31 @@ const merge = async (target: number, ...duplicates: number[]) =>
 
 const word = async (data: Record<string, unknown> = {}, draft = false) => {
   const name = `${PREFIX}-${++n}`;
-  return (await (
-    await payloadP
-  ).create({
+  return (await payload.create({
     collection: "words",
     data: { berlinerisch: name, slug: name, _status: draft ? "draft" : "published", ...data },
     draft,
   } as never)) as Word;
 };
 const saveDraft = async (id: number, data: Partial<Word>) =>
-  (await payloadP).update({ collection: "words", id, data, draft: true });
+  payload.update({ collection: "words", id, data, draft: true });
 const get = async (id: number, draft = false) =>
-  (await payloadP).findByID({ collection: "words", id, depth: 0, draft, trash: true });
+  payload.findByID({ collection: "words", id, depth: 0, draft, trash: true });
+const trash = (id: number) =>
+  payload.update({ collection: "words", id, data: { deletedAt: new Date().toISOString() } });
 const comment = async (wordId: number, data: Record<string, unknown> = {}) =>
-  (await payloadP).create({
+  payload.create({
     collection: "comments",
     data: { word: wordId, text: "Jeschichte", status: "published", ...data } as never,
     context: { skipCommentHooks: true },
     req: { user: req.user } as never,
   });
 const redirectFrom = async (from: string) =>
-  (
-    await (
-      await payloadP
-    ).find({ collection: "redirects", where: { from: { equals: from } }, depth: 0 })
-  ).docs;
+  (await payload.find({ collection: "redirects", where: { from: { equals: from } }, depth: 0 }))
+    .docs;
 const stats = async (wordId: number) =>
   (
-    await (
-      await payloadP
-    ).find({
+    await payload.find({
       collection: "word-stats",
       where: { word: { equals: wordId } },
       depth: 0,
@@ -88,13 +83,13 @@ const stat = async (
   shares = 0,
   clicks = 0,
 ) =>
-  (await payloadP).create({
+  payload.create({
     collection: "word-stats",
     data: { word: wordId, day, views, audio, shares, clicks },
   });
 
 beforeAll(async () => {
-  const payload = await payloadP;
+  payload = await getTestPayload();
   const user = await payload.create({
     collection: "users",
     data: { email: EMAIL, password: "x".repeat(16) },
@@ -105,7 +100,6 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  const payload = await payloadP;
   await payload.updateGlobal({
     slug: "home",
     data: { tryWords: [], intro, _status: "published" } as never,
@@ -220,7 +214,6 @@ describe("updateWordsBulk", () => {
   });
 
   it("set keeps credit, audio link and formatting with the row, wherever it moves", async () => {
-    const payload = await payloadP;
     const suggestion = await payload.create({
       collection: "suggestions",
       data: { type: "example", targetWord: (await word()).id, text: PREFIX } as never,
@@ -290,13 +283,13 @@ describe("updateWordsBulk", () => {
 
 describe("mergeWords", () => {
   beforeEach(async () => {
-    await (
-      await payloadP
-    ).updateGlobal({ slug: "home", data: { tryWords: [], intro, _status: "published" } as never });
+    await payload.updateGlobal({
+      slug: "home",
+      data: { tryWords: [], intro, _status: "published" } as never,
+    });
   });
 
   it("publishes the draft and moves everything that hangs on the duplicates", async () => {
-    const payload = await payloadP;
     const [target, dup, dup2, third] = [await word(), await word(), await word(), await word()];
     await saveDraft(target.id, {
       stress: "neu",
@@ -412,13 +405,7 @@ describe("mergeWords", () => {
         ],
       }),
     ];
-    await (
-      await payloadP
-    ).update({
-      collection: "words",
-      id: dup.id,
-      data: { deletedAt: new Date().toISOString() },
-    });
+    await trash(dup.id);
     const result = await merge(target.id, dup.id);
     expect(result.lostCredits).toEqual([
       { word: dup.id, field: "examples", text: "Fehlt drüben." },
@@ -453,7 +440,6 @@ describe("mergeWords", () => {
   });
 
   it("reports a failure when an SQL error was swallowed on the way", async () => {
-    const payload = await payloadP;
     const [target, dup] = [await word(), await word()];
     const update = payload.update.bind(payload);
     // Like Payload's own cleanup of old versions: the error is caught, the transaction stays aborted.
@@ -473,14 +459,9 @@ describe("mergeWords", () => {
   });
 
   it("fetches the data of a duplicate that is already in the trash", async () => {
-    const payload = await payloadP;
     const [target, dup] = [await word(), await word()];
     await stat(dup.id, "2026-02-01", 9);
-    await payload.update({
-      collection: "words",
-      id: dup.id,
-      data: { deletedAt: new Date().toISOString() },
-    });
+    await trash(dup.id);
     await call(createRedirectsBulkTool, {
       redirects: [{ from: `/wort/${dup.slug}`, to: { collection: "words", id: target.id } }],
     });
@@ -498,7 +479,6 @@ describe("mergeWords", () => {
   });
 
   it("keeps one featured Jeschichte: the target's, else the oldest of the duplicates", async () => {
-    const payload = await payloadP;
     const featured = async (wordId: number) =>
       (
         await payload.find({
@@ -519,7 +499,6 @@ describe("mergeWords", () => {
   });
 
   it("refuses when unreviewed changes would go live, and changes nothing", async () => {
-    const payload = await payloadP;
     const [target, dup] = [await word(), await word()];
     await saveDraft(target.id, { stress: "neu" });
     const ref = await word({ related: [{ word: dup.id }] });
@@ -549,7 +528,6 @@ describe("mergeWords", () => {
   });
 
   it("rolls everything back when the last step fails", async () => {
-    const payload = await payloadP;
     const [target, dup] = [await word(), await word()];
     await saveDraft(target.id, { stress: "neu" });
     const story = await comment(dup.id);
@@ -577,13 +555,7 @@ describe("mergeWords", () => {
 
   it("refuses a missing or trashed target, a missing duplicate and an id used twice", async () => {
     const [target, dup, trashed] = [await word(), await word(), await word()];
-    await (
-      await payloadP
-    ).update({
-      collection: "words",
-      id: trashed.id,
-      data: { deletedAt: new Date().toISOString() },
-    });
+    await trash(trashed.id);
     expect((await merge(99_999_999, dup.id)).ok).toBe(false);
     expect((await merge(trashed.id, dup.id)).ok).toBe(false);
     expect((await merge(target.id, 99_999_999)).error).toContain("99999999");

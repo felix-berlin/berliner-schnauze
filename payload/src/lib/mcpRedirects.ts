@@ -6,9 +6,10 @@ import { z } from "zod";
 import type { Redirect } from "../payload-types";
 
 import { INTERNAL_PATH } from "../hooks/mcpRedirectGuard";
+import { idOf } from "./comments";
 import { forEachItem } from "./mcpPublish";
 import { textResult } from "./mcpResult";
-import { type RoutedCollection } from "./routes";
+import { type RoutedCollection, ROUTES } from "./routes";
 
 const params = {
   redirects: z
@@ -17,7 +18,7 @@ const params = {
         from: z.string().trim().min(2).max(500),
         to: z.union([
           z.strictObject({
-            collection: z.enum(["words", "posts", "themen", "pages"]),
+            collection: z.enum(Object.keys(ROUTES) as [RoutedCollection, ...RoutedCollection[]]),
             id: z.number().int().positive(),
           }),
           z.strictObject({ url: z.string().min(1).max(500) }),
@@ -33,14 +34,11 @@ type RedirectResult =
   | { from: string; id: number; ok: true; status: "created" | "exists" }
   | { from: string; ok: false; error: string };
 
-const refTo = (relationTo: RoutedCollection, value: number) =>
-  ({ type: "reference", reference: { relationTo, value } }) as Redirect["to"];
-
 /** Compares targets, whatever extra keys the stored one carries. */
 const targetKey = (to: Redirect["to"]): string => {
   if (to?.type === "custom") return to.url ?? "";
   const ref = to?.reference;
-  return ref ? `${ref.relationTo} ${typeof ref.value === "object" ? ref.value.id : ref.value}` : "";
+  return ref ? `${ref.relationTo} ${idOf(ref.value)}` : "";
 };
 
 /** Creates 301s, live at once. An old path that already has a redirect is never changed, only reported. */
@@ -56,18 +54,21 @@ export const createRedirectsBulk = (req: PayloadRequest, items: Item[]) =>
       const from = item.from.replace(/\/+$/, "");
       if (!INTERNAL_PATH.test(from) || /[?#]/.test(from))
         throw new APIError('from muss ein Pfad dieser Seite sein, z. B. "/wort/alt".', 400);
-      const to: Redirect["to"] =
-        "url" in item.to
-          ? { type: "custom", url: item.to.url }
-          : refTo(item.to.collection, item.to.id);
-      if ("id" in item.to) {
+      const target = item.to;
+      let to: Redirect["to"];
+      if ("url" in target) to = { type: "custom", url: target.url };
+      else {
         const { totalDocs } = await local.payload.count({
-          collection: item.to.collection,
-          where: { id: { equals: item.to.id }, _status: { equals: "published" } },
+          collection: target.collection,
+          where: { id: { equals: target.id }, _status: { equals: "published" } },
           overrideAccess: false,
           req: local,
         });
         if (!totalDocs) throw new APIError("Ziel nicht gefunden oder nicht veröffentlicht", 400);
+        to = {
+          type: "reference",
+          reference: { relationTo: target.collection, value: target.id },
+        } as Redirect["to"];
       }
       const { docs } = await local.payload.find({
         collection: "redirects",
@@ -88,6 +89,7 @@ export const createRedirectsBulk = (req: PayloadRequest, items: Item[]) =>
       const { id } = await local.payload.create({
         collection: "redirects",
         data: { from, to, type: "301" },
+        depth: 0,
         overrideAccess: false,
         req: local,
       });

@@ -3,9 +3,10 @@ import type { PayloadRequest } from "payload";
 import { APIError } from "payload";
 import { z } from "zod";
 
+import { CREDITED_ARRAYS } from "../hooks/mcpDraftOnly";
 import { nodeText } from "./lexicalHtml";
-import { forEachItem, NOT_FOUND, orNull, type DocResult } from "./mcpPublish";
-import { textResult } from "./mcpResult";
+import { batchResult, forEachItem, NOT_FOUND, orNull, type DocResult } from "./mcpPublish";
+import { SOURCES_MAX } from "./submissionLimits";
 import { textToLexical } from "./suggestionEntry";
 import { FACT_KINDS, RELATIONS } from "./suggestionEnums";
 
@@ -25,7 +26,7 @@ const lists = {
       text,
       sources: z
         .array(z.strictObject({ text: text.optional(), url: text.optional() }))
-        .max(3)
+        .max(SOURCES_MAX)
         .optional(),
     }),
   ),
@@ -100,7 +101,7 @@ export const rowKey = (field: keyof Lists, row: unknown): string => {
  * for: the one with the same main text, else the one at the same place when no other row claims it (a corrected typo).
  */
 const replaceRows = (field: keyof Lists, stored: unknown[], rows: unknown[]): unknown[] => {
-  if (field !== "examples" && field !== "facts" && field !== "related") return rows;
+  if (!(CREDITED_ARRAYS as readonly string[]).includes(field)) return rows;
   const free = [...(stored as Row[])] as (Row | undefined)[];
   const take = (index: number) => {
     const row = free[index];
@@ -184,6 +185,7 @@ export const updateWordsBulk = (req: PayloadRequest, updates: Update[]) =>
         collection: "words",
         id: update.id,
         data,
+        depth: 0,
         draft: true,
         overrideAccess: false,
         req: local,
@@ -200,14 +202,11 @@ export const updateWordsBulkTool = {
   parameters: params,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) => {
     const { updates } = z.object(params).parse(args);
-    const results = await updateWordsBulk(req, updates);
-    const failed = results.filter((r) => !r.ok);
-    req.payload.logger.info(
-      `[mcp] updateWordsBulk words user=${String(req.user?.id)} ok=${results.length - failed.length} failed=[${failed.map((r) => r.id).join(",")}]`,
-    );
-    return textResult(
-      { ok: results.length - failed.length, failed: failed.length, results },
-      failed.length === results.length,
+    return batchResult(
+      req,
+      "updateWordsBulk words",
+      await updateWordsBulk(req, updates),
+      (r) => r.id,
     );
   },
 };

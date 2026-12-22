@@ -96,6 +96,24 @@ export const forEachItem = async <Item, Result>(
   return results;
 };
 
+/** Logs who did what to which docs and answers with one entry per item; an error only when every item failed. */
+export const batchResult = <Result extends { ok: boolean }>(
+  req: PayloadRequest,
+  what: string,
+  results: Result[],
+  idOf: (result: Result) => number,
+) => {
+  const ids = (ok: boolean) => results.filter((r) => r.ok === ok).map(idOf);
+  const [ok, failed] = [ids(true), ids(false)];
+  req.payload.logger.info(
+    `[mcp] ${what} user=${String(req.user?.id)} ok=[${ok.join(",")}] failed=[${failed.join(",")}]`,
+  );
+  return textResult(
+    { ok: ok.length, failed: failed.length, results },
+    failed.length === results.length,
+  );
+};
+
 /** `forEachItem` over document ids; ids are de-duplicated. */
 export const forEachDoc = (
   req: PayloadRequest,
@@ -137,7 +155,7 @@ export const publishOne = async (
   id: number,
 ): Promise<DocResult> => {
   const latest = await local.payload
-    .findByID({ collection, id, draft: true, overrideAccess: false, req: local })
+    .findByID({ collection, id, depth: 0, draft: true, overrideAccess: false, req: local })
     .catch(orNull);
   if (!latest) return { id, ok: false, error: NOT_FOUND };
   if (await hasSchedule(local, collection, id)) return { id, ok: false, error: SCHEDULED };
@@ -145,6 +163,7 @@ export const publishOne = async (
     collection,
     id,
     data: { ...latest, _status: "published" } as never,
+    depth: 0,
     draft: false,
     overrideAccess: false,
     req: local,
@@ -159,7 +178,7 @@ export const publishDocs = (req: PayloadRequest, collection: DocCollection, ids:
 export const unpublishDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
   forEachDoc(req, "unpublishDocs", ids, async (local, id) => {
     const live = await local.payload
-      .findByID({ collection, id, draft: false, overrideAccess: false, req: local })
+      .findByID({ collection, id, depth: 0, draft: false, overrideAccess: false, req: local })
       .catch(orNull);
     if (!live) return { id, ok: false, error: NOT_FOUND };
     if (live._status !== "published") return { id, ok: false, error: "nicht veröffentlicht" };
@@ -183,7 +202,7 @@ export const trashOne = async (
   id: number,
 ): Promise<DocResult> => {
   const doc = await local.payload
-    .findByID({ collection, id, draft: false, overrideAccess: false, req: local })
+    .findByID({ collection, id, depth: 0, draft: false, overrideAccess: false, req: local })
     .catch(orNull);
   if (!doc) return { id, ok: false, error: NOT_FOUND };
   // Without the stored doc as data, Payload merges onto the newest draft and a live doc would come back as that draft.
@@ -191,6 +210,7 @@ export const trashOne = async (
     collection,
     id,
     data: { ...doc, deletedAt: new Date().toISOString() } as never,
+    depth: 0,
     draft: false,
     overrideAccess: false,
     req: local,
@@ -205,7 +225,15 @@ export const trashDocs = (req: PayloadRequest, collection: DocCollection, ids: n
 export const restoreDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
   forEachDoc(req, "restoreDocs", ids, async (local, id) => {
     const doc = await local.payload
-      .findByID({ collection, id, draft: false, overrideAccess: false, req: local, trash: true })
+      .findByID({
+        collection,
+        id,
+        depth: 0,
+        draft: false,
+        overrideAccess: false,
+        req: local,
+        trash: true,
+      })
       .catch(orNull);
     if (!doc) return { id, ok: false, error: "nicht gefunden" };
     if (!doc.deletedAt) return { id, ok: false, error: "nicht im Papierkorb" };
@@ -238,18 +266,8 @@ const tool = (name: string, description: string, run: Batch) => ({
   parameters: docTarget,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) => {
     const { collection, ids } = z.object(docTarget).parse(args);
-    const results = await run(req, collection, ids);
-    const idsOf = (ok: boolean) => results.filter((r) => r.ok === ok).map((r) => r.id);
-    const okIds = idsOf(true);
-    const failed = idsOf(false);
     // The audit line (mcpGuards) only knows the request; who did what to which docs is logged here.
-    req.payload.logger.info(
-      `[mcp] ${name} ${collection} user=${String(req.user?.id)} ok=[${okIds.join(",")}] failed=[${failed.join(",")}]`,
-    );
-    return textResult(
-      { ok: okIds.length, failed: failed.length, results },
-      failed.length === results.length,
-    );
+    return batchResult(req, `${name} ${collection}`, await run(req, collection, ids), (r) => r.id);
   },
 });
 
