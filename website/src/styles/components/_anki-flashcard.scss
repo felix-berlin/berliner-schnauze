@@ -7,7 +7,7 @@
 @include mx.component("anki-flashcard") {
   :scope {
     --_height: 20.25rem; // SPEC D mobile 324px
-    --_word: 2.25rem; // SPEC D mobile
+    --_word: var(--font-size-4xl);
     --_inset: 14px; // SPEC D: card narrower than the box
     --_step: 7px; // SPEC D: offset of the edges and of one sorted card
     --_front: 4.75rem; // SPEC D 76px
@@ -109,7 +109,7 @@
     border-block-end: 2px dashed var(--color-accent-active);
     font-size: var(--_word);
     font-weight: var(--font-weight-bold);
-    line-height: 1.15;
+    line-height: var(--font-leading-tight);
     color: var(--color-text-strong);
     overflow-wrap: anywhere;
   }
@@ -132,13 +132,13 @@
   .meaning {
     font-size: var(--font-size-xl);
     font-weight: var(--font-weight-bold);
-    line-height: 1.35;
+    line-height: var(--font-leading-compact);
   }
 
   .example {
     margin-block-start: var(--space-2);
     font-style: italic;
-    line-height: 1.4;
+    line-height: var(--font-leading-compact);
   }
 
   .act {
@@ -168,7 +168,7 @@
     .headline {
       font-family: var(--font-condensed);
       font-size: var(--_word);
-      font-weight: 800; // Fira 800, no weight token above bold
+      font-weight: var(--font-weight-heavy);
       line-height: 1;
       color: var(--color-text-strong);
     }
@@ -239,13 +239,12 @@
     background: var(--color-surface-field);
     font: inherit;
     font-size: var(--font-size-md);
-    line-height: 1.3;
+    line-height: var(--font-leading-snug);
     text-align: center;
     color: var(--color-text-strong);
 
     // Read, not seen: an inline element, so the name stays „Gut, in 3 Tagen“ (absolute positioning adds a space).
     .comma {
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- visually hidden but inline
       font-size: 0;
     }
 
@@ -291,7 +290,7 @@
 
     .word,
     .done .headline {
-      --_word: 2.75rem;
+      --_word: var(--font-size-6xl);
     }
 
     .say {

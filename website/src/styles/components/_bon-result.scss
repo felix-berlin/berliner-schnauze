@@ -130,7 +130,7 @@
 
   @container bon-result (inline-size >= 50.5rem) {
     .title {
-      --_size: 3.5rem; // SPEC D: H1
+      --_size: var(--font-size-7xl);
     }
 
     .inner {

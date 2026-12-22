@@ -9,14 +9,11 @@
 // container = 808px viewport minus the page padding (coupled in Task 10's page layout).
 @include mx.component("home-knowledge") {
   :scope {
-    --_h2: 2.4rem; // SPEC §3 mobile h2, above the type scale
-    --_h3: 1.6rem; // SPEC §12.1 text h3 (mock), between the 2xl and 3xl steps
+    --_h2: var(--font-size-5xl);
     --_drop: 5.2rem; // SPEC §12.1 drop cap
-    --_berlin: 1.6rem; // SPEC §12.1 rule's Berlin form
     --_track: 2px; // .label letter spacing (mock)
     --_chevron: 12px;
     --_sound: 5.5rem; // mock column of the sound pair
-    --_tags: 0.9375rem; // wortseite-v22 SPEC §16 "Typisch Berlin" 15px
     --_strike-overhang: -2px; // the stroke reaches past the word (mock)
     --_strike-y: 55%; // stroke height in the word (mock)
     --_strike: 500ms; // SPEC §16 correction stroke
@@ -43,7 +40,7 @@
   .text {
     max-inline-size: 68ch;
     font-size: var(--font-size-lg);
-    line-height: 1.7;
+    line-height: var(--font-leading-loose);
     text-wrap: pretty;
 
     p {
@@ -62,7 +59,7 @@
     h3 {
       margin: var(--space-8) 0 var(--space-2);
       font-family: var(--font-condensed);
-      font-size: var(--_h3);
+      font-size: var(--font-size-2xl);
       font-weight: var(--font-weight-bold);
       color: var(--color-text-strong);
     }
@@ -171,7 +168,7 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    line-height: 1.1;
+    line-height: var(--font-leading-tight);
 
     // The correction stroke is a drawn line, so it can grow in from the start (SPEC §16).
     s {
@@ -193,7 +190,7 @@
 
     b {
       font-family: var(--font-condensed);
-      font-size: var(--_berlin);
+      font-size: var(--font-size-2xl);
       font-weight: var(--font-weight-black);
       color: var(--color-text-accent);
     }
@@ -216,8 +213,8 @@
   // Pill rule (wortseite-v22 SPEC §16): "Typisch Berlin" is a comma list of text links.
   .tags {
     margin: 0;
-    font-size: var(--_tags);
-    line-height: 1.7;
+    font-size: var(--font-size-md);
+    line-height: var(--font-leading-loose);
     color: var(--color-warm-quiet);
 
     a {
@@ -236,7 +233,7 @@
 
   @container home-knowledge (inline-size >= 45.5rem) {
     h2 {
-      --_h2: 3rem; // SPEC §3 tablet h2
+      --_h2: var(--font-size-6xl);
 
       margin-block-end: var(--space-8);
     }
@@ -263,7 +260,7 @@
   }
   @container home-knowledge (inline-size >= 59.5rem) {
     h2 {
-      --_h2: 3.5rem; // SPEC §3 desktop h2
+      --_h2: var(--font-size-7xl);
     }
 
     .grid {

@@ -8,7 +8,7 @@
     --_track: 1px; // h1 letter spacing (SPEC §4.5)
     --focus-ring-color: var(--color-accent-active);
 
-    margin-block-end: calc(var(--space-8) + var(--space-2)); // 40px (mock .h20__intro)
+    margin-block-end: var(--space-10);
     container: home-intro / inline-size;
   }
 
@@ -24,12 +24,10 @@
   }
 
   p {
-    --_text: 1.0625rem; // SPEC §4.5 mobile size, between the base and lg steps
-
     max-inline-size: 62ch;
     margin: 0;
-    font-size: var(--_text);
-    line-height: 1.5;
+    font-size: var(--font-size-lg);
+    line-height: var(--font-leading-normal);
     color: var(--color-text-body);
   }
 

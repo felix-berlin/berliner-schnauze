@@ -4,10 +4,9 @@
 // container (c-pwa-cache).
 @include mx.component("pwa-cache-row") {
   :scope {
-    --_note: 0.9375rem; // SPEC C, between --font-size-md and --font-size-base
     --_size: 1.125rem; // mock: 18px / 20px
 
-    line-height: 1.55; // mock
+    line-height: var(--font-leading-normal); // mock
     display: grid;
     gap: var(--space-2);
   }
@@ -20,8 +19,7 @@
 
   .note {
     display: block;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 15px, no token step
-    font-size: var(--_note);
+    font-size: var(--font-size-md);
     color: var(--color-warm-muted);
   }
 
@@ -48,9 +46,8 @@
     b {
       font-family: var(--font-condensed);
       font-weight: var(--font-weight-bold);
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: 18px / 20px, no token step
       font-size: var(--_size);
-      line-height: 1.2;
+      line-height: var(--font-leading-snug);
       color: var(--color-text-strong);
     }
 

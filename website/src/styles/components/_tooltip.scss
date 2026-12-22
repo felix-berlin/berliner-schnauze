@@ -90,7 +90,7 @@
 
     color: var(--color-surface-sheet);
     font-size: var(--font-size-label);
-    line-height: 1.45;
+    line-height: var(--font-leading-compact);
 
     @include butler-mx.feature("motion") {
       translate: 0 var(--_shift);

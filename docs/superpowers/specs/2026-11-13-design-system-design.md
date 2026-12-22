@@ -145,7 +145,7 @@ The full row-by-row decisions (token, merge or private one-off) are in `docs/des
 
 - Equals a token: use it.
 - Font size or spacing between two steps: the nearer step; exactly in the middle, the smaller.
-- No step within 0.1rem (hero headword, `clamp()` sizes, one-off widths, 1px borders): keep it in a `--_` property at the top of the component with a one-line reason.
+- No step within the tolerance of `.claude/rules/website-styles.md` (2px, headings about 10 %) (hero headword, `clamp()` sizes, one-off widths, 1px borders): keep it in a `--_` property at the top of the component with a one-line reason.
 
 ## 6. Cascade layers
 

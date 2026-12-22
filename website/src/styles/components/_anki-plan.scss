@@ -5,7 +5,7 @@
 @include mx.component("anki-plan") {
   :scope {
     --_layer: 4px; // SPEC E, one card
-    --_count: 2.5rem; // SPEC E mobile
+    --_count: var(--font-size-5xl);
 
     container: anki-plan / inline-size;
     margin-block-start: var(--space-6);
@@ -39,9 +39,8 @@
     b {
       display: block;
       font-family: var(--font-condensed);
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC E: 40px / 56px, no token step
       font-size: var(--_count);
-      font-weight: 800; // Fira 800, no weight token above bold
+      font-weight: var(--font-weight-heavy);
       line-height: 1;
       color: var(--color-text-strong);
     }
@@ -79,8 +78,8 @@
       margin: 0;
       font-family: var(--font-condensed);
       font-size: var(--font-size-3xl);
-      font-weight: 800;
-      line-height: 1.1;
+      font-weight: var(--font-weight-heavy);
+      line-height: var(--font-leading-tight);
       color: var(--color-text-strong);
     }
   }
@@ -155,7 +154,7 @@
     }
 
     .stack b {
-      --_count: 3.5rem;
+      --_count: var(--font-size-7xl);
 
       display: inline;
       margin-inline-end: var(--space-2);

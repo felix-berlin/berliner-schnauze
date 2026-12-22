@@ -11,12 +11,11 @@
     --_check: 2.5rem; // SPEC §7.2 checkbox row 40px
     --_box: 1.25rem; // SPEC §7.2 box 20px
     --_letter: 3rem; // SPEC §7.2 letter cell 48px
-    --_text: 0.9375rem; // mock options 15px
 
     display: grid;
     gap: var(--space-4);
     margin-block-end: var(--space-4);
-    font-size: var(--_text);
+    font-size: var(--font-size-md);
   }
 
   fieldset {
@@ -31,7 +30,7 @@
     padding: 0;
     font-size: var(--font-size-label);
     font-weight: var(--font-weight-bold);
-    line-height: 1.4;
+    line-height: var(--font-leading-compact);
     letter-spacing: var(--_track);
     text-transform: uppercase;
     color: var(--color-warm-quiet);
@@ -125,7 +124,7 @@
       border: 1px solid var(--color-warm-line);
       border-radius: var(--radius-sm);
       background: var(--color-warm-sheet);
-      line-height: 1.1;
+      line-height: var(--font-leading-tight);
 
       @include butler-mx.hover {
         background: var(--color-warm-card2);
@@ -188,7 +187,7 @@
     border-radius: var(--radius-sm);
     background: var(--color-warm-sheet);
     font: inherit;
-    font-size: var(--_text);
+    font-size: var(--font-size-md);
     font-weight: var(--font-weight-regular);
     color: var(--color-text-strong);
   }

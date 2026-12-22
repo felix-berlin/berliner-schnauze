@@ -7,7 +7,7 @@
 // with .keys/.swipe). Answer state: .card[data-state="yes|no"], .result[data-state="ok|wrong"].
 @include mx.component("home-bon") {
   :scope {
-    --_h2: 2.4rem; // SPEC §3 mobile h2, above the type scale
+    --_h2: var(--font-size-5xl);
     --_word: var(--font-size-4xl); // mobile card word (2.25rem)
     --_answer: 3.5rem; // 56px answer buttons (SPEC §9)
     --_stack: 21.25rem; // 340px card stack (mock)
@@ -28,7 +28,7 @@
 
   .inner {
     display: grid;
-    gap: calc(var(--space-8) + var(--space-2)); // 40px (SPEC §3 mobile)
+    gap: var(--space-10);
     align-items: center;
   }
 
@@ -37,7 +37,7 @@
     font-family: var(--font-condensed);
     font-size: var(--_h2);
     font-weight: var(--font-weight-black);
-    line-height: 0.95;
+    line-height: 1;
     text-transform: uppercase;
   }
 
@@ -77,7 +77,7 @@
       font-family: var(--font-condensed);
       font-size: var(--font-size-xl);
       font-weight: var(--font-weight-black);
-      line-height: 1.1;
+      line-height: var(--font-leading-tight);
     }
   }
 
@@ -250,7 +250,7 @@
     margin: var(--space-2) 0;
     font-size: var(--_word);
     font-weight: var(--font-weight-bold);
-    line-height: 1.1;
+    line-height: var(--font-leading-tight);
     overflow-wrap: anywhere;
     color: var(--color-text-accent);
     text-decoration: underline 3px;
@@ -362,7 +362,7 @@
     }
 
     h2 {
-      --_h2: 3rem; // SPEC §3 tablet h2
+      --_h2: var(--font-size-6xl);
     }
 
     .card {
@@ -377,7 +377,7 @@
     }
 
     h2 {
-      --_h2: 3.5rem; // SPEC §3 desktop h2
+      --_h2: var(--font-size-7xl);
     }
   }
 

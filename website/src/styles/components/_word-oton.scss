@@ -19,7 +19,7 @@
     margin: 0;
     font-size: var(--font-size-base);
     font-style: italic;
-    line-height: 1.5;
+    line-height: var(--font-leading-normal);
     color: var(--color-text-strong);
   }
 
@@ -43,7 +43,7 @@
     position: relative;
     margin-block-start: var(--space-2);
     font-size: var(--font-size-md);
-    font-weight: 600; // SPEC §8.3, no weight token between regular and bold
+    font-weight: var(--font-weight-semibold);
     color: var(--color-text-muted);
     // SPEC: 1px line in currentColor under text and arrow alike; a text-decoration breaks at the flex gap.
     border-block-end: 1px solid currentcolor;

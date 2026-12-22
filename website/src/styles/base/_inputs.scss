@@ -108,7 +108,7 @@
     display: block;
     field-sizing: var(--textarea-field-sizing, fixed);
     min-block-size: var(--textarea-min-block-size, auto);
-    line-height: 1.45;
+    line-height: var(--font-leading-compact);
     resize: vertical;
   }
 

@@ -19,10 +19,9 @@
   h1 {
     margin-block: var(--space-5) 0;
     font-family: var(--font-condensed);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- 40px / 64px, no token step
-    font-size: 2.5rem;
-    font-weight: 800; // Fira 800, no weight token above bold
-    line-height: 0.98;
+    font-size: var(--font-size-5xl);
+    font-weight: var(--font-weight-heavy);
+    line-height: 1;
     color: var(--color-text-strong);
   }
 
@@ -141,9 +140,8 @@
 
   .sign-head b {
     font-family: var(--font-condensed);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- 36px, no token step
-    font-size: 2.25rem;
-    font-weight: 800;
+    font-size: var(--font-size-4xl);
+    font-weight: var(--font-weight-heavy);
     line-height: 1;
   }
 
@@ -194,8 +192,7 @@
 
   @container error-page (inline-size >= 48rem) {
     h1 {
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- 64px, no token step
-      font-size: 4rem;
+      font-size: var(--font-size-8xl);
     }
 
     .grid {
@@ -206,8 +203,7 @@
     }
 
     .text {
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- 18px, no token step
-      font-size: 1.125rem;
+      font-size: var(--font-size-lg);
     }
 
     @include mx.stop-sign-wide;

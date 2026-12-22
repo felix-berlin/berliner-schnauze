@@ -7,8 +7,6 @@
   :scope {
     --_height: 3.5rem; // SPEC §3 mobile 56px
     --_height-wide: 4rem; // SPEC §3 desktop 64px
-    --_text: 1.125rem; // SPEC §3 mobile 18px
-    --_text-wide: 1.375rem; // SPEC §3 desktop 22px
     --_lens: var(--space-4); // icon 16px from the left (mobile)
     --_lens-wide: var(--space-5); // 20px (desktop)
     --_icon: 1.25rem;
@@ -50,7 +48,7 @@
     border: 0;
     background: none;
     font: inherit;
-    font-size: var(--_text);
+    font-size: var(--font-size-lg);
     color: var(--color-text-strong);
     outline: none; // the root's rim is the focus indicator (SPEC §5)
 
@@ -152,7 +150,7 @@
 
     input {
       padding-inline-start: calc(var(--_lens-wide) + var(--_icon) + var(--space-4));
-      font-size: var(--_text-wide);
+      font-size: var(--font-size-xl);
     }
 
     .clear {

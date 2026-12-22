@@ -64,7 +64,7 @@
   }
 
   // Without JavaScript the button cannot open the list, so it stays open.
-  // stylelint-disable-next-line at-rule-disallowed-list, media-feature-name-no-unknown -- scripting (MQ 5), not a viewport query
+  // stylelint-disable-next-line at-rule-disallowed-list -- scripting (MQ 5), not a viewport query
   @media (scripting: enabled) {
     .chains:not([data-open]) {
       display: none;
@@ -114,9 +114,7 @@
   // Mobile: symbol only (the name stays in aria-label), no QR code.
   .copy {
     --button-padding: 0 var(--space-3);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC F: symbol only on narrow screens
     --button-font-size: 0;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- no label, no gap
     --button-gap: 0;
 
     display: grid;

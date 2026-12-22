@@ -5,7 +5,6 @@
 // (h2, text, .maybe = „Meinste“ label + pills, .actions with outline .action links/buttons).
 @include mx.component("search-empty") {
   :scope {
-    --_title: 1.75rem; // SPEC mock .s1__empty h2 28px
     --_track: 1.5px; // SPEC §4 label tracking
 
     container: search-empty / inline-size;
@@ -36,14 +35,14 @@
   h2 {
     margin: 0;
     font-family: var(--font-condensed);
-    font-size: var(--_title);
+    font-size: var(--font-size-2xl);
     font-weight: var(--font-weight-bold);
     color: var(--color-text-strong);
   }
 
   p {
     margin: var(--space-2) 0 0;
-    line-height: 1.5;
+    line-height: var(--font-leading-normal);
     color: var(--color-text-body);
   }
 

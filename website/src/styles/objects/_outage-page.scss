@@ -23,9 +23,8 @@
     background-size: 22px 22px;
     // Not --font-family-body: it names Astro's <Font> variables, which this page does not have.
     font-family: var(--_body);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: 17px, no token step
-    font-size: 1.0625rem;
-    line-height: 1.6;
+    font-size: var(--font-size-lg);
+    line-height: var(--font-leading-relaxed);
     color: var(--color-text-body);
     overflow-wrap: anywhere;
 
@@ -47,8 +46,7 @@
     .logo {
       gap: var(--space-2);
       font-family: var(--_display);
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock .er__logo: 22px
-      font-size: 1.375rem;
+      font-size: var(--font-size-xl);
       text-decoration: none;
 
       img {
@@ -60,9 +58,8 @@
     h1 {
       margin: 0;
       font-family: var(--_condensed);
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- 40px / 64px, no token step
-      font-size: 2.5rem;
-      font-weight: 800; // no weight token above bold
+      font-size: var(--font-size-5xl);
+      font-weight: var(--font-weight-heavy);
       line-height: 1;
       color: var(--color-text-strong);
     }
@@ -92,9 +89,8 @@
 
     .sign-head b {
       font-family: var(--_condensed);
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: 36px, no token step
-      font-size: 2.25rem;
-      font-weight: 800;
+      font-size: var(--font-size-4xl);
+      font-weight: var(--font-weight-heavy);
       line-height: 1;
     }
 
@@ -116,11 +112,9 @@
       white-space: nowrap;
     }
 
-    // stylelint-disable-next-line at-rule-disallowed-list -- the body is the container; no viewport query
     @container (inline-size >= 48rem) {
       h1 {
-        // stylelint-disable-next-line declaration-property-value-disallowed-list -- 64px, no token step
-        font-size: 4rem;
+        font-size: var(--font-size-8xl);
       }
 
       main {

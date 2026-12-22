@@ -31,7 +31,7 @@
   .lead {
     margin: 0;
     font-size: var(--font-size-lg);
-    line-height: 1.6; // mock
+    line-height: var(--font-leading-relaxed); // mock
   }
 
   // „Los jeht’s“ morphs into the first card (docs/design/bon/SPEC.md §13).
@@ -63,7 +63,6 @@
     }
 
     .inner {
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D desktop: raster 1fr | 500px
       grid-template-columns: minmax(0, 1fr) 31.25rem;
       gap: var(--space-16);
     }

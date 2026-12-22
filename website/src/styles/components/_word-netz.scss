@@ -14,7 +14,7 @@
     margin: 0;
     padding-block-start: var(--space-4);
     border-block-start: 1px solid var(--color-border-card);
-    line-height: 1.6;
+    line-height: var(--font-leading-relaxed);
   }
 
   .neighbours {
@@ -70,8 +70,7 @@
   .arrow {
     display: none;
     color: var(--color-text-accent);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock .w17__abr b: 1.15rem, no token
-    font-size: 1.15rem;
+    font-size: var(--font-size-lg);
   }
 
   @container word-netz (inline-size >= 36rem) {

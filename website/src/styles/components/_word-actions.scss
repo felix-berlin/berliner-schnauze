@@ -18,15 +18,14 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2) var(--space-4);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §8: 18px, no token
-    padding-block-end: 1.125rem;
+    padding-block-end: var(--space-5);
     border-block-end: 1px solid var(--color-warm-line);
   }
 
   .question {
     margin: 0;
     font-size: var(--font-size-base);
-    font-weight: 600; // SPEC §8: 600, no weight token between regular and bold
+    font-weight: var(--font-weight-semibold);
     color: var(--color-text-strong);
   }
 
@@ -130,7 +129,7 @@
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §5.2: the citation is monospace, no font token for it
     font-family: monospace;
     font-size: var(--font-size-label);
-    line-height: 1.55;
+    line-height: var(--font-leading-normal);
     color: var(--color-text-strong);
     background: var(--color-surface-sheet);
     border-radius: var(--radius-sm);

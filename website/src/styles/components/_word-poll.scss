@@ -111,7 +111,7 @@
     background: var(--color-surface-chip);
     border-radius: var(--radius-sm);
     font-size: var(--font-size-md);
-    line-height: 1.5;
+    line-height: var(--font-leading-normal);
 
     b {
       color: var(--color-text-strong);
@@ -172,7 +172,7 @@
   }
 
   .all {
-    max-inline-size: 27.5rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC §6: 440px
+    max-inline-size: 27.5rem;
   }
 
   .all,
@@ -222,9 +222,8 @@
   .pct {
     color: var(--color-text-strong);
     font-family: var(--font-condensed);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock .w16 .w12__row em / .w12__legend b: Fira 800, 20px
-    font-size: 1.25rem;
-    font-weight: 800;
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-heavy);
     letter-spacing: 0.3px;
     font-variant-numeric: tabular-nums;
     text-align: end;

@@ -112,7 +112,6 @@
     // stylelint-enable function-disallowed-list
     --_border-style: dashed;
 
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- the mock's 1.5px dashed rim, no border-width token
     border-width: var(--button-border-width, 1.5px);
     font-family: var(--font-family-body);
     font-weight: var(--font-weight-bold);
@@ -139,7 +138,6 @@
     flex: var(--button-flex, none);
     min-block-size: var(--button-min-block-size, var(--size-tap-target));
     padding: var(--button-padding, 0 var(--space-4));
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §4.3: 1.5px rim, no border-width token
     border-width: var(--button-border-width, 1.5px);
     border-radius: var(--radius-sm);
     font: inherit;

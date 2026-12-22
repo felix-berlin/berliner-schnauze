@@ -13,8 +13,7 @@
     // SPEC F word preview card: 10px below the link, padding 14 14 12 16
     --hovercard-bg: var(--_card);
     --hovercard-offset: var(--_s10);
-    --hovercard-padding: var(--_s14) var(--_s14) var(--space-3) var(--space-4);
-    --_fs-h3: 1.375rem; // SPEC D: list titles 22px
+    --hovercard-padding: var(--space-4) var(--space-4) var(--space-3) var(--space-4);
     // Mock values within about 0.1rem of a token step use the token (design-system spec §5.6), the rest stay here.
     // SPEC lengths without a token step (the mock's px and em): --_s<px> spacing, --_fs<px> font sizes, --_e<em>, --_p<%>
     --_e0-3: 0.3em;
@@ -24,24 +23,14 @@
     --_e1-1: 1.1em;
     --_e1-6: 1.6em;
     --_fs-e0-7: 0.7em;
-    --_fs28: 1.75rem;
-    --_fs34: 2.125rem;
     --_fs44: 2.75rem;
-    --_fs48: 3rem;
-    --_fs52: 3.25rem;
     --_fs80: 5rem;
     --_p50: 50%;
     --_s1: 1px;
     --_s10: 0.625rem;
-    --_s14: 0.875rem;
-    --_s18: 1.125rem;
     --_s2: 2px;
-    --_s22: 1.375rem;
-    --_s28: 1.75rem;
     --_s3: 3px;
     --_s36: 2.25rem;
-    --_s40: 2.5rem;
-    --_s6: 0.375rem;
     --_s72: 4.5rem;
 
     @include mx.warm-shell;
@@ -50,14 +39,14 @@
     // TODO(magazin): SPEC I.6: v1 keeps the capitals; a review proposed limiting them to the page title (v2). Not built.
     .struct {
       font-family: var(--font-condensed);
-      font-weight: 800; // Fira 800, no token between bold and black
+      font-weight: var(--font-weight-heavy);
       text-transform: uppercase;
       letter-spacing: 0.2px;
       color: var(--_strong);
     }
 
     .meta {
-      margin: var(--_s10) 0 0;
+      margin: var(--space-3) 0 0;
       font-size: var(--font-size-md);
       color: var(--_t3);
     }
@@ -95,7 +84,7 @@
 
       font-family: var(--font-family-body);
       font-size: min(var(--_cap), var(--_fit)); // SPEC C: 1.5rem (token 2xl) in mobile lists, 2.75rem elsewhere
-      font-weight: 800;
+      font-weight: var(--font-weight-heavy);
       line-height: 1;
       letter-spacing: -0.5px;
       color: var(--color-plate-word);
@@ -115,7 +104,7 @@
     // SPEC F: word link, 600 with a 2px orange underline
     .word-link,
     a[data-word] {
-      font-weight: 600;
+      font-weight: var(--font-weight-semibold);
       text-decoration-color: var(--_orange);
       text-decoration-thickness: 2px;
     }
@@ -123,8 +112,8 @@
     // Overview (SPEC D)
     .title {
       margin: 0;
-      font-size: var(--_fs48); // SPEC D mobile
-      line-height: 0.95;
+      font-size: var(--font-size-6xl); // SPEC D mobile
+      line-height: 1;
 
       @include mx.breakpoint("word") {
         font-size: var(--_fs80);
@@ -140,13 +129,13 @@
     .lead {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--_s18); // SPEC D mobile: 18px
+      gap: var(--space-5); // SPEC D mobile: 18px
       align-items: center;
       margin: var(--space-8) 0 var(--space-12);
 
       @include mx.breakpoint("word") {
         grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-        gap: var(--_s40);
+        gap: var(--space-10);
         margin: var(--space-12) 0 var(--_s72); // SPEC D: 48px / 72px
       }
     }
@@ -155,7 +144,7 @@
       margin: 0;
       font-size: var(--font-size-2xl); // SPEC D mobile
       font-weight: var(--font-weight-bold);
-      line-height: 1.15;
+      line-height: var(--font-leading-tight);
 
       @include mx.breakpoint("word") {
         font-size: var(--font-size-4xl);
@@ -177,22 +166,22 @@
     }
 
     .lead-words {
-      margin: var(--_s18) 0 0;
-      padding-block-start: var(--_s14);
+      margin: var(--space-5) 0 0;
+      padding-block-start: var(--space-4);
       border-block-start: 1px solid var(--_line);
       font-size: var(--font-size-md);
 
       b {
         display: block;
         font-size: var(--font-size-md);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
         color: var(--_t3);
       }
     }
 
     .note {
       margin: 0;
-      padding: var(--_s18) var(--space-5); // SPEC D: 18px 20px
+      padding: var(--space-5) var(--space-5); // SPEC D: 18px 20px
       border-radius: var(--radius-sm);
       background: var(--_card);
 
@@ -205,7 +194,7 @@
       }
 
       &[data-variant="empty"] {
-        margin-block-start: var(--_s40);
+        margin-block-start: var(--space-10);
       }
     }
 
@@ -213,13 +202,13 @@
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-1) var(--space-6);
-      margin-block-start: var(--_s10);
+      margin-block-start: var(--space-3);
 
       a {
         display: inline-flex;
         align-items: center;
         min-block-size: var(--size-tap-target);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
       }
     }
 
@@ -231,14 +220,14 @@
 
       @include mx.breakpoint("word") {
         grid-template-columns: 200px minmax(0, 1fr);
-        column-gap: var(--_s40);
+        column-gap: var(--space-10);
       }
     }
 
     .posts-head {
       margin: 0 0 var(--space-2);
-      font-size: var(--_fs-h3);
-      line-height: 1.05;
+      font-size: var(--font-size-xl);
+      line-height: var(--font-leading-tight);
 
       @include mx.breakpoint("word") {
         margin: 0;
@@ -255,7 +244,7 @@
     .row {
       display: grid;
       grid-template-columns: 104px minmax(0, 1fr); // SPEC D mobile
-      gap: var(--_s14);
+      gap: var(--space-4);
       align-items: start;
       padding-block: var(--space-4);
       border-block-start: 1px solid var(--_line);
@@ -272,11 +261,11 @@
 
       @include mx.breakpoint("word") {
         grid-template-columns: 220px minmax(0, 1fr);
-        gap: var(--_s28);
-        padding-block: var(--_s22); // SPEC D: 22px
+        gap: var(--space-7);
+        padding-block: var(--space-6); // SPEC D: 22px
 
         .meta {
-          margin-block-start: var(--_s10);
+          margin-block-start: var(--space-3);
           font-size: var(--font-size-md);
         }
       }
@@ -286,16 +275,16 @@
       margin: 0;
       font-size: var(--font-size-lg); // SPEC D mobile
       font-weight: var(--font-weight-bold);
-      line-height: 1.25;
+      line-height: var(--font-leading-snug);
 
       @include mx.breakpoint("word") {
-        font-size: var(--_fs-h3);
+        font-size: var(--font-size-xl);
       }
     }
 
     .row-excerpt {
       display: none; // SPEC D: mobile hides the excerpt
-      margin: var(--_s6) 0 0;
+      margin: var(--space-2) 0 0;
       font-size: var(--font-size-base);
       line-clamp: 2;
       -webkit-line-clamp: 2;
@@ -315,7 +304,7 @@
 
       @include mx.breakpoint("word") {
         grid-template-columns: minmax(0, 640px) 220px;
-        column-gap: var(--_s40);
+        column-gap: var(--space-10);
       }
       @include mx.breakpoint("desktop") {
         grid-template-columns: 200px minmax(0, 640px) 220px;
@@ -353,7 +342,7 @@
         max-block-size: calc(100dvh - var(--_toc-top) - var(--space-4));
         overflow-y: auto;
         overscroll-behavior: contain;
-        padding-block-start: var(--_s6);
+        padding-block-start: var(--space-2);
       }
     }
 
@@ -374,10 +363,10 @@
     .toc-mobile li a {
       display: block;
       margin-inline-start: calc(var(--_s2) * -1);
-      padding: var(--space-2) 0 var(--space-2) var(--_s14); // SPEC E: 7px 0 7px 14px (7px as space-2)
+      padding: var(--space-2) 0 var(--space-2) var(--space-4); // SPEC E: 7px 0 7px 14px (7px as space-2)
       border-inline-start: 2px solid transparent;
       font-size: var(--font-size-md);
-      line-height: 1.35;
+      line-height: var(--font-leading-compact);
       color: var(--_t3);
       text-decoration-line: none;
 
@@ -387,7 +376,7 @@
 
       &[aria-current="location"] {
         border-inline-start-color: var(--_orange);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
         color: var(--_strong);
       }
     }
@@ -419,19 +408,19 @@
     }
 
     .head {
-      margin-block-end: var(--_s28);
+      margin-block-end: var(--space-7);
     }
 
     .head-title {
       max-inline-size: 19em;
       margin: 0;
-      font-size: var(--_fs34); // SPEC E mobile
+      font-size: var(--font-size-4xl); // SPEC E mobile
       font-weight: var(--font-weight-bold);
-      line-height: 1.08;
+      line-height: var(--font-leading-tight);
       letter-spacing: -0.2px;
 
       @include mx.breakpoint("word") {
-        font-size: var(--_fs52);
+        font-size: var(--font-size-7xl);
       }
     }
 
@@ -439,7 +428,7 @@
       max-inline-size: 34em;
       margin: var(--space-4) 0 0;
       font-size: var(--font-size-lg);
-      line-height: 1.55;
+      line-height: var(--font-leading-normal);
       color: var(--_strong);
 
       @include mx.breakpoint("word") {
@@ -450,14 +439,14 @@
     // SPEC F: the affiliate notice and the „Anzeige“ label
     .ad-notice {
       display: flex;
-      gap: var(--_s10);
+      gap: var(--space-3);
       align-items: baseline;
-      margin: var(--_s14) 0 0;
-      padding: var(--_s10) var(--space-3);
+      margin: var(--space-4) 0 0;
+      padding: var(--space-3) var(--space-3);
       border: 1px solid var(--_line);
       border-radius: var(--radius-sm);
       font-size: var(--font-size-label);
-      line-height: 1.5;
+      line-height: var(--font-leading-normal);
       color: var(--_t3);
 
       .ad-tag {
@@ -503,7 +492,7 @@
       @include mx.breakpoint("word") {
         display: grid;
         grid-template-columns: minmax(0, 640px) 220px;
-        column-gap: var(--_s40);
+        column-gap: var(--space-10);
         align-items: start;
 
         > * {
@@ -522,7 +511,7 @@
       > p,
       li {
         font-size: var(--font-size-lg);
-        line-height: 1.7;
+        line-height: var(--font-leading-loose);
       }
 
       > p {
@@ -533,11 +522,11 @@
         margin: var(--_e1-6) 0 var(--_e0-55);
         font-family: var(--font-condensed);
         font-size: var(--font-size-2xl); // SPEC E: 1.5rem on mobile
-        font-weight: 800; // SPEC E: Fira 800, normal case
-        line-height: 1.1;
+        font-weight: var(--font-weight-heavy);
+        line-height: var(--font-leading-tight);
 
         @include mx.breakpoint("word") {
-          font-size: var(--_fs28);
+          font-size: var(--font-size-2xl);
         }
       }
 
@@ -602,7 +591,7 @@
         border-radius: 0;
         background: none;
         font-size: var(--font-size-label);
-        line-height: 1.45;
+        line-height: var(--font-leading-compact);
         color: var(--_t3);
 
         @include mx.breakpoint("word") {
@@ -618,7 +607,7 @@
           min-inline-size: 1.25rem;
           font-family: var(--font-condensed);
           font-size: var(--font-size-md);
-          font-weight: 800;
+          font-weight: var(--font-weight-heavy);
         }
 
         a {
@@ -635,16 +624,16 @@
     .preview {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
-      gap: var(--space-1) var(--_s14);
+      gap: var(--space-1) var(--space-4);
       font-size: var(--font-size-md);
       font-weight: var(--font-weight-regular);
-      line-height: 1.45;
+      line-height: var(--font-leading-compact);
       letter-spacing: 0.3px;
 
       b {
         grid-column: 1;
         font-size: var(--font-size-xl);
-        line-height: 1.2;
+        line-height: var(--font-leading-snug);
         color: var(--_strong);
       }
 
@@ -685,32 +674,32 @@
         align-items: center;
         min-block-size: var(--size-tap-target);
         font-size: var(--font-size-md);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
       }
     }
 
     // Article end (SPEC E „Ende des Artikels“)
     .end {
-      margin-block-start: var(--_s40);
+      margin-block-start: var(--space-10);
     }
 
     .section-head {
       margin: 0 0 var(--space-1);
-      font-size: var(--_fs-h3);
+      font-size: var(--font-size-xl);
     }
 
     .words {
-      padding: var(--_s18) var(--space-4); // SPEC E mobile: 18px 16px
+      padding: var(--space-5) var(--space-4); // SPEC E mobile: 18px 16px
       border-radius: var(--radius-sm);
       background: var(--_card);
 
       @include mx.breakpoint("word") {
-        padding: var(--_s22) var(--space-6) var(--space-5); // SPEC E: 22px 24px
+        padding: var(--space-6) var(--space-6) var(--space-5); // SPEC E: 22px 24px
       }
     }
 
     .words-intro {
-      margin: 0 0 var(--_s14);
+      margin: 0 0 var(--space-4);
       font-size: var(--font-size-md);
       color: var(--_t3);
     }
@@ -725,7 +714,7 @@
 
       @include mx.breakpoint("word") {
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 0 var(--_s28);
+        gap: 0 var(--space-7);
       }
 
       // Box styles sit on the wrapper: a hidden="until-found" item must keep its own display (modern-web-guidance).
@@ -754,24 +743,24 @@
 
       margin-block-start: var(--space-2);
       padding: 0;
-      font-weight: 600;
+      font-weight: var(--font-weight-semibold);
       color: var(--_strong);
       text-decoration-line: underline;
       text-underline-offset: 4px;
     }
 
     .sources {
-      margin-block-start: var(--_s40);
+      margin-block-start: var(--space-10);
 
       .section-head {
-        margin-block-end: var(--_s10);
+        margin-block-end: var(--space-3);
       }
 
       ol {
         margin: 0;
         padding-inline-start: var(--_e1-6);
         font-size: var(--font-size-md);
-        line-height: 1.55;
+        line-height: var(--font-leading-normal);
       }
 
       .source {
@@ -782,7 +771,7 @@
       li {
         &::marker {
           font-family: var(--font-condensed);
-          font-weight: 800;
+          font-weight: var(--font-weight-heavy);
           color: var(--_strong);
         }
       }
@@ -798,7 +787,7 @@
       justify-content: space-between;
       gap: var(--space-2) var(--space-6);
       margin: var(--_s36) 0 0;
-      padding-block: var(--_s6);
+      padding-block: var(--space-2);
       border-block: 1px solid var(--_line);
 
       a,
@@ -811,7 +800,7 @@
         border: 0;
         background: none;
         font: inherit;
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
         color: var(--_strong);
         text-decoration-line: none;
         cursor: pointer;

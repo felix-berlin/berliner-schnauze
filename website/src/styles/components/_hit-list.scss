@@ -4,7 +4,6 @@
 // divs holding a c-hit-row, a .letter head (h2 + count, outside the card look) or a .divider label row.
 @include mx.component("hit-list") {
   :scope {
-    --_letter: 1.5rem; // SPEC §6.4 letter head, like the section title 24px
     --_track: 1.5px; // SPEC §4 label tracking
 
     border-radius: var(--radius-sm);
@@ -30,7 +29,7 @@
     h2 {
       margin: 0;
       font-family: var(--font-condensed);
-      font-size: var(--_letter);
+      font-size: var(--font-size-2xl);
       font-weight: var(--font-weight-black);
       color: var(--color-text-strong);
     }

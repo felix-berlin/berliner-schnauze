@@ -6,9 +6,7 @@
 // The surface (--card) is the page section's; this block only lays out its content.
 @include mx.component("home-faq") {
   :scope {
-    --_h2: 2.4rem; // SPEC §3 mobile h2, above the type scale
-    --_q: 1.2rem; // SPEC §12.2 question (mock), between the lg and xl steps
-    --_figure: 1.9rem; // SPEC §12.2 figure size, between the 3xl and 4xl steps
+    --_h2: var(--font-size-5xl);
     --focus-ring-color: var(--color-accent-active);
 
     container: home-faq / inline-size;
@@ -34,7 +32,7 @@
     --accordion-trigger-color: var(--color-text-strong);
     --accordion-trigger-hover-color: var(--color-text-accent);
     --accordion-trigger-hover-decoration: none;
-    --accordion-trigger-font-size: var(--_q);
+    --accordion-trigger-font-size: var(--font-size-xl);
     --accordion-trigger-font-weight: var(--font-weight-bold);
     --accordion-icon-open-rotate: 0deg; // plus to minus is drawn by c-faq-plus
     --accordion-content-padding-block-end: 0;
@@ -76,9 +74,9 @@
 
     b {
       font-family: var(--font-condensed);
-      font-size: var(--_figure);
+      font-size: var(--font-size-3xl);
       font-weight: var(--font-weight-black);
-      line-height: 1.1;
+      line-height: var(--font-leading-tight);
       color: var(--color-text-strong);
     }
 
@@ -111,7 +109,7 @@
 
   @container home-faq (inline-size >= 45.5rem) {
     h2 {
-      --_h2: 3rem; // SPEC §3 tablet h2
+      --_h2: var(--font-size-6xl);
     }
   }
   @container home-faq (inline-size >= 59.5rem) {
@@ -121,7 +119,7 @@
     }
 
     h2 {
-      --_h2: 3.5rem; // SPEC §3 desktop h2
+      --_h2: var(--font-size-7xl);
     }
   }
 }

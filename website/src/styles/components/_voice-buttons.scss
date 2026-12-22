@@ -5,7 +5,6 @@
   :scope {
     display: flex;
     flex-wrap: wrap;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC §15: gap 6px 14px, no token
-    gap: 6px 14px;
+    gap: var(--space-2) var(--space-4);
   }
 }

@@ -7,7 +7,7 @@
   font-family: var(--font-condensed);
   font-size: var(--_h2);
   font-weight: var(--font-weight-black);
-  line-height: 0.95;
+  line-height: 1;
   text-transform: uppercase;
 }
 
@@ -49,7 +49,7 @@
   [role="tab"] {
     font-family: var(--font-condensed);
     font-size: var(--_tab);
-    font-weight: 600; // SPEC §4.5 Fira 600, no weight token between regular and bold
+    font-weight: var(--font-weight-semibold);
   }
 
   [role="tab"] {

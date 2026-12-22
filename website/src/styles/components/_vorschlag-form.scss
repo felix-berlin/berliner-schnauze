@@ -12,8 +12,7 @@
     --_tracking: 0.4px; // handoff body tracking, the site default is 1px
     --_rule: 2px; // SPEC D2: the rule above "Wenn du mehr weißt"
     // Fields and text links are c- roots (outside this scope): they take the SPEC D3 look through their public properties.
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D3: 11px 14px, no token steps
-    --input-padding: 11px 14px;
+    --input-padding: var(--space-3) var(--space-4);
     --input-border-color: var(--color-border-card); // handoff --line
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D3: border width, no width token
     --input-border-width: 1.5px;
@@ -46,7 +45,7 @@
     max-block-size: inherit;
     font-family: var(--font-family-body);
     letter-spacing: var(--_tracking);
-    line-height: 1.5; // handoff: no token for a 1.5 body line height
+    line-height: var(--font-leading-normal); // handoff: no token for a 1.5 body line height
     color: var(--color-text-body);
   }
 
@@ -70,9 +69,9 @@
   .title {
     margin: 0;
     font-family: var(--font-condensed);
-    font-weight: 800; // Fira 800 (SPEC), no token between bold and black
+    font-weight: var(--font-weight-heavy);
     font-size: var(--font-size-xl); // SPEC: 1.375rem on a narrow dialog, nearest step
-    line-height: 1.1;
+    line-height: var(--font-leading-tight);
     color: var(--color-text-strong);
   }
 
@@ -258,8 +257,7 @@
     --button-border-style: solid; // no dashed edge on hover (SPEC A)
     // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D3: main button 52px, no token
     --button-min-block-size: 52px;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D3: padding 0 28px, no token
-    --button-padding: 0 28px;
+    --button-padding: 0 var(--space-7);
     --button-font-size: var(--font-size-lg); // handoff 17px
     --textlink-font-size: var(--font-size-lg);
 

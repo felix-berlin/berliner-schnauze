@@ -23,7 +23,7 @@
 
   // v23 SPEC §D: the "+" between compound parts, muted, 0.4rem on both sides.
   .plus {
-    margin-inline: 0.4rem; // stylelint-disable-line declaration-property-value-disallowed-list -- v23 SPEC §D: 0.4rem, no token
+    margin-inline: var(--space-2);
     color: var(--color-text-muted);
   }
 

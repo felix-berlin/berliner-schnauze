@@ -19,9 +19,8 @@
     max-inline-size: 65rem; // 1040px
     margin-inline: auto;
     font-family: var(--font-ziffern), var(--font-family-body);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- 17px, no token step
-    font-size: 1.0625rem;
-    line-height: 1.6;
+    font-size: var(--font-size-lg);
+    line-height: var(--font-leading-relaxed);
     color: var(--color-text-body);
     overflow-wrap: break-word;
   }
@@ -39,10 +38,9 @@
   h1 {
     margin-block: var(--space-4) 0;
     font-family: var(--font-condensed);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- 40px / 64px, no token step
-    font-size: 2.5rem;
-    font-weight: 800; // Fira 800, no weight token above bold
-    line-height: 0.98;
+    font-size: var(--font-size-5xl);
+    font-weight: var(--font-weight-heavy);
+    line-height: 1;
     color: var(--color-text-strong);
   }
 
@@ -193,10 +191,9 @@
       margin-block: var(--space-8) var(--space-3);
       scroll-margin-block-start: calc(var(--_offset) + var(--size-tap-target)); // clear the header and the disclosure
       font-family: var(--font-condensed);
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- 24px / 28px, no token step
-      font-size: 1.5rem;
-      font-weight: 800; // Fira 800, no weight token above bold
-      line-height: 1.1;
+      font-size: var(--font-size-2xl);
+      font-weight: var(--font-weight-heavy);
+      line-height: var(--font-leading-tight);
       color: var(--color-text-strong);
 
       .number {
@@ -207,8 +204,7 @@
     h3 {
       margin-block: var(--space-6) 0;
       font-family: var(--font-ziffern), var(--font-family-body);
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- 17px, no token step
-      font-size: 1.0625rem;
+      font-size: var(--font-size-lg);
       font-weight: var(--font-weight-bold);
       color: var(--color-text-strong);
     }
@@ -347,8 +343,7 @@
     }
 
     h1 {
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- 64px, no token step
-      font-size: 4rem;
+      font-size: var(--font-size-8xl);
     }
 
     .bear {
@@ -385,7 +380,7 @@
       overflow-y: auto;
       overscroll-behavior: contain;
       font-size: var(--font-size-sm);
-      line-height: 1.4;
+      line-height: var(--font-leading-compact);
 
       .label {
         margin-block: 0 var(--space-2);
@@ -407,8 +402,7 @@
     }
 
     .text h2 {
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- 28px, no token step
-      font-size: 1.75rem;
+      font-size: var(--font-size-2xl);
       margin-block-start: var(--space-12);
       scroll-margin-block-start: var(--_offset);
     }

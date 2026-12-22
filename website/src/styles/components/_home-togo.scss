@@ -5,12 +5,11 @@
 // the page provides the side padding. Installed app: ToGoBar renders only the Anki item.
 @include mx.component("home-togo") {
   :scope {
-    --_pad: 40px; // SPEC §12.5 bar padding, between the space-8 and space-12 steps
     --_icon: 26px; // mock icon size
     --focus-ring-color: var(--color-accent-active);
 
     container: home-togo / inline-size;
-    padding-block: var(--_pad);
+    padding-block: var(--space-10);
     background: var(--color-warm-card2);
   }
 
@@ -29,9 +28,8 @@
 
   // Mock .h18__tgi: 44px buttons with .9375rem text.
   .item {
-    --_label: 0.9375rem; // 15px, between the sm and md steps
     --button-min-block-size: var(--size-tap-target);
-    --button-font-size: var(--_label);
+    --button-font-size: var(--font-size-md);
     // The install button is disabled without a prompt (InstallApp's tooltip says why) and keeps the primary look.
     --button-disabled-bg: var(--color-accent-solid);
     --button-disabled-color: var(--color-text-on-accent);

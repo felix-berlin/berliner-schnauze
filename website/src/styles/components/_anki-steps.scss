@@ -8,7 +8,6 @@
 @include mx.component("anki-steps") {
   :scope {
     --_rule: 1px solid var(--color-border-card);
-    --_num: 2.5rem; // SPEC H
 
     display: grid;
     gap: var(--space-8);
@@ -22,14 +21,13 @@
     margin: 0;
     font-family: var(--font-condensed);
     font-size: var(--font-size-2xl);
-    font-weight: 800; // Fira 800, no weight token above bold
-    line-height: 1.1;
+    font-weight: var(--font-weight-heavy);
+    line-height: var(--font-leading-tight);
     color: var(--color-text-strong);
   }
 
   .num {
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC H: 40px, no token step
-    font-size: var(--_num);
+    font-size: var(--font-size-5xl);
     color: var(--color-text-accent);
   }
 
@@ -104,7 +102,7 @@
 
     .num {
       font-family: var(--font-condensed);
-      font-weight: 800; // Fira 800
+      font-weight: var(--font-weight-heavy);
       line-height: 0.9;
     }
 
@@ -134,8 +132,7 @@
       }
 
       li.lead h3 {
-        // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC E: 28px, no token step
-        font-size: 1.75rem;
+        font-size: var(--font-size-2xl);
       }
     }
   }

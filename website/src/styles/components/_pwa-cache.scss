@@ -5,8 +5,7 @@
 @include mx.component("pwa-cache") {
   :scope {
     --_rule: 1px solid var(--color-border-card);
-    --_note: 0.9375rem; // SPEC C, between --font-size-md and --font-size-base
-    --_h2: 1.75rem; // mock: 28px / 36px
+    --_h2: var(--font-size-2xl);
     // Ink instead of orange: nothing on this page is an orange surface (SPEC A).
     --button-border-color: var(--color-border-card);
     --textlink-color: var(--color-text-strong);
@@ -17,7 +16,7 @@
     --textlink-font-weight: var(--font-weight-bold);
     --textlink-padding-inline: 0;
 
-    line-height: 1.55; // mock
+    line-height: var(--font-leading-normal); // mock
     container: pwa-cache / inline-size;
   }
 
@@ -28,10 +27,9 @@
   h2 {
     margin: 0;
     font-family: var(--font-condensed);
-    font-weight: 800; // Fira 800, no weight token above bold
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: 28px / 36px, no token step
+    font-weight: var(--font-weight-heavy);
     font-size: var(--_h2);
-    line-height: 1.1;
+    line-height: var(--font-leading-tight);
     text-transform: none;
     color: var(--color-text-strong);
   }
@@ -44,8 +42,7 @@
   .note,
   .net,
   .stays {
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 15px, no token step
-    font-size: var(--_note);
+    font-size: var(--font-size-md);
     color: var(--color-warm-muted);
   }
 
@@ -64,7 +61,7 @@
     background: var(--color-warm-sheet);
 
     h2 {
-      --_h2: 1.5rem;
+      --_h2: var(--font-size-2xl);
     }
   }
 
@@ -105,7 +102,7 @@
   }
 
   .stored {
-    margin-block-start: calc(var(--space-8) + var(--space-2));
+    margin-block-start: var(--space-10);
   }
 
   .total {
@@ -114,7 +111,7 @@
     b {
       margin-inline-end: var(--space-1);
       font-family: var(--font-condensed);
-      font-weight: 800; // Fira 800, no weight token above bold
+      font-weight: var(--font-weight-heavy);
       font-size: var(--font-size-2xl);
       color: var(--color-text-strong);
     }
@@ -149,8 +146,7 @@
     list-style: none;
 
     > li {
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC G2: 15px, no token step
-      --textlink-font-size: var(--_note);
+      --textlink-font-size: var(--font-size-md);
 
       display: grid;
       grid-template-columns: minmax(0, 1fr) 4rem; // SPEC G2: 64px for the action
@@ -178,8 +174,7 @@
   }
 
   .actions {
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 15px, no token step
-    --textlink-font-size: var(--_note);
+    --textlink-font-size: var(--font-size-md);
 
     display: grid;
     gap: var(--space-3) var(--space-6);
@@ -210,7 +205,7 @@
       padding: var(--space-6) calc(var(--space-6) + var(--space-1));
 
       h2 {
-        --_h2: 1.75rem;
+        --_h2: var(--font-size-2xl);
       }
     }
 

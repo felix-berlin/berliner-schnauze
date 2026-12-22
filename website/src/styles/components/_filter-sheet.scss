@@ -7,8 +7,6 @@
 @include mx.component("filter-sheet") {
   :scope {
     --_count: 1.25rem; // SPEC §7.5 count pill 20px
-    --_text: 0.9375rem; // mock .s1__fbtn 15px
-    --_title: 1.375rem; // mock sheet title 22px
     --_row: 3.5rem; // SPEC §7.5 accordion row 56px
     --_show: 3rem; // SPEC §7.5 primary 48px
     --_box: 1.25rem; // SPEC §7.2 box 20px
@@ -32,7 +30,7 @@
     border-radius: var(--radius-sm);
     background: var(--color-warm-sheet);
     font: inherit;
-    font-size: var(--_text);
+    font-size: var(--font-size-md);
     font-weight: var(--font-weight-bold);
     color: var(--color-text-strong);
     cursor: pointer;
@@ -165,7 +163,7 @@
   .title {
     margin: 0;
     font-family: var(--font-condensed);
-    font-size: var(--_title);
+    font-size: var(--font-size-xl);
     // TODO(suche): mock says Fira 600; there is no 600 weight token, so 700 like the popover title.
     font-weight: var(--font-weight-bold);
     color: var(--color-text-strong);

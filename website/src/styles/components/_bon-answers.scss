@@ -68,12 +68,12 @@
 
     b {
       font-size: var(--font-size-xl);
-      line-height: 1.2;
+      line-height: var(--font-leading-snug);
     }
 
     small {
       font-size: var(--font-size-sm);
-      line-height: 1.25;
+      line-height: var(--font-leading-snug);
       color: var(--color-warm-muted);
       overflow-wrap: anywhere;
     }

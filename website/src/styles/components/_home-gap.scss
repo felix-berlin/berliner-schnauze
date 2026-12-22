@@ -5,7 +5,7 @@
 // with .kalle (disc around the BerlinerBaer) and .body (.eyebrow, h2, p, .todo, .actions of c-button links).
 @include mx.component("home-gap") {
   :scope {
-    --_h2: 2.2rem; // SPEC §12.4 mobile h2 (mock)
+    --_h2: var(--font-size-4xl);
     --_bob: 3.2s; // SPEC §16 Kalle
     --focus-ring-color: var(--color-accent-active);
 
@@ -97,7 +97,7 @@
     }
 
     h2 {
-      --_h2: 3rem; // SPEC §12.4 (mock)
+      --_h2: var(--font-size-6xl);
     }
   }
 

@@ -6,7 +6,6 @@
 // running, .list (c-hit-row options) and .foot (lock note, „Hat’s jepasst?“, .feedback pills).
 @include mx.component("semantic-search") {
   :scope {
-    --_title: 1.375rem; // SPEC §8.3 h2 22px
     --_icon: 2.5rem; // SPEC §8.3 icon circle 40px
     --_icon-m: 2.25rem; // mock mobile icon circle 36px
     --_indent: 3.375rem; // SPEC §8.3 content indent 54px
@@ -32,16 +31,16 @@
     h2 {
       margin: 0;
       font-family: var(--font-condensed);
-      font-size: var(--_title);
+      font-size: var(--font-size-xl);
       // TODO(suche): SPEC §8.3 says Fira 600; there is no 600 weight token, so 700 like the popover title.
       font-weight: var(--font-weight-bold);
-      line-height: 1.15;
+      line-height: var(--font-leading-tight);
       color: var(--color-text-strong);
     }
 
     p {
       margin: var(--space-1) 0 0;
-      line-height: 1.5;
+      line-height: var(--font-leading-normal);
       color: var(--color-text-body);
     }
   }

@@ -18,7 +18,7 @@
     border-end-end-radius: var(--radius-sm);
     background: var(--color-surface-chip);
     font-size: var(--font-size-md);
-    line-height: 1.45;
+    line-height: var(--font-leading-compact);
 
     > svg {
       flex-shrink: 0;
@@ -41,7 +41,7 @@
 
   // Mock .w18__thx / .w18__gone (poll): one flowing line, the thanks on a green wash, the deletion note without stripe.
   :scope:is([data-variant~="success"], [data-variant~="done"]) {
-    line-height: 1.5;
+    line-height: var(--font-leading-normal);
 
     .body {
       display: block;

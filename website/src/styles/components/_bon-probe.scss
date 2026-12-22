@@ -7,7 +7,7 @@
 @include mx.component("bon-probe") {
   :scope {
     --_height: 16.875rem; // SPEC D1 270px
-    --_word: 2.375rem; // SPEC D1 mobile
+    --_word: var(--font-size-5xl);
     --_edge: 9px; // mock
     --_step: 7px; // mock
     --_peek: 5.75rem; // room for Kalle above the card (mock 92px)
@@ -112,7 +112,7 @@
   @container bon-probe (inline-size >= 26rem) {
     .stack,
     .face {
-      --_word: 3rem;
+      --_word: var(--font-size-6xl);
     }
 
     .bear {

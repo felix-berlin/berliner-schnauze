@@ -7,23 +7,19 @@
 // data-variant="mobile" (< 808px): full screen, no scrim.
 @include mx.component("quick-search") {
   :scope {
-    --_pad-top: 0.375rem; // SPEC §20: list padding 6px, no token step
-    --_pad-bottom: 0.625rem; // SPEC §20: 10px, no token step
     --_foot: 0.625rem; // SPEC §20: foot padding 10px, no token step
     --_top: 4.5rem; // SPEC §20: 72px above the dialog
     --_width: 45rem; // SPEC §20: 720px
     --_gap: 3rem; // SPEC §20: 100% - 48px
     --_rest: 8rem; // SPEC §20: max height 100vh - 128px
     --_head: 4rem; // SPEC §20: 64px head
-    --_field: 1.25rem; // SPEC §20: field 20px
+    --_field: var(--font-size-xl);
     --_button: 2.5rem; // SPEC §20: X 40px
     --_esc: 1.5rem; // SPEC §20: esc key 24px
     --_key: 1.375rem; // SPEC §23: keys 22px
     --_in: 180ms; // SPEC §25 dialog
     --_scrim-in: 150ms; // SPEC §25 scrim
     --_up: 200ms; // SPEC §25 mobile
-    --_title: 1.375rem; // SPEC §21.3 h2 22px
-    --_meta: 0.9375rem; // SPEC §21.3 15px
 
     inline-size: 100%;
     max-inline-size: none;
@@ -35,7 +31,6 @@
     background: var(--color-surface-scrim);
     // SPEC §20: 4px light / 2px dark. light-dark() with lengths is not Baseline and cannot sit behind var() (no
     // parse-time fallback), so the literal pair is the enhancement (the @supports block below) over this 3px line.
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- blur has no token, see above
     backdrop-filter: blur(3px);
     color: var(--color-text-body);
     overflow: hidden;
@@ -43,7 +38,6 @@
 
     // A named fallback instead of two declarations in a row: a minifier may drop the earlier one (Lightning CSS did).
     @supports (backdrop-filter: blur(light-dark(4px, 2px))) {
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- blur has no token, see above
       backdrop-filter: blur(light-dark(4px, 2px));
     }
   }
@@ -68,7 +62,7 @@
 
   :scope[data-variant="mobile"] {
     --_head: 3.75rem; // SPEC §20: 60px
-    --_field: 1.125rem; // SPEC §20: 18px
+    --_field: var(--font-size-lg);
     --_button: var(--size-tap-target);
 
     background: none;
@@ -188,7 +182,7 @@
   .body {
     flex: 1;
     min-block-size: 0;
-    padding: var(--_pad-top) 0 var(--_pad-bottom);
+    padding: var(--space-2) 0 var(--space-3);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -221,14 +215,14 @@
     h2 {
       margin: 0;
       font-family: var(--font-condensed);
-      font-size: var(--_title);
-      font-weight: 600; // SPEC §21.3: Fira 600, no token between regular and bold
+      font-size: var(--font-size-xl);
+      font-weight: var(--font-weight-semibold);
       color: var(--color-text-strong);
     }
 
     p {
       margin: var(--space-1) 0 0;
-      font-size: var(--_meta);
+      font-size: var(--font-size-md);
       color: var(--color-warm-quiet);
     }
   }
@@ -241,7 +235,7 @@
   .ki-none {
     margin: 0;
     padding: var(--space-3) var(--space-6);
-    font-size: var(--_meta);
+    font-size: var(--font-size-md);
     color: var(--color-warm-quiet);
 
     b {

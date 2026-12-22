@@ -10,8 +10,8 @@
     --_rule: 1px solid var(--color-warm-flashcard-edge);
     --_stamp: 3rem; // SPEC D: 48px mobile
     --_stamp-ring: 5px;
-    --_h1: 2.5rem;
-    --_h2: 1.75rem;
+    --_h1: var(--font-size-5xl);
+    --_h2: var(--font-size-2xl);
     --_gap: calc(var(--space-8) + var(--space-2)); // SPEC: 40px, between two steps
     --_edge-2: var(--space-5) var(--_gap) auto; // SPEC D: card box geometry
     --_edge-1: 2.25rem var(--space-8) auto;
@@ -30,22 +30,20 @@
   h2 {
     margin: 0;
     font-family: var(--font-condensed);
-    font-weight: 800; // Fira 800, no weight token above bold
+    font-weight: var(--font-weight-heavy);
     color: var(--color-text-strong);
     text-transform: none;
     text-wrap: balance;
   }
 
   h1 {
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D: 40px / 56px, no token step
     font-size: var(--_h1);
     line-height: 1;
   }
 
   h2 {
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D: 28px / 36px, no token step
     font-size: var(--_h2);
-    line-height: 1.05;
+    line-height: var(--font-leading-tight);
     margin-block: var(--space-6) var(--space-4);
   }
 
@@ -127,7 +125,7 @@
 
   @container anki-thanks (inline-size >= 48rem) {
     h1 {
-      --_h1: 3.5rem;
+      --_h1: var(--font-size-7xl);
     }
 
     h2 {
@@ -216,8 +214,8 @@
       b {
         padding-block-end: var(--space-1);
         border-block-end: 2px dashed var(--color-accent-active);
-        font-size: 2.75rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC D
-        line-height: 1.15;
+        font-size: var(--font-size-6xl);
+        line-height: var(--font-leading-tight);
         color: var(--color-text-strong);
       }
     }

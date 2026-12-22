@@ -6,7 +6,7 @@
 // .others of p + a). Reveal: the quote rises unless the root has data-reveal="wait" (the page's observer).
 @include mx.component("home-magazine") {
   :scope {
-    --_quote: 2.4rem; // SPEC §12.3 mobile quote
+    --_quote: var(--font-size-5xl);
     --_ipa: 13rem; // SPEC §12.3 mobile outline
     --_ipa-opacity: 0.08; // mock
     --_drop: 5.2rem; // SPEC §12.3 drop cap like §12.1
@@ -114,7 +114,7 @@
     margin: 0;
     overflow: hidden;
     font-size: var(--font-size-lg);
-    line-height: 1.7;
+    line-height: var(--font-leading-loose);
     // A mask reads only alpha: any opaque token works as the "visible" stop.
     mask-image: linear-gradient(180deg, var(--color-text-strong) 55%, transparent);
 
@@ -173,7 +173,7 @@
     }
 
     blockquote p {
-      --_quote: 3.75rem; // SPEC §12.3
+      --_quote: var(--font-size-8xl);
     }
   }
   @container home-magazine (inline-size >= 59.5rem) {

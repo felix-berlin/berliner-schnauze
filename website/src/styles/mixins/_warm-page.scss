@@ -25,21 +25,20 @@
 
   --focus-ring-color: var(--_orange);
   --focus-ring-style: solid;
-  --_shell-top: 1.75rem; // 28px, also below the breadcrumbs
-  --_shell-end: 3.5rem;
+  --_shell-end: var(--space-14);
 
   box-sizing: border-box;
   max-inline-size: 1144px; // container width of the three specs
   margin-inline: auto;
   padding: var(--space-4) var(--space-4) var(--_shell-end);
   letter-spacing: 0.4px; // mock page tracking
-  line-height: 1.6;
+  line-height: var(--font-leading-relaxed);
   color: var(--color-text-body);
 
   @include breakpoint("word") {
-    --_shell-end: 5.5rem;
+    --_shell-end: var(--space-22);
 
-    padding: var(--_shell-top) var(--space-6) var(--_shell-end);
+    padding: var(--space-7) var(--space-6) var(--_shell-end);
   }
 
   :focus-visible {
@@ -68,7 +67,7 @@
   }
 
   .c-breadcrumbs {
-    margin-block: 0 var(--_shell-top);
+    margin-block: 0 var(--space-7);
     font-size: var(--font-size-md);
     color: var(--_t3);
 
@@ -86,8 +85,8 @@
   border-radius: var(--radius-xs);
   font-family: var(--font-condensed);
   font-size: var(--font-size-xs);
-  font-weight: 600;
-  line-height: 1.45;
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--font-leading-compact);
   letter-spacing: 0.3px;
   color: var(--_t3);
   white-space: nowrap;

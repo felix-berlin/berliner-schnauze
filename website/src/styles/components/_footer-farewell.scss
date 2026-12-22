@@ -8,10 +8,9 @@
 // text, Kalle and sign sit right of the text and Kalle overlaps the sign.
 @include mx.component("footer-farewell") {
   :scope {
-    --_title: 2.6rem; // SPEC mobile; tablet 3.25rem, desktop 3.5rem, above the 4xl step
+    --_title: var(--font-size-5xl);
     --_overlap: 1.875rem; // SPEC: Kalle overlaps the sign by 30px
     --_strike-top: 55%; // strike line through the middle of the x-height
-    --_gap-sign: 3.5rem; // SPEC 56px gap between text and Kalle, between the space-12 and space-16 steps
     --_reveal: 0.5s; // SPEC §9 durations
     --_strike-delay: 0.25s; // SPEC §9
     --_rise-delay: 0.45s; // SPEC §9
@@ -68,17 +67,17 @@
     margin: 0;
     font-family: var(--font-condensed);
     font-size: var(--_title);
-    font-weight: 800; // Fira 800, no weight token between bold and black
+    font-weight: var(--font-weight-heavy);
     line-height: 0.9;
     color: var(--band-text-strong);
     text-transform: uppercase;
     letter-spacing: 0.5px; // SPEC tracking
 
     @container footer-farewell (inline-size >= 50.5rem) {
-      --_title: 3.25rem;
+      --_title: var(--font-size-7xl);
     }
     @container footer-farewell (inline-size >= 62.5rem) {
-      --_title: 3.5rem;
+      --_title: var(--font-size-7xl);
     }
   }
 
@@ -86,7 +85,7 @@
     max-inline-size: 38ch;
     margin: var(--space-4) 0 0;
     font-size: var(--font-size-base);
-    line-height: 1.5;
+    line-height: var(--font-leading-normal);
 
     @container footer-farewell (inline-size >= 50.5rem) {
       font-size: var(--font-size-lg);
@@ -104,7 +103,7 @@
   // Desktop with sign: text | Kalle | sign in one row, Kalle in front of the sign's edge.
   :scope[data-variant="sign"] .text {
     @container footer-farewell (inline-size >= 62.5rem) {
-      margin-inline-end: var(--_gap-sign);
+      margin-inline-end: var(--space-14);
     }
   }
 

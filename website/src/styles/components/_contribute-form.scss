@@ -8,14 +8,12 @@
 @include mx.component("contribute-form") {
   :scope {
     // SPEC §4.2: labels of fields are 14px; no token at that size (hints, counters and the foot line use font-size-label).
-    --_label: 0.875rem;
     // SPEC §13: padding 20px 22px.
     --_pad-block: var(--space-5);
-    --_pad-inline: 1.375rem;
 
     container: contribute-form / inline-size;
     margin-block: var(--space-4);
-    padding: var(--_pad-block) var(--_pad-inline);
+    padding: var(--_pad-block) var(--space-6);
     background: var(--color-surface-chip);
     border-radius: var(--radius-sm);
     color: var(--color-text-body);
@@ -49,7 +47,7 @@
   }
 
   .label {
-    font-size: var(--_label);
+    font-size: var(--font-size-md);
     font-weight: var(--font-weight-bold);
     color: var(--color-text-strong);
   }
@@ -61,8 +59,7 @@
   }
 
   .chips {
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock .w18__chips button: 15px, no token
-    --choice-font-size: 0.9375rem;
+    --choice-font-size: var(--font-size-md);
 
     display: flex;
     flex-wrap: wrap;
