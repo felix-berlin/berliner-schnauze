@@ -4,7 +4,7 @@ import { ttl } from "@services/cache.ts";
 import { getPayloadClient, siteRead } from "@services/payload.ts";
 import { docPath } from "payload-app/routes";
 
-export interface SiteRedirect {
+interface SiteRedirect {
   location: string;
   status: 301 | 302;
 }

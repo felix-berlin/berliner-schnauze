@@ -1,4 +1,4 @@
-export type PulseKind = "audio" | "click" | "share" | "view";
+type PulseKind = "audio" | "click" | "share" | "view";
 
 // Dedupe within this browser session (a double click, a re-render, back to a word; the module survives view
 // transitions). The server dedupes per IP, word, kind and Berlin day, so nothing is written to browser storage.

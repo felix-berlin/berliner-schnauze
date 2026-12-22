@@ -15,7 +15,7 @@ interface Props {
 
 const { excludeSlug, words = [] } = Astro.props;
 const candidates = words.filter((w) => w.slug !== excludeSlug);
-// Picked once on the server, like RandomWordButton (which is a c-* component and so cannot take this component's styles).
+// Picked once on the server.
 const random = candidates.length > 0 ? routeToWord(randomElement(candidates).slug) : undefined;
 ---
 

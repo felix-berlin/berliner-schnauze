@@ -8,7 +8,7 @@ import { normalizeCode } from "payload-app/bon-player";
 
 type Client = Awaited<ReturnType<typeof getPayloadClient>>;
 
-export const PLAYER_COOKIE = "bon_player";
+const PLAYER_COOKIE = "bon_player";
 
 /** Rows store only this hash of the code, with its own prefix so it joins nothing else. */
 export const bonCodeHash = (code: string) => sha256(`bon-code:${code}`);

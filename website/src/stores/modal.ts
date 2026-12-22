@@ -79,7 +79,7 @@ export const close = () => {
 };
 
 /** Drops view and props at once (a page swap: the next page's modal hydrates against the defaults). */
-export const clearModal = () => {
+const clearModal = () => {
   clearTimeout(resetTimer);
   $view.set({});
   $props.set({ ...propsDefault });

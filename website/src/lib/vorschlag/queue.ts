@@ -20,7 +20,7 @@ export type QueueStore = {
  */
 export type SendResult = "failed" | "gone" | "keep" | "retry" | "sent";
 
-export type FlushResult = {
+type FlushResult = {
   /** The queue itself broke (a delete failed): the run stopped so nothing is sent twice. */
   broken: boolean;
   failed: (QueueItem & { id: number })[];

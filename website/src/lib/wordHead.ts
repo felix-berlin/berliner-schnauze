@@ -4,7 +4,7 @@ import { GENUS } from "@lib/wordAnalysis.ts";
 import { posBadge, resolvePos } from "@utils/wordPos.ts";
 
 /** Augenbraue above the word (wortseite-v22 SPEC §4.0): a link and a detail in plain text. */
-export type Eyebrow = { detail: string; href: string; label: string; variant: "trend" | "wotd" };
+type Eyebrow = { detail: string; href: string; label: string; variant: "trend" | "wotd" };
 
 /**
  * At most one status, word of the day first, then "Gerade beliebt", then "Im Aufwind" (SPEC §4.0, §19.5).
@@ -35,7 +35,7 @@ export const eyebrow = ({
 };
 
 /** One part of the grammar line: plain text, or a muted label with a strong value ("Plural Schrippen"). */
-export type GrammarPart = { label?: string; text: string };
+type GrammarPart = { label?: string; text: string };
 
 /**
  * Grammatikzeile after syllables and IPA (SPEC §4.2): "Substantiv, feminin", "Plural Schrippen", "Berolinismus".

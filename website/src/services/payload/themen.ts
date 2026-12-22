@@ -21,10 +21,7 @@ import { reportError } from "@utils/reportError.ts";
 import { trending } from "payload-app/word-stats";
 
 /** A thema as the site renders it: the Payload doc with a slug and the number of public words in it. */
-export type SiteThema = Pick<
-  Theman,
-  "description" | "h1" | "id" | "meta" | "name" | "typischerSatz"
-> & {
+type SiteThema = Pick<Theman, "description" | "h1" | "id" | "meta" | "name" | "typischerSatz"> & {
   count: number;
   slug: string;
 };
@@ -52,7 +49,7 @@ const loadThemen = async (): Promise<SiteThema[]> => {
 export const fetchAllThemen = ttl(60_000, loadThemen);
 
 /** Days of views behind „Zum Einstieg“ and the example words (decided for SPEC H2). */
-export const VIEW_DAYS = 365;
+const VIEW_DAYS = 365;
 
 /**
  * Views per published word over the last VIEW_DAYS days (word id → views). Visitor data, not CMS data, so an edit
@@ -99,7 +96,7 @@ export type ThemaBook = {
   url: string;
 };
 
-export type ThemaPageModel = {
+type ThemaPageModel = {
   books: ThemaBook[];
   /** One platform line per platform of the books (Amazon: „Als Amazon-Partner …“), from the CMS `disclaimers`. */
   disclosures: string[];
@@ -172,7 +169,7 @@ export const fetchThemaPage = async (slug: string): Promise<ThemaPageModel | und
   };
 };
 
-export type OverviewThema = Pick<SiteThema, "count" | "name" | "slug"> & { examples: string[] };
+type OverviewThema = Pick<SiteThema, "count" | "name" | "slug"> & { examples: string[] };
 
 /**
  * The overview rows (SPEC C): Themen with words, by name, each with three example words: the first three of its

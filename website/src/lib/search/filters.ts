@@ -5,7 +5,7 @@ import { normalize } from "./query";
 import { eastWest, oftenBucket, usageFor } from "./usage";
 
 /** TODO(suche): better rhyme than the last 3 letters. */
-export const rhymeKey = (word: string): string =>
+const rhymeKey = (word: string): string =>
   normalize(word)
     .replace(/[^\p{L}]/gu, "")
     .slice(-3);

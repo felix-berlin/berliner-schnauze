@@ -12,7 +12,7 @@ import {
 
 const supportPage = global("support-page", 1);
 
-export interface SupportImage {
+interface SupportImage {
   height: number;
   url: string;
   width: number;

@@ -3,7 +3,7 @@ import { TURNSTILE_SECRET_KEY } from "astro:env/server";
 const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
 /** `unavailable`: the check itself is broken (no secret, Cloudflare unreachable or garbled), not the visitor. */
-export type TurnstileResult = "pass" | "fail" | "unavailable";
+type TurnstileResult = "pass" | "fail" | "unavailable";
 
 /** Checks a Turnstile token with Cloudflare. Fails closed; every `unavailable` is logged, since it blocks every visitor. */
 export const verifyTurnstile = async (token: string, ip?: string): Promise<TurnstileResult> => {

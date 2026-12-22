@@ -2,9 +2,9 @@ import type { SearchState } from "./state";
 import type { Share, Usage } from "./types";
 
 export const MIN_VOTES = 10;
-export const OFT_MIN = 0.5;
-export const KAUM_MAX = 0.2;
-export const EAST_WEST_DIFF = 0.1;
+const OFT_MIN = 0.5;
+const KAUM_MAX = 0.2;
+const EAST_WEST_DIFF = 0.1;
 
 const enough = (share: Share | undefined) =>
   share && share.votes >= MIN_VOTES ? share : undefined;

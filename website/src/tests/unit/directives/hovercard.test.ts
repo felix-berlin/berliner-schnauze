@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
-import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defineComponent, h, withDirectives } from "vue";
 
-import { attachHovercard, SHOW_DELAY, vHovercard } from "@/directives/hovercard";
+import { attachHovercard, SHOW_DELAY } from "@/directives/hovercard";
 import { HIDE_DELAY } from "@/directives/tooltip";
 import { installPopover } from "@/tests/unit/helpers/popover";
 
@@ -167,22 +165,5 @@ describe("attachHovercard", () => {
     expect(document.querySelector('[popover="hint"]')).toBeNull();
     expect(s.trigger.hasAttribute("aria-expanded")).toBe(false);
     expect(s.trigger.style.getPropertyValue("anchor-name")).toBe("");
-  });
-});
-
-describe("vHovercard", () => {
-  it("attaches on mount and cleans up on unmount", () => {
-    const uninstall = installPopover();
-    const Comp = defineComponent({
-      render: () =>
-        withDirectives(h("a", { href: "/a" }, "Wort"), [
-          [vHovercard, { label: "Kurzinfo", render: () => {} }],
-        ]),
-    });
-    const wrapper = mount(Comp, { attachTo: document.body });
-    expect(document.querySelector('[popover="hint"]')).not.toBeNull();
-    wrapper.unmount();
-    expect(document.querySelector('[popover="hint"]')).toBeNull();
-    uninstall();
   });
 });

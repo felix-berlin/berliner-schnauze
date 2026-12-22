@@ -5,7 +5,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 // The comment collections are login-only (`authenticatedOnly`), so `siteRead()` would lock the site out: comment
 // queries here and in the comment API routes keep Payload's default overrideAccess and filter `status` themselves.
 // Keep them at `depth: 0`, so no draft word gets populated through a relation.
-export const VISITOR_COOKIE = "bs_visitor";
+const VISITOR_COOKIE = "bs_visitor";
 
 /** The visitor's anonymous id (posts, votes, reports). Created only when `create`; never readable by scripts. */
 export const visitorId = (cookies: AstroCookies, create: boolean): string | undefined => {
@@ -31,7 +31,7 @@ export const sha256 = (text: string): string => createHash("sha256").update(text
 
 export const voterKey = (visitor: string): string => sha256(`votes:${visitor}`);
 
-export const hashEditKey = sha256;
+const hashEditKey = sha256;
 
 /** A fresh edit key (256 bits, base64url) and the hash that is stored; the key itself goes to the author only. */
 export const newEditKey = (): { editKey: string; editKeyHash: string } => {

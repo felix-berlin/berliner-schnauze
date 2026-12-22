@@ -19,7 +19,7 @@ export type RoundEntry = {
   multiplier: number;
 };
 
-export type BonPhase = "intro" | "play" | "feedback" | "loading" | "error" | "over";
+type BonPhase = "intro" | "play" | "feedback" | "loading" | "error" | "over";
 
 const PREFETCH_AT = 15;
 const LABEL = "berliner-oder-nicht";

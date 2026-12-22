@@ -4,7 +4,7 @@ import type { Where } from "payload";
 import { getPayloadClient } from "@services/payload.ts";
 import { sha256 } from "@services/payload/comments.ts";
 
-export type Batch = { issuedAt: number; start: number };
+type Batch = { issuedAt: number; start: number };
 
 // 20 × 20 = 400 cards, one answer each: stays below the /api/bon/answer rate limit (450 per 10 min, utils/rateLimit.ts).
 export const MAX_BATCHES = 20;

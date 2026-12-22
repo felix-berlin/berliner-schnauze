@@ -5,7 +5,7 @@ import { fetchAllThemen } from "@services/payload/themen.ts";
 import { fetchAllWords } from "@services/payload/words.ts";
 import { docPath } from "payload-app/routes";
 
-export type SitemapEntry = { lastmod?: string; loc: string };
+type SitemapEntry = { lastmod?: string; loc: string };
 
 // Settings pages, the BON share route and the Anki checkout thank-you page stay out on purpose.
 const STATIC_PATHS = [

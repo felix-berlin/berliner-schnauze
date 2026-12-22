@@ -4,7 +4,7 @@ import { safeGetJson, safeSet } from "@utils/safeStorage.ts";
  * The visitor's own open contributions, kept in this browser only (suggestions have no server marker; stories come
  * from `/api/stories/mine`). Id-less on purpose: type, a text preview and the time are enough for the "Wird jeprüft" chip.
  */
-export type OwnSubmission = { at: number; preview: string; type: "example" | "fact" | "related" };
+type OwnSubmission = { at: number; preview: string; type: "example" | "fact" | "related" };
 
 const KEY = "bs-own-submissions";
 const KEEP_MS = 14 * 24 * 60 * 60_000;

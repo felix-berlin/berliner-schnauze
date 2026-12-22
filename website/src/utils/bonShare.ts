@@ -7,11 +7,6 @@ export interface BonSharePayload {
   playerName?: string;
 }
 
-/** Share of correct answers as a whole percentage (0 when nothing was answered). */
-export function accuracyPercent(correctAnswers: number, totalAnswered: number): number {
-  return totalAnswered > 0 ? Math.round((correctAnswers / totalAnswered) * 100) : 0;
-}
-
 // UTF-8 bytes, so names outside Latin-1 ("Łukasz") encode; btoa alone throws on them.
 function toBase64Url(str: string): string {
   const bytes = String.fromCodePoint(...new TextEncoder().encode(str));

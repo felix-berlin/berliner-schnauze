@@ -2,7 +2,7 @@ import { persistentMap } from "@nanostores/persistent";
 import { jsonCodec } from "@utils/jsonCodec";
 import { safeGet } from "@utils/safeStorage.ts";
 
-export interface BonStats {
+interface BonStats {
   highScore: number;
   bestStreak: number;
   totalGamesPlayed: number;

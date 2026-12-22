@@ -1,6 +1,6 @@
 import { atom } from "nanostores";
 
-export type ToastStatus = "error" | "info" | "success" | "warning";
+type ToastStatus = "error" | "info" | "success" | "warning";
 
 export type ToastAction = {
   label: string;
@@ -35,7 +35,7 @@ export const STACK_LIMIT = { desktop: 3, mobile: 1 } as const;
 
 const ONCE_PREFIX = "toast-once:";
 
-export const supportsPopover = (): boolean =>
+const supportsPopover = (): boolean =>
   Object.prototype.hasOwnProperty.call(HTMLElement.prototype, "popover");
 
 /** SPEC E: only a success toast without actions closes by itself. */

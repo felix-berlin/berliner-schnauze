@@ -1,7 +1,7 @@
 import { $bonStats } from "@stores/bonStats";
 import { ANONYM } from "payload-app/bon-names";
 
-export interface PlayerStats {
+interface PlayerStats {
   playerName: string;
   highScore: number;
   bestStreak: number;

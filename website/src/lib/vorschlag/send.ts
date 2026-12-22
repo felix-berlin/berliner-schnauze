@@ -2,7 +2,7 @@ import type { VorschlagPayload } from "./form.ts";
 import type { SendResult } from "./queue.ts";
 
 /** "network": the request never reached the server (offline); "refused": the server said no for good (4xx). */
-export type SendOutcome =
+type SendOutcome =
   | { kind: "error"; message: string }
   | { kind: "network" }
   | { kind: "refused"; message: string }

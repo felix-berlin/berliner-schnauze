@@ -42,7 +42,7 @@ export type RelatedWord = Pick<PayloadWord, "berlinerisch" | "id"> & {
  * A fact with the contributor's suggestion as its id (the suggestion doc itself holds personal data, never read) and
  * its rich text as HTML, converted once per cache window; `html` is empty for a blank text.
  */
-export type SiteFact = Omit<
+type SiteFact = Omit<
   NonNullable<PayloadWord["facts"]>[number],
   "contributorSuggestion" | "text"
 > & {
@@ -50,7 +50,7 @@ export type SiteFact = Omit<
   html: string;
 };
 /** A related entry: `word` only when it is a public word with a slug (otherwise `label` is the text). */
-export type SiteRelated = Omit<
+type SiteRelated = Omit<
   NonNullable<PayloadWord["related"]>[number],
   "contributorSuggestion" | "word"
 > & { contributorSuggestion?: number; word?: RelatedWord };

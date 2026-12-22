@@ -3,7 +3,7 @@
 // [data-year-link]. Runs once per page load (astro:page-load in pages/changelog/index.astro).
 
 /** The query parameter the switch writes (SPEC B). */
-export const MAJOR_ONLY = { key: "nur", value: "groesser" } as const;
+const MAJOR_ONLY = { key: "nur", value: "groesser" } as const;
 
 /** Hide patches, and the months left without an entry, or show them all again. */
 export const applyMajorOnly = (root: ParentNode, on: boolean): void => {

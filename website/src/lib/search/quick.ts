@@ -12,11 +12,11 @@ import { EMPTY_STATE } from "./state";
 
 /** Quick search model (SPEC §21–§23): groups, one flat option list for ↑/↓, key intents. Task 17 wires the DOM. */
 
-export const WORD_MAX = 5;
-export const MEANING_MAX = 4;
-export const TREND_MAX = 3;
+const WORD_MAX = 5;
+const MEANING_MAX = 4;
+const TREND_MAX = 3;
 /** From this many words the query reads as a description (SPEC §21.2). */
-export const DESCRIBE_FROM = 3;
+const DESCRIBE_FROM = 3;
 
 const ID = "schnellsuche";
 const KI_SUB = "Findet passende Wörter, ooch ohne Stichwort. Chrome-KI, lokal in deinem Browser.";
@@ -37,7 +37,7 @@ export type QuickOption =
       progress?: number | null;
     };
 
-export type QuickGroup = {
+type QuickGroup = {
   /** Right in the group head. */
   note?: string;
   /** Absent: the actions after the divider line. */
@@ -83,7 +83,7 @@ const kiAction = (q: string, sub: string): QuickOption => ({
 });
 
 /** SPEC §21.2: up to 3 KI hits. */
-export const KI_MAX = 3;
+const KI_MAX = 3;
 
 const finish = (m: Omit<QuickModel, "options" | "active">): QuickModel => {
   const groups = m.groups.filter((g) => g.options.length);

@@ -4,7 +4,7 @@ import { getPayloadClient, mediaUrl, siteRead } from "@services/payload.ts";
 import { lexicalToHtml } from "payload-app/lexical-html";
 
 /** A page as the site renders it: the Payload doc with its rich text as html. */
-export type SitePage = Pick<Page, "id" | "meta" | "title"> & {
+type SitePage = Pick<Page, "id" | "meta" | "title"> & {
   contentHtml: string;
   image: { url: string } | undefined;
   slug: string;

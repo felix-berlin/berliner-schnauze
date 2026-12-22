@@ -5,7 +5,7 @@ import { SITE_URL } from "astro:env/client";
 import type { Seo } from "@/types/seo.ts";
 
 /** The roaring bear artwork (a CMS media file): the home page hero and the share image of pages without their own. */
-export const BROWN_BEAR_ROAR = {
+const BROWN_BEAR_ROAR = {
   height: 517,
   src: mediaFileUrl("brown-bear-roar.png"),
   width: 900,

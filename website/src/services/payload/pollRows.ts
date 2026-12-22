@@ -2,7 +2,7 @@ import { ttlBy } from "@services/cache.ts";
 import { getPayloadClient } from "@services/payload.ts";
 
 /** The `word-feedback` rows of a word with only what the poll and the counts read: one find, aggregated in code. */
-export const fetchPollRows = async (
+const fetchPollRows = async (
   payload: Awaited<ReturnType<typeof getPayloadClient>>,
   wordId: number,
 ) =>

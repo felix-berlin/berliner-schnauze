@@ -34,7 +34,7 @@ const storage = {
   },
 };
 
-export type SemanticMode = "aus" | "angebot" | "laden" | "laeuft" | "fertig" | "fehler" | "leer";
+type SemanticMode = "aus" | "angebot" | "laden" | "laeuft" | "fertig" | "fehler" | "leer";
 
 /**
  * The meaning search state machine (SPEC §8.3) shared by the search page block (SemanticSearch.vue) and the
