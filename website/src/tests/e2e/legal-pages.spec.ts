@@ -48,7 +48,7 @@ test("the switch sits in the Matomo section, sets the cookie and keeps the focus
     .locator("section", { has: page.getByRole("heading", { name: /Matomo/ }) })
     .getByRole("switch", { name: "Meinen Besuch mitzählen" });
   await expect(box).toBeChecked();
-  // The house switch at the size of SPEC D, its knob drawn in the off state too.
+  // The house switch at the size of the design, its knob drawn in the off state too.
   await expect(box).toHaveCSS("width", "52px");
   await expect(box).toHaveCSS("height", "30px");
   await expect(box).toHaveCSS("appearance", "none");

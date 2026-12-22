@@ -1,7 +1,7 @@
 // The stop out of service, shared by the 404 (components/_error-page) and the standalone 503 (objects/_outage-page).
 // Parts: .stop, .sign, .sign-head (b, span), .post, .bear.narrow | .bear.wide. Each page styles the sign's content.
 
-// --_bear-room: room for Kalle below the sign (SPEC F mock: 180px / 262px). --_post-inset: SPEC F, 40px / 84px.
+// --_bear-room: room for Kalle below the sign (180px / 262px). --_post-inset: 40px / 84px.
 @mixin stop-sign {
   .stop {
     --_bear-room: 11.25rem;
@@ -56,9 +56,9 @@
       position: absolute;
       inset-block-end: 0;
       inset-inline-start: var(--_foot-out);
-      inline-size: 4.25rem; // SPEC F: the foot, 68 x 12px
+      inline-size: 4.25rem; // the foot, 68 x 12px
       block-size: 0.75rem;
-      border-radius: 3px 3px 0 0; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC F mock: the foot
+      border-radius: 3px 3px 0 0; // stylelint-disable-line declaration-property-value-disallowed-list -- the foot
       background: var(--sign-post);
     }
   }

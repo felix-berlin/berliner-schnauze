@@ -1,6 +1,6 @@
 @use "@styles/mixins" as mx;
 
-// Both 404 variants (docs/design/rechtstexte-fehlerseiten-v1, SPEC F and G): a stop out of service with replacement
+// Both 404 variants: a stop out of service with replacement
 // transport. Two columns from 48rem content width. Parts: .grid, .lead (.text, .suggestions, .search, .links),
 // .stop (mx.stop-sign, plus .path and the sign's nav).
 @include mx.component("error-page") {
@@ -19,7 +19,7 @@
   h1 {
     margin-block: var(--space-5) 0;
     font-family: var(--font-condensed);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 40px / 64px, no token step
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- 40px / 64px, no token step
     font-size: 2.5rem;
     font-weight: 800; // Fira 800, no weight token above bold
     line-height: 0.98;
@@ -47,7 +47,7 @@
 
   .suggestions,
   .search {
-    max-inline-size: 32.5rem; // SPEC F: 520px
+    max-inline-size: 32.5rem; // 520px
     margin-block: var(--space-6) 0;
   }
 
@@ -66,7 +66,7 @@
       flex-wrap: wrap;
       align-items: center;
       column-gap: var(--space-3);
-      min-block-size: 3rem; // SPEC G: 48px rows
+      min-block-size: 3rem; // 48px rows
       border-block-end: var(--_rule);
       color: var(--color-text-strong);
       text-decoration: none;
@@ -99,7 +99,7 @@
     input {
       flex: 1;
       min-inline-size: 0;
-      block-size: 3rem; // SPEC F: 48px
+      block-size: 3rem; // 48px
       padding-inline: var(--space-3);
       border: 1px solid var(--color-warm-muted);
       border-radius: var(--radius-sm);
@@ -141,7 +141,7 @@
 
   .sign-head b {
     font-family: var(--font-condensed);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC F: 36px, no token step
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- 36px, no token step
     font-size: 2.25rem;
     font-weight: 800;
     line-height: 1;
@@ -172,7 +172,7 @@
       align-items: center;
       justify-content: space-between;
       gap: var(--space-4);
-      min-block-size: 2.875rem; // SPEC F: 46px rows
+      min-block-size: 2.875rem; // 46px rows
       color: var(--sign-text);
       text-decoration: none;
 
@@ -194,19 +194,19 @@
 
   @container error-page (inline-size >= 48rem) {
     h1 {
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 64px, no token step
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- 64px, no token step
       font-size: 4rem;
     }
 
     .grid {
       display: grid;
-      grid-template-columns: minmax(0, 1.1fr) minmax(0, 27.5rem); // SPEC F: 440px
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 27.5rem); // 440px
       align-items: center;
-      gap: var(--space-16); // SPEC F: 72px
+      gap: var(--space-16); // 72px
     }
 
     .text {
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC F: 18px, no token step
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- 18px, no token step
       font-size: 1.125rem;
     }
 

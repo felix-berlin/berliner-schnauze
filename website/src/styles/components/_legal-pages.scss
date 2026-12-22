@@ -1,6 +1,6 @@
 @use "@styles/mixins" as mx;
 
-// /datenschutz and /impressum (docs/design/rechtstexte-fehlerseiten-v1, SPEC C to E). One column below 48rem content
+// /datenschutz and /impressum. One column below 48rem content
 // width (808px viewport), two above. The CMS text is styled by element. data-variant="privacy" | "imprint".
 // Parts: .head (.lede, .stand, .quick, .bear), .cols, .text (section.short, section.also, .number), LegalToc's .toc and
 // .toc-mobile.
@@ -11,14 +11,14 @@
     --_offset: calc(var(--_header) + var(--space-4));
     --_bleed: calc(-1 * var(--page-gutter, 1.25rem));
     --_mono: monospace; // no token
-    --_code: 0.875em; // SPEC C
+    --_code: 0.875em;
     --_dot-top: 0.65em; // centres the list dot on the first line
 
     container: legal-pages / inline-size;
-    max-inline-size: 65rem; // SPEC C: 1040px
+    max-inline-size: 65rem; // 1040px
     margin-inline: auto;
     font-family: var(--font-ziffern), var(--font-family-body);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 17px, no token step
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- 17px, no token step
     font-size: 1.0625rem;
     line-height: 1.6;
     color: var(--color-text-body);
@@ -27,7 +27,7 @@
 
   // A container query cannot style the root: the page padding sits on a wrapper.
   .inner {
-    padding-block: var(--space-4) calc(var(--space-12) + var(--space-2)); // SPEC C: 16px / 56px mobile
+    padding-block: var(--space-4) calc(var(--space-12) + var(--space-2)); // 16px / 56px mobile
   }
 
   a {
@@ -38,7 +38,7 @@
   h1 {
     margin-block: var(--space-4) 0;
     font-family: var(--font-condensed);
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 40px / 64px, no token step
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- 40px / 64px, no token step
     font-size: 2.5rem;
     font-weight: 800; // Fira 800, no weight token above bold
     line-height: 0.98;
@@ -117,7 +117,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      min-block-size: 3.25rem; // SPEC D: 52px
+      min-block-size: 3.25rem; // 52px
       font-weight: var(--font-weight-bold);
       color: var(--color-text-strong);
       cursor: pointer;
@@ -174,7 +174,7 @@
 
   // --- The CMS text -----------------------------------------------------------------------------------
   .text {
-    max-inline-size: 37.5rem; // SPEC C: 600px, about 80 characters
+    max-inline-size: 37.5rem; // 600px, about 80 characters
     padding-block-start: var(--space-6);
 
     p,
@@ -189,7 +189,7 @@
       margin-block: var(--space-8) var(--space-3);
       scroll-margin-block-start: calc(var(--_offset) + var(--size-tap-target)); // clear the header and the disclosure
       font-family: var(--font-condensed);
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 24px / 28px, no token step
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- 24px / 28px, no token step
       font-size: 1.5rem;
       font-weight: 800; // Fira 800, no weight token above bold
       line-height: 1.1;
@@ -203,7 +203,7 @@
     h3 {
       margin-block: var(--space-6) 0;
       font-family: var(--font-ziffern), var(--font-family-body);
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 17px, no token step
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- 17px, no token step
       font-size: 1.0625rem;
       font-weight: var(--font-weight-bold);
       color: var(--color-text-strong);
@@ -243,7 +243,7 @@
       }
     }
 
-    // SPEC C: a list under an h3 (the storage list of point 4) is ruled, not bulleted.
+    // A list under an h3 (the storage list of point 4) is ruled, not bulleted.
     h3 + ul,
     h3 + p + ul {
       padding: 0;
@@ -313,7 +313,7 @@
 
   @container legal-pages (inline-size >= 48rem) {
     .inner {
-      // SPEC C: 28px / 96px
+      // 28px / 96px
       padding-block: var(--space-6) var(--space-16);
     }
 
@@ -322,7 +322,7 @@
     }
 
     h1 {
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 64px, no token step
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- 64px, no token step
       font-size: 4rem;
     }
 
@@ -341,11 +341,11 @@
     }
 
     .cols[data-variant="toc"] {
-      grid-template-columns: 16.5rem minmax(0, 37.5rem); // SPEC D: 264px
+      grid-template-columns: 16.5rem minmax(0, 37.5rem); // 264px
     }
 
     .cols[data-variant="picture"] {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 28.75rem); // SPEC E: 460px
+      grid-template-columns: minmax(0, 1fr) minmax(0, 28.75rem); // 460px
     }
 
     .toc {
@@ -366,7 +366,7 @@
       }
 
       a {
-        min-block-size: 2.125rem; // SPEC A: 34px rows
+        min-block-size: 2.125rem; // 34px rows
         padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
         border-inline-start: 2px solid var(--color-border-card);
 
@@ -379,7 +379,7 @@
     }
 
     .text h2 {
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 28px, no token step
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- 28px, no token step
       font-size: 1.75rem;
       margin-block-start: var(--space-12);
       scroll-margin-block-start: var(--_offset);

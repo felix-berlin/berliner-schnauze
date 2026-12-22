@@ -1,5 +1,5 @@
 /**
- * The 503 page (docs/design/rechtstexte-fehlerseiten-v1, SPEC H): one self-contained document. It needs no database,
+ * The 503 page: one self-contained document. It needs no database,
  * no Payload and no asset request, because it is shown when rendering failed. Nothing from the request goes into it.
  */
 import condensedFont from "@fontsource/fira-sans-extra-condensed/files/fira-sans-extra-condensed-latin-800-normal.woff2?inline";

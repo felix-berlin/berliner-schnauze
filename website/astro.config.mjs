@@ -204,7 +204,7 @@ export default defineConfig({
       },
     },
     {
-      // Berlin draws the 1 like an I („Art. 2I“): the legal pages take their digits from Fira Sans (SPEC B). Set only
+      // Berlin draws the 1 like an I („Art. 2I“): the legal pages take their digits from Fira Sans. Set only
       // in front of the body font there, so no other page loads it.
       provider: fontProviders.local(),
       name: "Ziffern",

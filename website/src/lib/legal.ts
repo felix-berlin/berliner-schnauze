@@ -1,7 +1,7 @@
 import { stripTags } from "@utils/article.ts";
 
 /**
- * Layout of the legal pages (SPEC rechtstexte C to E). No wording of the CMS text changes: its leading h1 is dropped
+ * Layout of the legal pages. No wording of the CMS text changes: its leading h1 is dropped
  * (the page title replaces it), section numbers and the „Stand“ line move, bare addresses get a mailto link.
  */
 export type LegalSection = {

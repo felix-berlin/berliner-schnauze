@@ -1,6 +1,6 @@
 @use "@styles/mixins" as mx;
 
-// The opt-out switch on /datenschutz (SPEC D); utils/matomoOptOut.ts draws the label and the state line.
+// The opt-out switch on /datenschutz; utils/matomoOptOut.ts draws the label and the state line.
 @include mx.component("matomo-opt-out") {
   :scope {
     --_offset: calc(var(--site-header-height, 4rem) + var(--size-tap-target) + var(--space-4)); // header and disclosure

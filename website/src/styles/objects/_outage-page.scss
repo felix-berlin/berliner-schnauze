@@ -60,7 +60,7 @@
     h1 {
       margin: 0;
       font-family: var(--_condensed);
-      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 40px / 64px, no token step
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- 40px / 64px, no token step
       font-size: 2.5rem;
       font-weight: 800; // no weight token above bold
       line-height: 1;
@@ -119,7 +119,7 @@
     // stylelint-disable-next-line at-rule-disallowed-list -- the body is the container; no viewport query
     @container (inline-size >= 48rem) {
       h1 {
-        // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 64px, no token step
+        // stylelint-disable-next-line declaration-property-value-disallowed-list -- 64px, no token step
         font-size: 4rem;
       }
 
