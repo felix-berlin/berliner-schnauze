@@ -68,7 +68,7 @@
 /impressum
 /magazin
 /magazin/berlinerische-woerter-herkunft
-/spenden
+/unterstuetzen
 /themen
 /themen/alkohol-kneipe
 /themen/alltag-wohnen

@@ -20,6 +20,8 @@ export interface Props {
   contentClasses?: Array<string> | string;
   /** Closing callout above the footer: 'app' offers the install callout where possible (default), 'none' shows only the word sign. A `footer-callout` slot wins over both. */
   footerCallout?: FooterCalloutOption;
+  /** `false` drops the footer's „Unterstütz dit Projekt“ column (/unterstuetzen asks already). */
+  footerSupport?: boolean;
   /** Slug of the page's own word, kept off the footer's word sign. */
   footerExcludeSlug?: string;
 }
@@ -30,6 +32,7 @@ const {
   contentClasses,
   footerCallout = 'app',
   footerExcludeSlug,
+  footerSupport,
 } = Astro.props;
 
 const footerMode = resolveFooterMode(Astro.slots.has('footer-callout'), footerCallout);
@@ -61,7 +64,7 @@ const footerMode = resolveFooterMode(Astro.slots.has('footer-callout'), footerCa
     <ToastNotifyContainer client:load />
     <Modal client:idle />
     <VorschlagSync client:only='vue' />
-    <SiteFooter excludeSlug={footerExcludeSlug} mode={footerMode}>
+    <SiteFooter excludeSlug={footerExcludeSlug} mode={footerMode} support={footerSupport}>
       <slot name='footer-callout' slot='callout' />
     </SiteFooter>
   </body>

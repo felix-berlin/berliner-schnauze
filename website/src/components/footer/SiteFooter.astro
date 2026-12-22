@@ -14,9 +14,11 @@ interface Props {
   /** The word of the page itself, never shown on the sign. */
   excludeSlug?: string;
   mode: FooterMode;
+  /** The „Unterstütz dit Projekt“ column. */
+  support?: boolean | undefined;
 }
 
-const { excludeSlug, mode } = Astro.props;
+const { excludeSlug, mode, support = true } = Astro.props;
 
 // Each read degrades on its own and is reported: a CMS outage already fails the page elsewhere, so these fallbacks
 // cover footer-specific breakage that nothing else would reveal.
@@ -45,7 +47,7 @@ const linkAttrs = ({ link, rel }: Pick<MenuItem, 'link' | 'rel'>) =>
   </div>
 
   <div class='columns-wrap js-footer-ground'>
-    <div class='columns u-max-body-width'>
+    <div class='columns u-max-body-width' data-variant={support ? undefined : 'two'}>
       <div class='col'>
         <h2>Kiek ooch ma hier</h2>
         {
@@ -59,20 +61,24 @@ const linkAttrs = ({ link, rel }: Pick<MenuItem, 'link' | 'rel'>) =>
         }
       </div>
 
-      <div class='col'>
-        <h2>Unterstütz dit Projekt</h2>
-        <p class='text'>
-          Berliner Schnauze is een unabhängiges Projekt, jebaut in der Freizeit. Wenn dir dit
-          Wörterbuch jefällt, spendier mir ’ne Molle.
-        </p>
-        <div class='support'>
-          <a class='c-button' data-variant='center-icon' href='/spenden'>
-            <HeartIcon aria-hidden='true' class='heart' height='16' width='16' />
-            Unterstützen
-          </a>
+      {
+        support && (
+        <div class='col'>
+          <h2>Unterstütz dit Projekt</h2>
+          <p class='text'>
+            Berliner Schnauze is een unabhängiges Projekt, jebaut in der Freizeit. Wenn dir dit
+            Wörterbuch jefällt, spendier mir ’ne Molle.
+          </p>
+          <div class='support'>
+            <a class='c-button' data-variant='center-icon' href='/unterstuetzen'>
+              <HeartIcon aria-hidden='true' class='heart' height='16' width='16' />
+              Unterstützen
+            </a>
+          </div>
+          <p class='small'>über GitHub Sponsors, Ko-fi, PayPal oder Krypto</p>
         </div>
-        <p class='small'>über GitHub Sponsors, Ko-fi, PayPal oder Krypto</p>
-      </div>
+        )
+      }
 
       <div class='col'>
         <h2>Über ditt Wörterbuch</h2>

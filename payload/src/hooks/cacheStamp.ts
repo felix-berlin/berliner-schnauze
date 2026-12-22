@@ -29,6 +29,7 @@ export const STAMPED_GLOBALS: readonly string[] = [
   "home",
   "anki",
   "word-page",
+  "support-page",
 ];
 
 const STAMPED_KEY = "cacheStamped";

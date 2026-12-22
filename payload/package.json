@@ -27,7 +27,8 @@
     "./word-stats": "./src/lib/wordStats.ts",
     "./lexical-html": "./src/lib/lexicalHtml.ts",
     "./routes": "./src/lib/routes.ts",
-    "./preview": "./src/lib/preview.ts"
+    "./preview": "./src/lib/preview.ts",
+    "./support-page": "./src/lib/supportPage.ts"
   },
   "scripts": {
     "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",

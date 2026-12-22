@@ -17,8 +17,8 @@ const STATIC_PATHS = [
   "/games/berliner-oder-nicht/rangliste",
   "/impressum",
   "/magazin",
-  "/spenden",
   "/themen",
+  "/unterstuetzen",
   "/wort",
   "/wort-vorschlagen",
 ];

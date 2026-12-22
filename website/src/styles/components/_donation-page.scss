@@ -1,134 +1,501 @@
-@use "@styles/variables" as vars;
 @use "@styles/mixins" as mx;
 @use "@sass-butler/mixins" as butler-mx;
 
-@layer legacy {
-  .c-donation-page {
+// The page /unterstuetzen (docs/design/unterstuetzen-v1). One column below 48rem content width (808px viewport), two above.
+// Parts: .head (.lead, .figure), .amounts (.pill), .pay, .platforms, .background (.stats, .bon), .block, .help, .faq,
+// .closing. data-variant="single" on .head (no image) and .background (no bon).
+@include mx.component("donation-page") {
+  :scope {
+    --_rule: 1px solid var(--color-border-card);
+    --_gap: var(--space-12); // 48px between sections on mobile
+    --_h1: 2.5rem; // SPEC D
+    --_h2: 1.75rem; // SPEC C
+    --_value: 3.25rem; // SPEC E
+    --_tilt: -1deg;
+
+    container: donation-page / inline-size;
+    max-inline-size: 65rem; // 1040px content width
+    margin-inline: auto;
+    padding-block: var(--space-4) calc(var(--space-12) + var(--space-2));
+  }
+
+  h1,
+  h2 {
+    margin: 0;
+    font-family: var(--font-condensed);
+    font-weight: 800; // Fira 800, no weight token above bold
+    color: var(--color-text-strong);
+  }
+
+  h1 {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D: 40px / 64px, no token step
+    font-size: var(--_h1);
+    line-height: 0.98;
+  }
+
+  h2 {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 28px / 36px, no token step
+    font-size: var(--_h2);
+    line-height: 1.05;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  small {
+    display: block;
+    font-size: var(--font-size-sm);
+  }
+
+  .num {
+    font-family: var(--font-condensed);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .head {
     display: grid;
-    gap: vars.$spacer * 1.5;
-    padding-block-start: vars.$spacer * 2.5;
+    gap: var(--space-6);
+  }
 
-    &__eyebrow {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      margin: 0;
+  .intro {
+    margin-block: var(--space-4);
+    max-inline-size: 32em;
+  }
 
-      @include mx.eyebrow;
+  .amounts {
+    margin: 0;
+    padding: 0;
+    border: 0;
 
-      font-size: 0.78rem;
-      letter-spacing: 0.14em;
-      color: var(--orange-400);
-
-      svg {
-        color: var(--gold);
-      }
+    legend {
+      padding: 0;
+      margin-block-end: var(--space-2);
+      font-size: var(--font-size-md);
+      font-weight: var(--font-weight-bold);
+      color: var(--color-text-strong);
     }
+  }
 
-    &__intro {
-      max-width: 65ch;
+  // stylelint-disable-next-line at-rule-disallowed-list -- SPEC D: not a viewport query; without JavaScript the pills cannot change the button
+  @media (scripting: none) {
+    .amounts {
+      display: none;
     }
+  }
 
-    &__reassurance {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.625rem;
-    }
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
 
-    &__reassurance-chip {
+  .pill {
+    cursor: pointer;
+
+    span {
       display: inline-flex;
       align-items: center;
-      gap: 0.4375rem;
-      padding: 0.4375rem 0.8125rem;
-      font-size: 0.85rem;
-
-      @include mx.paper-chip;
-
-      svg {
-        color: var(--orange-400);
-        flex-shrink: 0;
-      }
+      gap: var(--space-1);
+      min-block-size: var(--size-tap-target);
+      padding-inline: var(--space-3);
+      border: var(--_rule);
+      border-radius: var(--radius-pill);
+      background: var(--color-warm-sheet);
+      color: var(--color-text-strong);
+      font-size: var(--font-size-md);
     }
 
-    &__platform-list {
-      // The section card's li rule used to reach in here; it stops at its parts now.
-      > li {
-        line-height: 1.5;
-      }
-
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
-      gap: vars.$spacer * 0.75;
-      margin-block-start: vars.$spacer;
+    input:checked + span {
+      border-color: var(--color-text-strong);
+      background: var(--color-text-strong);
+      color: var(--color-surface-ground);
     }
 
-    &__platform-item &__platform-link.c-button {
-      --button-bg: var(--orange-100);
-      --button-border-color: var(--orange-600);
-      --button-color: var(--blue);
-      --button-padding: 0.9375rem 1rem;
-      --button-gap: #{vars.$spacer * 0.8};
+    input:focus-visible + span {
+      outline: 2px solid var(--color-accent-active);
+      outline-offset: 2px;
+    }
+  }
 
+  // The one orange surface of the page. Own part, not c-button: its three-part content would sit outside this
+  // component's scope. Hover as c-button "primary": dashed rim plus the glow.
+  .pay {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D: 64px button, no token step
+    min-block-size: 4rem;
+    max-inline-size: 27.5rem; // 440px
+    margin-block-start: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-accent-solid);
+    border-radius: var(--radius-sm);
+    background: var(--color-accent-solid);
+    color: var(--color-text-on-accent);
+    text-decoration: none;
+
+    @include butler-mx.hover {
+      border-style: dashed;
+      border-color: var(--color-border-rim);
+      box-shadow: var(--shadow-hover-glow);
+    }
+  }
+
+  .pay-icon,
+  .box {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 2.25rem; // 36px icon box
+    block-size: 2.25rem;
+    border-radius: var(--radius-sm);
+    background: var(--color-warm-card2);
+    color: var(--color-accent-active);
+  }
+
+  .pay-icon {
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    background: rgb(255 255 255 / 16%); // stylelint-disable-line color-function-notation, function-disallowed-list -- SPEC D: white 16 % on the orange button
+    color: inherit;
+  }
+
+  .pay-text {
+    flex: 1;
+
+    strong {
+      font-size: var(--font-size-lg);
+    }
+  }
+
+  .platforms-intro {
+    margin-block: var(--space-5) var(--space-2);
+    font-size: var(--font-size-md);
+    color: var(--color-warm-muted);
+  }
+
+  .platforms {
+    max-inline-size: 27.5rem;
+    border-block-start: var(--_rule);
+
+    li {
+      border-block-end: var(--_rule);
+    }
+
+    a {
       display: flex;
       align-items: center;
+      gap: var(--space-3);
+      min-block-size: 3.5rem; // 56px
+      color: var(--color-text-strong);
       text-decoration: none;
 
-      @include butler-mx.dark-mode-class {
-        --button-bg: var(--new-blue-300);
-        --button-border-color: var(--orange-500);
-        --button-color: var(--yellow-500);
-
-        .c-donation-page__platform-icon {
-          color: var(--orange-300);
+      @include butler-mx.hover {
+        strong {
+          text-decoration: underline dashed;
         }
       }
     }
+  }
 
-    &__platform-icon {
-      display: flex;
+  .platform-text {
+    flex: 1;
+
+    small {
+      color: var(--color-warm-muted);
+    }
+  }
+
+  .crypto-link {
+    margin-block-start: var(--space-3);
+    font-size: var(--font-size-md);
+    color: var(--color-warm-muted);
+
+    a {
+      display: inline-flex;
       align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      width: 36px;
-      height: 36px;
-      border-radius: 4px;
-      background: color-mix(in srgb, var(--orange-600) 14%, transparent);
+      min-block-size: var(--size-tap-target);
+      color: var(--color-text-strong);
+      text-decoration: underline;
+      text-decoration-color: var(--color-border-card);
+      text-underline-offset: 0.25em;
+
+      @include butler-mx.hover {
+        text-decoration-color: currentcolor;
+      }
+    }
+  }
+
+  // Mobile: the landscape bleeds to both edges, straight and without shadow.
+  .figure {
+    margin: 0 calc(var(--page-gutter) * -1);
+
+    img {
+      display: block;
+      inline-size: 100%;
+      block-size: auto;
     }
 
-    &__platform-text {
+    figcaption {
+      padding-inline: var(--page-gutter);
+      margin-block-start: var(--space-2);
+      font-size: var(--font-size-label);
+      font-style: italic;
+      color: var(--color-warm-muted);
+    }
+  }
+
+  .background,
+  .block,
+  .closing {
+    margin-block-start: var(--_gap);
+  }
+
+  .sub {
+    margin-block: var(--space-2) var(--space-6);
+    max-inline-size: 38em;
+    font-size: var(--font-size-lg);
+    color: var(--color-warm-muted);
+  }
+
+  .background {
+    display: grid;
+    gap: var(--space-8);
+    align-items: center;
+  }
+
+  .stats {
+    display: grid;
+    gap: var(--space-6);
+    margin: 0;
+
+    dt,
+    dd {
+      margin: 0;
+      font-size: var(--font-size-md);
+      color: var(--color-warm-muted);
+    }
+
+    .figure-value {
+      color: var(--color-text-strong);
+    }
+
+    .num {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC E: 52px / 72px, no token step
+      font-size: var(--_value);
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .unit {
+      font-family: var(--font-condensed);
+      font-size: var(--font-size-xl);
+      font-weight: 600;
+    }
+  }
+
+  // drop-shadow on the wrapper follows the jagged edge; the mask would cut a box-shadow off.
+  .bon-shadow {
+    justify-self: center;
+    inline-size: 100%;
+    max-inline-size: 21.25rem; // 340px
+    rotate: var(--_tilt);
+    filter: drop-shadow(0 4px 6px rgb(0 0 0 / 18%)); // stylelint-disable-line color-function-notation, function-disallowed-list -- the bon's Paper Lift as drop-shadow
+  }
+
+  .bon {
+    --_tooth: 6px;
+
+    padding: var(--space-8) var(--space-6);
+    background: var(--sign-bg);
+    color: var(--sign-text);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC E: monospace, no font token for it
+    font-family: monospace;
+    font-size: var(--font-size-md);
+    mask:
+      radial-gradient(var(--_tooth) at 50% 0, transparent 98%, var(--sign-text)) 50% 0 / 12px 51%
+        repeat-x,
+      radial-gradient(var(--_tooth) at 50% 100%, transparent 98%, var(--sign-text)) 50% 100% / 12px
+        51% repeat-x;
+
+    table {
+      inline-size: 100%;
+      border-collapse: collapse;
+    }
+
+    caption {
+      padding-block-end: var(--space-3);
+      border-block-end: 1px dashed currentcolor;
+
+      strong,
+      span {
+        display: block;
+      }
+    }
+
+    th {
+      font-weight: var(--font-weight-regular);
+      text-align: start;
+    }
+
+    th,
+    td {
+      padding-block: var(--space-1);
+      border: 0;
+      background: none;
+    }
+
+    td {
+      text-align: end;
+    }
+
+    .sum :is(th, td) {
+      border-block-start: 1px dashed currentcolor;
+      font-weight: var(--font-weight-bold);
+    }
+
+    .time {
+      color: var(--sign-accent);
+    }
+  }
+
+  .bon-foot {
+    margin-block-start: var(--space-3);
+    padding-block-start: var(--space-3);
+    border-block-start: 1px dashed currentcolor;
+    text-align: center;
+
+    span {
+      display: block;
+    }
+  }
+
+  .warning {
+    margin-block-start: var(--space-3);
+    font-size: var(--font-size-md);
+    color: var(--color-warm-muted);
+  }
+
+  .help {
+    border-block-start: var(--_rule);
+
+    li {
       display: flex;
-      flex-direction: column;
-      gap: 0.15rem;
-      min-width: 0;
+      gap: var(--space-3);
+      align-items: start;
+      padding-block: var(--space-3);
+      border-block-end: var(--_rule);
     }
 
-    &__platform-name {
-      font-weight: 700;
-      font-size: 1rem;
+    .action {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--size-tap-target);
+      padding: 0;
+      border: 0;
+      background: none;
+      font: inherit;
+      font-weight: var(--font-weight-bold);
+      text-align: start;
+      text-decoration: underline;
+      color: var(--color-text-strong);
+      cursor: pointer;
     }
 
-    &__platform-subtitle {
-      font-size: 0.8rem;
-      color: var(--color-muted);
+    p {
+      font-size: var(--font-size-md);
+      color: var(--color-warm-muted);
+    }
+  }
+
+  .faq {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC G: 56px row, no token step
+    --accordion-trigger-min-block-size: 3.5rem;
+    --accordion-trigger-font-weight: var(--font-weight-bold);
+    --accordion-trigger-color: var(--color-text-strong);
+
+    margin-block-start: var(--space-4);
+  }
+
+  .closing {
+    font-family: var(--font-condensed);
+    font-size: var(--font-size-xl);
+    font-weight: 600;
+    color: var(--color-text-strong);
+  }
+
+  @container donation-page (inline-size >= 48rem) {
+    h1 {
+      --_h1: 4rem;
     }
 
-    &__platform-item--primary &__platform-link.c-button {
-      --button-bg: var(--orange-500);
-      --button-border-color: var(--yellow-500);
-      --button-border-style: dashed;
-      --button-color: white;
+    h2 {
+      --_h2: var(--font-size-4xl);
+    }
 
-      // reassert over the dimmed dark-mode background/icon-color set on the base platform-link rule
-      @include butler-mx.dark-mode-class {
-        --button-bg: var(--orange-500);
+    .head {
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: calc(var(--space-12) + var(--space-2));
+      align-items: start;
 
-        .c-donation-page__platform-icon {
-          color: white;
-        }
+      &[data-variant="single"] {
+        grid-template-columns: minmax(0, 40rem);
+      }
+    }
+
+    .figure {
+      margin: 0;
+
+      img {
+        border: var(--_rule);
+        border-radius: var(--radius-sm);
+        box-shadow: var(--shadow-paper-lift);
+        rotate: 1.2deg;
       }
 
-      .c-donation-page__platform-subtitle {
-        color: rgb(255 255 255 / 82%);
+      figcaption {
+        padding-inline: 0;
+        margin-block-start: var(--space-3);
+      }
+    }
+
+    .background,
+    .block,
+    .closing {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC C: 72px between sections, no token step
+      margin-block-start: 4.5rem;
+    }
+
+    .background {
+      grid-template-columns: 1fr 21.25rem;
+      gap: var(--space-16);
+
+      &[data-variant="single"] {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stats {
+      grid-template-columns: 1fr 1fr;
+
+      --_value: 4.5rem;
+    }
+
+    .bon-shadow {
+      --_tilt: -1.5deg;
+    }
+
+    .help {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--space-6);
+      border-block-start: 0;
+
+      li {
+        flex-direction: column;
+        border-block-start: var(--_rule);
+        border-block-end: 0;
       }
     }
   }

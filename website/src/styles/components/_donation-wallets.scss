@@ -1,87 +1,186 @@
-@use "@styles/variables" as vars;
 @use "@styles/mixins" as mx;
 @use "@sass-butler/mixins" as butler-mx;
 
-@layer legacy {
-  .c-donation-wallets {
+// Crypto addresses of /unterstuetzen: one row per address. Parts: .list, .name (.more, .chains), .address, .actions
+// (.qr-button, .copy), .qr (.code, .qr-error). data-state="ready" on the root once the island runs.
+@include mx.component("donation-wallets") {
+  :scope {
+    --_rule: 1px solid var(--color-border-card);
+
+    container: donation-wallets / inline-size;
+  }
+
+  .list > li {
     display: grid;
-    gap: vars.$spacer * 0.75;
+    grid-template-columns: 1fr auto;
+    gap: var(--space-2) var(--space-3);
+    align-items: center;
+    padding-block: var(--space-3);
+    border-block-start: var(--_rule);
 
-    &__card {
+    &:last-child {
+      border-block-end: var(--_rule);
+    }
+  }
+
+  .name {
+    color: var(--color-text-strong);
+  }
+
+  .more {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: var(--size-tap-target);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-warm-muted);
+    font: inherit;
+    font-size: var(--font-size-label);
+    text-decoration: underline;
+    cursor: pointer;
+
+    &[aria-expanded="true"] svg {
+      rotate: 180deg;
+    }
+
+    @include butler-mx.feature("motion") {
+      svg {
+        transition: rotate var(--duration-base) var(--ease-standard);
+      }
+    }
+  }
+
+  .chains {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+
+    li {
+      padding: 0 var(--space-2);
+      border: var(--_rule);
+      border-radius: var(--radius-xs);
+      background: var(--color-warm-card2);
+      font-size: var(--font-size-label);
+    }
+  }
+
+  // Without JavaScript the button cannot open the list, so it stays open.
+  // stylelint-disable-next-line at-rule-disallowed-list, media-feature-name-no-unknown -- scripting (MQ 5), not a viewport query
+  @media (scripting: enabled) {
+    .chains:not([data-open]) {
+      display: none;
+    }
+  }
+
+  .address {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-inline-size: 0;
+
+    code {
+      display: block;
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC F: monospace, no font token for it
+      font-family: monospace;
+      font-size: var(--font-size-md);
+      user-select: all;
+    }
+
+    // Reading gap between the groups without a character in the text; flex would copy a line break per group.
+    code span {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC F: one character wide
+      margin-inline-end: 0.6ch;
+    }
+
+    .full {
+      user-select: none;
+    }
+  }
+
+  // Quiet rim and ink icon: orange belongs to the main pay button alone (SPEC A).
+  .actions {
+    --button-border-color: var(--color-warm-muted);
+    --button-plus-color: currentcolor;
+
+    display: flex;
+    gap: var(--space-2);
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  // Until the island runs the buttons only keep their place.
+  :scope:not([data-state="ready"]) :is(.actions > span, .more) {
+    visibility: hidden;
+  }
+
+  // Mobile: symbol only (the name stays in aria-label), no QR code.
+  .copy {
+    --button-padding: 0 var(--space-3);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC F: symbol only on narrow screens
+    --button-font-size: 0;
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- no label, no gap
+    --button-gap: 0;
+
+    display: grid;
+    min-inline-size: var(--size-tap-target);
+  }
+
+  .qr-button,
+  .qr {
+    display: none;
+  }
+
+  .copy[data-state="copied"] {
+    --button-color: var(--ok);
+    --button-border-color: var(--ok);
+    --button-bg: var(--color-warm-sheet);
+  }
+
+  .code {
+    inline-size: 11rem; // 176px including the quiet zone
+
+    svg {
+      display: block;
+      inline-size: 100%;
+      block-size: auto;
+    }
+  }
+
+  @container donation-wallets (inline-size >= 46rem) {
+    .list > li {
+      grid-template-columns: 13.75rem minmax(0, 1fr) auto;
+    }
+
+    .address {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .actions {
+      grid-column: 3;
+    }
+
+    .copy {
+      --button-font-size: var(--font-size-md);
+      --button-gap: var(--space-2);
+
+      min-inline-size: 8.25rem; // 132px, so „Kopiert“ does not move anything
+    }
+
+    .qr-button {
       display: grid;
-      gap: vars.$spacer * 0.5;
-      padding: vars.$spacer * 0.75;
-      border-radius: 4px;
-      container: donation-wallet-card / inline-size;
-
-      @include mx.paper-chip;
     }
 
-    &__chains {
+    .qr:not([hidden]) {
       display: flex;
-      flex-wrap: wrap;
-      gap: vars.$spacer * 0.25;
-    }
-
-    &__badge {
-      padding: 0.125rem 0.5rem;
-      font-size: 0.7rem;
-      font-weight: 700;
-      color: var(--new-blue-400);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      background: var(--orange-200);
-      border: 1px solid var(--orange-300);
-      border-radius: 4px;
-
-      @include butler-mx.dark-mode-class {
-        color: var(--orange-100);
-        background: var(--orange-600);
-        border-color: var(--orange-500);
-      }
-    }
-
-    &__address-row {
-      display: flex;
-      gap: vars.$spacer * 0.5;
+      grid-column: 2 / -1;
       align-items: center;
-      min-width: 0;
-    }
+      gap: var(--space-4);
 
-    &__address {
-      display: inline-block;
-      min-width: 0;
-      max-width: 100%;
-      overflow: hidden;
-      font-family: ui-monospace, "SF Mono", "Cascadia Mono", monospace;
-      font-size: 0.9rem;
-      letter-spacing: 0;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-
-      @container donation-wallet-card (inline-size >= 28rem) {
-        overflow: visible;
-        white-space: normal;
-        text-overflow: clip;
-        overflow-wrap: anywhere;
-      }
-    }
-
-    &__card .c-button.c-donation-wallets__copy-button {
-      --button-padding: 0.4375rem 0.8125rem;
-      --button-gap: 0.4375rem;
-      --button-font-size: 0.85rem;
-
-      display: inline-flex;
-      align-items: center;
-      margin-inline-start: auto;
-      font-weight: 700;
-      white-space: nowrap;
-
-      &.is-copied {
-        --button-bg: var(--success);
-        --button-border-color: var(--success);
-        --button-color: white;
+      p span {
+        display: block;
+        color: var(--color-warm-muted);
       }
     }
   }

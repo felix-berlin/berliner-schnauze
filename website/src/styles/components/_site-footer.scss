@@ -80,6 +80,18 @@
         grid-column: auto;
       }
     }
+
+    // Without the support column (/unterstuetzen): two columns, the dictionary one wider.
+    &[data-variant="two"] {
+      @container site-footer (inline-size >= 50.5rem) {
+        grid-template-columns: 1fr 1.4fr;
+        align-items: start;
+
+        .col:last-child {
+          grid-column: auto;
+        }
+      }
+    }
   }
 
   h2 {

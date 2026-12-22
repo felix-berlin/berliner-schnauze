@@ -97,6 +97,7 @@ export default defineConfig({
   trailingSlash: "never",
   redirects: {
     "/index": { destination: "/", status: 301 },
+    "/spenden": { destination: "/unterstuetzen", status: 301 },
     "/suggest-word": { destination: "/wort-vorschlagen", status: 301 },
     // Browsers and crawlers ask for /favicon.ico regardless of the <link rel="icon"> tags.
     "/favicon.ico": { destination: "/favicons/favicon.ico", status: 301 },

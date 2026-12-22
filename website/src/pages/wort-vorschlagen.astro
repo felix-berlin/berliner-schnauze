@@ -1,5 +1,6 @@
 ---
 import '@styles/plugins/astro-breadcrumbs.scss';
+import '@styles/objects/_dot-ground.scss';
 import '@styles/objects/_vorschlag-page.scss';
 
 import VorschlagForm from '@components/VorschlagForm.vue';
@@ -24,7 +25,7 @@ const crumbs = [
 ];
 ---
 
-<Layout bodyClasses='o-vorschlag-ground' content={page}>
+<Layout bodyClasses='o-dot-ground' content={page}>
   <div class='o-vorschlag-page'>
     <Breadcrumbs ariaLabel='Brotkrumen' crumbs={crumbs} schemaJsonScript={false} />
     <h1 class='title'>Wort vorschlagen</h1>

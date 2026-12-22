@@ -103,7 +103,7 @@ const ICONS: Record<string, Component> = {
   ),
   "/magazin": defineAsyncComponent(() => import("virtual:icons/lucide/newspaper")),
   "/settings": defineAsyncComponent(() => import("virtual:icons/lucide/settings")),
-  "/spenden": defineAsyncComponent(() => import("virtual:icons/lucide/heart")),
+  "/unterstuetzen": defineAsyncComponent(() => import("virtual:icons/lucide/heart")),
   "/wort": defineAsyncComponent(() => import("virtual:icons/lucide/book-a")),
   "/wort-vorschlagen": defineAsyncComponent(
     () => import("virtual:icons/lucide/message-square-plus"),
