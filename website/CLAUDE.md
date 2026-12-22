@@ -1,6 +1,6 @@
 # website/ (Astro + Vue)
 
-Loaded when Claude works in `website/`. Repo-wide rules (commands, secrets, git, deployment) are in the root `CLAUDE.md`; the CMS is in `payload/CLAUDE.md`. File-type rules load on their own from `.claude/rules/` (`website-styles.md` for SCSS/BEMIT/Vue files, `website-testing.md` for tests, `website-pwa-build.md` for PWA, fonts and build config, plus the feature notes `website-word-page.md`, `website-bon.md`, `website-vorschlag.md`, `website-search.md`). Paths here (`src/…`, `public/…`, `server/…`, `astro.config.mjs`) are relative to `website/`.
+Loaded when Claude works in `website/`. Repo-wide rules (commands, secrets, git, deployment) are in the root `CLAUDE.md`; the CMS is in `payload/CLAUDE.md`. File-type rules load on their own from `.claude/rules/` (`website-styles.md` for SCSS and Vue files, `website-testing.md` for tests, `website-pwa-build.md` for PWA, fonts and build config, plus the feature notes `website-word-page.md`, `website-bon.md`, `website-vorschlag.md`, `website-search.md`). Paths here (`src/…`, `public/…`, `server/…`, `astro.config.mjs`) are relative to `website/`.
 
 ## Commands (run in `website/`)
 
@@ -47,11 +47,11 @@ Always use TypeScript path aliases — never relative paths like `../../stores/`
 
 **Nanostores**: All store exports use `$` prefix (`$isDarkMode`, `$toastNotify`). Use `useStore()` from `@nanostores/vue` in Vue components; use `.get()/.set()` for direct access in Astro/TS. For an async derived value, add `@nanostores/async` and use `computedAsync`; avoid the deprecated `computed() + task()` pattern.
 
-**Vue components**: Composition API only — `<script setup lang="ts">`. Block order: `<template>`, `<script>`, `<style>`. Styles, BEMIT and SCSS: see `.claude/rules/website-styles.md`.
+**Vue components**: Composition API only — `<script setup lang="ts">`. Block order: `<template>`, `<script>`, `<style>`. Styles and SCSS: see `.claude/rules/website-styles.md`.
 
-**JS & CSS feature targeting**: Default to native JS and CSS features that are [Baseline Widely Available or Newly Available](https://web.dev/baseline); no polyfills for Baseline features. Non-Baseline features are allowed as progressive enhancement: either with a fallback, or without one when the feature still works where unsupported (e.g. `interpolate-size` in `_accordion.scss` — Chromium slides the height, other browsers just fade). Never let a non-Baseline feature be required for content or function.
+**JS & CSS feature targeting** (policy and browser floor: Browser support policy in the root `CLAUDE.md`): use native JS and CSS features that are [Baseline](https://web.dev/baseline) Widely Available; no polyfills. Newly Available and non-Baseline features only as progressive enhancement with a named fallback; the fallback may be the plain behaviour (e.g. `interpolate-size` in `_accordion.scss`: Chromium slides the height, other browsers just fade). Never let such a feature be required for content or function. Exceptions: `@scope` and Popover are load-bearing, the browser floor covers them (design system spec §8).
 
-**Icons**: Load asynchronously via `defineAsyncComponent(() => import("virtual:icons/lucide/icon-name"))`. All icons from Lucide.
+**Icons**: all from Lucide (`virtual:icons/lucide/icon-name`). `.astro` files import them statically. A new Vue component loads them with `defineAsyncComponent(() => import("virtual:icons/lucide/icon-name"))`; the word page and BON islands mostly import statically: keep the style of the file you edit, never mix both.
 
 **Analytics**: Track user interactions with `trackEvent(category, action, label)` from `@utils/analytics`. Every event and the Matomo goals are listed in `docs/claude/website-tracking.md`: add a new one there, rename one only together with that table.
 
@@ -101,4 +101,4 @@ Start it with `pnpm dev` (root or `website/`): it goes through `with-env.sh`, so
 
 Full strategic/visual system in `PRODUCT.md` and `DESIGN.md` at the repo root (managed by the `impeccable` skill); read `DESIGN.md` before any UI work. Voice: cheeky/schnodderig + warm/heimatlich — never generic dictionary-app neutrality. Visual north star: **"The Postcard Rule"** — a dashed-line texture is the one recurring signature. Currywurst orange is the dominant accent; Berlin Red is rare; navy-ink `#2b333b` is structural only; one shadow ("Paper Lift") for every raised surface.
 
-**Light + dark check (mandatory)**: every UI change is verified in the browser in both light and dark mode before it counts as done, and in both a desktop and a mobile width. Toggle dark in the browser with `document.documentElement.classList.toggle('dark')` (`light-dark()` tokens follow `color-scheme`, which the `.dark` class sets in `base/_colors.scss` (`SetColorMode` also writes it inline)) and take a screenshot of each state. For hover/selected states also emulate forced colors (DevTools Rendering → Emulate CSS media feature forced-colors) once.
+**Light + dark check (mandatory)**: every UI change is verified in the browser in both light and dark mode before it counts as done, and in both a desktop and a mobile width. Switch the mode by emulating `prefers-color-scheme` (Playwright `emulateMedia({ colorScheme })`, DevTools Rendering) with no stored choice (`localStorage` key `darkMode` wins over the system), and take a screenshot of each state. Toggling only the `.dark` class does not switch the tokens: `SetColorMode` writes `color-scheme` inline, and that wins. For hover/selected states also emulate forced colors (DevTools Rendering → Emulate CSS media feature forced-colors) once.

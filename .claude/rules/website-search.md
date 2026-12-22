@@ -13,7 +13,7 @@ paths:
 
 # Search, Orama, start page (website/)
 
-Moved verbatim from `website/CLAUDE.md` (Architecture); loads when you touch these files. Paths are relative to `website/`.
+Paths are relative to `website/`.
 
 - **Start page** (`pages/index.astro`; spec `docs/design/startseite-v20/SPEC.md`, a section without data drops): data from `services/payload/home.ts` and `services/homeStats.ts`; a failing stats load degrades to null. Details: `docs/claude/website-misc.md`.
 - **Search** (`/wort`, spec `docs/design/suche-v1/SPEC.md`; `/suche` 301-redirects there with its query, `middleware/index.ts`): the page `components/search/SearchPage.astro` + island `SearchApp.vue` and the header quick search dialog `QuickSearch.vue` (native modal `<dialog>`, `/` and Ctrl/⌘+K; panel `QuickSearchPanel.vue` loads on first open, model `lib/search/quick.ts`) share the core in `src/lib/search/` (`runSearch` in `run.ts`, URL state, filters, sort, highlight). The server renders the first hits with the same core (`services/serverWordDb.ts`), so the page works without JS.
