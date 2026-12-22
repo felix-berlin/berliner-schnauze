@@ -3,6 +3,8 @@
 
 // „So legste los“ on /anki (SPEC H): an <ol> of three steps, each with h3 and .num; the first holds the device list,
 // the second the .download link.
+// data-variant="stacked" (/anki/danke): one column, the number beside each step, li.lead boxed, an .ext link and
+// .small print.
 @include mx.component("anki-steps") {
   :scope {
     --_rule: 1px solid var(--color-border-card);
@@ -77,6 +79,75 @@
     text-underline-offset: 0.25em;
   }
 
+  :scope[data-variant="stacked"] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+
+    li {
+      display: grid;
+      grid-template-columns: 2rem minmax(0, 1fr);
+      column-gap: var(--space-3);
+      padding: var(--space-4);
+      border-block-end: var(--_rule);
+    }
+
+    li:last-child {
+      border-block-end: 0;
+    }
+
+    li.lead {
+      border: var(--_rule);
+      border-radius: var(--radius-sm);
+      background: var(--color-warm-sheet);
+    }
+
+    .num {
+      font-family: var(--font-condensed);
+      font-weight: 800; // Fira 800
+      line-height: 0.9;
+    }
+
+    p {
+      margin-block-start: var(--space-2);
+      max-inline-size: 34em;
+      text-wrap: pretty;
+    }
+
+    .small a {
+      text-decoration: underline;
+      text-underline-offset: 0.25em;
+    }
+
+    .small {
+      margin-block-start: 0;
+      font-size: var(--font-size-md);
+      color: var(--color-warm-muted);
+    }
+
+    .ext {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-block-size: var(--size-tap-target);
+      font-weight: var(--font-weight-bold);
+      text-decoration: underline;
+      text-underline-offset: 0.25em;
+    }
+  }
+
+  @container anki-thanks (inline-size >= 48rem) {
+    :scope[data-variant="stacked"] {
+      li {
+        grid-template-columns: 2.75rem minmax(0, 1fr);
+        padding: var(--space-6);
+      }
+
+      li.lead h3 {
+        // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC E: 28px, no token step
+        font-size: 1.75rem;
+      }
+    }
+  }
   @container anki-page (inline-size >= 48rem) {
     :scope {
       grid-template-columns: 1.35fr 1fr 1fr; // SPEC H

@@ -1,7 +1,7 @@
 @use "@styles/mixins" as mx;
 
 // Lite or Full on /anki (SPEC E): .stacks (two card stacks of 4px .layer strips, data-kind="lite" in orange), .plans
-// (two .plan on a subgrid, so both buttons sit on one line), .upgrade with its .swatch and .support.
+// (two .plan on a subgrid, so both buttons sit on one line), the AnkiNote and .support.
 @include mx.component("anki-plan") {
   :scope {
     --_layer: 4px; // SPEC E, one card
@@ -132,29 +132,6 @@
     margin-block-start: var(--space-3);
     font-size: var(--font-size-md);
     color: var(--color-warm-muted);
-  }
-
-  .upgrade {
-    display: grid;
-    grid-template-columns: 1.25rem minmax(0, 1fr);
-    gap: var(--space-4);
-    max-inline-size: 46em;
-    margin-block-start: var(--space-8);
-    padding-block-start: var(--space-4);
-    border-block-start: 1px solid var(--color-border-card);
-
-    b {
-      color: var(--color-text-strong);
-    }
-  }
-
-  .swatch {
-    block-size: 1rem;
-    margin-block-start: var(--space-1);
-    background: repeating-linear-gradient(
-      var(--color-accent-active) 0 3px,
-      var(--color-accent-solid) 3px var(--_layer)
-    );
   }
 
   .support a {

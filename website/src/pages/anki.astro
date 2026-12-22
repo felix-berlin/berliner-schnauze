@@ -1,5 +1,4 @@
 ---
-import '@styles/plugins/astro-breadcrumbs.scss';
 import '@styles/components/_button.scss';
 import '@styles/components/_anki-page.scss';
 import '@styles/components/_anki-plan.scss';
@@ -8,7 +7,6 @@ import '@styles/objects/_dot-ground.scss';
 // Polar-Checkout-Link. Solange nicht gesetzt, wird kein Kauf-Button gezeigt.
 import { ANKI_DECK_FULL_CHECKOUT, SITE_URL } from 'astro:env/client';
 import { getImage, Font } from 'astro:assets';
-import { Breadcrumbs } from 'astro-breadcrumbs';
 import { fetchAllWords, translationTexts } from '@services/payload/words.ts';
 import { fetchAnkiContent } from '@services/payload/site.ts';
 import { getPolarFullDeckPrice, getPolarFullDeckPriceAmount } from '@services/polar.ts';
@@ -19,9 +17,11 @@ import { defaultOgImage } from '@utils/defaultOgImage';
 import Layout from '@layouts/Layout.astro';
 import FooterCalloutAnki from '@components/footer/FooterCalloutAnki.astro';
 import AnkiCalendar from '@components/anki/AnkiCalendar.astro';
+import AnkiCrumbs from '@components/anki/AnkiCrumbs.astro';
 import AnkiFaq from '@components/anki/AnkiFaq.vue';
 import AnkiFlashcardDemo from '@components/anki/AnkiFlashcardDemo.vue';
 import AnkiLinkText from '@components/anki/AnkiLinkText.astro';
+import AnkiNote from '@components/anki/AnkiNote.astro';
 import CheckIcon from '~icons/lucide/check';
 import DownloadIcon from '~icons/lucide/download';
 import ExternalIcon from '~icons/lucide/external-link';
@@ -156,9 +156,7 @@ Astro.cache?.set({ maxAge: 300, swr: 600 });
   </Fragment>
 
   <div class='c-anki-page'>
-    <Breadcrumbs ariaLabel='Brotkrumen' crumbs={crumbs} schemaJsonScript={false}>
-      <span aria-hidden='true' slot='separator'>/</span>
-    </Breadcrumbs>
+    <AnkiCrumbs crumbs={[{ href: '/', text: 'Start' }, { text: 'Anki-Deck' }]} />
 
     <section
       aria-labelledby='anki-title'
@@ -326,10 +324,7 @@ Astro.cache?.set({ maxAge: 300, swr: 600 });
           </div>
         </div>
 
-        <div class='upgrade'>
-          <span aria-hidden='true' class='swatch'></span>
-          <p><b>{texts.upgradeLead}</b> {texts.upgradeText}</p>
-        </div>
+        <AnkiNote lead={texts.upgradeLead} text={texts.upgradeText} />
         <p class='support'>
           <AnkiLinkText hrefs={['/unterstuetzen']} text={texts.supportNote} />
         </p>

@@ -1,0 +1,15 @@
+---
+import '@styles/components/_anki-note.scss';
+
+/** Note with the small orange card stack, on /anki and /anki/danke. */
+interface Props {
+  lead: string;
+  text: string;
+}
+const { lead, text } = Astro.props;
+---
+
+<div class='c-anki-note'>
+  <span aria-hidden='true' class='swatch'></span>
+  <p><b>{lead}</b> {text}</p>
+</div>

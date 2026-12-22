@@ -1,0 +1,31 @@
+@use "@styles/mixins" as mx;
+
+// „Start / Anki-Deck“ on /anki and /anki/danke: 44px links that do not make the row taller.
+@include mx.component("anki-crumbs") {
+  :scope {
+    font-size: var(--font-size-md);
+    color: var(--color-warm-muted);
+  }
+
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-2);
+  }
+
+  li + li::before {
+    content: "/" / "";
+    margin-inline-end: var(--space-2);
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--size-tap-target);
+    margin-block: calc(var(--space-2) * -1);
+    color: var(--color-warm-muted);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+}

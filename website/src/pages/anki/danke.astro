@@ -1,40 +1,119 @@
 ---
+import '@styles/components/_anki-steps.scss';
 import '@styles/components/_button.scss';
+import '@styles/objects/_dot-ground.scss';
+import { ANKI_DECK_PORTAL_URL } from 'astro:env/client';
+import { Font } from 'astro:assets';
 import Layout from '@layouts/Layout.astro';
+import AnkiCrumbs from '@components/anki/AnkiCrumbs.astro';
+import AnkiNote from '@components/anki/AnkiNote.astro';
 import { getPolarFullDeckPriceAmount } from '@services/polar.ts';
-import ArrowLeft from 'virtual:icons/lucide/arrow-left';
-import BookOpen from 'virtual:icons/lucide/book-open';
-import Check from 'virtual:icons/lucide/check';
+import CheckIcon from '~icons/lucide/check';
+import ExternalIcon from '~icons/lucide/external-link';
 
 // Matomo braucht die Zahl als Ereigniswert (= Umsatz des Ziels).
 const price = await getPolarFullDeckPriceAmount();
 
 const page = { seo: { robots: 'noindex' }, title: 'Danke für deinen Kauf | Berliner Schnauze' };
-
-const steps = [
-  'Polar schickt dir eine Mail mit dem Download-Link. Schau zur Not im Spam-Ordner nach.',
-  'Lad die Full-Datei (.apkg) runter und öffne sie mit Anki.',
-  'Anki ergänzt nur die fehlenden Wörter. Dein Lernstand bleibt, doppelte Karten gibt’s keine.',
-];
 ---
 
-<Layout content={page}>
+<Layout content={page} bodyClasses='o-dot-ground' footerCallout='none' footerSupport={false}>
+  <Fragment slot='head'>
+    <Font cssVariable='--font-ziffern' />
+  </Fragment>
+
   <section class='c-anki-thanks' aria-labelledby='anki-thanks-title' data-price={price}>
-    <span class='stamp'><Check width='34' height='34' stroke-width='3' /></span>
-    <h1 id='anki-thanks-title' class='title'>Danke, dit hat geklappt!</h1>
-    <p class='lead'>
-      Mit deinem Kauf hältst du die Schnauze am Laufen. Und so kommst du an dein Deck:
-    </p>
-    <ol class='steps'>
-      {steps.map((step) => <li>{step}</li>)}
-    </ol>
-    <div class='actions'>
-      <a class='c-button' data-variant='primary center-icon raised xl' href='/wort'>
-        <BookOpen width='20' height='20' /><span>Zum Wörterbuch</span>
-      </a>
-      <a class='c-button' data-variant='paper center-icon xl' href='/anki'>
-        <ArrowLeft width='20' height='20' /><span>Zurück zur Anki-Seite</span>
-      </a>
+    <AnkiCrumbs
+      crumbs={[
+        { href: '/', text: 'Start' },
+        { href: '/anki', text: 'Anki-Deck' },
+        { text: 'Danke' },
+      ]}
+    />
+    <div class='grid'>
+      <div aria-hidden='true' class='box'>
+        <div class='rear'></div>
+        <div class='sheet' data-depth='2'></div>
+        <div class='sheet' data-depth='1'></div>
+        <div class='card'><b>Full</b></div>
+        <div class='front'><span>Berliner Schnauze</span></div>
+        <span class='stamp'><CheckIcon height='34' stroke-width='3' width='34' /></span>
+      </div>
+
+      <div class='head'>
+        <h1 id='anki-thanks-title'>Danke, dit hat geklappt!</h1>
+        <p class='lede'>Mit deinem Kauf hältst du die Schnauze am Laufen.</p>
+        <h2>So kommst du an dein Deck</h2>
+        <ol class='c-anki-steps u-list-reset' data-variant='stacked' role='list'>
+          <li class='lead'>
+            <span aria-hidden='true' class='num'>1</span>
+            <div>
+              <h3>Schau in deine Mails</h3>
+              <p>Polar schickt dir eine Mail mit dem Download-Link zu deinem Deck.</p>
+              {
+                ANKI_DECK_PORTAL_URL ? (
+                  <>
+                    <p>
+                      Nichts da? Schau im Spam-Ordner nach oder ruf dein Deck direkt bei Polar ab,
+                      mit der Mail-Adresse vom Kauf.
+                    </p>
+                    <a class='ext' href={ANKI_DECK_PORTAL_URL} rel='noopener' target='_blank'>
+                      Deck bei Polar abrufen
+                      <ExternalIcon aria-hidden='true' height='18' width='18' />
+                      <span class='u-sr-only'>(öffnet neue Seite)</span>
+                    </a>
+                  </>
+                ) : (
+                  <p>Nichts da? Schau im Spam-Ordner nach.</p>
+                )
+              }
+              <p class='small'>
+                Beim Kauf vertippt? Dann schreib mir, meine Adresse steht im <a href='/impressum'
+                  >Impressum</a
+                >.
+              </p>
+            </div>
+          </li>
+          <li>
+            <span aria-hidden='true' class='num'>2</span>
+            <div>
+              <h3>Datei laden und öffnen</h3>
+              <p>
+                Lade über den Link die Full-Datei mit der Endung .apkg. Am Rechner doppelklicken, am
+                Handy mit der Anki-App öffnen.
+              </p>
+              <a class='ext' href='https://apps.ankiweb.net/' rel='noopener' target='_blank'>
+                Noch kein Anki? Hier holen
+                <ExternalIcon aria-hidden='true' height='18' width='18' />
+                <span class='u-sr-only'>(öffnet neue Seite)</span>
+              </a>
+            </div>
+          </li>
+          <li>
+            <span aria-hidden='true' class='num'>3</span>
+            <div>
+              <h3>Loslernen</h3>
+              <p>Danach steht „Berliner Schnauze“ in deiner Deckliste.</p>
+              <p>
+                Hattest du schon die Lite? Anki ergänzt nur die fehlenden Wörter, und dein Lernstand
+                bleibt.
+              </p>
+            </div>
+          </li>
+        </ol>
+      </div>
+
+      <div class='note'>
+        <AnkiNote
+          lead='Heb die Mail auf.'
+          text='Über denselben Link lädst du später auch die neuen Wörter.'
+        />
+      </div>
+
+      <div class='next'>
+        <a class='c-button' data-variant='outline' href='/wort'>Zum Wörterbuch</a>
+        <a class='learn' href='/anki#anki'>So funktioniert Anki</a>
+      </div>
     </div>
   </section>
 </Layout>

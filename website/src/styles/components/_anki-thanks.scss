@@ -1,75 +1,257 @@
 @use "@styles/mixins" as mx;
+@use "@sass-butler/mixins" as butler-mx;
 
-// Thank-you card after the Full purchase (pages/anki/danke.astro): .stamp, .title, .lead, the
-// numbered .steps and .actions (raised primary + paper secondary, as on /anki).
+// /anki/danke (docs/design/anki-danke-v1): .grid with .head, .note and .next on the left, the decorative .box (card
+// box with .card, two .sheet edges, .front and the .stamp) on the right. Below 48rem one column; of the box only the
+// stamp stays, above the heading.
 @include mx.component("anki-thanks") {
   :scope {
-    --_measure: 36rem; // one-off card width
-    --_stamp: 4.5rem; // one-off stamp size
-    --_stamp-ring: 5px; // postmark ring distance
+    --_box: 21.75rem; // SPEC D 348px
+    --_rule: 1px solid var(--color-warm-flashcard-edge);
+    --_stamp: 3rem; // SPEC D: 48px mobile
+    --_stamp-ring: 5px;
+    --_h1: 2.5rem;
+    --_h2: 1.75rem;
+    --_gap: calc(var(--space-8) + var(--space-2)); // SPEC: 40px, between two steps
+    --_edge-2: var(--space-5) var(--_gap) auto; // SPEC D: card box geometry
+    --_edge-1: 2.25rem var(--space-8) auto;
+    --_card: 3.125rem var(--space-6) auto;
+    --_rear: 12.25rem 0 0;
 
-    @include mx.paper-card;
-
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-5);
-    max-inline-size: var(--_measure);
-    margin: var(--space-12) auto;
-    padding: var(--space-8);
+    container: anki-thanks / inline-size;
+    max-inline-size: 65rem; // 1040px content width
+    margin-inline: auto;
+    padding-block: var(--space-4) calc(var(--space-12) + var(--space-2));
+    // Berlin draws the 1 like an I: digits come from Fira Sans.
+    font-family: var(--font-ziffern), var(--font-family-body);
   }
 
-  // Filled stamp with a dashed outer ring, like a postmark
+  h1,
+  h2 {
+    margin: 0;
+    font-family: var(--font-condensed);
+    font-weight: 800; // Fira 800, no weight token above bold
+    color: var(--color-text-strong);
+    text-transform: none;
+    text-wrap: balance;
+  }
+
+  h1 {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D: 40px / 56px, no token step
+    font-size: var(--_h1);
+    line-height: 1;
+  }
+
+  h2 {
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D: 28px / 36px, no token step
+    font-size: var(--_h2);
+    line-height: 1.05;
+    margin-block: var(--space-6) var(--space-4);
+  }
+
+  .lede {
+    margin: var(--space-3) 0 0;
+    max-inline-size: 32em;
+    text-wrap: pretty;
+  }
+
+  .grid {
+    display: grid;
+    margin-block-start: var(--space-4);
+  }
+
+  // Mobile: the stamp alone.
+  .box > :not(.stamp) {
+    display: none;
+  }
+
+  // Filled stamp with a dashed outer ring, like a postmark. It lands once on load.
   .stamp {
     display: grid;
     place-items: center;
     inline-size: var(--_stamp);
     aspect-ratio: 1;
-    margin: var(--space-1);
+    margin: var(--space-1) 0 var(--space-5) var(--space-2);
     border-radius: var(--radius-pill);
-    background: var(--color-accent-solid); // colour inventory R1
-    color: var(--color-text-on-accent); // colour inventory R3
-    outline: 2px dashed var(--color-text-accent); // colour inventory R17
+    background: var(--color-accent-solid);
+    color: var(--color-text-on-accent);
+    outline: 2px dashed var(--color-text-accent);
     outline-offset: var(--_stamp-ring);
     rotate: -6deg;
+
+    @include butler-mx.feature("motion") {
+      // stylelint-disable-next-line declaration-property-value-disallowed-list -- SPEC D: own timing, no token
+      animation: anki-thanks-stamp 320ms cubic-bezier(0.3, 1.3, 0.5, 1) 150ms backwards;
+    }
+
+    svg {
+      inline-size: 50%;
+      block-size: auto;
+    }
   }
 
-  .title {
-    margin: 0;
-    text-wrap: balance;
+  @keyframes anki-thanks-stamp {
+    from {
+      opacity: 0;
+      rotate: -18deg;
+      scale: 1.7;
+    }
   }
 
-  .lead {
-    margin: 0;
-    max-inline-size: 65ch;
-    text-wrap: pretty;
+  .note {
+    --anki-note-margin: var(--space-5);
   }
 
-  .steps {
+  .next {
+    --button-border-color: var(--color-border-card);
+    // stylelint-disable-next-line declaration-property-value-disallowed-list -- mock: 52px button, no token step
+    --button-min-block-size: 3.25rem;
+    --button-font-size: var(--font-size-base);
+
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
-    margin: 0;
-    padding-inline-start: var(--space-5);
-    max-inline-size: 65ch;
-
-    li {
-      padding-inline-start: var(--space-1);
-      text-wrap: pretty;
-    }
-
-    li::marker {
-      font-weight: var(--font-weight-bold);
-      color: var(--color-text-accent); // colour inventory R17
-    }
+    align-items: stretch;
+    gap: var(--space-2);
+    margin-block-start: var(--space-8);
   }
 
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    inline-size: 100%;
-    padding-block-start: var(--space-6);
-    border-block-start: 1px dashed var(--color-surface-inverse); // colour inventory R15, merged into R14
+  .learn {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    min-block-size: var(--size-tap-target);
+    font-weight: var(--font-weight-bold);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  @container anki-thanks (inline-size >= 48rem) {
+    h1 {
+      --_h1: 3.5rem;
+    }
+
+    h2 {
+      --_h2: var(--font-size-4xl);
+
+      margin-block: var(--_gap) var(--space-5);
+    }
+
+    .lede {
+      margin-block-start: var(--space-4);
+      font-size: var(--font-size-lg);
+    }
+
+    .grid {
+      --_stamp: 4.5rem;
+
+      grid-template-columns: minmax(0, 1fr) 23.75rem; // SPEC C 380px
+      grid-template-rows: auto auto 1fr;
+      column-gap: var(--space-16);
+      margin-block-start: var(--space-6);
+    }
+
+    .head {
+      grid-area: 1 / 1;
+    }
+
+    .next {
+      grid-area: 2 / 1;
+      flex-flow: row wrap;
+      align-items: center;
+      gap: var(--space-2) var(--space-3);
+      margin-block-start: var(--_gap);
+    }
+
+    .learn {
+      align-self: auto;
+      padding-inline: var(--space-3);
+    }
+
+    .box {
+      position: relative;
+      grid-area: 1 / 2 / -1 / 2;
+      align-self: start;
+      isolation: isolate;
+      block-size: var(--_box);
+      margin-block-start: var(--space-2);
+
+      > :not(.stamp) {
+        display: block;
+        position: absolute;
+      }
+    }
+
+    // Right of the list, below the box.
+    .note {
+      --anki-note-margin: calc(var(--_box) + var(--space-8) + var(--space-2));
+
+      grid-area: 1 / 2 / -1 / 2;
+      align-self: start;
+    }
+
+    .sheet,
+    .card {
+      block-size: 13.125rem; // SPEC D 210px
+      border: var(--_rule);
+      border-radius: var(--radius-sm);
+      background: var(--color-surface-field);
+    }
+
+    .sheet[data-depth="2"] {
+      inset: var(--_edge-2);
+    }
+
+    .sheet[data-depth="1"] {
+      inset: var(--_edge-1);
+    }
+
+    .box > .card {
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      inset: var(--_card);
+      padding-block-end: var(--space-8);
+      background: var(--color-warm-flashcard);
+
+      b {
+        padding-block-end: var(--space-1);
+        border-block-end: 2px dashed var(--color-accent-active);
+        font-size: 2.75rem; // stylelint-disable-line declaration-property-value-disallowed-list -- SPEC D
+        line-height: 1.15;
+        color: var(--color-text-strong);
+      }
+    }
+
+    .rear {
+      inset: var(--_rear);
+      border-radius: var(--radius-sm);
+      background: var(--color-surface-tint);
+      z-index: -1; // stylelint-disable-line declaration-property-value-disallowed-list -- inside the isolated box
+    }
+
+    .box > .front {
+      display: grid;
+      place-items: center;
+      inset: auto var(--space-1) 0;
+      block-size: 7.25rem; // SPEC D 116px
+      border: var(--_rule);
+      border-block-start-width: 3px;
+      border-radius: 0 0 var(--radius-xs) var(--radius-xs);
+      background: var(--color-surface-field);
+
+      span {
+        padding: var(--space-2) var(--space-4);
+        border: var(--_rule);
+        border-radius: var(--radius-xs);
+        background: var(--color-warm-flashcard);
+        color: var(--color-text-strong);
+      }
+    }
+
+    .box > .stamp {
+      position: absolute;
+      inset: var(--space-3) var(--space-1) auto auto;
+      margin: 0;
+    }
   }
 }

@@ -453,6 +453,12 @@ export default defineConfig({
         access: "public",
         optional: true,
       }),
+      // Polar customer portal (https://polar.sh/<org>/portal), linked on /anki/danke. Unset: no link.
+      ANKI_DECK_PORTAL_URL: envField.string({
+        context: "client",
+        access: "public",
+        optional: true,
+      }),
       // Polar organization access token, used server-side to fetch the live Full-deck
       // price. Unset until the token is created in the Polar dashboard.
       POLAR_PRICE_TOKEN: envField.string({

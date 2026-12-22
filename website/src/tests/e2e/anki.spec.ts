@@ -152,7 +152,7 @@ test.describe("mobile", () => {
     // Links inside running text are exempt (SPEC A).
     const small = await page
       .locator(".c-anki-page, .c-footer-callout")
-      .locator("button, summary, a:not(p a):not(.c-breadcrumbs a):not(nav a)")
+      .locator("button, summary, a:not(p a)")
       .evaluateAll((els) =>
         els
           .filter((el) => el.getBoundingClientRect().height < 44)
