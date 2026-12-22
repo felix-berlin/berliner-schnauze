@@ -96,10 +96,12 @@ import BonRound from "@components/games/BonRound.vue";
 import BerlinerBaer from "@components/kalle/BerlinerBaer.vue";
 import { fetchLeaderboard } from "@services/bonLeaderboardApi";
 import { trackEvent } from "@utils/analytics";
+import { placeAhead } from "@utils/bonAhead";
 import { buildShareUrl } from "@utils/bonShare";
+import { refAutoReset } from "@vueuse/core";
 import { ANONYM, cleanName } from "payload-app/bon-names";
 import ShareIcon from "virtual:icons/lucide/share";
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 
 const props = defineProps<{
   result?: FinishResult;
@@ -115,9 +117,8 @@ const props = defineProps<{
 const emit = defineEmits<{ restart: []; retryFinish: [] }>();
 
 // A rename on this page wins over the prop until the parent hands the same name down.
-const renamed = ref<string>();
 const shownName = computed(() => {
-  const name = (renamed.value ?? props.playerName).trim();
+  const name = props.playerName.trim();
   return name ? cleanName(name) : "";
 });
 
@@ -172,11 +173,10 @@ const placement = computed(() => {
       text: `Es zählt deine beste Runde der Woche, und die hatte ${mine.value!.score} Punkte.`,
       title,
     };
-  const ahead = around.value?.find((e) => e.rank === rank.value! - 1);
-  const missing = ahead ? ahead.score - mine.value!.score + 1 : 0;
+  const ahead = placeAhead(around.value, rank.value!, mine.value!.score);
   return {
     text: ahead
-      ? `von ${total}, noch ${missing} ${missing === 1 ? "Punkt" : "Punkte"} bis Platz ${ahead.rank}`
+      ? `von ${total}, noch ${ahead.missing} ${ahead.missing === 1 ? "Punkt" : "Punkte"} bis Platz ${ahead.rank}`
       : `von ${total}, besser jeht’s nich`,
     title,
   };
@@ -185,7 +185,6 @@ const placement = computed(() => {
 // Latest request wins: a slow first reply must not bring the old name back after a rename.
 let aroundRequest = 0;
 function onSaved(saved: PlayerName) {
-  renamed.value = saved.name === ANONYM ? "" : saved.name;
   // The own row shows the name at once; the neighbours are fetched again.
   around.value = around.value?.map((e) =>
     e.isMe ? { ...e, name: saved.name, tag: saved.name === ANONYM ? saved.tag : undefined } : e,
@@ -204,10 +203,8 @@ async function loadAround() {
   }
 }
 
-const copied = ref(false);
+const copied = refAutoReset(false, 2000);
 const shareFailed = ref(false);
-let copyTimer: ReturnType<typeof setTimeout> | undefined;
-onBeforeUnmount(() => clearTimeout(copyTimer));
 
 async function share() {
   trackEvent("Game", "Result Shared", "berliner-oder-nicht");
@@ -229,8 +226,6 @@ async function share() {
     else {
       await navigator.clipboard.writeText(text);
       copied.value = true;
-      clearTimeout(copyTimer);
-      copyTimer = setTimeout(() => (copied.value = false), 2000);
     }
   } catch (error) {
     // A dismissed share sheet is no failure; a blocked clipboard is.

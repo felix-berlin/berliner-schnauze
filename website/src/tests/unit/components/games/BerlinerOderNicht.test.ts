@@ -20,7 +20,6 @@ const phase = ref("intro");
 const card = ref<{ id: string; word: string } | null>(null);
 const last = ref<Record<string, unknown> | null>(null);
 const lives = ref(3);
-const stack = ref(1);
 const history = ref<Record<string, unknown>[]>([]);
 const endedEarly = ref(false);
 const finishing = ref(false);
@@ -45,14 +44,12 @@ vi.mock("@composables/useBon", () => ({
     history,
     last,
     lives,
-    multiplier: ref(1),
     phase,
     previousHighScore,
     result: ref({ rank: 3 }),
     retry: mockRetry,
     retryFinish: vi.fn(),
     score: ref(0),
-    stack,
     start: mockStart,
     streak: ref(0),
     tag: ref("K7QX"),
@@ -86,10 +83,10 @@ vi.mock("@components/games/BonFeedback.vue", () => ({
 }));
 vi.mock("@components/games/BonCard.vue", () => ({
   default: {
-    emits: ["answer", "asking", "end", "retry"],
+    emits: ["answer", "update:asking", "end", "retry"],
     props: ["word", "showSwipeHint", "locked", "state", "number", "error"],
     template:
-      "<div><slot /><button class='mock-card' :data-state='state' :data-n='number' @click=\"$emit('answer', true)\">{{ word }}</button><b class='mock-hint'>{{ showSwipeHint }}</b><i class='mock-ask' @click=\"$emit('asking', true)\" /><i class='mock-end' @click=\"$emit('end')\" /><i class='mock-retry' @click=\"$emit('retry')\" /></div>",
+      "<div><slot /><button class='mock-card' :data-state='state' :data-n='number' @click=\"$emit('answer', true)\">{{ word }}</button><b class='mock-hint'>{{ showSwipeHint }}</b><i class='mock-ask' @click=\"$emit('update:asking', true)\" /><i class='mock-end' @click=\"$emit('end')\" /><i class='mock-retry' @click=\"$emit('retry')\" /></div>",
   },
 }));
 
@@ -105,7 +102,6 @@ describe("BerlinerOderNicht", () => {
     card.value = null;
     last.value = null;
     lives.value = 3;
-    stack.value = 1;
     history.value = [];
     endedEarly.value = false;
     error.value = undefined;

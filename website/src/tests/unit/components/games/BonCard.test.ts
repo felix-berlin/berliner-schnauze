@@ -151,7 +151,7 @@ describe("BonCard.vue", () => {
       expect(wrapper.get("[role=alertdialog]").text()).toContain(
         "Aufhören? Dann zählt die Runde nicht für die Rangliste.",
       );
-      expect(wrapper.emitted("asking")).toEqual([[true]]);
+      expect(wrapper.emitted("update:asking")).toEqual([[true]]);
       expect(wrapper.emitted("end")).toBeUndefined();
       expect(document.activeElement).toBe(button(wrapper, "Weiterspielen").element);
     });
@@ -169,7 +169,7 @@ describe("BonCard.vue", () => {
       await nextTick();
       await nextTick();
       expect(wrapper.find("[role=alertdialog]").exists()).toBe(false);
-      expect(wrapper.emitted("asking")).toEqual([[true], [false]]);
+      expect(wrapper.emitted("update:asking")).toEqual([[true], [false]]);
       expect(wrapper.emitted("end")).toBeUndefined();
       expect(document.activeElement).toBe(wrapper.find("button.c-textlink").element);
     });

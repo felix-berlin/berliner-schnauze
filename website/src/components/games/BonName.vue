@@ -1,6 +1,6 @@
 <template>
   <p v-if="known && !editing" class="c-bon-name">
-    <span>Du spielst als <b class="name">{{ label }}</b>.</span>
+    <span>Du spielst als <b class="name">{{ shown.name }}</b>.</span>
     <button ref="link" class="c-textlink" type="button" aria-expanded="false" @click="edit">
       Ändern
     </button>
@@ -80,7 +80,6 @@ watch(
 );
 // „Anonym“ is no name yet: the field stands open for it.
 const known = computed(() => Boolean(shown.value.name) && shown.value.name !== ANONYM);
-const label = computed(() => shown.value.name);
 
 const editing = ref(false);
 const draft = ref("");

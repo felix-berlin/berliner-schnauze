@@ -113,6 +113,8 @@ describe("BonResult", () => {
       await flushPromises();
       vi.mocked(fetchLeaderboard).mockClear();
       wrapper.findComponent({ name: "BonName" }).vm.$emit("saved", { name: "Kalle", tag: "K7QX" });
+      // BonName stores the name before it emits; the parent passes it back down.
+      await wrapper.setProps({ playerName: "Kalle" });
       await flushPromises();
       expect(wrapper.findComponent({ name: "BonName" }).props("name")).toBe("Kalle");
       expect(fetchLeaderboard).toHaveBeenCalledWith("week", 0, 0);

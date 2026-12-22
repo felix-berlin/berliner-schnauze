@@ -283,7 +283,6 @@ describe("4 success", () => {
     expect(done.text()).toContain("Dein Name und deine Ergebnisse sind jetzt auch hier.");
     expect(done.text()).toContain("Dein Rekord: 200 Punkte.");
     expect(document.activeElement).toBe(done.element);
-    expect(w.emitted("redeemed")).toHaveLength(1);
     w.unmount();
   });
 

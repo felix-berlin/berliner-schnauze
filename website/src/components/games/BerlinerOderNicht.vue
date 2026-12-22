@@ -29,7 +29,7 @@
           :last-life="lives === 0"
           :error="error"
           @answer="onAnswer"
-          @asking="(open) => (asking = open)"
+          v-model:asking="asking"
           @end="onEnd"
           @retry="retry"
         >

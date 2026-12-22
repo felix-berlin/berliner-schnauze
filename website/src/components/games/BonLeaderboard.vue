@@ -185,6 +185,7 @@ import BonName from "@components/games/BonName.vue";
 import BonRedeem from "@components/games/BonRedeem.vue";
 import { fetchLeaderboard, reportName } from "@services/bonLeaderboardApi";
 import { fetchPlayerName, type PlayerName } from "@services/bonPlayerApi.ts";
+import { placeAhead } from "@utils/bonAhead";
 import { navigationSettled, vt } from "@utils/viewTransition";
 import {
   useIntersectionObserver,
@@ -236,10 +237,8 @@ const totalLabel = computed(() => {
 });
 const toNext = computed(() => {
   const mine = me.value;
-  const ahead = mine?.around.find((e) => e.rank === mine.rank - 1);
-  return mine && ahead
-    ? `Noch ${fmt(ahead.score - mine.score + 1)} bis Platz ${ahead.rank}.`
-    : "Besser jeht’s nich.";
+  const ahead = mine && placeAhead(mine.around, mine.rank, mine.score);
+  return ahead ? `Noch ${fmt(ahead.missing)} bis Platz ${ahead.rank}.` : "Besser jeht’s nich.";
 });
 // Not in this period's list yet: the box about playing comes first on mobile.
 const unplayed = computed(() => status.value === "ready" && !me.value && entries.value.length > 0);

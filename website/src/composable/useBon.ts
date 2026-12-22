@@ -49,7 +49,6 @@ export function useBon() {
   const multiplier = computed(() => computeMultiplier(streak.value));
   const card = ref<PublicCard | null>(null);
   const cardInStack = ref(0);
-  const stack = ref(0);
   const history = ref<RoundEntry[]>([]);
   const last = computed(() => history.value.at(-1) ?? null);
   const result = ref<FinishResult | undefined>();
@@ -138,7 +137,6 @@ export function useBon() {
       token = run.token;
       tag.value = run.tag;
       cards = run.cards;
-      stack.value = 1;
       showCard(1);
       trackEvent("Game", "Game Started", LABEL);
     } catch (e) {
@@ -231,6 +229,7 @@ export function useBon() {
     } catch (e) {
       if (g !== gen) return;
       // 409 on a retry: the first call got through and only its reply was lost.
+      // shortcut: the server answers „still running“ the same way; make finish idempotent to tell them apart.
       if (finishError.value && (e as { status?: number }).status === 409) {
         finishError.value = undefined;
         return;
@@ -269,7 +268,6 @@ export function useBon() {
     if (!upcoming) return fail(start, new Error("empty stack"));
     cards = upcoming;
     upcoming = prefetch = undefined;
-    stack.value++;
     showCard(1);
   }
 
@@ -308,14 +306,12 @@ export function useBon() {
     history,
     last,
     lives,
-    multiplier,
     phase,
     previousHighScore,
     result,
     retry,
     retryFinish,
     score,
-    stack,
     start,
     streak,
     tag,

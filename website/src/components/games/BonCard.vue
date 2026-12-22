@@ -70,19 +70,13 @@
     <p class="how">{{ how }}</p>
 
     <div class="end">
-      <div
-        v-if="asking"
-        class="ask"
-        role="alertdialog"
-        aria-labelledby="bon-ask"
-        @keydown.esc.stop="close"
-      >
+      <div v-if="asking" class="ask" role="alertdialog" aria-labelledby="bon-ask">
         <p id="bon-ask"><b>Aufhören?</b> Dann zählt die Runde nicht für die Rangliste.</p>
         <span class="ask-actions">
           <button ref="stay" class="c-button" data-variant="lg" type="button" @click="close">
             Weiterspielen
           </button>
-          <button class="c-textlink" type="button" @click="confirmEnd">Runde beenden</button>
+          <button class="c-textlink" type="button" @click="emit('end')">Runde beenden</button>
         </span>
       </div>
       <button v-else ref="endLink" class="c-textlink" type="button" @click="askEnd">
@@ -120,7 +114,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   answer: [real: boolean];
-  asking: [open: boolean];
   end: [];
   retry: [];
 }>();
@@ -149,26 +142,20 @@ const how = computed(() => {
   return coarse.value ? "Wischen geht auch." : "Die Pfeiltasten gehen auch.";
 });
 
-const asking = ref(false);
+/** Owned by the parent, which also holds the feedback and the keys while it is open. */
+const asking = defineModel<boolean>("asking", { default: false });
 const stay = ref<HTMLButtonElement>();
 const endLink = ref<HTMLButtonElement>();
 
 async function askEnd() {
   if (!props.answered) return emit("end");
   asking.value = true;
-  emit("asking", true);
   await nextTick();
   stay.value?.focus();
 }
 
-function confirmEnd() {
-  asking.value = false;
-  emit("end");
-}
-
 async function close() {
   asking.value = false;
-  emit("asking", false);
   await nextTick();
   endLink.value?.focus();
 }

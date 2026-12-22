@@ -28,22 +28,7 @@
     margin-block-end: var(--space-5);
   }
 
-  .edge {
-    position: absolute;
-    // stylelint-disable-next-line declaration-property-value-disallowed-list -- stacking inside the isolated card, no layer token step
-    z-index: -1;
-    background: var(--color-surface-field);
-
-    @include mx.flashcard-outline;
-
-    &[data-depth="1"] {
-      inset: var(--space-3) var(--_edge) calc(-1 * var(--_step));
-    }
-
-    &[data-depth="2"] {
-      inset: var(--space-3) calc(2 * var(--_edge)) calc(-2 * var(--_step));
-    }
-  }
+  @include mx.flashcard-stack;
 
   .slot {
     --bon-feedback-min-block-size: var(--_height);
@@ -142,23 +127,7 @@
     }
   }
 
-  .swipe-hint {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    padding-block-end: var(--space-4);
-    pointer-events: none;
-  }
-
-  .swipe-hint-icon {
-    color: var(--color-warm-muted);
-
-    @include butler-mx.feature("motion") {
-      animation: c-bon-swipe-gesture var(--_hint) linear var(--_hint-delay) both;
-    }
-  }
+  @include mx.flashcard-swipe-hint;
 
   .how {
     margin: 0;

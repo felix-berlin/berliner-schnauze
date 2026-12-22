@@ -155,8 +155,8 @@ import WarnIcon from "virtual:icons/lucide/triangle-alert";
 import { computed, nextTick, onMounted, ref, useId } from "vue";
 
 const props = defineProps<{ mode?: "none" | "redeem" }>();
-/** `play`: „Los jeht’s“ after a redeemed code; `redeemed`: the browser now is that player. */
-const emit = defineEmits<{ close: []; play: []; redeemed: [] }>();
+/** `play`: „Los jeht’s“ after a redeemed code. */
+const emit = defineEmits<{ close: []; play: [] }>();
 
 const state = ref<"none" | "code" | "redeem" | "success">(
   props.mode === "redeem" ? "redeem" : "none",
@@ -267,7 +267,6 @@ async function redeem(value: string) {
     bestScore.value = stats.gamesPlayed > 0 ? stats.highScore : 0;
     state.value = "success";
     status.value = title.value;
-    emit("redeemed");
     void focusOn("[data-test=done]");
   } catch (e) {
     const httpStatus = (e as { status?: number }).status;

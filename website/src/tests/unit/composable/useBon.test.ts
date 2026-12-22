@@ -73,7 +73,6 @@ describe("useBon", () => {
     const bon = await started();
     expect(bon.phase.value).toBe("play");
     expect(bon.cardInStack.value).toBe(1);
-    expect(bon.stack.value).toBe(1);
     expect(bon.card.value).toEqual({ id: "0", word: "W0" });
     expect(bon.previousHighScore.value).toBe(77);
     expect(trackEvent).toHaveBeenCalledWith("Game", "Game Started", "berliner-oder-nicht");
@@ -120,7 +119,7 @@ describe("useBon", () => {
     await play(bon, 1); // card 15
     await play(bon, 6); // quick answers through card 20
     expect(api.nextCards).toHaveBeenCalledTimes(1);
-    expect(bon.stack.value).toBe(2);
+    expect(bon.card.value?.word).toBe("W20"); // first card of the second deal
     expect(bon.cardInStack.value).toBe(1);
     expect(bon.card.value?.id).toBe("20");
     expect(bon.phase.value).toBe("play");
@@ -138,7 +137,7 @@ describe("useBon", () => {
     release(stack(20));
     await advancing;
     expect(bon.phase.value).toBe("play");
-    expect(bon.stack.value).toBe(2);
+    expect(bon.card.value?.word).toBe("W20"); // first card of the second deal
     expect(api.nextCards).toHaveBeenCalledTimes(2);
   });
 
@@ -170,7 +169,7 @@ describe("useBon", () => {
     vi.mocked(api.nextCards).mockResolvedValue(stack(20));
     bon.retry();
     await vi.waitFor(() => expect(bon.phase.value).toBe("play"));
-    expect(bon.stack.value).toBe(2);
+    expect(bon.card.value?.word).toBe("W20"); // first card of the second deal
   });
 
   it("a failed start can be retried", async () => {
@@ -278,7 +277,7 @@ describe("useBon", () => {
     bon.retry();
     await vi.waitFor(() => expect(bon.phase.value).toBe("play"));
     expect(api.nextCards).toHaveBeenCalledTimes(3);
-    expect(bon.stack.value).toBe(2);
+    expect(bon.card.value?.word).toBe("W20"); // first card of the second deal
   });
 
   it("a failed restart cannot finish the previous game", async () => {
