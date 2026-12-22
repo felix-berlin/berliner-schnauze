@@ -48,16 +48,17 @@ const open = async (page: Page, path = WORD, width = 1280) => {
       await new Promise((r) => setTimeout(r, 80));
     }
   });
-  const left = page.locator("astro-island[ssr]");
-  for (let n = await left.count(); n > 0; n = await left.count()) {
-    // The island may hydrate between count() and the scroll: the locator would then wait for an element that is gone
-    // until the test times out. A short timeout is enough, the poll below decides whether anything hydrated.
-    await left
-      .first()
-      .scrollIntoViewIfNeeded({ timeout: 2000 })
-      .catch(() => {});
-    await expect.poll(() => left.count()).toBeLessThan(n);
-  }
+  // WebKit can miss the visibility callback of a short island: visit what is left one by one. Scroll the island's
+  // child: the astro-island itself is display: contents and has no box to scroll to.
+  await page.evaluate(async () => {
+    for (const island of document.querySelectorAll("astro-island[ssr]")) {
+      (island.firstElementChild ?? island).scrollIntoView({ behavior: "instant", block: "center" });
+      // Stay until it hydrated: an observer callback that arrives after scrolling on never fires again.
+      for (let i = 0; i < 60 && island.hasAttribute("ssr"); i++)
+        await new Promise((r) => setTimeout(r, 50));
+    }
+  });
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
   await page.evaluate(() => window.scrollTo({ behavior: "instant", top: 0 }));
 };
 
