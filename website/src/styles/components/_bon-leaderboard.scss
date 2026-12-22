@@ -31,13 +31,7 @@
   }
 
   .title {
-    --_size: 2.5rem; // SPEC D: H1 mobile
-
-    margin: 0;
-    color: var(--color-text-strong);
-    font-size: var(--_size);
-
-    @include mx.display-heading;
+    @include mx.page-title;
   }
 
   .lead {
@@ -65,26 +59,12 @@
   }
 
   .row {
-    display: grid;
-    grid-template-columns: 2.75rem minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-3);
-    min-block-size: 3.5rem;
-    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
-    border-block-end: 1px solid var(--color-border-card);
-    border-inline-start: var(--_stripe) solid transparent;
-    color: var(--color-text-strong);
+    @include mx.rank-row;
 
     &[data-kind="head"] {
       min-block-size: 2.5rem;
       font-size: var(--font-size-sm);
       color: var(--color-warm-muted);
-    }
-
-    &[aria-current="true"] {
-      background: var(--color-warm-sheet);
-      border-inline-start: var(--_stripe) solid var(--color-accent-solid);
-      view-transition-name: bon-me;
     }
   }
 

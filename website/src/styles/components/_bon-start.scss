@@ -25,13 +25,7 @@
   }
 
   .title {
-    --_size: 2.5rem; // SPEC D: H1 mobile
-
-    margin: 0;
-    color: var(--color-text-strong);
-    font-size: var(--_size);
-
-    @include mx.display-heading;
+    @include mx.page-title;
   }
 
   .lead {

@@ -13,22 +13,7 @@
   }
 
   .row {
-    display: grid;
-    grid-template-columns: 2.75rem minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-3);
-    min-block-size: 3.5rem;
-    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
-    border-block-end: 1px solid var(--color-border-card);
-    border-inline-start: var(--_stripe) solid transparent;
-    color: var(--color-text-strong);
-
-    &[aria-current="true"] {
-      background: var(--color-warm-sheet);
-      border-inline-start: var(--_stripe) solid var(--color-accent-solid);
-      // The own row morphs into its row on the leaderboard (docs/design/bon/SPEC.md §13).
-      view-transition-name: bon-me;
-    }
+    @include mx.rank-row;
   }
 
   .rank {

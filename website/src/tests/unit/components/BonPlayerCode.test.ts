@@ -321,15 +321,15 @@ describe("4b somebody plays here already", () => {
     expect(w.get("[data-test=playing-as]").text()).toBe(warning("Ede"));
   });
 
-  it("stays quiet without a player and when the lookup fails", async () => {
+  it("stays quiet without a player, and warns in general terms when the lookup fails", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     api.fetchPlayerName.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("down"));
-    for (let i = 0; i < 2; i++) {
-      const w = mount(BonPlayerCode, { props: { mode: "redeem" } });
-      await flushPromises();
-      expect(w.find("[data-test=playing-as]").exists()).toBe(false);
-      expect(w.find("input").exists()).toBe(true);
-    }
+    const quiet = mount(BonPlayerCode, { props: { mode: "redeem" } });
+    await flushPromises();
+    expect(quiet.find("[data-test=playing-as]").exists()).toBe(false);
+    const failed = mount(BonPlayerCode, { props: { mode: "redeem" } });
+    await flushPromises();
+    expect(failed.get("[data-test=playing-as]").text()).toContain("Falls hier schon jemand spielt");
   });
 });
 

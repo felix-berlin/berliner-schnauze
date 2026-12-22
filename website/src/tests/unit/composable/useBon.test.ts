@@ -315,15 +315,17 @@ describe("useBon", () => {
     expect(bon.finishError.value).toBeUndefined();
   });
 
-  it("sends one save at a time and reads a 409 on the retry as stored", async () => {
+  it("sends one save at a time; a 409 (still running) stays retryable until the result comes", async () => {
     vi.mocked(api.finishRun)
       .mockRejectedValueOnce(Object.assign(new Error("weg"), { status: 502 }))
-      .mockRejectedValue(Object.assign(new Error("schon jewertet"), { status: 409 }));
+      .mockRejectedValueOnce(Object.assign(new Error("läuft"), { status: 409 }));
     const bon = await started();
     await lose(bon);
     await Promise.all([bon.retryFinish(), bon.retryFinish()]);
     expect(api.finishRun).toHaveBeenCalledTimes(2);
-    expect(bon.finishError.value).toBeUndefined();
+    expect(bon.finishError.value?.retryable).toBe(true);
+    await bon.retryFinish();
+    expect(bon.result.value).toEqual(FINISH);
   });
 
   it("end() while new cards load ends the run, and the late cards are not shown", async () => {

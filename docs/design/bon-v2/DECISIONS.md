@@ -23,6 +23,9 @@ Decided by Felix on 2026-12-22. Where this file and `SPEC.md` differ, this file 
 
 - The trial card on the start plays the existing how-to-play hint of a run's first card (wiggle and swiping hand, 3 s, gone on first touch, none with reduced motion).
 - The mock screenshots (`assets/`, named in SPEC and PROMPT) are not kept in the repo.
+- `POST /api/bon/finish` is idempotent (asked for after the review, although the rebuild left endpoints alone): a lost reply no longer costs the result.
+- A failed „who plays here“ lookup warns: „Falls hier schon jemand spielt, hol dir vorher den Code dafür.“
+- BON requests give up after 15 s and can be retried.
 
 ## Pull requests
 

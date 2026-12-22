@@ -74,6 +74,9 @@
         Hier spielt schon {{ playingAs }}. Hol dir vorher dessen Code, sonst kommst du nicht mehr an
         die Ergebnisse.
       </p>
+      <p v-else-if="lookupFailed" data-test="playing-as">
+        Falls hier schon jemand spielt, hol dir vorher den Code dafür.
+      </p>
       <p v-if="fromLink">Der Code kommt aus einem Link. Löse ihn nur ein, wenn es deiner ist.</p>
       <label :for="`${uid}-input`" class="label">Spielercode</label>
       <input
@@ -178,6 +181,7 @@ const welcomeName = ref("");
 const bestScore = ref(0);
 // Who plays here already: redeeming swaps the browser to the other player.
 const playingAs = ref("");
+const lookupFailed = ref(false);
 
 const title = computed(() => {
   if (state.value === "code") return "Dein Spielercode";
@@ -204,8 +208,9 @@ function clearError() {
   wrong.value = false;
 }
 
-// Only a player with stored results answers; without one (404) or offline there is nothing to warn about.
+// Only a player with stored results answers, a 404 means none. A failed lookup warns in general terms.
 async function loadPlayingAs() {
+  lookupFailed.value = false;
   try {
     const player = await fetchPlayerName();
     if (!player) return;
@@ -213,6 +218,7 @@ async function loadPlayingAs() {
       player.name === ANONYM && player.tag ? `${ANONYM} #${player.tag}` : player.name;
   } catch (e) {
     console.warn("[bon] own name not loaded:", e);
+    lookupFailed.value = true;
   }
 }
 

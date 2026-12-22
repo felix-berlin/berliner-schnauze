@@ -712,14 +712,19 @@ describe("POST /api/bon/finish", () => {
     expect(await (await playedGame(2)).json()).toMatchObject({ rank: 1, totalPlayers: 1 });
   });
 
-  it("the same token finished twice: the second is refused, one row ranked", async () => {
+  it("the same token finished twice: the second gets the stored result, one row ranked", async () => {
     const { token } = await newGame("v-1");
     await play(token, 4);
     later(60_000);
     db.api.update.mockClear();
     const body = { token };
-    expect((await finish(body, "v-1")).status).toBe(200);
-    expect((await finish(body, "v-1")).status).toBe(409);
+    const first = await (await finish(body, "v-1")).json();
+    db.api.update.mockClear();
+    const again = await finish({ ...body, playerName: "Anders" }, "v-1");
+    expect(again.status).toBe(200);
+    expect(await again.json()).toEqual(first);
+    expect(db.api.update).not.toHaveBeenCalled();
+    expect((await finish(body, "v-2")).status).toBe(404);
     expect(
       (await db.api.count({ collection: "bon-games", where: { status: { equals: "finished" } } }))
         .totalDocs,
@@ -761,7 +766,7 @@ describe("POST /api/bon/finish", () => {
     release();
     expect((await first).status).toBe(200);
     expect(db.api.update).toHaveBeenCalledOnce();
-    expect((await finish(body, "v-1")).status).toBe(409); // released, now refused by status
+    expect((await finish(body, "v-1")).status).toBe(200); // released, now answered from the row
   });
 
   it("404 for a token started by another visitor cookie, or an unknown token", async () => {

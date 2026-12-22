@@ -157,8 +157,12 @@ test.describe("Berliner oder nicht (/games/berliner-oder-nicht)", () => {
     // least, so the round is still running for the question below.
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.waitForTimeout(400);
+    // Nothing below the card moves between question and feedback (SPEC N8).
+    const answers = page.locator(".c-bon-card .answers");
+    const before = await answers.boundingBox();
     await page.getByRole("button", { name: /^Ja Berlinerisch/ }).click();
     await expect(feedback(page)).toBeVisible();
+    expect((await answers.boundingBox())!.y).toBeCloseTo(before!.y, 0);
     await expect(page.locator(".c-bon-feedback .ghost")).toBeHidden();
     expect(
       await page.evaluate(() => document.documentElement.matches(":active-view-transition")),

@@ -228,13 +228,9 @@ export function useBon() {
       finishError.value = undefined;
     } catch (e) {
       if (g !== gen) return;
-      // 409 on a retry: the first call got through and only its reply was lost.
-      // shortcut: the server answers „still running“ the same way; make finish idempotent to tell them apart.
-      if (finishError.value && (e as { status?: number }).status === 409) {
-        finishError.value = undefined;
-        return;
-      }
       finishError.value = toBonError(e);
+      // Finish answers a stored run again, so its 409 only means the first call is still running.
+      if ((e as { status?: number }).status === 409) finishError.value.retryable = true;
       trackEvent("Game", "Finish Failed", LABEL, (e as { status?: number }).status ?? 0);
     } finally {
       if (g === gen) saving = false;

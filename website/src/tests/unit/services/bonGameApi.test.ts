@@ -13,7 +13,10 @@ describe("bonGameApi", () => {
   it("startRun posts without a body", async () => {
     const f = respond({ cards: [], token: "t" });
     expect(await startRun()).toEqual({ cards: [], token: "t" });
-    expect(f).toHaveBeenCalledWith("/api/bon/start", { method: "POST" });
+    expect(f).toHaveBeenCalledWith("/api/bon/start", {
+      method: "POST",
+      signal: expect.any(AbortSignal),
+    });
   });
 
   it("nextCards unwraps cards", async () => {
