@@ -90,8 +90,9 @@ function withLetters(hits: RankedHit[]): ListRow[] {
   return rows;
 }
 
+/** `db` is only needed for a query, where its scores order the hits within a tier. */
 export async function runSearch(
-  db: WordDb,
+  db: WordDb | undefined,
   entries: SearchEntry[],
   s: SearchState,
   ctx: SearchContext,
@@ -116,6 +117,7 @@ export async function runSearch(
   }
 
   // Orama only supplies scores for tie-breaking; membership comes from the tiers.
+  if (!db) throw new Error("runSearch: a query needs the word db");
   const { hits: found } = await search(db, { ...FULL_TEXT, limit: entries.length, term: q });
   const scores = new Map(
     found.map((h) => [(h.document as unknown as SearchEntry).slug, h.score] as const),

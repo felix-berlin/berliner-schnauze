@@ -184,4 +184,13 @@ describe("middleware", () => {
     const other = { "x-forwarded-for": "6.6.6.6, 203.0.113.10" };
     expect((await run(page, "/og/a.png", { headers: other })).status).toBe(200);
   });
+
+  it("limits /wort with a query, but not the plain list", async () => {
+    const page = vi.fn(async () => new Response("ok"));
+    const headers = { "x-forwarded-for": "203.0.113.11" };
+    for (let i = 0; i < 120; i++) await run(page, "/wort?q=kiez", { headers });
+    expect(page).toHaveBeenCalledTimes(120);
+    expect((await run(page, "/wort?q=kiez", { headers })).status).toBe(429);
+    expect((await run(page, "/wort", { headers })).status).toBe(200);
+  });
 });

@@ -1,23 +1,33 @@
-import { describe, expect, it, vi } from "vitest";
+import type { SearchEntry } from "@lib/search/types";
 
-const { buildWordDb, getSearchIndexEntries } = vi.hoisted(() => ({
-  buildWordDb: vi.fn(),
-  getSearchIndexEntries: vi.fn(),
-}));
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { buildWordDb } = vi.hoisted(() => ({ buildWordDb: vi.fn() }));
 vi.mock("@services/wordSearchDb.ts", () => ({ buildWordDb }));
-vi.mock("@/pages/api/search/index.json.ts", () => ({ getSearchIndexEntries }));
 
 import { getServerWordDb } from "@services/serverWordDb.ts";
 
-describe("getServerWordDb", () => {
-  it("builds the db from the search index entries and memoizes it", async () => {
-    const entries = [{ slug: "aal" }];
-    getSearchIndexEntries.mockResolvedValue(entries);
-    buildWordDb.mockResolvedValue("db");
+const entries = () => [{ slug: "aal" }] as SearchEntry[];
 
-    expect(await getServerWordDb()).toEqual({ db: "db", entries });
-    await getServerWordDb();
+describe("getServerWordDb", () => {
+  beforeEach(() => buildWordDb.mockReset());
+
+  it("builds once per entries array, also for callers at the same time, and again for a new array", async () => {
+    buildWordDb.mockResolvedValueOnce("db1").mockResolvedValueOnce("db2");
+    const list = entries();
+    expect(await Promise.all([getServerWordDb(list), getServerWordDb(list)])).toEqual([
+      "db1",
+      "db1",
+    ]);
+    expect(await getServerWordDb(list)).toBe("db1");
     expect(buildWordDb).toHaveBeenCalledOnce();
-    expect(buildWordDb).toHaveBeenCalledWith(entries);
+    expect(await getServerWordDb(entries())).toBe("db2");
+  });
+
+  it("retries after a failed build", async () => {
+    buildWordDb.mockRejectedValueOnce(new Error("broken")).mockResolvedValueOnce("db");
+    const list = entries();
+    await expect(getServerWordDb(list)).rejects.toThrow("broken");
+    expect(await getServerWordDb(list)).toBe("db");
   });
 });

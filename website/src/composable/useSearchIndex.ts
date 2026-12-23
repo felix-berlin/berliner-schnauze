@@ -2,6 +2,7 @@ import type { SearchState } from "@lib/search/state";
 import type { SearchEntry } from "@lib/search/types";
 import type { WordDb } from "@services/wordSearchDb";
 
+import { prepareRanking } from "@lib/search/rank";
 import { semanticCandidates } from "@lib/search/run";
 import { fetchSearchIndex } from "@services/searchIndex.ts";
 import { getWordDb } from "@services/wordSearchDb";
@@ -14,21 +15,30 @@ type SearchIndex = { db: WordDb; entries: SearchEntry[] };
 /**
  * The word index for the search page and the header quick search (single-flight underneath).
  * `onReady` runs after every successful load; a failed load sets `loadError` and retries once back online.
+ * `onEntries` runs earlier, once the words are there: lists without a query need no full-text index, which takes a
+ * phone over a second more.
  */
-export function useSearchIndex(onReady: () => void) {
+export function useSearchIndex(onReady: () => void, onEntries?: () => void) {
+  const entries = shallowRef<SearchEntry[]>();
   const index = shallowRef<SearchIndex>();
   const ready = computed(() => !!index.value);
   const loadError = ref(false);
   const online = useOnline();
   let loading: Promise<unknown> | undefined;
 
+  async function fill() {
+    const words = (await fetchSearchIndex()) as SearchEntry[];
+    entries.value = words;
+    onEntries?.();
+    const { db } = await getWordDb();
+    await prepareRanking(words);
+    index.value = { db, entries: words };
+  }
+
   async function load() {
     loadError.value = false;
     try {
-      const pending = Promise.all([fetchSearchIndex(), getWordDb()]);
-      loading = pending;
-      const [entries, { db }] = await pending;
-      index.value = { db, entries: entries as SearchEntry[] };
+      await (loading = fill());
       onReady();
     } catch (error) {
       if (navigator.onLine) reportError(error); // offline is expected, not a bug
@@ -49,5 +59,5 @@ export function useSearchIndex(onReady: () => void) {
     return semanticCandidates(index.value.db, index.value.entries, s);
   }
 
-  return { findCandidates, index, load, loadError, online, ready };
+  return { entries, findCandidates, index, load, loadError, online, ready };
 }

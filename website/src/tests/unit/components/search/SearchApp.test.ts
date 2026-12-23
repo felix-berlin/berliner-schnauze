@@ -104,6 +104,35 @@ describe("SearchApp", () => {
     expect(w.text()).not.toContain("Aalwurm");
   });
 
+  it("filters on the words alone; only a query waits for the full-text index", async () => {
+    vi.useFakeTimers();
+    const db = deferred<{ db: object; size: number }>();
+    mocks.getWordDb.mockReturnValue(db.promise);
+    mocks.fetchSearchIndex.mockResolvedValue([entry("Quarkwolke")]);
+    mocks.runSearch
+      .mockReset()
+      .mockImplementation(async (_db, _entries, s) =>
+        result([s.q ? "Suchtreffer" : s.berolinismus ? "Filtertreffer" : "Startliste"]),
+      );
+    const w = mountApp();
+    await flushPromises();
+    expect(w.text()).toContain("Startliste");
+
+    w.findComponent(FilterBar).vm.$emit("update", { berolinismus: true });
+    await flushPromises();
+    expect(w.text()).toContain("Filtertreffer");
+
+    await field(w).setValue("quark");
+    await vi.advanceTimersByTimeAsync(200);
+    expect(w.text()).toContain("Filtertreffer"); // the old rows stay
+    expect(mocks.runSearch.mock.calls.every(([, , s]) => !s.q)).toBe(true);
+
+    db.resolve({ db: {}, size: 1 });
+    await vi.advanceTimersByTimeAsync(0);
+    await flushPromises();
+    expect(w.text()).toContain("Suchtreffer");
+  });
+
   it("arrow keys move aria-activedescendant and keep focus in the field", async () => {
     const w = mountApp();
     const input = field(w);
@@ -215,7 +244,6 @@ describe("SearchApp", () => {
 
   it("index fetch fails → alert strip, retry refetches, ssr rows stay", async () => {
     mocks.fetchSearchIndex.mockRejectedValueOnce(new Error("offline"));
-    mocks.getWordDb.mockRejectedValueOnce(new Error("offline"));
     const w = mountApp();
     await flushPromises();
 
@@ -232,7 +260,6 @@ describe("SearchApp", () => {
   it("offline without a cached index shows the offline hint instead", async () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     mocks.fetchSearchIndex.mockRejectedValueOnce(new Error("offline"));
-    mocks.getWordDb.mockRejectedValueOnce(new Error("offline"));
     const w = mountApp();
     await flushPromises();
 

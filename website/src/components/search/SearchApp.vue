@@ -253,8 +253,12 @@ watch(
   },
 );
 
-/* Index: loaded once per page; until it is there the server rows stand, no skeleton. */
-const { findCandidates, index, load, loadError, online, ready } = useSearchIndex(() => void run());
+/* Index: loaded once per page; until it is there the server rows stand, no skeleton. The list without a query runs on
+   the words alone, before the full-text index is built. */
+const { entries, findCandidates, index, load, loadError, online, ready } = useSearchIndex(
+  () => state.value.q && void run(),
+  () => !state.value.q && void run(),
+);
 onMounted(load);
 const track = useSearchTracking();
 
@@ -264,12 +268,12 @@ const touched = ref(false);
 let runId = 0;
 
 async function run() {
-  const idx = index.value;
-  if (!idx) return;
-  const id = ++runId;
+  const id = ++runId; // also when it has to wait: an older run must not answer for the new state
   const s = state.value;
+  const db = index.value?.db;
+  if (!entries.value || (s.q && !db)) return;
   try {
-    const next = await runSearch(idx.db, idx.entries, s, ctx);
+    const next = await runSearch(db, entries.value, s, ctx);
     if (id !== runId) return;
     result.value = next;
     shown.value = s;

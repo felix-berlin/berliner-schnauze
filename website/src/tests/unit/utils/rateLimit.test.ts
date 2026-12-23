@@ -19,6 +19,12 @@ describe("rateLimit", () => {
     expect(rateLimitRule("/wort/wat", "GET")).toBeUndefined();
   });
 
+  it("limits the server-side search only with a query, never the word pages", () => {
+    expect(rateLimitRule("/wort?q=kiez", "GET")?.max).toBe(120);
+    expect(rateLimitRule("/wort", "GET")).toBeUndefined();
+    expect(rateLimitRule("/wort/wat?ref=x", "GET")).toBeUndefined();
+  });
+
   it.each(["/api/contribute", "/api/reports"])(
     "%s: POST only, the request after the limit waits",
     (path) => {

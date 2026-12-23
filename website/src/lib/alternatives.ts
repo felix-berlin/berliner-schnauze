@@ -15,6 +15,18 @@ const LABEL: Record<AlternativeKind | "none", string> = {
   spelling: "Auch geschrieben",
 };
 
+type Ref = { berlinerisch: string; slug: string };
+
+const slugsByRefs = new WeakMap<readonly Ref[], Map<string, string>>();
+
+/** Slug by normalized headword, built once per refs array (every word page needs it, over all ~6000 words). */
+export const slugIndex = (refs: readonly Ref[]): Map<string, string> => {
+  let index = slugsByRefs.get(refs);
+  if (!index)
+    slugsByRefs.set(refs, (index = new Map(refs.map((r) => [normalize(r.berlinerisch), r.slug]))));
+  return index;
+};
+
 /**
  * The alternative words of a word, grouped by kind (v23 SPEC §A). A word is a link only when it has an entry of its
  * own, and never when it is the page's own headword (no jump to the same page).
@@ -24,10 +36,10 @@ export const buildAlternatives = (
     | readonly { alternativeWord?: string | null; kind?: AlternativeKind | null }[]
     | null
     | undefined,
-  refs: readonly { berlinerisch: string; slug: string }[],
-  own: { berlinerisch: string; slug: string },
+  refs: readonly Ref[],
+  own: Ref,
 ): AlternativeGroup[] => {
-  const bySlug = new Map(refs.map((r) => [normalize(r.berlinerisch), r.slug]));
+  const bySlug = slugIndex(refs);
   return ORDER.flatMap((kind) => {
     const seen = new Set<string>();
     const words = (rows ?? []).flatMap((row): AlternativeWord[] => {

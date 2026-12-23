@@ -3,6 +3,7 @@ import type { Orama, SearchParamsFullText } from "@orama/orama";
 import { create, insertMultiple } from "@orama/orama";
 import { language, stemmer } from "@orama/stemmers/german";
 import { fetchSearchIndex } from "@services/searchIndex.ts";
+import { inSlices } from "@utils/inSlices.ts";
 
 import type { OramaSearchIndex } from "@/pages/api/search/index.json";
 
@@ -64,10 +65,13 @@ const tokenizerConfig = {
   stemming: true,
 };
 
-/** Builds the Orama DB from index entries (extra entry fields are ignored by the schema). */
+/**
+ * Builds the Orama DB from index entries (extra entry fields are ignored by the schema). In slices: in one piece it
+ * froze phones for over a second. Orama's own `timeout` option does not help, it blocks the thread while it waits.
+ */
 export async function buildWordDb(entries: OramaSearchIndex[]): Promise<WordDb> {
   const db = create({ components: { tokenizer: tokenizerConfig }, schema: wordSchema });
-  await insertMultiple(db, entries);
+  await inSlices(entries, (batch) => insertMultiple(db, batch));
   return db;
 }
 

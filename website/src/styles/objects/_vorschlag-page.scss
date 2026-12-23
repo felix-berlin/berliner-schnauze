@@ -1,7 +1,7 @@
 @use "@styles/mixins" as mx;
 
 // Wort vorschlagen as a page (handoff/vorschlag-v1/SPEC.md F): breadcrumb, H1, intro and a grid of the form card and
-// the side column; below 808px ("word") one column. Parts: .title, .lede, .grid, .card, .side, .h2, .steps.
+// the side column; below 808px ("word") one column. Parts: .title, .lede, .grid, .card, .reserve, .side, .h2, .steps.
 @layer objects {
   .o-vorschlag-page {
     --_max: 1144px; // SPEC F container width
@@ -56,6 +56,18 @@
 
       @include mx.breakpoint("word") {
         padding: var(--space-7) var(--space-8);
+      }
+    }
+
+    // Holds the height of the empty form until the client-only island is there: without it everything below jumped
+    // (CLS 0.44 on a phone). Measured form height; a draft bar or a longer form still moves the page.
+    .reserve {
+      --_form-height: 697px;
+
+      min-block-size: var(--_form-height);
+
+      @include mx.breakpoint("word") {
+        --_form-height: 624px;
       }
     }
 

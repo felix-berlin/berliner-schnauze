@@ -11,7 +11,7 @@
     data-content-piece="Wort einreichen"
     data-content-target="/wort-vorschlagen"
     @submit.prevent="submit"
-    @focusin.once="captchaOn = true"
+    @input.once="captchaOn = true"
   >
     <header v-if="view === 'modal'" class="head">
       <h1 id="vorschlag-title" class="title">Wort vorschlagen</h1>
@@ -377,6 +377,7 @@ const openDraft = (): void => {
   Object.assign(form, structuredClone(toRaw(otherDraft.value)));
   bar.value = "draft";
   prefilled.value = false;
+  captchaOn.value = true;
 };
 
 // --- Duplicate check (SPEC G1): the word field looks the typed word up against the search.
@@ -423,7 +424,9 @@ const jumpTo = (id: string): void => {
 // --- Sending.
 const online = useOnline();
 const sending = ref(false);
-const captchaOn = ref(false);
+// Cloudflare's widget is ~1.4 MB: it loads with the first input, not on focus (the form focuses its first field itself).
+// A draft that could be sent as it is needs the token without any input.
+const captchaOn = ref(Boolean(form.word.trim() && form.meaning.trim()));
 const { failed: captchaFailed, onError, onToken, spend, token: turnstileToken } = useTurnstile();
 
 const submit = async (): Promise<void> => {

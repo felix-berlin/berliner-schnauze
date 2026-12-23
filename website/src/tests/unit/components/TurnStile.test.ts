@@ -53,6 +53,19 @@ describe("TurnStile.vue", () => {
     expect(wrapper.emitted("token")).toEqual([[""]]);
   });
 
+  it("tries again with a new script after a blocked one", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mount(TurnStile, { props: { siteKey: "k" } }).unmount();
+    const blocked = turnstileScripts()[0]!;
+    blocked.dispatchEvent(new Event("error"));
+
+    const again = mount(TurnStile, { props: { siteKey: "k" } });
+    expect(turnstileScripts()).toHaveLength(1);
+    expect(turnstileScripts()[0]).not.toBe(blocked);
+    turnstileScripts()[0]!.dispatchEvent(new Event("error"));
+    expect(again.emitted("error")).toEqual([["script-blocked"]]);
+  });
+
   it("renders right away when the script is already loaded (second visit), without a new script", () => {
     const { render } = renderOptions();
     expect(render).toHaveBeenCalledWith("#tw", expect.objectContaining({ sitekey: "k" }));
