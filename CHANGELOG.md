@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.8.2](https://github.com/felix-berlin/berliner-schnauze/compare/v7.8.1...v7.8.2) (2026-12-23)
+
+### Bug Fixes
+
+* release the start page after a client-side navigation ([6959698](https://github.com/felix-berlin/berliner-schnauze/commit/69596984a420bd690a40ef26505843b060fbac70))
+* **search:** rate limit the server-side search ([8797098](https://github.com/felix-berlin/berliner-schnauze/commit/8797098bbb8f65a3b8c170b97a6838174e2799b6))
+
+### Performance Improvements
+
+* **search:** build the full-text index once per word list and in short slices ([7c6c12c](https://github.com/felix-berlin/berliner-schnauze/commit/7c6c12c602ded49c9f85463b7f326d4b5e864fea))
+* **search:** list and filter before the full-text index is ready ([a497992](https://github.com/felix-berlin/berliner-schnauze/commit/a49799223f0c6c221dc3e4f0699ffff4703c6bca))
+* **search:** prepare the ranking while the index loads, not on the first key ([d91a0f7](https://github.com/felix-berlin/berliner-schnauze/commit/d91a0f723bab2fd14477e45a3f5d7e231ec693ca))
+* **word:** reserve the suggest form height and load Turnstile on first input ([0537340](https://github.com/felix-berlin/berliner-schnauze/commit/0537340a3b60530a5c85661ae60bce6febe8f745))
+
 ## [7.8.1](https://github.com/felix-berlin/berliner-schnauze/compare/v7.8.0...v7.8.1) (2026-12-22)
 
 ### Bug Fixes
