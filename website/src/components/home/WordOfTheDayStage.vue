@@ -26,7 +26,7 @@
       <WordSeal
         :word="word.lemma"
         :audio-url="word.audioUrl"
-        @play="((playing = true), (progress = 0))"
+        @play="((playing = true), (progress = undefined))"
         @progress="progress = $event"
         @end="playing = false"
       />
@@ -70,7 +70,8 @@ const IconArrowRight = defineAsyncComponent(() => import("virtual:icons/lucide/a
 defineProps<{ word: HomeWord }>();
 
 const playing = ref(false);
-const progress = ref(0);
+// undefined: the duration is unknown, the underline keeps looping instead of freezing on the first symbol.
+const progress = ref<number | undefined>();
 </script>
 
 <style lang="scss">
