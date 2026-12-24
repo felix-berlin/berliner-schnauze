@@ -15,7 +15,8 @@ paths:
 - `createAstroRender(Component)` — creates an `AstroContainer` once and returns a reusable `render(props)` fn. Always call in `beforeAll` with a **30 s timeout** (`AstroContainer.create()` costs ~10-15 s). Exception: tests that call `vi.resetModules()` per-test must create the container per-test.
 - `createStoreMockImpl(storeMap)` — builds a `useStore` mock impl that returns the right `ref` per store
 - `createComponentStub(template?)` — Proxy-safe module mock for `vi.mock()` factories; includes `[Symbol.toStringTag]: 'Module'` so Vue's `defineAsyncComponent` correctly extracts `.default` (omitting it causes "Component is missing template or render function" warn)
-- `createSlotStub(name, template?)` — lightweight stub for `config.global.stubs`
+- `TurnStileStub` / `LateTurnStileStub` (`turnstile.ts`) — captcha stubs for `global.stubs`: a token on mount, or none until the test emits one from the widget
+- `buttonByText(wrapper, text)` (`dom.ts`) — the button with exactly that text, throws when there is none
 
 **Gotchas:**
 
