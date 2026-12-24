@@ -1,6 +1,7 @@
 packages:
   - "payload"
   - "website"
+  - "shared"
 
 overrides:
   "@vitejs/plugin-vue": "^6.1.2"

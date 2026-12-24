@@ -18,6 +18,9 @@ import {
   type Origin,
   type Usage,
 } from "payload-app/word-feedback";
+// Named import: the linter takes `z.catch` for `Promise.catch`.
+import { catch as fallback } from "zod/mini";
+import * as z from "zod/mini";
 
 // A key present with null means "skipped", absent means "not asked yet".
 export type Profile = {
@@ -43,13 +46,15 @@ const FIELDS = {
 /** Areas outside Berlin: no localities, and the East/West half is not asked (nor kept). */
 const OUTSIDE_BERLIN = new Set<string>(["brandenburg", "elsewhere"]);
 
+const storedProfile = fallback(z.record(z.string(), z.unknown()), {});
+
 export const parseProfile = (raw: unknown): Profile => {
-  if (typeof raw !== "object" || raw === null) return {};
+  const stored = storedProfile.parse(raw);
   const out: Record<string, string | null> = {};
   for (const [key, allowed] of Object.entries(FIELDS)) {
-    const v = (raw as Record<string, unknown>)[key];
-    if (v === null || (typeof v === "string" && (allowed as readonly string[]).includes(v)))
-      out[key] = v;
+    // An absent key and an unknown value both mean "not asked yet"; null means "skipped".
+    const value = z.nullable(z.enum(allowed)).safeParse(stored[key]);
+    if (value.success) out[key] = value.data;
   }
   // The API rejects a locality outside the area sent with it.
   if (out.locality && LOCALITY_AREA[out.locality as Locality] !== out.area) delete out.locality;

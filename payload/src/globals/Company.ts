@@ -1,5 +1,7 @@
 import type { GlobalConfig } from "payload";
 
+import { check, httpsUrl, walletAddress } from "bs-shared/cmsFields";
+
 import { authenticatedGlobal } from "../access";
 
 export const Company: GlobalConfig = {
@@ -16,9 +18,7 @@ export const Company: GlobalConfig = {
           name: "link",
           type: "text",
           required: true,
-          validate: (value: unknown) =>
-            (typeof value === "string" && value.startsWith("https://") && URL.canParse(value)) ||
-            "Vollständige Adresse mit https:// eintragen.",
+          validate: (value: unknown) => check(httpsUrl, value),
         },
         { name: "subtitle", label: "Untertitel", type: "text" },
         {
@@ -39,9 +39,7 @@ export const Company: GlobalConfig = {
           name: "address",
           type: "text",
           required: true,
-          validate: (value: unknown) =>
-            (typeof value === "string" && /^[A-Za-z0-9]+$/.test(value)) ||
-            "Nur die Adresse, ohne Leerzeichen oder unsichtbare Zeichen.",
+          validate: (value: unknown) => check(walletAddress, value),
         },
         { name: "chains", type: "text", hasMany: true, required: true },
       ],

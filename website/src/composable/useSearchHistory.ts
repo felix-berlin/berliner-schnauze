@@ -1,4 +1,7 @@
 import { computed, readonly, ref } from "vue";
+// Named import: the linter takes `z.catch` for `Promise.catch`.
+import { catch as fallback } from "zod/mini";
+import * as z from "zod/mini";
 
 const KEY = "schnellsuche-verlauf";
 /** „Zuletzt jesucht“ shows this many (SPEC §21.1). */
@@ -7,10 +10,13 @@ export const HISTORY_MAX = 10;
 
 const same = (a: string, b: string) => a.toLocaleLowerCase("de") === b.toLocaleLowerCase("de");
 
+const storedList = fallback(z.array(z.unknown()), []);
+const term = z.string();
+
 function read(): string[] {
   try {
-    const list: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    return Array.isArray(list) ? list.filter((t): t is string => typeof t === "string") : [];
+    const list = storedList.parse(JSON.parse(localStorage.getItem(KEY) ?? "[]"));
+    return list.filter((t): t is string => term.safeParse(t).success);
   } catch {
     return []; // private mode, blocked storage or junk: start empty
   }

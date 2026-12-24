@@ -83,6 +83,18 @@ describe("ContributeForm states", () => {
     expect(document.activeElement).toBe(byLabel(w, "Satz uff Berlinerisch").element);
   });
 
+  it("marks an e-mail the server would refuse, without sending", async () => {
+    const w = make("error");
+    await open("error");
+    await byLabel(w, "Wat stimmt nich, und wat wär richtig?").setValue("Der Plural fehlt.");
+    await byLabel(w, "Deine E-Mail").setValue("müller@web.de");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(byLabel(w, "Deine E-Mail").attributes("aria-invalid")).toBe("true");
+    expect(w.text()).toContain("Irgendwas läuft hier nicht");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("aria-disabled follows the required fields, never disabled", async () => {
     const w = make("example");
     await open("example");

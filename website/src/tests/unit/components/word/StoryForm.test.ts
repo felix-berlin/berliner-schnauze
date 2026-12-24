@@ -130,6 +130,15 @@ describe("StoryForm report", () => {
 });
 
 describe("StoryForm reply", () => {
+  it("says what the server would refuse and sends nothing", async () => {
+    const w = mountForm("reply");
+    await w.find("textarea").setValue("kurz");
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(w.find("[role=alert]").text()).toContain("Bisken mehr musste schon schreiben.");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("posts parent, text and the optional name to /api/comments", async () => {
     respond(true, { editKey: "k".repeat(43), id: 31, ok: true });
     const w = mountForm("reply");

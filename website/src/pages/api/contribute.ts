@@ -4,45 +4,27 @@ import { getPayloadClient } from "@services/payload.ts";
 import { wordIdBySlug } from "@services/payload/wordId.ts";
 import { parseSubmission, reply, submitFailure } from "@utils/apiReply.ts";
 import { logRouteError } from "@utils/logError.ts";
-import { sourcesField, trimmedText, wordSlugField } from "@utils/submissionSchema.ts";
-import { visibleLine } from "@utils/visibleText.ts";
-import {
-  EXAMPLE_MAX,
-  FACT_MAX,
-  HIGHDEUTSCH_MAX,
-  RELATED_MAX,
-  SUBMISSION_NAME_MAX,
-  TOO_LONG,
-} from "payload-app/submission-limits";
+import { exampleFields, factFields, relatedFields } from "bs-shared/contribute";
+import { wordSlugField } from "bs-shared/submission";
 import { FACT_KINDS, RELATIONS } from "payload-app/suggestion-enums";
 import { z } from "zod";
 
-const base = {
-  name: visibleLine.pipe(z.string().max(SUBMISSION_NAME_MAX, TOO_LONG)).optional(),
-  word: wordSlugField,
-};
 // Values come from the shared tuples the suggestions collection builds its select options from.
 const contributeSchema = z.discriminatedUnion(
   "type",
   [
+    z.object({ ...exampleFields, type: z.literal("example"), word: wordSlugField }),
     z.object({
-      ...base,
-      highdeutsch: z.string().trim().max(HIGHDEUTSCH_MAX, TOO_LONG).optional(),
-      text: trimmedText(EXAMPLE_MAX),
-      type: z.literal("example"),
-    }),
-    z.object({
-      ...base,
+      ...factFields,
       kind: z.enum(FACT_KINDS, "Welche Art?"),
-      sources: sourcesField,
-      text: trimmedText(FACT_MAX),
       type: z.literal("fact"),
+      word: wordSlugField,
     }),
     z.object({
-      ...base,
-      relatedText: trimmedText(RELATED_MAX),
+      ...relatedFields,
       relation: z.enum(RELATIONS, "Welche Beziehung?"),
       type: z.literal("related"),
+      word: wordSlugField,
     }),
   ],
   "Ungültige Art",

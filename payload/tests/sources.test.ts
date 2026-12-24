@@ -1,6 +1,5 @@
+import { isHttpUrl, SOURCE_NEEDS_ONE, SOURCE_URL_INVALID, sourceError } from "bs-shared/sources";
 import { describe, expect, it } from "vitest";
-
-import { isHttpUrl, SOURCE_NEEDS_ONE, SOURCE_URL_INVALID, sourceError } from "../src/lib/sources";
 
 describe("isHttpUrl", () => {
   it.each(["http://example.test", "HTTPS://EXAMPLE.TEST/a?b=c#d", "https://example.test/a?b=c#d"])(

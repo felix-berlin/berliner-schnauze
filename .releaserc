@@ -19,7 +19,7 @@
     [
       "@semantic-release/exec",
       {
-        "prepareCmd": "pnpm pkg set version=${nextRelease.version} && pnpm pkg set version=${nextRelease.version} --prefix website && pnpm pkg set version=${nextRelease.version} --prefix payload"
+        "prepareCmd": "pnpm pkg set version=${nextRelease.version} && pnpm pkg set version=${nextRelease.version} --prefix website && pnpm pkg set version=${nextRelease.version} --prefix payload && pnpm pkg set version=${nextRelease.version} --prefix shared"
       }
     ],
     [
@@ -36,6 +36,7 @@
           "package.json",
           "website/package.json",
           "payload/package.json",
+          "shared/package.json",
           "package-lock.json",
           "npm-shrinkwrap.json"
         ],

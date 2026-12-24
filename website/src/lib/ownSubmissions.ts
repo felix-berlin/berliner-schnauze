@@ -1,4 +1,5 @@
 import { safeGetJson, safeSet } from "@utils/safeStorage.ts";
+import * as z from "zod/mini";
 
 /**
  * The visitor's own open contributions, kept in this browser only (suggestions have no server marker; stories come
@@ -11,19 +12,18 @@ const KEEP_MS = 14 * 24 * 60 * 60_000;
 const MAX_PER_WORD = 20;
 const PREVIEW = 60;
 
+const stored = z.record(z.string(), z.unknown());
+const entry = z.looseObject({ at: z.number(), preview: z.string() });
+
 const read = <T>(key: string): Record<string, T[]> => {
-  const parsed = safeGetJson(key);
-  return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
-    ? (parsed as Record<string, T[]>)
-    : {};
+  const parsed = stored.safeParse(safeGetJson(key));
+  return parsed.success ? (parsed.data as Record<string, T[]>) : {};
 };
 
-const valid = (s: unknown, now: number): s is OwnSubmission =>
-  typeof s === "object" &&
-  s !== null &&
-  typeof (s as OwnSubmission).at === "number" &&
-  typeof (s as OwnSubmission).preview === "string" &&
-  now - (s as OwnSubmission).at < KEEP_MS;
+const valid = (s: unknown, now: number): s is OwnSubmission => {
+  const parsed = entry.safeParse(s);
+  return parsed.success && now - parsed.data.at < KEEP_MS;
+};
 
 /** Own submissions of one word that are younger than 14 days, newest first. */
 export const ownSubmissions = (word: string, now = Date.now()): OwnSubmission[] => {

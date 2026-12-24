@@ -1,7 +1,7 @@
-import type { ZodType } from "zod";
-
 import { verifyTurnstile } from "@services/turnstile.ts";
 import { requestIp } from "@utils/rateLimit.ts";
+import * as z from "zod/mini";
+import { type $ZodType, type output, safeParse } from "zod/v4/core";
 
 export const reply = (body: unknown, status: number) =>
   Response.json(body, { headers: { "Cache-Control": "no-store" }, status });
@@ -33,9 +33,11 @@ export const submitFailure = (error: unknown, message: string) => {
     : reply({ error: message }, 502);
 };
 
+const digits = z.pipe(z.string().check(z.regex(/^[1-9]\d{0,8}$/)), z.transform(Number));
+
 /** Positive integer from a string (≤ 9 digits), else undefined; `null` yields `fallback`. */
 export const positiveInt = (v: string | null | undefined, fallback?: number) =>
-  v == null ? fallback : /^[1-9]\d{0,8}$/.test(v) ? Number(v) : undefined;
+  v == null ? fallback : digits.safeParse(v).data;
 
 /** Verifies the body's `turnstileToken`; returns the refusal to send, or null when the visitor passed. */
 const captchaGate = async (body: unknown, ip?: string): Promise<Response | null> => {
@@ -54,17 +56,18 @@ const captchaGate = async (body: unknown, ip?: string): Promise<Response | null>
  * before the visitor passed). `{ response }` is the refusal to send; an invalid input answers the first issue as
  * `{ field, message }`, or the plain "Ungültige Eingabe" with `plainInvalid`.
  */
-export const parseSubmission = async <S extends ZodType>(
+export const parseSubmission = async <S extends $ZodType>(
   request: Request,
   clientAddress: string,
   schema: S,
   { plainInvalid = false } = {},
-): Promise<{ data: S["_output"] } | { response: Response }> => {
+): Promise<{ data: output<S> } | { response: Response }> => {
   const body: unknown = await request.json().catch(() => undefined);
   if (typeof body !== "object" || body === null)
     return { response: reply({ error: "Ungültige Anfrage" }, 400) };
 
-  const input = schema.safeParse(body);
+  // The core functions take classic and mini schemas alike.
+  const input = safeParse(schema, body);
   if (!input.success) {
     const issue = input.error.issues[0]!;
     return {

@@ -6,9 +6,11 @@
 !.npmrc
 !patches/
 !payload/
+!shared/
 !website/server/infisical-entrypoint.mjs
 !website/package.json
 payload/node_modules/
+shared/node_modules/
 payload/.next/
 payload/media/
 payload/tests/

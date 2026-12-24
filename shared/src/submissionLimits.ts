@@ -1,5 +1,5 @@
 // Character limits and refusal messages of the visitor submissions, shared by the collections, the site's API routes
-// and forms (`payload-app/submission-limits`): no payload/next/config imports. Each value is what its place enforced
+// and forms (`bs-shared/submissionLimits`): no payload/next/config imports. Each value is what its place enforced
 // before; they differ on purpose or by history, so the names say where a limit applies.
 
 export const TOO_LONG = "Ditt is ein bisken zu lang.";
@@ -46,3 +46,6 @@ export const SOURCES_MAX = 3;
 
 /** Reason of a comment report. */
 export const COMMENT_REPORT_REASON_MAX = 300;
+
+/** A story or reply needs this much text. */
+export const COMMENT_MIN = 5;

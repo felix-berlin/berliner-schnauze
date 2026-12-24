@@ -81,6 +81,12 @@ jobs:
       - name: Type check CMS
         run: pnpm --filter payload-app run typechecking
 
+      - name: Shared package lint and type check
+        working-directory: .
+        run: |
+          pnpm --filter bs-shared run lint:check
+          pnpm --filter bs-shared run typechecking
+
       - name: Format check
         working-directory: .
         run: pnpm run format:check

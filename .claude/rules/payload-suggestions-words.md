@@ -6,7 +6,7 @@ paths:
   - "payload/src/hooks/adoptSuggestion.ts"
   - "payload/src/hooks/suggestionLock.ts"
   - "payload/src/lib/suggestionEntry.ts"
-  - "payload/src/lib/sources.ts"
+  - "shared/src/sources.ts"
   - "payload/src/fields/sources.ts"
   - "payload/tests/suggestions*.test.ts"
 ---

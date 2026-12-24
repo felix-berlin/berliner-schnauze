@@ -1,11 +1,11 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-
 import {
   ADDITIONAL_EXAMPLE_MAX,
   ADDITIONAL_MEANING_MAX,
   ALTERNATIVE_SPELLING_MAX,
   ORIGIN_MAX,
-} from "../src/lib/submissionLimits";
+} from "bs-shared/submissionLimits";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
 import { getTestPayload } from "./helpers/payload";
 
 const WORD = "suggestions-test-wort";

@@ -88,7 +88,7 @@
 
 <script setup lang="ts">
 import { newSourceRow, rowError, type SourceDraft } from "@lib/sources.ts";
-import { SOURCE_TEXT_MAX, SOURCE_URL_MAX, SOURCES_MAX } from "payload-app/submission-limits";
+import { SOURCE_TEXT_MAX, SOURCE_URL_MAX, SOURCES_MAX } from "bs-shared/submissionLimits";
 import { defineAsyncComponent, reactive, useId } from "vue";
 
 const IconPlus = defineAsyncComponent(() => import("virtual:icons/lucide/plus"));

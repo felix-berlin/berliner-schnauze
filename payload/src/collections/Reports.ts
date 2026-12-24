@@ -4,10 +4,11 @@ import type {
   CollectionConfig,
 } from "payload";
 
+import { REPORT_TEXT_MAX } from "bs-shared/submissionLimits";
+
 import { authenticatedOnly, notOverMcp } from "../access";
 import { notifyEditors } from "../lib/notifyEditors";
 import { requiredSelect } from "../lib/requiredField";
-import { REPORT_TEXT_MAX } from "../lib/submissionLimits";
 import { REPORT_KINDS } from "../lib/suggestionEnums";
 
 const REPORT_KIND_LABEL: Record<(typeof REPORT_KINDS)[number], string> = {

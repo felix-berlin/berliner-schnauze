@@ -9,7 +9,7 @@ import {
   toPayload,
   validate,
 } from "@lib/vorschlag/form.ts";
-import { ALTERNATIVE_SPELLING_MAX, ALTERNATIVE_SPELLINGS_MAX } from "payload-app/submission-limits";
+import { ALTERNATIVE_SPELLING_MAX, ALTERNATIVE_SPELLINGS_MAX } from "bs-shared/submissionLimits";
 import { describe, expect, it } from "vitest";
 
 const profile = { email: "", name: "" };
@@ -26,6 +26,16 @@ describe("validate", () => {
 
   it("treats blanks as missing", () => {
     expect(validate({ ...filled(), word: "   " }, profile)).toEqual({ word: MESSAGES.word });
+  });
+
+  it("applies the server's lengths to word, meaning, example and name", () => {
+    const short = { ...filled(), example: "x", meaning: "y", word: "z" };
+    expect(validate(short, { ...profile, name: "A" })).toEqual({
+      example: "Der Beispielsatz ist zu kurz.",
+      meaning: "Die Bedeutung ist zu kurz.",
+      name: "Der Name ist zu kurz.",
+      word: "Das Wort ist zu kurz.",
+    });
   });
 
   it("checks the e-mail only when one is given", () => {
@@ -49,11 +59,15 @@ describe("validate", () => {
 
 describe("summaryTitle", () => {
   it("counts what is missing", () => {
-    expect(summaryTitle({ meaning: "x", word: "y" })).toBe("Zwei Angaben fehlen noch.");
-    expect(summaryTitle({ word: "y" })).toBe("Eine Angabe fehlt noch.");
+    const { meaning, word } = MESSAGES;
+    expect(summaryTitle({ meaning, word })).toBe("Zwei Angaben fehlen noch.");
+    expect(summaryTitle({ word })).toBe("Eine Angabe fehlt noch.");
   });
   it("counts what is wrong when nothing is missing", () => {
     expect(summaryTitle({ email: "x" })).toBe("Eine Angabe stimmt noch nicht.");
+    expect(summaryTitle({ example: "x", name: "y", word: "Das Wort ist zu kurz." })).toBe(
+      "Drei Angaben stimmen noch nicht.",
+    );
   });
 });
 

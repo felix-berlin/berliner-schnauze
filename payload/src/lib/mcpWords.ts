@@ -1,5 +1,6 @@
 import type { PayloadRequest } from "payload";
 
+import { SOURCES_MAX } from "bs-shared/submissionLimits";
 import { APIError } from "payload";
 import { z } from "zod";
 
@@ -7,7 +8,6 @@ import { CREDITED_ARRAYS } from "../hooks/mcpDraftOnly";
 import { nodeText } from "./lexicalHtml";
 import { batchResult, forEachItem, NOT_FOUND, orNull, type DocResult } from "./mcpPublish";
 import { findSlugHolder } from "./slugHolder";
-import { SOURCES_MAX } from "./submissionLimits";
 import { textToLexical } from "./suggestionEntry";
 import { FACT_KINDS, RELATIONS } from "./suggestionEnums";
 

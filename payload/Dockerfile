@@ -12,8 +12,10 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY patches/ patches/
 # Every workspace manifest: a frozen install checks the lockfile against all of them.
 COPY payload/package.json payload/
+COPY shared/package.json shared/
 COPY website/package.json website/
 RUN pnpm install --frozen-lockfile --filter payload-app...
+COPY shared/ shared/
 COPY payload/ payload/
 RUN pnpm --filter payload-app build \
   && mkdir /empty-media

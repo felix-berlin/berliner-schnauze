@@ -1,7 +1,7 @@
+import { compactSources } from "bs-shared/sources";
 import { describe, expect, it } from "vitest";
 
 import { lexicalToHtml } from "../src/lib/lexicalHtml";
-import { compactSources } from "../src/lib/sources";
 import { suggestionEntry, textToLexical } from "../src/lib/suggestionEntry";
 
 const base = { id: 7, userName: "Betty" };

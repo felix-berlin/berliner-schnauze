@@ -1,11 +1,10 @@
 import type { ArrayField } from "payload";
 
+import { sourceError } from "bs-shared/sources";
+import { SOURCE_TEXT_MAX, SOURCE_URL_MAX, SOURCES_MAX } from "bs-shared/submissionLimits";
 import { text } from "payload/shared";
 
 import type { AnyValidate } from "../lib/requiredField";
-
-import { sourceError } from "../lib/sources";
-import { SOURCE_TEXT_MAX, SOURCE_URL_MAX, SOURCES_MAX } from "../lib/submissionLimits";
 
 /**
  * Sources of a suggestion, a word or one fact: rows of free text (book, dictionary) and/or a link. Optional; the rules
