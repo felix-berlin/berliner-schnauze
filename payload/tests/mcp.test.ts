@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Changelogs } from "../src/collections/Changelogs";
 import { writeChangelogTool } from "../src/lib/mcpChangelog";
 import { MCP_GLOBALS } from "../src/lib/mcpPublish";
+import { shortAnswer } from "../src/lib/mcpResult";
 import { textToLexical } from "../src/lib/suggestionEntry";
 import { PNG, WAV } from "../src/seed/fixtures";
 import { getTestPayload } from "./helpers/payload";
@@ -1824,11 +1825,35 @@ describe("answer size of the plugin writes", () => {
 
       const selected = await answerOf("findPosts", { ...list, select: { content: true } });
       expect(selected.split(long.trim()).length - 1).toBeGreaterThanOrEqual(2);
+      // Both timestamps look like a read without select; one of them left out gives the full text.
+      const dates = { content: true, createdAt: true, updatedAt: true };
+      const dated = await answerOf("findPosts", { ...list, select: dates });
+      expect(dated).toContain("ohne createdAt/updatedAt");
+      expect(dated).not.toContain("Ick liebe dir");
+
+      const bulk = await answerOf("updatePosts", { ...list, excerpt: "Sammeländerung" });
+      expect(bulk).toMatch(
+        /^Multiple documents updated.*\nUpdated: 2 documents\nErrors: 0\n\{"ids":\[/,
+      );
+      expect(bulk).not.toContain("Ick liebe dir");
+
       const single = { ...list, where: JSON.stringify({ slug: { equals: slugs[0] } }) };
       expect(await answerOf("findPosts", single)).toContain(long.trim());
     } finally {
       await payload.delete({ collection: "posts", where: { slug: { in: slugs } } });
     }
+  });
+
+  it("keeps every error of an update by where", () => {
+    const docs = [1, 2].map((id) => ({ id, createdAt: "x", updatedAt: "x", content: long }));
+    const errors = [{ id: 3, message: "Dieser Vorschlag ist gesperrt" }];
+    const text = `Multiple documents updated in collection "suggestions"!\nUpdated: 2 documents\nErrors: 1\n---\n\n${JSON.stringify(docs)}`;
+    const short = shortAnswer({ content: [{ type: "text", text }] }, { docs, errors });
+    expect(short.content[0]!.text).toBe(
+      `Multiple documents updated in collection "suggestions"!\nUpdated: 2 documents\nErrors: 1\n${JSON.stringify({ ids: [1, 2], errors })}`,
+    );
+    const small = { content: [{ type: "text", text: text.slice(0, 200) }] };
+    expect(shortAnswer(small, { docs, errors })).toBe(small);
   });
 
   it("shortens a large global update too", async () => {
