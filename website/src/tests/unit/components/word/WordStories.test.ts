@@ -7,11 +7,9 @@ import { defineComponent, ref } from "vue";
 
 import { installPopover } from "../../helpers/popover.ts";
 
-const online = vi.hoisted(() => ({ value: true }));
 vi.mock("@vueuse/core", async (importOriginal) => {
   const { ref: vueRef } = await import("vue");
   const state = vueRef(true);
-  online.value = true;
   return {
     ...(await importOriginal<typeof import("@vueuse/core")>()),
     __state: state,
@@ -51,6 +49,11 @@ const viewport = (width: number) =>
     removeEventListener: removed,
   }));
 
+// Answers /api/stories/mine with the own state and every other URL with `rest`.
+const routed =
+  (rest: Route = () => ({}), mine: object = { pending: [], reactions: {} }): Route =>
+  (url, init) =>
+    url.startsWith("/api/stories/mine") ? { body: mine } : rest(url, init);
 let route: Route;
 const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
   const result = (await route(url, init)) as { body?: unknown; ok?: boolean } | undefined;
@@ -81,12 +84,16 @@ const react = (
   which: "Jenau!" | "Kenn ick anders",
 ) => [...w.findAll("li.item")][index]!.findAll("button").find((b) => b.text().startsWith(which))!;
 
+const settle = async () => {
+  await flushPromises();
+  await flushPromises();
+};
+
 let uninstallPopover: () => void;
 beforeEach(() => {
   uninstallPopover = installPopover();
   localStorage.clear();
-  route = (url) =>
-    url.startsWith("/api/stories/mine") ? { body: { pending: [], reactions: {} } } : {};
+  route = routed();
   fetchMock.mockClear();
   vi.stubGlobal("fetch", fetchMock);
   viewport(1280);
@@ -107,10 +114,9 @@ describe("WordStories list", () => {
   });
 
   it("shows two stories and expands in place, loading page 2 without repeating the featured story", async () => {
-    route = (url) => {
-      if (url.startsWith("/api/stories/mine")) return { body: { pending: [], reactions: {} } };
+    route = routed((url) => {
       return { body: { hasMore: false, items: [story(50), story(51), story(99)], page: 2 } };
-    };
+    });
     const w = await mountIt({ featured: story(99), items: items(20), total: 24 });
     expect(w.findAll("li.item")).toHaveLength(2);
     const all = w.find("button.all");
@@ -169,10 +175,9 @@ describe("WordStories list", () => {
 
   it("keeps the button for a retry when a further page fails, and loads it on the second try", async () => {
     let fail = true;
-    route = (url) => {
-      if (url.startsWith("/api/stories/mine")) return { body: { pending: [], reactions: {} } };
+    route = routed((url) => {
       return fail ? { ok: false } : { body: { hasMore: false, items: [story(50)], page: 2 } };
-    };
+    });
     const w = await mountIt({ items: items(20), total: 21 });
     await w.find("button.all").trigger("click");
     await flushPromises();
@@ -188,10 +193,7 @@ describe("WordStories list", () => {
 
   it("shows a loading state on the button while the further pages load", async () => {
     let release: (v: unknown) => void = () => {};
-    route = (url) =>
-      url.startsWith("/api/stories/mine")
-        ? { body: { pending: [], reactions: {} } }
-        : new Promise((resolve) => (release = resolve));
+    route = routed(() => new Promise((resolve) => (release = resolve)));
     const w = await mountIt({ items: items(20), total: 21 });
     await w.find("button.all").trigger("click");
     expect(w.find("button.all").text()).toBe("Lade …");
@@ -222,8 +224,7 @@ describe("WordStories list", () => {
 describe("WordStories reactions", () => {
   it("moves the count from Jenau! to Kenn ick anders and withdraws on a second click", async () => {
     let body: unknown;
-    route = (url, init) => {
-      if (url.startsWith("/api/stories/mine")) return { body: { pending: [], reactions: {} } };
+    route = routed((url, init) => {
       body = JSON.parse(init?.body as string);
       const value = (body as { value: number }).value;
       return {
@@ -233,7 +234,7 @@ describe("WordStories reactions", () => {
           upvotes: 4 + (value === 1 ? 1 : 0),
         },
       };
-    };
+    });
     const w = await mountIt();
     await react(w, 0, "Jenau!").trigger("click");
     expect(react(w, 0, "Jenau!").attributes("aria-pressed")).toBe("true");
@@ -251,22 +252,8 @@ describe("WordStories reactions", () => {
     expect(react(w, 0, "Kenn ick anders").text()).toContain("1");
   });
 
-  it("rolls the count back when the call fails", async () => {
-    route = (url) =>
-      url.startsWith("/api/stories/mine")
-        ? { body: { pending: [], reactions: {} } }
-        : { ok: false };
-    const w = await mountIt();
-    await react(w, 0, "Jenau!").trigger("click");
-    await flushPromises();
-    expect(react(w, 0, "Jenau!").text()).toContain("4");
-    expect(react(w, 0, "Jenau!").attributes("aria-pressed")).toBe("false");
-    expect(w.text()).toContain("Ditt hat nich jeklappt.");
-  });
-
   it("labels the buttons with the count and loads the own reactions as pressed", async () => {
-    route = (url) =>
-      url.startsWith("/api/stories/mine") ? { body: { pending: [], reactions: { "2": -1 } } } : {};
+    route = routed(undefined, { pending: [], reactions: { "2": -1 } });
     const w = await mountIt();
     expect(react(w, 0, "Jenau!").attributes("aria-label")).toBe("Jenau!, 4");
     expect(react(w, 1, "Kenn ick anders").attributes("aria-pressed")).toBe("true");
@@ -290,10 +277,7 @@ describe("WordStories reactions", () => {
 describe("WordStories reactions, edge cases", () => {
   it("sends one request for a double click (busy guard)", async () => {
     let release: (v: unknown) => void = () => {};
-    route = (url) =>
-      url.startsWith("/api/stories/mine")
-        ? { body: { pending: [], reactions: {} } }
-        : new Promise((resolve) => (release = resolve));
+    route = routed(() => new Promise((resolve) => (release = resolve)));
     const w = await mountIt();
     await react(w, 0, "Jenau!").trigger("click");
     await react(w, 0, "Jenau!").trigger("click");
@@ -330,10 +314,10 @@ describe("WordStories reactions, edge cases", () => {
 
   it("never shows a count below 0", async () => {
     let release: (v: unknown) => void = () => {};
-    route = (url) =>
-      url.startsWith("/api/stories/mine")
-        ? { body: { pending: [], reactions: { "1": 1 } } }
-        : new Promise((resolve) => (release = resolve));
+    route = routed(() => new Promise((resolve) => (release = resolve)), {
+      pending: [],
+      reactions: { "1": 1 },
+    });
     const w = await mountIt({ items: [story(1, { jenau: 0 })] });
     await react(w, 0, "Jenau!").trigger("click"); // withdraws a reaction the cached count does not contain
     expect(react(w, 0, "Jenau!").text()).toContain("0");
@@ -342,11 +326,8 @@ describe("WordStories reactions, edge cases", () => {
     await flushPromises();
   });
 
-  it("keeps the status region rendered when it is empty and fills it on a failed reaction", async () => {
-    route = (url) =>
-      url.startsWith("/api/stories/mine")
-        ? { body: { pending: [], reactions: {} } }
-        : { ok: false };
+  it("rolls the count back when the call fails and fills the status region, rendered while empty", async () => {
+    route = routed(() => ({ ok: false }));
     const w = await mountIt();
     const region = w.find("p[role=status]");
     expect(region.exists()).toBe(true);
@@ -354,6 +335,8 @@ describe("WordStories reactions, edge cases", () => {
     await react(w, 0, "Jenau!").trigger("click");
     await flushPromises();
     expect(w.find("p[role=status]").text()).toBe("Ditt hat nich jeklappt.");
+    expect(react(w, 0, "Jenau!").text()).toContain("4");
+    expect(react(w, 0, "Jenau!").attributes("aria-pressed")).toBe("false");
   });
 });
 
@@ -361,17 +344,10 @@ describe("WordStories own pending", () => {
   it("shows the chip „Wird jeprüft“ for the own pending stories only", async () => {
     const without = await mountIt();
     expect(without.text()).not.toContain("Wird jeprüft");
-    route = (url) =>
-      url.startsWith("/api/stories/mine")
-        ? {
-            body: {
-              pending: [
-                { createdAt: "2026-11-01T10:00:00Z", id: 9, text: "Meine <i>neue</i> Jeschichte" },
-              ],
-              reactions: {},
-            },
-          }
-        : {};
+    route = routed(undefined, {
+      pending: [{ createdAt: "2026-11-01T10:00:00Z", id: 9, text: "Meine <i>neue</i> Jeschichte" }],
+      reactions: {},
+    });
     const w = await mountIt();
     expect(w.text()).toContain("Deine Jeschichte");
     expect(w.text()).toContain("wird jeprüft");
@@ -384,15 +360,10 @@ describe("WordStories own pending", () => {
       "bs-own-stories",
       JSON.stringify([{ at, editKey: "k".repeat(43), id: "9", text: "Meine Jeschichte" }]),
     );
-    route = (url) =>
-      url.startsWith("/api/stories/mine")
-        ? {
-            body: {
-              pending: [{ createdAt: new Date(at).toISOString(), id: 9, text: "Meine Jeschichte" }],
-              reactions: {},
-            },
-          }
-        : {};
+    route = routed(undefined, {
+      pending: [{ createdAt: new Date(at).toISOString(), id: 9, text: "Meine Jeschichte" }],
+      reactions: {},
+    });
     const w = await mountIt();
     expect(w.text()).toContain("Bearbeiten und Löschen noch");
   });
@@ -412,10 +383,6 @@ describe("WordStories own pending", () => {
 });
 
 describe("WordStories replies (v23 SPEC §F)", () => {
-  const settle = async () => {
-    await flushPromises();
-    await flushPromises();
-  };
   const withReplies = (n: number) =>
     items(2, 7).map((s, i) =>
       Object.assign({}, s, {
@@ -440,10 +407,7 @@ describe("WordStories replies (v23 SPEC §F)", () => {
   });
 
   it("opens the reply form under the story with the Antworten button and sends the parent id", async () => {
-    route = (url) =>
-      url.startsWith("/api/stories/mine")
-        ? { body: { pending: [], reactions: {} } }
-        : { body: { editKey: "k".repeat(43), id: 55, ok: true } };
+    route = routed(() => ({ body: { editKey: "k".repeat(43), id: 55, ok: true } }));
     const w = await mountIt({ items: items(2, 7) });
     const item = w.findAll("li.item")[0]!;
     const open = item.findAll("button").find((b) => b.text() === "Antworten")!;
@@ -483,10 +447,7 @@ describe("WordStories replies (v23 SPEC §F)", () => {
 
 describe("WordStories states", () => {
   it("binds aria-expanded of „Alle … lesen“ to the expanded state", async () => {
-    route = (url) =>
-      url.startsWith("/api/stories/mine")
-        ? { body: { pending: [], reactions: {} } }
-        : { body: { hasMore: true, items: [story(50)], page: 2 } };
+    route = routed(() => ({ body: { hasMore: true, items: [story(50)], page: 2 } }));
     const w = await mountIt({ items: items(5), total: 9 });
     expect(w.find("button.all").attributes("aria-expanded")).toBe("false");
     await w.find("button.all").trigger("click");
@@ -509,10 +470,7 @@ describe("WordStories states", () => {
   });
 
   it("shows the server text of a failed reaction, e.g. the rate limit", async () => {
-    route = (url) =>
-      url.startsWith("/api/stories/mine")
-        ? { body: { pending: [], reactions: {} } }
-        : { body: { error: "Ma langsam, Keule." }, ok: false };
+    route = routed(() => ({ body: { error: "Ma langsam, Keule." }, ok: false }));
     const w = await mountIt();
     await react(w, 0, "Jenau!").trigger("click");
     await flushPromises();
@@ -522,13 +480,6 @@ describe("WordStories states", () => {
 });
 
 describe("WordStories coverage gaps", () => {
-  const voteRoute =
-    (vote: Route): Route =>
-    (url, init) =>
-      url.startsWith("/api/stories/mine")
-        ? { body: { pending: [], reactions: {} } }
-        : vote(url, init);
-
   it("rolls back with the generic message when the network call itself throws", async () => {
     const w = await mountIt();
     fetchMock.mockImplementationOnce(async () => {
@@ -557,17 +508,12 @@ describe("WordStories coverage gaps", () => {
     route = (url) => (url.startsWith("/api/stories/mine") ? { body: {} } : {});
     expect((await mountIt()).text()).not.toContain("Wird jeprüft");
     const long = "x".repeat(100);
-    route = (url) =>
-      url.startsWith("/api/stories/mine")
-        ? {
-            body: {
-              pending: [
-                { id: 9, text: long },
-                { id: 10, text: "kurz" },
-              ],
-            },
-          }
-        : {};
+    route = routed(undefined, {
+      pending: [
+        { id: 9, text: long },
+        { id: 10, text: "kurz" },
+      ],
+    });
     const w = await mountIt();
     expect(w.text()).toContain(long);
     expect(w.text()).toContain("kurz");
@@ -583,7 +529,7 @@ describe("WordStories coverage gaps", () => {
 
   it("loads the next page only once for a double click on the read-all button", async () => {
     let release: (v: unknown) => void = () => {};
-    route = voteRoute(() => new Promise((resolve) => (release = resolve)));
+    route = routed(() => new Promise((resolve) => (release = resolve)));
     const w = await mountIt({ items: items(20), total: 21 });
     await w.find("button.all").trigger("click");
     await w.find("button.all").trigger("click");
@@ -593,7 +539,7 @@ describe("WordStories coverage gaps", () => {
   });
 
   it("moves focus to the first story that arrived when only the further pages bring new ones", async () => {
-    route = voteRoute(() => ({ body: { hasMore: false, items: [story(50)], page: 2 } }));
+    route = routed(() => ({ body: { hasMore: false, items: [story(50)], page: 2 } }));
     const w = await mountIt({ items: items(2), total: 3 });
     await w.find("button.all").trigger("click");
     await flushPromises();
@@ -610,10 +556,6 @@ describe("WordStories coverage gaps", () => {
 });
 
 describe("WordStories actions (v23 SPEC §F)", () => {
-  const settle = async () => {
-    await flushPromises();
-    await flushPromises();
-  };
   const menuOf = (w: Awaited<ReturnType<typeof mountIt>>, index: number) =>
     [...w.findAll("li.item")][index]!.find("button[aria-haspopup=menu]");
 
@@ -660,10 +602,7 @@ describe("WordStories actions (v23 SPEC §F)", () => {
   });
 
   it("opens the report form under the story, sends it and then reads Jemeldet on this device", async () => {
-    route = (url) =>
-      url.startsWith("/api/stories/mine")
-        ? { body: { pending: [], reactions: {} } }
-        : { body: { reported: true } };
+    route = routed(() => ({ body: { reported: true } }));
     const w = await mountIt({ items: items(2, 7) });
     await menuOf(w, 0).trigger("click");
     await settle();
@@ -687,10 +626,7 @@ describe("WordStories actions (v23 SPEC §F)", () => {
   });
 
   it("reports a reply from its own menu, with the form under the reply", async () => {
-    route = (url) =>
-      url.startsWith("/api/stories/mine")
-        ? { body: { pending: [], reactions: {} } }
-        : { body: { reported: true } };
+    route = routed(() => ({ body: { reported: true } }));
     const w = await mountIt({
       items: items(1, 7).map((s) =>
         Object.assign({}, s, {
@@ -747,10 +683,10 @@ describe("WordStories actions (v23 SPEC §F)", () => {
   it("keeps the edit key storage in step with an own story that is edited and then deleted", async () => {
     const own = { at: Date.now() - 60_000, editKey: "k".repeat(43), id: "50", text: "Ditt war so" };
     localStorage.setItem("bs-own-stories", JSON.stringify([own]));
-    route = (url) =>
-      url.startsWith("/api/stories/mine")
-        ? { body: { pending: [{ id: 50, text: "Ditt war so" }], reactions: {} } }
-        : { body: { pending: true, text: "Neu jeschrieben" } };
+    route = routed(() => ({ body: { pending: true, text: "Neu jeschrieben" } }), {
+      pending: [{ id: 50, text: "Ditt war so" }],
+      reactions: {},
+    });
     const w = await mountIt({ items: items(1, 7) });
     const buttons = () => w.find(".own-list").findAll("button");
     await buttons()
@@ -819,12 +755,11 @@ describe("WordStories hash link (v23 SPEC §F)", () => {
 
   it("loads further pages until it finds the story and names the older ones it loaded", async () => {
     history.replaceState(null, "", "#story-45");
-    route = (url) => {
-      if (url.startsWith("/api/stories/mine")) return { body: { pending: [], reactions: {} } };
+    route = routed((url) => {
       return url.includes("page=2")
         ? { body: { hasMore: true, items: items(20, 21), page: 2 } }
         : { body: { hasMore: false, items: items(5, 41), page: 3 } };
-    };
+    });
     const w = await mountIt({ items: items(20, 1), total: 45 });
     expect(fetchMock).toHaveBeenCalledWith("/api/stories?word=schrippe&page=2", expect.anything());
     expect(fetchMock).toHaveBeenCalledWith("/api/stories?word=schrippe&page=3", expect.anything());
@@ -835,10 +770,9 @@ describe("WordStories hash link (v23 SPEC §F)", () => {
 
   it("does not call the story gone when a page fails on the way to it", async () => {
     history.replaceState(null, "", "#story-45");
-    route = (url) => {
-      if (url.startsWith("/api/stories/mine")) return { body: { pending: [], reactions: {} } };
+    route = routed((url) => {
       return { body: {}, ok: false, status: 502 };
-    };
+    });
     const w = await mountIt({ items: items(20, 1), total: 45 });
     expect(w.text()).not.toContain("jibt’s nich mehr");
     expect(w.text()).toContain("Ditt hat nich jeklappt.");
