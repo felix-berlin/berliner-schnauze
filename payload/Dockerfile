@@ -8,7 +8,7 @@ WORKDIR /repo
 # pnpm version pinned by `packageManager` in the root package.json.
 # Node 25+ no longer bundles corepack.
 RUN npm install -g corepack && corepack enable
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY patches/ patches/
 # Every workspace manifest: a frozen install checks the lockfile against all of them.
 COPY payload/package.json payload/

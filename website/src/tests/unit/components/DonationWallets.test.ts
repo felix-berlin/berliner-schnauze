@@ -1,5 +1,6 @@
 import type { FundingWallet } from "@services/payload/site.ts";
 
+import DonationWallets from "@components/DonationWallets.vue";
 import { createToastNotify } from "@stores/toastNotify.ts";
 import { trackEvent } from "@utils/analytics";
 import { flushPromises, mount } from "@vue/test-utils";
@@ -22,6 +23,8 @@ vi.mock("@vueuse/core", async (importOriginal) => {
 });
 vi.mock("@stores/toastNotify.ts", () => ({ createToastNotify: vi.fn() }));
 vi.mock("@utils/analytics", () => ({ trackEvent: vi.fn() }));
+const renderSVG = vi.hoisted(() => vi.fn<(value: string, options?: object) => string>());
+vi.mock("uqr", () => ({ renderSVG }));
 
 const EVM = "0x4A21A332cAc9809dBCAdcD4CeDD43fdF32661eeE";
 const BITCOIN = "bc1qdp6ucj4pcp7w94y4nevktzazpul53pr2jxt040";
@@ -31,18 +34,15 @@ const wallets: FundingWallet[] = [
   { address: BITCOIN, chains: ["Bitcoin"] },
 ];
 
-const render = async () => {
-  const DonationWallets = (await import("@components/DonationWallets.vue")).default;
-  return mount(DonationWallets, { attachTo: document.body, props: { wallets } });
-};
+const render = () => mount(DonationWallets, { attachTo: document.body, props: { wallets } });
 
 afterEach(() => {
   vi.useRealTimers();
-  vi.doUnmock("uqr");
 });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  renderSVG.mockReset().mockReturnValue("<svg></svg>");
   vi.stubGlobal("navigator", { clipboard: { writeText: copy } });
   copy.mockResolvedValue(undefined);
   supported.value = true;
@@ -51,7 +51,7 @@ beforeEach(() => {
 
 describe("DonationWallets.vue", () => {
   it("names a row after the first network and reveals the others", async () => {
-    const wrapper = await render();
+    const wrapper = render();
     const rows = wrapper.findAll(".list > li");
     expect(rows).toHaveLength(2);
     expect(rows[0]!.get("strong").text()).toBe("Ethereum");
@@ -66,8 +66,8 @@ describe("DonationWallets.vue", () => {
     expect(rows[1]!.find("button.more").exists()).toBe(false);
   });
 
-  it("shows the address in groups without any character in between", async () => {
-    const wrapper = await render();
+  it("shows the address in groups without any character in between", () => {
+    const wrapper = render();
     const code = wrapper.get("code");
     expect(code.attributes("aria-hidden")).toBe("true");
     expect(code.element.textContent).toBe(EVM);
@@ -76,7 +76,7 @@ describe("DonationWallets.vue", () => {
   });
 
   it("copies the full address, says so once and tracks the first network", async () => {
-    const wrapper = await render();
+    const wrapper = render();
     const button = wrapper.get('[aria-label="Adresse für Bitcoin kopieren"]');
     await button.trigger("click");
     await flushPromises();
@@ -89,7 +89,7 @@ describe("DonationWallets.vue", () => {
 
   it("returns to „Kopieren“ after two seconds", async () => {
     vi.useFakeTimers();
-    const wrapper = await render();
+    const wrapper = render();
     const button = wrapper.get('[aria-label="Adresse für Bitcoin kopieren"]');
     await button.trigger("click");
     await vi.advanceTimersByTimeAsync(2000);
@@ -99,7 +99,7 @@ describe("DonationWallets.vue", () => {
 
   it("shows an error toast when copying fails", async () => {
     copy.mockRejectedValueOnce(new Error("denied"));
-    const wrapper = await render();
+    const wrapper = render();
     await wrapper.get('[aria-label="Adresse für Bitcoin kopieren"]').trigger("click");
     await flushPromises();
     expect(createToastNotify).toHaveBeenCalledWith({
@@ -110,16 +110,15 @@ describe("DonationWallets.vue", () => {
     expect(wrapper.get('[role="status"]').text()).toBe("");
   });
 
-  it("hides the copy button without a clipboard", async () => {
+  it("hides the copy button without a clipboard", () => {
     supported.value = false;
-    const wrapper = await render();
+    const wrapper = render();
     expect(wrapper.find(".copy").exists()).toBe(false);
   });
 
   it("opens one QR code at a time with the bare address", async () => {
-    const renderSVG = vi.fn((value: string) => `<svg data-value="${value}"></svg>`);
-    vi.doMock("uqr", () => ({ renderSVG }));
-    const wrapper = await render();
+    renderSVG.mockImplementation((value) => `<svg data-value="${value}"></svg>`);
+    const wrapper = render();
     const [first, second] = wrapper.findAll(".qr-button button");
     await first!.trigger("click");
     await flushPromises();
@@ -142,28 +141,22 @@ describe("DonationWallets.vue", () => {
   });
 
   it("drops a code whose row was closed while the library loaded", async () => {
-    const renderSVG = vi.fn(() => "<svg></svg>");
-    vi.doMock("uqr", () => ({ renderSVG }));
-    vi.resetModules();
-    const wrapper = await render();
+    const wrapper = render();
     const button = wrapper.findAll(".qr-button button")[0]!;
     // The second click lands before the import resolves.
     void button.trigger("click");
     await button.trigger("click");
     await flushPromises();
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await vi.dynamicImportSettled();
     expect(renderSVG).not.toHaveBeenCalled();
     expect(wrapper.findAll(".code")).toHaveLength(0);
   });
 
   it("says so when the QR code cannot be built", async () => {
-    vi.doMock("uqr", () => ({
-      renderSVG: () => {
-        throw new Error("boom");
-      },
-    }));
-    vi.resetModules();
-    const wrapper = await render();
+    renderSVG.mockImplementation(() => {
+      throw new Error("boom");
+    });
+    const wrapper = render();
     await wrapper.findAll(".qr-button button")[1]!.trigger("click");
     await vi.waitFor(() =>
       expect(wrapper.text()).toContain("Der QR-Code lässt sich gerade nicht anzeigen."),

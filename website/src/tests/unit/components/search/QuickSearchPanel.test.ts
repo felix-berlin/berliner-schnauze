@@ -1,9 +1,10 @@
 import QuickSearchPanel from "@components/search/QuickSearchPanel.vue";
 import { resetQuickContext } from "@lib/search/quickContext";
 import { reportError } from "@utils/reportError.ts";
-import { flushPromises, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { buttonByText } from "../../helpers/dom.ts";
 import { entry, hit, result } from "./fixtures";
 
 const mocks = vi.hoisted(() => ({
@@ -69,15 +70,11 @@ function stubFetch({ fail = false } = {}) {
   );
 }
 
-const mounted: { unmount: () => void }[] = [];
-const mountPanel = (props: { open?: boolean; wide?: boolean } = {}) => {
-  const w = mount(QuickSearchPanel, {
+const mountPanel = (props: { open?: boolean; wide?: boolean } = {}) =>
+  mount(QuickSearchPanel, {
     attachTo: document.body,
     props: { open: true, wide: true, ...props },
   });
-  mounted.push(w); // unmounted in afterEach: a left-over panel would still listen to pageshow
-  return w;
-};
 type W = ReturnType<typeof mountPanel>;
 const field = (w: W) => w.get('input[role="combobox"]');
 const options = (w: W) => w.findAll('[role="option"]');
@@ -106,12 +103,13 @@ beforeEach(() => {
   mocks.semanticCandidates.mockResolvedValue(ENTRIES);
 });
 afterEach(() => {
-  mounted.splice(0).forEach((w) => w.unmount());
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
   document.body.innerHTML = "";
 });
+// Registered last, so it runs first: a left-over panel would still listen to pageshow.
+enableAutoUnmount(afterEach);
 
 const deferred = <T>() => Promise.withResolvers<T>();
 /** A page restored from the bfcache has `persisted` set. */
@@ -172,10 +170,7 @@ describe("QuickSearchPanel: empty state (SPEC §21.1)", () => {
 
     await field(w).setValue("");
     await settle();
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Verlauf löschen")!
-      .trigger("click");
+    await buttonByText(w, "Verlauf löschen").trigger("click");
     await settle();
     expect(localStorage.getItem(HISTORY_KEY)).toBeNull();
     expect(w.find('[aria-label="Zuletzt jesucht"]').exists()).toBe(false);
@@ -470,10 +465,7 @@ describe("QuickSearchPanel: typing (SPEC §21.2, §23)", () => {
     const w = mountPanel({ wide: false });
     await settle();
     expect(field(w).attributes("placeholder")).toBe("Wort oder Bedeutung");
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Abbrechen")!
-      .trigger("click");
+    await buttonByText(w, "Abbrechen").trigger("click");
     expect(w.emitted("close")).toHaveLength(1);
     const desk = mountPanel();
     expect(field(desk).attributes("placeholder")).toBe("Such ’n Wort oder wat et bedeutet");

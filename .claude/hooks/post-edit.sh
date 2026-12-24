@@ -36,7 +36,7 @@ case "$file" in
 esac
 
 case "$file" in
-  *.scss | *.sass) run pnpm exec stylelint "$file" --fix ;;
+  *.scss | *.sass) run pnpm --dir "$root/website" exec stylelint "$file" --fix ;;
 esac
 
 # Tell the Stop hook that this turn touched typed website code.

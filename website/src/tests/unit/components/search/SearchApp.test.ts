@@ -3,10 +3,11 @@ import FilterBar from "@components/search/FilterBar.vue";
 import FilterSheet from "@components/search/FilterSheet.vue";
 import SearchApp from "@components/search/SearchApp.vue";
 import { showsLetterChip } from "@lib/search/state";
-import { flushPromises, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
+import { buttonByText } from "../../helpers/dom.ts";
 import { entry, meta, result, state } from "./fixtures";
 
 const mocks = vi.hoisted(() => ({
@@ -41,23 +42,14 @@ vi.mock("@utils/analytics", () => ({
   trackEvent: mocks.trackEvent,
 }));
 
-const deferred = <T>() => {
-  let resolve!: (v: T) => void;
-  let reject!: (e: unknown) => void;
-  const promise = new Promise<T>((res, rej) => ((resolve = res), (reject = rej)));
-  return { promise, reject, resolve };
-};
+const deferred = <T>() => Promise.withResolvers<T>();
 
 type Props = InstanceType<typeof SearchApp>["$props"];
-const mounted: { unmount: () => void }[] = [];
-const mountApp = (props: Partial<Props> = {}) => {
-  const w = mount(SearchApp, {
+const mountApp = (props: Partial<Props> = {}) =>
+  mount(SearchApp, {
     attachTo: document.body,
     props: { meta, result: result(["Aalwurm", "Abendbrot"]), state: state(), ...props } as Props,
   });
-  mounted.push(w);
-  return w;
-};
 
 const field = (w: ReturnType<typeof mountApp>) => w.get('input[role="combobox"]');
 const ready = () => {
@@ -74,12 +66,13 @@ beforeEach(() => {
   history.replaceState(null, "", "/wort");
 });
 afterEach(() => {
-  // A leftover instance keeps its debounce and router listeners and would write its query into a later test's url.
-  mounted.splice(0).forEach((w) => w.unmount());
   vi.useRealTimers();
   vi.restoreAllMocks();
   document.body.innerHTML = "";
 });
+// Registered last, so it runs first: a leftover instance keeps its debounce and router listeners
+// and would write its query into a later test's url.
+enableAutoUnmount(afterEach);
 
 describe("SearchApp", () => {
   it("keeps ssr rows until index ready", async () => {
@@ -168,13 +161,6 @@ describe("SearchApp", () => {
 
     await input.trigger("keydown", { key: "Escape" });
     expect(document.activeElement).not.toBe(input.element);
-  });
-
-  it("slash focuses the field from anywhere", async () => {
-    const w = mountApp();
-    document.body.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "/" }));
-    await nextTick();
-    expect(document.activeElement).toBe(field(w).element);
   });
 
   describe("meta line texts", () => {
@@ -324,6 +310,7 @@ describe("SearchApp", () => {
   });
 
   it("a failing search run ends the wait and shows the alert strip", async () => {
+    vi.useFakeTimers();
     ready();
     mocks.runSearch
       .mockResolvedValueOnce(result(["Aalwurm"]))
@@ -331,7 +318,7 @@ describe("SearchApp", () => {
     const w = mountApp();
     await flushPromises();
     await field(w).setValue("quark");
-    await new Promise((r) => setTimeout(r, 200));
+    await vi.advanceTimersByTimeAsync(200);
     await flushPromises();
     expect(w.find('[role="alert"]').exists()).toBe(true);
     expect(metaLine(w)).not.toContain("Suche läuft");
@@ -367,10 +354,7 @@ describe("SearchApp", () => {
   it("Alles zurücksetzen keeps q", async () => {
     history.replaceState(null, "", "/wort?q=aal&wortart=verb&silben=2");
     const w = mountApp({ state: state({ pos: ["Verb"], q: "aal", syllables: 2 }) });
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Alles zurücksetzen")!
-      .trigger("click");
+    await buttonByText(w, "Alles zurücksetzen").trigger("click");
     expect(location.search).toBe("?q=aal");
     expect(w.find("button[aria-label^='Filter entfernen']").exists()).toBe(false);
     expect(mocks.trackEvent).toHaveBeenCalledWith("Search", "Filter changed", "reset");
@@ -406,7 +390,7 @@ describe("SearchApp", () => {
     const w = mountApp({ state: state({ pos: ["Verb"], q: "aal" }) });
     // Stands in for display: none: the first chip refuses focus.
     (w.get("button[popovertarget]").element as HTMLButtonElement).disabled = true;
-    const reset = w.findAll("button").find((b) => b.text() === "Alles zurücksetzen")!;
+    const reset = buttonByText(w, "Alles zurücksetzen");
     (reset.element as HTMLElement).focus();
     await reset.trigger("click");
     await flushPromises();
@@ -425,6 +409,22 @@ describe("SearchApp", () => {
   });
 
   describe("meaning search", () => {
+    const available = () => {
+      const clone = {
+        destroy: vi.fn(),
+        prompt: async () => JSON.stringify({ slugs: ["quarkwolke"] }),
+      };
+      vi.stubGlobal("LanguageModel", {
+        availability: async () => "available",
+        create: async () => ({ clone: async () => clone, destroy: vi.fn() }),
+      });
+    };
+    const waitForBlock = (w: ReturnType<typeof mountApp>) =>
+      vi.waitFor(async () => {
+        await flushPromises();
+        expect(w.find(".c-semantic-search").exists()).toBe(true);
+      });
+
     const KI = '[aria-label="Nach Bedeutung suchen mit Chrome-KI"]';
     afterEach(() => vi.unstubAllGlobals());
 
@@ -465,10 +465,7 @@ describe("SearchApp", () => {
         create: vi.fn(),
       });
       const w = mountApp({ state: state({ q: "jemand ist lustig" }) });
-      await vi.waitFor(async () => {
-        await flushPromises();
-        expect(w.find(".c-semantic-search").exists()).toBe(true);
-      });
+      await waitForBlock(w);
       expect(w.find(KI).exists()).toBe(true);
       expect(w.text()).toContain("nach Bedeutung");
       expect(w.text()).toContain("Dit klingt nach ’ner Beschreibung");
@@ -479,24 +476,14 @@ describe("SearchApp", () => {
     });
 
     it("arrow keys start in the KI result and run on into the keyword hits", async () => {
-      const clone = {
-        destroy: vi.fn(),
-        prompt: async () => JSON.stringify({ slugs: ["quarkwolke"] }),
-      };
-      vi.stubGlobal("LanguageModel", {
-        availability: async () => "available",
-        create: async () => ({ clone: async () => clone, destroy: vi.fn() }),
-      });
+      available();
       Element.prototype.scrollIntoView = vi.fn(); // jsdom has none
       ready();
       mocks.runSearch.mockResolvedValue(result(["Aalwurm"]));
       mocks.semanticCandidates.mockResolvedValue([entry("Quarkwolke")]);
       const w = mountApp({ state: state({ q: "wat Weichet zum Kaffee" }) });
       const input = field(w);
-      await vi.waitFor(async () => {
-        await flushPromises();
-        expect(w.find(".c-semantic-search").exists()).toBe(true);
-      });
+      await waitForBlock(w);
       await input.trigger("keydown", { key: "Enter", shiftKey: true });
       await vi.waitFor(async () => {
         await flushPromises();
@@ -523,22 +510,6 @@ describe("SearchApp", () => {
         expect.anything(),
       );
     });
-
-    const available = () => {
-      const clone = {
-        destroy: vi.fn(),
-        prompt: async () => JSON.stringify({ slugs: ["quarkwolke"] }),
-      };
-      vi.stubGlobal("LanguageModel", {
-        availability: async () => "available",
-        create: async () => ({ clone: async () => clone, destroy: vi.fn() }),
-      });
-    };
-    const waitForBlock = (w: ReturnType<typeof mountApp>) =>
-      vi.waitFor(async () => {
-        await flushPromises();
-        expect(w.find(".c-semantic-search").exists()).toBe(true);
-      });
 
     it("Shift+Enter right after typing searches the typed query", async () => {
       available();
@@ -630,7 +601,7 @@ describe("SearchApp", () => {
       expect(mocks.navigate).not.toHaveBeenCalled();
     });
 
-    it("slash is left alone inside a field and when held down", () => {
+    it("slash focuses the field, but not inside another field or when held down", () => {
       const w = mountApp();
       const other = document.createElement("textarea");
       document.body.append(other);

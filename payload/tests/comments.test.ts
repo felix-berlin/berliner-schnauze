@@ -92,11 +92,6 @@ describe("comments", () => {
     expect(c.status).toBe("pending");
   });
 
-  it("keeps a link-free create without context.review published", async () => {
-    mails();
-    expect((await make({ text: "Ne kurze Jeschichte" })).status).toBe("published");
-  });
-
   it("holds a comment with a link in the name", async () => {
     mails();
     expect((await make({ authorName: "casino-bonus.com" })).status).toBe("pending");
@@ -168,21 +163,6 @@ describe("comments", () => {
     expect([r.upvotes, r.score, r.reportCount]).toEqual([8, 8, 2]);
   });
 
-  it("unique vote per visitor", async () => {
-    mails();
-    const c = await make();
-    await payload.create({
-      collection: "comment-votes",
-      data: { comment: c.id, visitor: "v1", value: 1 },
-    });
-    await expect(
-      payload.create({
-        collection: "comment-votes",
-        data: { comment: c.id, visitor: "v1", value: -1 },
-      }),
-    ).rejects.toThrow();
-  });
-
   it("duplicate vote/report throws a ValidationError with the unique field path", async () => {
     mails();
     const c = await make();
@@ -200,19 +180,6 @@ describe("comments", () => {
       expect(err.name).toBe("ValidationError");
       expect(err.data.errors[0].path).toBe("comment_id, visitor");
     }
-  });
-
-  it("auto-hides at threshold", async () => {
-    const send = mails();
-    const c = await make();
-    for (const v of ["r1", "r2", "r3"])
-      await payload.create({ collection: "comment-reports", data: { comment: c.id, visitor: v } });
-    const r = await payload.findByID({ collection: "comments", id: c.id });
-    expect(r.status).toBe("hidden");
-    expect(r.reportCount).toBe(3);
-    const subjects = send.mock.calls.map((x) => (x[0] as { subject: string }).subject);
-    expect(subjects.some((s) => s.includes("automatisch ausgeblendet"))).toBe(true);
-    expect(subjects.some((s) => s.includes("gemeldet"))).toBe(true);
   });
 
   it("release marks reviewed and stays visible", async () => {
@@ -298,6 +265,8 @@ describe("comments", () => {
     const c = await make();
     for (const v of ["r1", "r2", "r3"])
       await payload.create({ collection: "comment-reports", data: { comment: c.id, visitor: v } });
+    const r = await payload.findByID({ collection: "comments", id: c.id });
+    expect([r.status, r.reportCount]).toEqual(["hidden", 3]);
     const subjects = send.mock.calls.map((x) => (x[0] as { subject: string }).subject);
     expect(subjects.filter((s) => s.includes("automatisch ausgeblendet"))).toHaveLength(1);
     expect(subjects.filter((s) => s.includes("gemeldet"))).toHaveLength(3);

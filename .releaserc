@@ -1,10 +1,4 @@
 {
-  "release": {
-    "branches": [
-      "main",
-      "beta"
-    ]
-  },
   "branches": [
     "main",
     {
@@ -36,9 +30,7 @@
           "package.json",
           "website/package.json",
           "payload/package.json",
-          "shared/package.json",
-          "package-lock.json",
-          "npm-shrinkwrap.json"
+          "shared/package.json"
         ],
         "message": "chore(release): publish version ${nextRelease.version} [skip ci]"
       }
@@ -49,6 +41,5 @@
         "message": "Release <%= nextRelease.version %> - <%= new Date().toLocaleDateString('en-US', {year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: 'numeric' }) %> [skip ci]\n\n<%= nextRelease.notes %>"
       }
     ]
-  ],
-  "dryRun": false
+  ]
 }

@@ -1,9 +1,8 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 // The same invented texts the e2e seed writes into Payload.
 import { LEGAL_BLOCKS } from "../../../../payload/src/seed/legalContent";
-import { dismissToasts } from "./helpers";
+import { axeViolations, dismissToasts, skipMobileAxe } from "./helpers";
 
 const squash = (value: string) => value.replace(/\s+/g, "");
 const article = (page: Page) => page.locator(".c-legal-pages");
@@ -23,14 +22,12 @@ for (const slug of ["datenschutz", "impressum"] as const) {
   });
 
   for (const colorScheme of ["light", "dark"] as const) {
-    test(`/${slug} passes axe and fits 320px (${colorScheme})`, async ({ page }) => {
+    test(`/${slug} passes axe and fits 320px (${colorScheme})`, async ({ page }, testInfo) => {
+      skipMobileAxe(testInfo);
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
       await page.setViewportSize({ height: 800, width: 320 });
       await page.goto(`/${slug}`);
-      const { violations } = await new AxeBuilder({ page }).include("main").analyze();
-      expect(
-        violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
-      ).toEqual([]);
+      expect(await axeViolations(page, "main")).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         320,
       );

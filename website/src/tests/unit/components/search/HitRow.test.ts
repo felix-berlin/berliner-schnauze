@@ -157,11 +157,16 @@ describe("HitRow", () => {
     expect(w.text()).toContain("20 %");
   });
 
-  it("shows the Wort des Tages and Gerade beliebt badges", () => {
+  it("shows the Wort des Tages and Gerade beliebt badges, the trend only inside the top 10", () => {
     const w = row({ trendRank: 3, wotd: true });
     expect(w.text()).toContain("Wort des Tages");
     expect(w.text()).toContain("Gerade beliebt");
     expect(row({ trendRank: 11 }).text()).not.toContain("Gerade beliebt");
+    const badges = (props: Partial<Props>) => row(props).findAll(".badge").length;
+    expect(badges({ wotd: true })).toBe(1);
+    expect(badges({ trendRank: 10 })).toBe(1);
+    expect(badges({ trendRank: 11 })).toBe(0);
+    expect(badges({})).toBe(0);
   });
 
   it("shows the stop icon while this row's audio plays", async () => {
@@ -170,14 +175,6 @@ describe("HitRow", () => {
     await vi.waitFor(() =>
       expect(w.find('[data-play="audio"] [data-testid="icon-lucide-square"]').exists()).toBe(true),
     );
-  });
-
-  it("badges: word of the day, and trend only inside the top 10", () => {
-    const badges = (props: Partial<Props>) => row(props).findAll(".badge").length;
-    expect(badges({ wotd: true })).toBe(1);
-    expect(badges({ trendRank: 10 })).toBe(1);
-    expect(badges({ trendRank: 11 })).toBe(0);
-    expect(badges({})).toBe(0);
   });
 
   it("names the first word type", () => {

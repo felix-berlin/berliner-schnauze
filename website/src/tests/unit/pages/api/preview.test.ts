@@ -9,18 +9,19 @@ vi.mock("@services/payload/words.ts", () => ({ fetchDraftWord }));
 vi.mock("@services/payload/posts.ts", () => ({ fetchDraftPost }));
 vi.mock("@services/payload/changelogs.ts", () => ({ fetchDraftChangelog }));
 
-import type { APIContext } from "astro";
-
 import { previewToken } from "payload-app/preview";
 
 import { GET } from "@/pages/api/preview.ts";
 
+import { apiContext } from "../../helpers/api";
+
 const get = (token?: string) => {
   const set = vi.fn();
-  const url = new URL("https://berliner-schnauze.wtf/api/preview");
-  if (token) url.searchParams.set("token", token);
+  const query = token ? `?${new URLSearchParams({ token })}` : "";
   return {
-    response: GET({ cookies: { set }, url } as unknown as APIContext) as Promise<Response>,
+    response: GET(
+      apiContext({ method: "GET", path: `/api/preview${query}`, set }),
+    ) as Promise<Response>,
     set,
   };
 };

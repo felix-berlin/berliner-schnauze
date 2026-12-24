@@ -1,47 +1,23 @@
 import type { SearchEntry } from "@lib/search/types";
 
-import { runSearch, semanticCandidates } from "@lib/search/run";
+import { didYouMean, runSearch, semanticCandidates } from "@lib/search/run";
 import { EMPTY_STATE, type SearchState } from "@lib/search/state";
 import { buildWordDb } from "@services/wordSearchDb";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+import { entry } from "../../components/search/fixtures";
 
 const make = (
   berlinerisch: string,
   translations: string[],
-  extra: { alt?: string[]; group?: string; themen?: string[]; soundex?: string } = {},
-): SearchEntry => ({
-  alternatives: [],
-  article: "",
-  berlinerischWordTypes: [],
-  dateTs: 0,
-  form: { length: berlinerisch.length, soundex: extra.soundex ?? "", syllables: 1 },
-  has: {
-    examples: false,
-    examplesAudio: false,
-    facts: false,
-    gap: false,
-    images: false,
-    stories: false,
-  },
-  modifiedTs: 0,
-  slug: berlinerisch.toLowerCase(),
-  themen: extra.themen ?? [],
-  wordComponents: [],
-  wordGroup: extra.group ?? berlinerisch[0]!.toUpperCase(),
-  wordProperties: {
-    alternativeWords: extra.alt ?? [],
-    audioBerlinerisch: false,
-    audioExamples: false,
-    berlinerisch,
-    berolinismus: false,
-    characterLength: berlinerisch.length,
-    consonantsCount: 0,
-    multipleMeanings: false,
-    syllablesCount: 1,
-    translations,
-    vowelsCount: 0,
-  },
-});
+  extra: { alt?: string[]; themen?: string[] } = {},
+): SearchEntry => {
+  const { wordProperties } = entry(berlinerisch);
+  return entry(berlinerisch, {
+    themen: extra.themen ?? [],
+    wordProperties: { ...wordProperties, alternativeWords: extra.alt ?? [], translations },
+  });
+};
 
 const entries = [
   make("Zappel", ["Unruhe"], { themen: ["a"] }),
@@ -108,10 +84,15 @@ describe("runSearch", () => {
   it("suggests within two edits only, also for a long query", async () => {
     const r = await runSearch(db, entries, st({ q: "Zappelbud", themes: ["zzz"] }), ctx);
     expect(r.suggestions.map((e) => e.slug)).toEqual(["zappelbude"]);
-    const t = performance.now();
     const long = await runSearch(db, entries, st({ q: "x".repeat(6000), themes: ["zzz"] }), ctx);
     expect(long.suggestions).toEqual([]);
-    expect(performance.now() - t).toBeLessThan(500);
+    // The edit distance takes one Math.min per cell: none means no word was compared with the long query.
+    const min = vi.spyOn(Math, "min");
+    didYouMean(entries, "x".repeat(6000));
+    expect(min).not.toHaveBeenCalled();
+    didYouMean(entries, "zappelbud");
+    expect(min).toHaveBeenCalled();
+    min.mockRestore();
   });
 
   it("treats beste without q as a-z", async () => {

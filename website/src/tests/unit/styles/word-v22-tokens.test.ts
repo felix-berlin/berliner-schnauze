@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { readFileSync } from "node:fs";
 
 // Word page v22 SPEC §3.2 (middle dot), §3.3 (tokens) and §18 (contrast).

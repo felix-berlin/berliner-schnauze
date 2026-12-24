@@ -40,7 +40,7 @@ const iconAlias = [
 
 const TEST_FILES = "*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}";
 const UNIT_TESTS = `src/tests/unit/**/${TEST_FILES}`;
-const NODE_TESTS = `src/tests/unit/{utils,services,server,pages,lib}/**/${TEST_FILES}`;
+const NODE_TESTS = `src/tests/unit/{utils,services,server,pages,lib,scripts,shared,styles}/**/${TEST_FILES}`;
 
 export default getViteConfig(
   {
@@ -55,7 +55,6 @@ export default getViteConfig(
       // Setting `reporters` explicitly here would disable that auto-detection.
       // `pnpm run test:ci` overrides this via --reporter CLI flags for CI runs.
       globals: true,
-      setupFiles: ["src/tests/setup.ts", "@vitest/web-worker"],
       // Pure-logic folders run in `node`: creating a jsdom environment costs more
       // than most of these tests. A file there that needs the DOM opts back in
       // with a `// @vitest-environment jsdom` docblock.
@@ -73,6 +72,7 @@ export default getViteConfig(
           test: {
             name: "jsdom",
             environment: "jsdom",
+            setupFiles: ["src/tests/setup.ts"],
             include: [UNIT_TESTS],
             exclude: [NODE_TESTS],
           },
@@ -123,16 +123,6 @@ export default getViteConfig(
           access: "public",
           default: "not-a-real-key",
         }),
-        SENTRY_PROJECT: envField.string({
-          context: "server",
-          access: "public",
-          default: "not-a-real-project",
-        }),
-        SENTRY_ORG: envField.string({
-          context: "server",
-          access: "public",
-          default: "not-a-real-org",
-        }),
         SENTRY_ENVIRONMENT: envField.string({
           context: "client",
           access: "public",
@@ -142,11 +132,6 @@ export default getViteConfig(
           context: "client",
           access: "public",
           default: 0.1,
-        }),
-        SENTRY_AUTH_TOKEN: envField.string({
-          context: "server",
-          access: "secret",
-          default: "not-a-real-token",
         }),
         IMAGOR_HOST: envField.string({
           context: "server",
@@ -158,6 +143,7 @@ export default getViteConfig(
           access: "secret",
           default: "not-a-real-secret",
         }),
+        // Required by the schema in astro.config.mjs: `astro:env/client` fails to load without them.
         MATOMO_HOST: envField.string({
           context: "client",
           access: "public",

@@ -1,3 +1,12 @@
+import { clearAllMemos } from "@services/cache.ts";
+import {
+  fetchAffiliateData,
+  fetchAnkiContent,
+  fetchFundingData,
+  fetchMenu,
+  fetchSocialMenu,
+} from "@services/payload/site.ts";
+import { fetchSupportContent } from "@services/payload/supportPage.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { getPayload, findGlobal } = vi.hoisted(() => ({ findGlobal: vi.fn(), getPayload: vi.fn() }));
@@ -5,12 +14,10 @@ vi.mock("payload-app", () => ({ config: Promise.resolve({}), getPayload }));
 vi.mock("astro:env/server", () => ({ PAYLOAD_SERVER_URL: "https://cms.example" }));
 
 beforeEach(() => {
-  vi.resetModules();
+  clearAllMemos();
   findGlobal.mockReset();
   getPayload.mockReset().mockResolvedValue({ findGlobal });
 });
-
-const load = () => import("@services/payload/site.ts");
 
 describe("fetchMenu", () => {
   const nav = {
@@ -36,13 +43,11 @@ describe("fetchMenu", () => {
     ["footer2", []],
   ])("maps the %s menu of the navigation global", async (name, expected) => {
     findGlobal.mockResolvedValue(nav);
-    const { fetchMenu } = await load();
     expect(await fetchMenu(name as "main")).toEqual(expected);
   });
 
   it("reads the global once and rejects without caching when the database fails", async () => {
     findGlobal.mockRejectedValueOnce(new Error("db down")).mockResolvedValue(nav);
-    const { fetchMenu } = await load();
     await expect(fetchMenu("main")).rejects.toThrow("db down");
     await fetchMenu("main");
     await fetchMenu("footer1");
@@ -59,7 +64,6 @@ describe("fetchFundingData", () => {
         { link: "https://paypal.me/x", name: "PayPal", primary: false, subtitle: "" },
       ],
     });
-    const { fetchFundingData } = await load();
     expect((await fetchFundingData()).platforms).toEqual([
       { link: "https://ko-fi.com/x", name: "Ko-fi", primary: true, subtitle: "Kaffee" },
       { link: "https://paypal.me/x", name: "PayPal" },
@@ -71,7 +75,6 @@ describe("fetchFundingData", () => {
       platforms: [{ id: "a", link: "https://ko-fi.com/x", name: "Ko-fi" }],
       wallets: [{ address: "0xA", chains: ["Ethereum", "Base"], id: "b" }],
     });
-    const { fetchFundingData } = await load();
     expect(await fetchFundingData()).toEqual({
       platforms: [{ link: "https://ko-fi.com/x", name: "Ko-fi" }],
       wallets: [{ address: "0xA", chains: ["Ethereum", "Base"] }],
@@ -80,7 +83,6 @@ describe("fetchFundingData", () => {
 
   it("returns empty arrays when the global is empty", async () => {
     findGlobal.mockResolvedValue({ platforms: null, wallets: null });
-    const { fetchFundingData } = await load();
     expect(await fetchFundingData()).toEqual({ platforms: [], wallets: [] });
   });
 });
@@ -93,7 +95,6 @@ describe("fetchSocialMenu", () => {
         { label: "GitHub", profile: "https://github.com/x", relMe: false },
       ],
     });
-    const { fetchSocialMenu } = await load();
     expect(await fetchSocialMenu()).toEqual([
       { link: "https://m.social/@x", rel: "me", title: "Mastodon" },
       { link: "https://github.com/x", title: "GitHub" },
@@ -112,7 +113,6 @@ describe("fetchAnkiContent", () => {
       liteFeatures: [{ text: "{liteWords} Wörter" }],
       title: "Aus dem CMS",
     });
-    const { fetchAnkiContent } = await load();
     const content = await fetchAnkiContent(values);
     expect(content.faqs).toEqual([{ a: "600 sind drin.", q: "Brauch ich Anki?" }]);
     expect(content.fullFeatures).toEqual(["Alle 5.934 Wörter"]);
@@ -131,7 +131,6 @@ describe("fetchAnkiContent", () => {
 
   it("shows the SPEC defaults for empty fields", async () => {
     findGlobal.mockResolvedValue({ audiences: [], faqs: null, title: "  " });
-    const { fetchAnkiContent } = await load();
     const content = await fetchAnkiContent(values);
     expect(content.texts.title).toBe("Berlinerisch lernen, Karte für Karte");
     expect(content.audiences).toHaveLength(3);
@@ -142,7 +141,6 @@ describe("fetchAnkiContent", () => {
 
   it("uses the texts without price when Polar gives none", async () => {
     findGlobal.mockResolvedValue({ plansHeading: "Ab {price}" });
-    const { fetchAnkiContent } = await load();
     const { texts } = await fetchAnkiContent({ ...values, price: undefined });
     expect(texts.heroNote).toBe("Die Lite hat 600 Wörter, die Full alle 5.934.");
     expect(texts.seoDescription).toContain("alle 5.934 Wörter kaufen.");
@@ -162,7 +160,6 @@ describe("fetchAnkiContent", () => {
       fullFeatures: [{ text: "Für {price}" }, { text: "Alles" }],
       image: { url: "/api/media/file/ohne-masse.svg" },
     });
-    const { fetchAnkiContent } = await load();
     const content = await fetchAnkiContent({ ...values, price: undefined });
     expect(content.faqs).toEqual([{ a: "Ja.", q: "Geht dit?" }]);
     expect(content.fullFeatures).toEqual(["Alles"]);
@@ -186,7 +183,6 @@ describe("fetchAffiliateData", () => {
       ],
       disclaimers: [{ plattform: "Amazon", text: "Affiliate" }],
     });
-    const { fetchAffiliateData } = await load();
     const data = await fetchAffiliateData();
     expect(data.books).toHaveLength(1);
     expect(data.books[0]).toMatchObject({ badgeModifier: "orange", title: "Buch" });
@@ -195,7 +191,6 @@ describe("fetchAffiliateData", () => {
 
   it("falls back to empty lists", async () => {
     findGlobal.mockResolvedValue({});
-    const { fetchAffiliateData } = await load();
     expect(await fetchAffiliateData()).toEqual({ books: [], disclaimers: [] });
   });
 });
@@ -203,7 +198,6 @@ describe("fetchAffiliateData", () => {
 describe("fetchSupportContent", () => {
   it("reads the global with its images populated", async () => {
     findGlobal.mockResolvedValue({ title: "Aus dem CMS" });
-    const { fetchSupportContent } = await import("@services/payload/supportPage.ts");
     expect((await fetchSupportContent()).texts.title).toBe("Aus dem CMS");
     expect(findGlobal).toHaveBeenCalledWith({ depth: 1, slug: "support-page" });
   });

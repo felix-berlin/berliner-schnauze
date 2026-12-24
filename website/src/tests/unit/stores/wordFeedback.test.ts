@@ -22,6 +22,17 @@ const state = {
 };
 const ok = (body: unknown = state) => ({ json: async () => body, ok: true });
 
+/** Stubs fetch with this one reply for every call. */
+const reply = (value: unknown) => {
+  const fetchMock = vi.fn().mockResolvedValue(value);
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+};
+const respond = (body?: unknown) => reply(ok(body));
+const refuse = (status: number, body: unknown = {}) =>
+  reply({ json: async () => body, ok: false, status });
+const offline = () => vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
+
 beforeEach(() => {
   localStorage.clear();
   vi.restoreAllMocks();
@@ -119,8 +130,7 @@ describe("parseProfile", () => {
 
 describe("loadFeedback", () => {
   it("is a no-op for the same word, reloads for another", async () => {
-    const f = vi.fn().mockResolvedValue(ok());
-    vi.stubGlobal("fetch", f);
+    const f = respond();
     await loadFeedback(101);
     await loadFeedback(101);
     expect(f).toHaveBeenCalledTimes(1);
@@ -182,21 +192,18 @@ describe("loadFeedback", () => {
 
 describe("sendFeedback", () => {
   it("success updates $feedback", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok()));
+    respond();
     await loadFeedback(1);
     $feedback.set(null);
     expect(await sendFeedback(1, { reaction: "like" })).toBe(true);
     expect($feedback.get()).toEqual(state);
   });
   it("stored but no totals: applies mine, keeps the numbers, answers unsynced (still truthy)", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok()));
+    respond();
     await loadFeedback(1);
     $feedback.set(state);
     const mine = { ...state.totals, usage: "say" };
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(ok({ error: "Is jespeichert.", mine, stored: true })),
-    );
+    respond({ error: "Is jespeichert.", mine, stored: true });
     const result = await sendFeedback(1, { usage: "say" }, { silent: true });
     expect(result).toBe("unsynced");
     expect(result).toBeTruthy();
@@ -204,7 +211,7 @@ describe("sendFeedback", () => {
     expect($sendError.get()).toBeNull();
   });
   it("stored but no totals toasts a warning for non-silent callers", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok({ mine: {}, stored: true })));
+    respond({ mine: {}, stored: true });
     expect(await sendFeedback(1, { usage: "say" })).toBe("unsynced");
     expect(toast).toHaveBeenCalledWith({
       status: "warning",
@@ -214,7 +221,7 @@ describe("sendFeedback", () => {
   });
   it("failure keeps $feedback and toasts", async () => {
     $feedback.set(state);
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
+    offline();
     expect(await sendFeedback(1, { reaction: "like" })).toBe(false);
     expect($feedback.get()).toBe(state);
     expect(toast).toHaveBeenCalledWith(
@@ -226,54 +233,37 @@ describe("sendFeedback", () => {
     );
   });
   it("a caller's fallback message replaces the generic one, the server's reason still wins", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
+    offline();
     await sendFeedback(1, { reaction: "like" }, { fallbackMessage: "Ditt hat nich jeklappt." });
     expect(toast).toHaveBeenLastCalledWith(
       expect.objectContaining({ text: "Ditt hat nich jeklappt." }),
     );
-    vi.stubGlobal(
-      "fetch",
-      vi
-        .fn()
-        .mockResolvedValue({ json: async () => ({ error: "Zu oft." }), ok: false, status: 429 }),
-    );
+    refuse(429, { error: "Zu oft." });
     await sendFeedback(1, { reaction: "like" }, { fallbackMessage: "Ditt hat nich jeklappt." });
     expect(toast).toHaveBeenLastCalledWith(expect.objectContaining({ text: "Zu oft." }));
   });
   it("silent callers get the failure back without a toast, on both failure paths", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
+    offline();
     expect(await sendFeedback(1, { usage: "say" }, { silent: true })).toBe(false);
-    vi.stubGlobal(
-      "fetch",
-      vi
-        .fn()
-        .mockResolvedValue({ json: async () => ({ error: "Zu oft." }), ok: false, status: 429 }),
-    );
+    refuse(429, { error: "Zu oft." });
     expect(await sendFeedback(1, { usage: "say" }, { silent: true })).toBe(false);
     expect(toast).not.toHaveBeenCalled();
   });
   it("a silent 429 hands the server text to $sendError instead of a toast", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        json: async () => ({ error: "Jenug jestimmt für heute." }),
-        ok: false,
-        status: 429,
-      }),
-    );
+    refuse(429, { error: "Jenug jestimmt für heute." });
     expect(await sendFeedback(1, { usage: "say" }, { silent: true })).toBe(false);
     expect($sendError.get()).toBe("Jenug jestimmt für heute.");
     expect(toast).not.toHaveBeenCalled();
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok()));
+    respond();
     expect(await sendFeedback(1, { usage: "say" }, { silent: true })).toBe(true);
     expect($sendError.get()).toBeNull();
   });
   it("a silent network error sets $sendError and every call resets it first", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
+    offline();
     expect(await sendFeedback(1, { usage: "say" }, { silent: true })).toBe(false);
     expect($sendError.get()).toBeNull(); // no server reason: the caller shows its own generic text
     $sendError.set("old");
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok()));
+    respond();
     await sendFeedback(1, { reaction: "like" }); // a non-silent call resets it as well
     expect($sendError.get()).toBeNull();
   });
@@ -297,14 +287,7 @@ describe("sendFeedback", () => {
     expect(toast).toHaveBeenCalledTimes(1);
   });
   it("shows the server's message for any non-ok answer", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        json: async () => ({ error: "Is jespeichert, aber die Zahlen wollten nich laden." }),
-        ok: false,
-        status: 502,
-      }),
-    );
+    refuse(502, { error: "Is jespeichert, aber die Zahlen wollten nich laden." });
     expect(await sendFeedback(1, { usage: "say" })).toBe(false);
     expect(toast).toHaveBeenCalledWith({
       status: "error",
@@ -329,26 +312,19 @@ describe("sendFeedback", () => {
     expect($feedback.get()).toEqual(newer);
   });
   it("applies an answer after a failed load (the word is still the one shown)", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
+    offline();
     await loadFeedback(5);
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok()));
+    respond();
     expect(await sendFeedback(5, { reaction: "like" })).toBe(true);
     expect($feedback.get()).toEqual(state);
   });
   it("logs a failed load", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 502 }));
+    refuse(502);
     await loadFeedback(6);
     expect(console.error).toHaveBeenCalled();
   });
   it("shows the server's message when the daily cap answers 429", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        json: async () => ({ error: "Jenug jestimmt für heute." }),
-        ok: false,
-        status: 429,
-      }),
-    );
+    refuse(429, { error: "Jenug jestimmt für heute." });
     expect(await sendFeedback(1, { usage: "say" })).toBe(false);
     expect(toast).toHaveBeenCalledWith({
       status: "warning",
@@ -390,22 +366,19 @@ describe("sendFeedback", () => {
 
 describe("answerUsage", () => {
   it("drops a half without origin grewUp from an in-memory profile", async () => {
-    const f = vi.fn().mockResolvedValue(ok());
-    vi.stubGlobal("fetch", f);
+    const f = respond();
     $profile.set({ half: "east", origin: "movedOver10" });
     await answerUsage(5, "say");
     expect(JSON.parse(f.mock.calls[0]?.[1].body)).not.toHaveProperty("half");
   });
   it("sends origin grewUp together with half", async () => {
-    const f = vi.fn().mockResolvedValue(ok());
-    vi.stubGlobal("fetch", f);
+    const f = respond();
     $profile.set({ half: "east", origin: "grewUp" });
     await answerUsage(5, "know");
     expect(JSON.parse(f.mock.calls[0]?.[1].body)).toMatchObject({ half: "east", origin: "grewUp" });
   });
   it("sends the Locality together with its area", async () => {
-    const f = vi.fn().mockResolvedValue(ok());
-    vi.stubGlobal("fetch", f);
+    const f = respond();
     $profile.set({ area: "pankow", locality: "prenzlauer-berg" });
     await answerUsage(5, "say");
     expect(JSON.parse(f.mock.calls[0]?.[1].body)).toMatchObject({
@@ -414,8 +387,7 @@ describe("answerUsage", () => {
     });
   });
   it("sends usage with the profile in one PATCH", async () => {
-    const f = vi.fn().mockResolvedValue(ok());
-    vi.stubGlobal("fetch", f);
+    const f = respond();
     $profile.set({ area: "pankow", origin: null });
     await answerUsage(5, "say");
     expect(JSON.parse(f.mock.calls[0]?.[1].body)).toEqual({
@@ -430,8 +402,7 @@ describe("answerUsage", () => {
 
 describe("deleteFeedback", () => {
   it("deletes the answers of one word and reports success", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
-    vi.stubGlobal("fetch", fetchMock);
+    const fetchMock = reply({ ok: true });
     expect(await deleteFeedback(7)).toBe(true);
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/word-feedback?word=7", {
       method: "DELETE",
@@ -441,9 +412,9 @@ describe("deleteFeedback", () => {
 
   it("keeps the local profile and stays silent when the delete fails or the network is gone", async () => {
     $profile.set({ area: "pankow" });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 502 }));
+    refuse(502);
     expect(await deleteFeedback(7)).toBe(false);
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
+    offline();
     expect(await deleteFeedback(7)).toBe(false);
     expect($profile.get()).toEqual({ area: "pankow" });
     expect(toast).not.toHaveBeenCalled();
@@ -453,9 +424,9 @@ describe("deleteFeedback", () => {
 
 describe("refreshFeedback", () => {
   it("logs and answers null on a non-ok answer and on a network error", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 502 }));
+    refuse(502);
     expect(await refreshFeedback(7)).toBeNull();
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
+    offline();
     expect(await refreshFeedback(7)).toBeNull();
     expect(console.error).toHaveBeenCalledTimes(2);
     vi.unstubAllGlobals();
@@ -464,10 +435,10 @@ describe("refreshFeedback", () => {
 
 describe("deleteFeedback clears the own answer", () => {
   it("sets mine to null in the loaded state", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok({ ...state, mine: { usage: "say" } })));
+    respond({ ...state, mine: { usage: "say" } });
     await loadFeedback(9);
     expect($feedback.get()?.mine).toEqual({ usage: "say" });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
+    reply({ ok: true });
     expect(await deleteFeedback(9)).toBe(true);
     expect($feedback.get()?.mine).toBeNull();
     vi.unstubAllGlobals();

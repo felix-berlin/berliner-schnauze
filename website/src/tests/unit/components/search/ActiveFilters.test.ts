@@ -57,6 +57,7 @@ describe("ActiveFilters", () => {
       "Länge: kurz",
       "Nur: Berolinismen",
     ]);
+    expect(w.find('button[aria-label="Filter entfernen: Wortart Verb"]').exists()).toBe(true);
     for (const p of pills) await p.trigger("click");
 
     const patches = w.emitted("update")!.map((e) => e[0]);

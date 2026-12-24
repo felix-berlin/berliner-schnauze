@@ -11,38 +11,12 @@ describe("SetColorMode.astro", () => {
     render = await createAstroRender(SetColorMode);
   }, 30_000);
 
-  it("renders a script tag", async () => {
+  // What the script does with the stored choice is run in stores/setColorMode.test.ts.
+  it("renders a script that follows view transitions and the system colour scheme", async () => {
     const result = await render({});
     expect(result).toContain("<script");
-  });
-
-  it("script references the darkMode storage key", async () => {
-    const result = await render({});
-    expect(result).toContain("darkMode");
-  });
-
-  it("script references the dark CSS class", async () => {
-    const result = await render({});
-    expect(result).toContain("dark");
-  });
-
-  it("script listens for astro:before-swap", async () => {
-    const result = await render({});
     expect(result).toContain("astro:before-swap");
-  });
-
-  it("script listens for astro:after-swap", async () => {
-    const result = await render({});
     expect(result).toContain("astro:after-swap");
-  });
-
-  it("script checks prefers-color-scheme media query", async () => {
-    const result = await render({});
     expect(result).toContain("prefers-color-scheme");
-  });
-
-  it("script sets colorScheme on documentElement", async () => {
-    const result = await render({});
-    expect(result).toContain("colorScheme");
   });
 });

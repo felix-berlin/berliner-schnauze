@@ -1,7 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
 
-import { dismissToasts } from "./helpers";
+import { axeViolations, dismissToasts, skipMobileAxe } from "./helpers";
 
 test.describe("404-Seite", () => {
   test("unbekannte URL liefert 404 mit Header und Footer", async ({ page }) => {
@@ -86,14 +85,14 @@ test.describe("404-Seite", () => {
   });
 
   for (const colorScheme of ["light", "dark"] as const) {
-    test(`passes axe and does not scroll sideways at 320px (${colorScheme})`, async ({ page }) => {
+    test(`passes axe and does not scroll sideways at 320px (${colorScheme})`, async ({
+      page,
+    }, testInfo) => {
+      skipMobileAxe(testInfo);
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
       await page.setViewportSize({ height: 800, width: 320 });
       await page.goto("/wort/aasem");
-      const { violations } = await new AxeBuilder({ page }).include("main").analyze();
-      expect(
-        violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
-      ).toEqual([]);
+      expect(await axeViolations(page, "main")).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         320,
       );

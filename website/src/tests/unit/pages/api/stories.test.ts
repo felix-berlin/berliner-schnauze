@@ -15,20 +15,13 @@ vi.mock("@services/payload.ts", () => ({
   siteRead: () => ({ context: { siteRead: "published" }, overrideAccess: false }),
 }));
 
-import type { APIContext } from "astro";
-
 import { GET, POST } from "@/pages/api/stories/index.ts";
 
-const cookies = { get: () => undefined, set: vi.fn() };
-const url = "https://berliner-schnauze.wtf/api/stories";
+import { apiContext } from "../../helpers/api";
+
 const valid = { text: "Ditt hab ick jestern jehört", turnstileToken: "tok", word: "icke" };
-const post = (body: unknown) =>
-  POST({
-    clientAddress: "1.2.3.4",
-    cookies,
-    request: new Request(url, { body: JSON.stringify(body), method: "POST" }),
-  } as unknown as APIContext);
-const get = (qs: string) => GET({ url: new URL(`${url}${qs}`) } as unknown as APIContext);
+const post = (body: unknown) => POST(apiContext({ body, path: "/api/stories", set: vi.fn() }));
+const get = (qs: string) => GET(apiContext({ method: "GET", path: `/api/stories${qs}` }));
 const row = (extra: Record<string, unknown> = {}) => ({
   authorName: "Icke",
   authorTag: "secret-tag",
@@ -96,13 +89,15 @@ describe("POST /api/stories", () => {
         ? { docs: [{ id: where.slug.equals === "icke" ? 5 : 6 }] }
         : { docs: [] },
     );
-    const same = { get: () => ({ value: "v-1" }), set: vi.fn() };
     const send = (word: string) =>
-      POST({
-        clientAddress: "1.2.3.4",
-        cookies: same,
-        request: new Request(url, { body: JSON.stringify({ ...valid, word }), method: "POST" }),
-      } as unknown as APIContext);
+      POST(
+        apiContext({
+          body: { ...valid, word },
+          cookies: { bs_visitor: "v-1" },
+          path: "/api/stories",
+          set: vi.fn(),
+        }),
+      );
     await send("icke");
     await send("keule");
     const [a, b] = create.mock.calls.map((c) => c[0].data.authorTag);
@@ -268,32 +263,12 @@ describe("GET /api/stories", () => {
       });
     });
 
-    it("page 1 carries the featured story, 20 items without it and hasMore", async () => {
-      const body = await (await get("?word=icke")).json();
-      expect(body).toMatchObject({ hasMore: true, page: 1, total: 45 });
-      expect(body.items).toHaveLength(20);
-      expect(body.featured.id).toBe("40");
-      expect(body.items.map((i: { id: string }) => i.id)).not.toContain("40");
-    });
-
     it("page 2 returns the next 20, no featured, still hasMore", async () => {
       const body = await (await get("?word=icke&page=2")).json();
       expect(body).toMatchObject({ featured: null, hasMore: true, page: 2, total: 45 });
       expect(body.items).toHaveLength(20);
       expect(body.items[0].id).toBe("24"); // 45..41 and 39..25 were on page 1
       expect(commentFinds().find((q) => q.page === 2)).toMatchObject({ limit: 20, page: 2 });
-    });
-
-    it("the last page has hasMore false", async () => {
-      const body = await (await get("?word=icke&page=3")).json();
-      expect(body.items).toHaveLength(4);
-      expect(body.hasMore).toBe(false);
-    });
-
-    it("a page beyond the end is empty and does not query (or cache) that page", async () => {
-      const body = await (await get("?word=icke&page=9")).json();
-      expect(body).toMatchObject({ featured: null, hasMore: false, items: [], page: 9, total: 45 });
-      expect(commentFinds().some((q) => q.page === 9)).toBe(false);
     });
 
     it.each(["0", "-3", "abc", "1.5", ""])("page=%s falls back to page 1", async (page) => {

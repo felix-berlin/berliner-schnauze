@@ -8,7 +8,7 @@ import type { TooltipValue } from "@/directives/tooltip";
 const fakeVNode = null as unknown as VNode<RendererNode, HTMLElement>;
 const fakeBinding = (value: unknown) => value as unknown as DirectiveBinding<TooltipValue>;
 
-import { syncTooltipArrow, vTooltip } from "@/directives/tooltip";
+import { attachTooltip, syncTooltipArrow, tooltipInk, vTooltip } from "@/directives/tooltip";
 
 // vTooltip is an object directive (typed as Vue's Directive union); its hooks are called directly below.
 const hooks = vTooltip as ObjectDirective<HTMLElement, TooltipValue>;
@@ -120,31 +120,16 @@ describe("vTooltip directive", () => {
     expect(panel.style.getPropertyValue("--tooltip-offset")).toBe("16px");
   });
 
-  it("calls showPopover on pointerenter", async () => {
+  it.each(["pointerenter", "focusin"])("calls showPopover on %s", async (event) => {
     const wrapper = mountWithDirective("Test");
-    await wrapper.find("button").trigger("pointerenter");
+    await wrapper.find("button").trigger(event);
     expect(mockShowPopover).toHaveBeenCalledOnce();
   });
 
-  it("calls hidePopover on pointerleave after delay", async () => {
+  it.each(["pointerleave", "focusout"])("calls hidePopover on %s after delay", async (event) => {
     vi.useFakeTimers();
     const wrapper = mountWithDirective("Test");
-    await wrapper.find("button").trigger("pointerleave");
-    expect(mockHidePopover).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(200);
-    expect(mockHidePopover).toHaveBeenCalledOnce();
-  });
-
-  it("calls showPopover on focusin", async () => {
-    const wrapper = mountWithDirective("Test");
-    await wrapper.find("button").trigger("focusin");
-    expect(mockShowPopover).toHaveBeenCalledOnce();
-  });
-
-  it("calls hidePopover on focusout after delay", async () => {
-    vi.useFakeTimers();
-    const wrapper = mountWithDirective("Test");
-    await wrapper.find("button").trigger("focusout");
+    await wrapper.find("button").trigger(event);
     expect(mockHidePopover).not.toHaveBeenCalled();
     vi.advanceTimersByTime(200);
     expect(mockHidePopover).toHaveBeenCalledOnce();
@@ -381,41 +366,44 @@ function makeEl(rect: Partial<DOMRect>): HTMLElement {
 }
 
 describe("syncTooltipArrow", () => {
-  it("positions arrow at bottom when panel is above trigger", () => {
-    const panel = makeEl({ bottom: 50, height: 50, left: 100, right: 300, top: 0, width: 200 });
-    const el = makeEl({ bottom: 80, left: 140, right: 260, top: 60 });
-    const arrow = document.createElement("span");
-    syncTooltipArrow(el, panel, arrow);
-    expect(arrow.style.bottom).toBe("-4px");
-    expect(arrow.style.top).toBe("");
-  });
-
-  it("positions arrow at top when panel is below trigger", () => {
-    const panel = makeEl({ bottom: 130, height: 50, left: 100, right: 300, top: 80, width: 200 });
-    const el = makeEl({ bottom: 50, left: 140, right: 260, top: 0 });
-    const arrow = document.createElement("span");
-    syncTooltipArrow(el, panel, arrow);
-    expect(arrow.style.top).toBe("-4px");
-    expect(arrow.style.bottom).toBe("");
-  });
-
-  it("positions arrow on right side when panel is left of trigger", () => {
-    const panel = makeEl({ bottom: 80, height: 60, left: 0, right: 100, top: 20, width: 100 });
-    const el = makeEl({ bottom: 80, left: 110, right: 210, top: 20 });
-    const arrow = document.createElement("span");
-    syncTooltipArrow(el, panel, arrow);
-    expect(arrow.style.right).toBe("-4px");
-    expect(arrow.style.left).toBe("");
-  });
-
-  it("positions arrow on left side when panel is right of trigger", () => {
-    const panel = makeEl({ bottom: 80, height: 60, left: 110, right: 210, top: 20, width: 100 });
-    const el = makeEl({ bottom: 80, left: 0, right: 100, top: 20 });
-    const arrow = document.createElement("span");
-    syncTooltipArrow(el, panel, arrow);
-    expect(arrow.style.left).toBe("-4px");
-    expect(arrow.style.right).toBe("");
-  });
+  it.each([
+    {
+      el: { bottom: 80, left: 140, right: 260, top: 60 },
+      opposite: "top",
+      panel: { bottom: 50, height: 50, left: 100, right: 300, top: 0, width: 200 },
+      side: "bottom",
+      where: "above",
+    },
+    {
+      el: { bottom: 50, left: 140, right: 260, top: 0 },
+      opposite: "bottom",
+      panel: { bottom: 130, height: 50, left: 100, right: 300, top: 80, width: 200 },
+      side: "top",
+      where: "below",
+    },
+    {
+      el: { bottom: 80, left: 110, right: 210, top: 20 },
+      opposite: "left",
+      panel: { bottom: 80, height: 60, left: 0, right: 100, top: 20, width: 100 },
+      side: "right",
+      where: "left of",
+    },
+    {
+      el: { bottom: 80, left: 0, right: 100, top: 20 },
+      opposite: "right",
+      panel: { bottom: 80, height: 60, left: 110, right: 210, top: 20, width: 100 },
+      side: "left",
+      where: "right of",
+    },
+  ] as const)(
+    "positions the arrow at the $side when the panel is $where the trigger",
+    ({ el, opposite, panel, side }) => {
+      const arrow = document.createElement("span");
+      syncTooltipArrow(makeEl(el), makeEl(panel), arrow);
+      expect(arrow.style[side]).toBe("-4px");
+      expect(arrow.style[opposite]).toBe("");
+    },
+  );
 });
 
 describe("vTooltip DOM removal", () => {
@@ -477,8 +465,7 @@ describe("vTooltip touch toggle, Esc semantics and ink variant", () => {
     touchEvent("pointerleave", button);
     return click;
   };
-  const toggle = (extra = {}) =>
-    mountWithDirective({ content: "Tip", touch: "toggle", variant: "ink", ...extra });
+  const toggle = () => mountWithDirective({ ...tooltipInk, content: "Tip" });
 
   it("adds the ink variant next to the placement", async () => {
     const panel = await showAndGetPanel(mountWithDirective({ content: "T", variant: "ink" }));
@@ -554,8 +541,7 @@ describe("vTooltip touch toggle, Esc semantics and ink variant", () => {
     expect(document.body.querySelector("[popover]")).toBeNull();
   });
 
-  it("renders a bold lead-in as text and attachTooltip is idempotent", async () => {
-    const { attachTooltip } = await import("@/directives/tooltip");
+  it("renders a bold lead-in as text and attachTooltip is idempotent", () => {
     const el = document.createElement("button");
     document.body.appendChild(el);
     const stop = attachTooltip(el, { content: "<i>x</i>", lead: "Lead." });
@@ -569,8 +555,7 @@ describe("vTooltip touch toggle, Esc semantics and ink variant", () => {
     expect(el.hasAttribute("aria-describedby")).toBe(false);
   });
 
-  it('describedBy "keep" leaves an existing aria-describedby alone, also after cleanup', async () => {
-    const { attachTooltip, tooltipInk } = await import("@/directives/tooltip");
+  it('describedBy "keep" leaves an existing aria-describedby alone, also after cleanup', () => {
     const el = document.createElement("button");
     el.setAttribute("aria-describedby", "static");
     document.body.appendChild(el);
@@ -582,19 +567,13 @@ describe("vTooltip touch toggle, Esc semantics and ink variant", () => {
     expect(el.getAttribute("aria-describedby")).toBe("static");
   });
 
-  it('describedBy "keep" still points at the panel when there is no description', async () => {
-    const { attachTooltip } = await import("@/directives/tooltip");
+  it('describedBy "keep" still points at the panel when there is no description', () => {
     const el = document.createElement("button");
     document.body.appendChild(el);
     const stop = attachTooltip(el, { content: "x", describedBy: "keep" });
     expect(el.getAttribute("aria-describedby")).toMatch(/^tooltip-/);
     stop();
     expect(el.hasAttribute("aria-describedby")).toBe(false);
-  });
-
-  it("tooltipInk is the touch-toggle ink preset", async () => {
-    const { tooltipInk } = await import("@/directives/tooltip");
-    expect(tooltipInk).toEqual({ touch: "toggle", variant: "ink" });
   });
 
   it("drops a stale touching flag after pointerup so a later keyboard focus opens it", () => {

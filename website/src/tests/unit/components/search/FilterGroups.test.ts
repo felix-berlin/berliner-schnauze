@@ -26,6 +26,7 @@ describe("FilterGroups", () => {
   it("letters: pressing toggles, empty letters are disabled unless selected, counts are labelled", async () => {
     const w = mountGroup("buchstabe", state({ letter: "B" }));
     const [a, ae, b] = w.findAll("button");
+    expect(a!.text()).toBe("A2");
     expect(a!.attributes("aria-label")).toBe("A, 2 Wörter");
     expect(ae!.attributes("aria-label")).toBe("Ä, 1 Wort");
     expect(a!.attributes("aria-pressed")).toBe("false");
@@ -112,5 +113,19 @@ describe("FilterGroups", () => {
       [{ where: "ost" }],
       [{ age: "u30" }],
     ]);
+  });
+
+  it("age options are unter 30 · 30 bis 49 · 50 bis 69 · ab 70", async () => {
+    const w = mount(FilterGroups, { props: { facets, group: "gebrauch", meta, state: state() } });
+    const age = w.findAll("fieldset").find((f) => f.get("legend").text() === "Altersgruppe")!;
+    expect(age.findAll("button").map((b) => b.text())).toEqual([
+      "Alle",
+      "unter 30",
+      "30 bis 49",
+      "50 bis 69",
+      "ab 70",
+    ]);
+    await age.findAll("button")[1]!.trigger("click");
+    expect(w.emitted("update")).toEqual([[{ age: "u30" }]]);
   });
 });

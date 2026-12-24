@@ -1,3 +1,5 @@
+import { clearAllMemos } from "@services/cache.ts";
+import { fetchHome } from "@services/payload/home.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { count, fetchAllPosts, fetchAllThemen, fetchAllWords, fetchHomeGlobal } = vi.hoisted(() => ({
@@ -46,7 +48,7 @@ const word = (slug: string, over: Record<string, unknown> = {}) => ({
 const audio = { audio: { url: "https://cms.example/a.mp3" }, gender: "male" };
 
 beforeEach(() => {
-  vi.resetModules();
+  clearAllMemos();
   vi.useFakeTimers({ now: new Date("2026-11-21T12:00:00Z"), toFake: ["Date"] });
   count.mockReset().mockResolvedValue({ totalDocs: 7 });
   fetchAllPosts.mockReset().mockResolvedValue([]);
@@ -55,11 +57,9 @@ beforeEach(() => {
   fetchHomeGlobal.mockReset().mockResolvedValue({});
 });
 
-const load = async () => (await import("@services/payload/home.ts")).fetchHome();
-
 describe("fetchHome", () => {
   it("returns safe empty values for an empty global and no words", async () => {
-    const home = await load();
+    const home = await fetchHome();
     expect(home).toMatchObject({
       about: { counts: { audio: 0, topics: 0, votes: 7 } },
       browseLinks: [],
@@ -85,7 +85,7 @@ describe("fetchHome", () => {
       }),
       word("kiez"),
     ]);
-    const home = await load();
+    const home = await fetchHome();
     expect(home.wordCount).toBe(3);
     expect(home.word).not.toBeNull();
     expect(home.word!.dateLabel).toBe("Samstag, 21. November");
@@ -105,9 +105,8 @@ describe("fetchHome", () => {
     const words = [];
     for (const day of days) {
       vi.setSystemTime(new Date(day));
-      vi.resetModules();
       // oxlint-disable-next-line no-await-in-loop -- the two days must load one after the other
-      words.push((await load()).word!);
+      words.push((await fetchHome()).word!);
     }
     const full = words.find((w) => w.slug === "aasen");
     const plain = words.find((w) => w.slug === "kiez");
@@ -122,7 +121,7 @@ describe("fetchHome", () => {
         word(`wort${i}`, { publishedAt: `2026-0${i + 1}-01T00:00:00.000Z` }),
       ),
     );
-    const { newest } = await load();
+    const { newest } = await fetchHome();
     expect(newest.map((n) => n.slug)).toEqual(["wort6", "wort5", "wort4", "wort3", "wort2"]);
   });
 
@@ -139,7 +138,7 @@ describe("fetchHome", () => {
       }),
       word("eine", { publishedAt: "2026-02-01T00:00:00.000Z" }),
     ]);
-    const { newest } = await load();
+    const { newest } = await fetchHome();
     expect(newest.find((n) => n.slug === "viele")).toMatchObject({
       meaning: "eins",
       moreMeanings: 2,
@@ -162,7 +161,7 @@ describe("fetchHome", () => {
         typischerSatz: i === 0 ? "Sag ma." : null,
       })),
     );
-    const { topics } = await load();
+    const { topics } = await fetchHome();
     expect(topics).toHaveLength(6);
     expect(topics.map((t) => t.count)).toEqual(topics.map((t) => t.count).sort((a, b) => b - a));
     expect(topics.find((t) => t.slug === "t0")).toMatchObject({
@@ -180,7 +179,7 @@ describe("fetchHome", () => {
       soundRules: [{ berlin: "ick", example: "ick", rule: "g wird j", standard: "ich" }],
       tryWords: [2, { id: 99 }, 99, 5],
     });
-    const home = await load();
+    const home = await fetchHome();
     expect(home.tryWords).toEqual([{ lemma: "bolle", slug: "bolle" }]);
     expect(home).toMatchObject({
       about: { text: "Über uns" },
@@ -200,7 +199,7 @@ describe("fetchHome", () => {
         { answer: { boom: true, text: "kaputt" }, question: "Kaputt?" },
       ],
     });
-    const { faq } = await load();
+    const { faq } = await fetchHome();
     expect(faq).toEqual([{ answerHtml: "<p>Antwort</p>", question: "Was?" }]);
     expect(error).toHaveBeenCalledWith(
       expect.objectContaining({ message: '[home] FAQ "Kaputt?" skipped' }),
@@ -211,7 +210,7 @@ describe("fetchHome", () => {
   it("warns in production when intro, knowledge or FAQ are missing", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.stubEnv("PROD", true);
-    await load();
+    await fetchHome();
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("[home] CMS texts missing"));
     vi.unstubAllEnvs();
     warn.mockRestore();
@@ -221,7 +220,7 @@ describe("fetchHome", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     fetchAllWords.mockResolvedValue([word("bolle")]);
     fetchHomeGlobal.mockResolvedValue({ tryWords: [5, { id: 99 }] });
-    await load();
+    await fetchHome();
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("ids: 99"));
     warn.mockRestore();
   });
@@ -231,7 +230,7 @@ describe("fetchHome", () => {
     fetchAllPosts.mockRejectedValue(new Error("posts down"));
     count.mockRejectedValue(new Error("db down"));
     fetchAllWords.mockResolvedValue([word("aasen"), word("bolle")]);
-    const home = await load();
+    const home = await fetchHome();
     expect(home.magazine).toBeNull();
     expect(home.about.counts.votes).toBe(0);
     expect(home.poll).toMatchObject({ totalVotes: 0 });
@@ -254,7 +253,7 @@ describe("fetchHome", () => {
       },
       { blocks: [], readingTime: 1, slug: "p2", title: "Zwei" },
     ]);
-    const { magazine } = await load();
+    const { magazine } = await fetchHome();
     expect(magazine).toMatchObject({
       ipa: "ˈaɪns",
       others: [{ slug: "p2", title: "Zwei" }],
@@ -271,7 +270,7 @@ describe("fetchHome", () => {
       { blocks: ["<p>Kein Zitat</p>"], readingTime: 1, slug: "neu", title: "Neu" },
       { blocks: [], readingTime: 2, slug: "alt", teaserZitat: "Dit is dit", title: "Alt" },
     ]);
-    const { magazine } = await load();
+    const { magazine } = await fetchHome();
     expect(magazine).toMatchObject({
       others: [{ slug: "neu", title: "Neu" }],
       quote: "Dit is dit",

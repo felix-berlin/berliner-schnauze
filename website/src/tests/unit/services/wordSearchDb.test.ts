@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { search } from "@orama/orama";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 

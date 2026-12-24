@@ -98,26 +98,43 @@ const mountIt = async (initial = result()) => {
 type Wrapper = Awaited<ReturnType<typeof mountIt>>;
 const button = (w: Wrapper, text: string) =>
   w.findAll("button").find((b) => b.text().includes(text))!;
+const press = async (w: Wrapper, text: string) => {
+  await button(w, text).trigger("click");
+  await flushPromises();
+};
 const voted = { age: "30-39", area: "pankow", origin: "grewUp", usage: "say" };
+const startB = async () => {
+  store.answerUsage.mockImplementation(async () => {
+    $feedback.set(state(mine({ usage: "say" })));
+    return true;
+  });
+  const w = await mountIt();
+  await press(w, "Sag ick selbst");
+  return w;
+};
+const startC = async (res = result(), m = mine(voted)) => {
+  $feedback.set(state(m, res));
+  return mountIt(res);
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  document.body.innerHTML = "";
+  online.ref!.value = true;
+  $feedback.set(state(null));
+  $profile.set({});
+  $sendError.set(null);
+  store.loadFeedback.mockImplementation(async () => {});
+  store.answerUsage.mockResolvedValue(true);
+  store.sendFeedback.mockResolvedValue(true);
+  route = (init) => {
+    if (init?.method === "DELETE") return { body: { deleted: true } };
+    return { body: state(null) };
+  };
+  vi.stubGlobal("fetch", fetchMock);
+});
 
 describe("WordPoll", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    document.body.innerHTML = "";
-    online.ref!.value = true;
-    $feedback.set(state(null));
-    $profile.set({});
-    $sendError.set(null);
-    store.loadFeedback.mockImplementation(async () => {});
-    store.answerUsage.mockResolvedValue(true);
-    store.sendFeedback.mockResolvedValue(true);
-    route = (init) => {
-      if (init?.method === "DELETE") return { body: { deleted: true } };
-      return { body: state(null) };
-    };
-    vi.stubGlobal("fetch", fetchMock);
-  });
-
   describe("A: vote", () => {
     it("shows the three answers, the count and the teaser", async () => {
       const w = await mountIt();
@@ -139,8 +156,7 @@ describe("WordPoll", () => {
         return true;
       });
       const w = await mountIt();
-      await button(w, "Sag ick selbst").trigger("click");
-      await flushPromises();
+      await press(w, "Sag ick selbst");
       expect(store.answerUsage).toHaveBeenCalledWith(7, "say", true);
       expect(w.text()).toContain("Danke, deine Stimme is drin!");
       expect(w.text()).toContain("Wo wohnste?");
@@ -172,38 +188,24 @@ describe("WordPoll", () => {
     it("a failed vote shows the strip and Nochmal versuchen sends the same answer", async () => {
       store.answerUsage.mockResolvedValueOnce(false);
       const w = await mountIt();
-      await button(w, "Nie jehört").trigger("click");
-      await flushPromises();
+      await press(w, "Nie jehört");
       expect(w.find('[role="alert"]').text()).toContain("Ditt hat nich jeklappt.");
       store.answerUsage.mockImplementation(async () => {
         $feedback.set(state(mine({ usage: "never" })));
         return true;
       });
-      await button(w, "Nochmal versuchen").trigger("click");
-      await flushPromises();
+      await press(w, "Nochmal versuchen");
       expect(store.answerUsage).toHaveBeenLastCalledWith(7, "never", true);
     });
   });
 
   describe("B: questions", () => {
-    const startB = async () => {
-      store.answerUsage.mockImplementation(async () => {
-        $feedback.set(state(mine({ usage: "say" })));
-        return true;
-      });
-      const w = await mountIt();
-      await button(w, "Sag ick selbst").trigger("click");
-      await flushPromises();
-      return w;
-    };
-
     it("Ergebnis zeigen keeps the given answers", async () => {
       const w = await startB();
       await w.find('[data-testid="map"]').trigger("click");
       await flushPromises();
       expect(store.sendFeedback).toHaveBeenCalledTimes(1);
-      await button(w, "Ergebnis zeigen").trigger("click");
-      await flushPromises();
+      await press(w, "Ergebnis zeigen");
       expect(w.text()).toContain("Wat sagen alle?");
       expect(w.text()).toContain("Deine Angaben:");
       expect(w.text()).toContain("Pankow");
@@ -213,8 +215,7 @@ describe("WordPoll", () => {
 
     it("skipping moves on without sending", async () => {
       const w = await startB();
-      await button(w, "überspringen").trigger("click");
-      await flushPromises();
+      await press(w, "überspringen");
       expect(store.sendFeedback).not.toHaveBeenCalled();
       expect(w.text()).toContain("Uffjewachsen oder zujezogen?");
     });
@@ -231,8 +232,7 @@ describe("WordPoll", () => {
       await w.find('[data-testid="map-brandenburg"]').trigger("click");
       await flushPromises();
       expect(w.text()).toContain("Uffjewachsen oder zujezogen?");
-      await button(w, "Hier uffjewachsen").trigger("click");
-      await flushPromises();
+      await press(w, "Hier uffjewachsen");
       expect(w.text()).toContain("Wie alt biste?");
     });
 
@@ -240,10 +240,8 @@ describe("WordPoll", () => {
       const w = await startB();
       await w.find('[data-testid="map-brandenburg"]').trigger("click");
       await flushPromises();
-      await button(w, "Hier uffjewachsen").trigger("click");
-      await flushPromises();
-      await button(w, "30–39").trigger("click");
-      await flushPromises();
+      await press(w, "Hier uffjewachsen");
+      await press(w, "30–39");
       expect(w.text()).toContain("Wat sagen alle?");
     });
 
@@ -259,11 +257,6 @@ describe("WordPoll", () => {
   });
 
   describe("C: result", () => {
-    const startC = async (res = result(), m = mine(voted)) => {
-      $feedback.set(state(m, res));
-      return mountIt(res);
-    };
-
     it("is shown at once to a voter and has the legend as text", async () => {
       const w = await startC();
       expect(w.text()).toContain("Wat sagen alle?");
@@ -311,14 +304,11 @@ describe("WordPoll", () => {
     it("shows Deine Angaben and ändern returns to the questions prefilled", async () => {
       const w = await startC();
       expect(w.text()).toContain("Deine Angaben: Pankow · Hier uffjewachsen · 30–39");
-      await button(w, "ändern").trigger("click");
-      await flushPromises();
+      await press(w, "ändern");
       expect(w.text()).toContain("Wo wohnste?");
       // walk to the origin step: the stored answer is pressed
-      await button(w, "überspringen").trigger("click");
-      await flushPromises();
-      await button(w, "überspringen").trigger("click");
-      await flushPromises();
+      await press(w, "überspringen");
+      await press(w, "überspringen");
       expect(w.text()).toContain("Uffjewachsen oder zujezogen?");
       expect(button(w, "Hier uffjewachsen").attributes("aria-pressed")).toBe("true");
     });
@@ -370,8 +360,7 @@ describe("WordPoll", () => {
       const { w } = await open();
       route = (init) =>
         init?.method === "DELETE" ? { body: { deleted: true } } : { body: state(null) };
-      await button(w, "Ja, löschen").trigger("click");
-      await flushPromises();
+      await press(w, "Ja, löschen");
       const call = fetchMock.mock.calls.find(([, init]) => init?.method === "DELETE")!;
       expect(call[0]).toBe("/api/word-feedback?word=7");
       expect(w.find('[role="alertdialog"]').exists()).toBe(false);
@@ -383,8 +372,7 @@ describe("WordPoll", () => {
     it("a failed delete keeps the dialog and shows the error", async () => {
       const { w } = await open();
       route = (init) => (init?.method === "DELETE" ? { ok: false } : { body: state(null) });
-      await button(w, "Ja, löschen").trigger("click");
-      await flushPromises();
+      await press(w, "Ja, löschen");
       expect(w.find('[role="alertdialog"]').exists()).toBe(true);
       expect(w.text()).toContain(DELETE_FAILED);
       expect(w.text()).not.toContain("Jelöscht.");
@@ -442,24 +430,20 @@ describe("WordPoll", () => {
     it("delete clears the remembered profile: the next vote carries none and starts at A then B", async () => {
       store.actual.setRemember(true);
       const w = await mountIt();
-      await button(w, "Sag ick selbst").trigger("click");
-      await flushPromises();
+      await press(w, "Sag ick selbst");
       await w.find('[data-testid="map"]').trigger("click");
       await flushPromises();
-      await button(w, "Ergebnis zeigen").trigger("click");
-      await flushPromises();
+      await press(w, "Ergebnis zeigen");
       expect(store.actual.$profile.get().area).toBe("pankow");
 
       await button(w, "Stimme und Angaben löschen").trigger("click");
-      await button(w, "Ja, löschen").trigger("click");
-      await flushPromises();
+      await press(w, "Ja, löschen");
       expect(store.actual.$profile.get()).toEqual({});
       expect(store.actual.$remember.get()).toBe(false);
       expect(localStorage.getItem("bs-word-feedback-profile")).toBeNull();
 
       bodies.length = 0;
-      await button(w, "Sag ick selbst").trigger("click");
-      await flushPromises();
+      await press(w, "Sag ick selbst");
       expect(bodies).toEqual([{ usage: "say", word: 7 }]);
       expect(w.text()).toContain("Wo wohnste?");
       expect(w.text()).not.toContain("Wat sagen alle?");
@@ -467,19 +451,14 @@ describe("WordPoll", () => {
 
     it("sends the shape the API accepts: area alone, locality with its area, half null on a new origin", async () => {
       const w = await mountIt();
-      await button(w, "Sag ick selbst").trigger("click");
-      await flushPromises();
+      await press(w, "Sag ick selbst");
       bodies.length = 0;
       await w.find('[data-testid="map"]').trigger("click");
       await flushPromises();
-      await button(w, "Prenzlauer Berg").trigger("click");
-      await flushPromises();
-      await button(w, "Hier uffjewachsen").trigger("click");
-      await flushPromises();
-      await button(w, "Ost").trigger("click");
-      await flushPromises();
-      await button(w, "überspringen").trigger("click");
-      await flushPromises();
+      await press(w, "Prenzlauer Berg");
+      await press(w, "Hier uffjewachsen");
+      await press(w, "Ost");
+      await press(w, "überspringen");
       expect(bodies).toEqual([
         { area: "pankow", word: 7 },
         { area: "pankow", locality: "prenzlauer-berg", word: 7 },
@@ -498,16 +477,13 @@ describe("WordPoll", () => {
       };
       $feedback.set(state(mine(server)));
       const w = await mountIt();
-      await button(w, "ändern").trigger("click");
-      await flushPromises();
+      await press(w, "ändern");
       bodies.length = 0;
       await w.find('[data-testid="map-mitte"]').trigger("click");
       await flushPromises();
       expect(bodies[0]).toEqual({ area: "mitte", locality: null, word: 7 });
-      await button(w, "überspringen").trigger("click");
-      await flushPromises();
-      await button(w, "Zujezogen, über 10 Jahre her").trigger("click");
-      await flushPromises();
+      await press(w, "überspringen");
+      await press(w, "Zujezogen, über 10 Jahre her");
       expect(bodies[1]).toEqual({ half: null, origin: "movedOver10", word: 7 });
     });
   });
@@ -551,29 +527,18 @@ describe("WordPoll", () => {
 
 describe("WordPoll refresh", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    document.body.innerHTML = "";
-    online.ref!.value = true;
-    $feedback.set(state(null));
-    $profile.set({});
-    $sendError.set(null);
-    store.loadFeedback.mockImplementation(async () => {});
-    store.sendFeedback.mockResolvedValue(true);
     store.answerUsage.mockImplementation(async () => {
       $feedback.set(state(mine({ usage: "say" })));
       return true;
     });
-    vi.stubGlobal("fetch", fetchMock);
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
   it("says so when the numbers could not be refreshed", async () => {
     route = () => ({ ok: false });
     const w = await mountIt();
-    await button(w, "Sag ick selbst").trigger("click");
-    await flushPromises();
-    await button(w, "Ergebnis zeigen").trigger("click");
-    await flushPromises();
+    await press(w, "Sag ick selbst");
+    await press(w, "Ergebnis zeigen");
     expect(w.text()).toContain("Zahlen konnten nich aktualisiert werden.");
   });
 
@@ -581,46 +546,18 @@ describe("WordPoll refresh", () => {
     store.answerUsage.mockResolvedValue("unsynced");
     route = () => ({ body: state(mine({ usage: "say" })) });
     const w = await mountIt();
-    await button(w, "Sag ick selbst").trigger("click");
-    await flushPromises();
+    await press(w, "Sag ick selbst");
     const gets = fetchMock.mock.calls.filter(([, init]) => !init?.method);
     expect(gets).toHaveLength(1);
-    await button(w, "Ergebnis zeigen").trigger("click");
-    await flushPromises();
+    await press(w, "Ergebnis zeigen");
     expect(w.text()).not.toContain("Is jespeichert"); // the refresh answered, the hint is gone
   });
 });
 
 describe("WordPoll coverage gaps", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    document.body.innerHTML = "";
-    online.ref!.value = true;
-    $feedback.set(state(null));
-    $profile.set({});
-    $sendError.set(null);
-    store.loadFeedback.mockImplementation(async () => {});
-    store.answerUsage.mockResolvedValue(true);
-    store.sendFeedback.mockResolvedValue(true);
-    route = () => ({ body: state(null) });
-    vi.stubGlobal("fetch", fetchMock);
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
-
-  const startB = async () => {
-    store.answerUsage.mockImplementation(async () => {
-      $feedback.set(state(mine({ usage: "say" })));
-      return true;
-    });
-    const w = await mountIt();
-    await button(w, "Sag ick selbst").trigger("click");
-    await flushPromises();
-    return w;
-  };
-  const startC = async (res = result(), m = mine(voted)) => {
-    $feedback.set(state(m, res));
-    return mountIt(res);
-  };
 
   it("shows the empty-count wording and a singular Stimme", async () => {
     $feedback.set(state(null, result({ total: 0 })));
@@ -636,8 +573,8 @@ describe("WordPoll coverage gaps", () => {
 
   it("toggles the explanation of the questions", async () => {
     const w = await startB();
-    await button(w, "überspringen").trigger("click"); // origin: the explanation is closed
-    await flushPromises();
+    // origin: the explanation is closed
+    await press(w, "überspringen");
     const toggle = button(w, "Warum frag ick dit?");
     expect(toggle.attributes("aria-expanded")).toBe("false");
     await toggle.trigger("click");
@@ -647,14 +584,11 @@ describe("WordPoll coverage gaps", () => {
   it("goes one question back, and stays put while an answer is pending", async () => {
     const w = await startB();
     expect(w.text()).not.toContain("← Zurück");
-    await button(w, "überspringen").trigger("click");
-    await flushPromises();
+    await press(w, "überspringen");
     expect(w.text()).toContain("Uffjewachsen oder zujezogen?");
-    await button(w, "← Zurück").trigger("click");
-    await flushPromises();
+    await press(w, "← Zurück");
     expect(w.text()).toContain("Wo wohnste?");
-    await button(w, "überspringen").trigger("click");
-    await flushPromises();
+    await press(w, "überspringen");
     let done!: (v: boolean) => void;
     store.sendFeedback.mockReturnValue(new Promise<boolean>((r) => (done = r)));
     await button(w, "Hier uffjewachsen").trigger("click");
@@ -668,8 +602,7 @@ describe("WordPoll coverage gaps", () => {
 
   it("sends nothing for an unchanged answer and moves on", async () => {
     const w = await startC();
-    await button(w, "ändern").trigger("click");
-    await flushPromises();
+    await press(w, "ändern");
     await w.find('[data-testid="map"]').trigger("click"); // pankow again
     await flushPromises();
     expect(store.sendFeedback).not.toHaveBeenCalled();
@@ -678,8 +611,7 @@ describe("WordPoll coverage gaps", () => {
 
   it("ignores an answer while offline, and locks the choices with the hint", async () => {
     const w = await startB();
-    await button(w, "überspringen").trigger("click");
-    await flushPromises();
+    await press(w, "überspringen");
     online.ref!.value = false;
     await flushPromises();
     const choice = button(w, "Hier uffjewachsen");
@@ -703,8 +635,7 @@ describe("WordPoll coverage gaps", () => {
   it("fails a vote when the state cannot be loaded, without sending it", async () => {
     $feedback.set(null as never);
     const w = await mountIt();
-    await button(w, "Sag ick selbst").trigger("click");
-    await flushPromises();
+    await press(w, "Sag ick selbst");
     expect(store.loadFeedback).toHaveBeenCalledTimes(2);
     expect(store.answerUsage).not.toHaveBeenCalled();
     expect(w.find('[role="alert"]').text()).toContain("Deine Stimme is nich anjekommen.");
@@ -716,16 +647,14 @@ describe("WordPoll coverage gaps", () => {
       return true;
     });
     const w = await mountIt();
-    await button(w, "Sag ick selbst").trigger("click");
-    await flushPromises();
+    await press(w, "Sag ick selbst");
     expect(w.text()).toContain("Wat sagen alle?");
   });
 
   it("does not retry a failed vote while offline", async () => {
     store.answerUsage.mockResolvedValue(false);
     const w = await mountIt();
-    await button(w, "Sag ick selbst").trigger("click");
-    await flushPromises();
+    await press(w, "Sag ick selbst");
     online.ref!.value = false;
     await flushPromises();
     await button(w, "Nochmal versuchen").trigger("click");
@@ -755,8 +684,7 @@ describe("WordPoll coverage gaps", () => {
 
   it("ignores Esc, Ja and Abbrechen while the delete is pending or offline", async () => {
     const w = await startC();
-    await button(w, "Stimme und Angaben löschen").trigger("click");
-    await flushPromises();
+    await press(w, "Stimme und Angaben löschen");
     let finish!: () => void;
     fetchMock.mockImplementationOnce(
       () =>
@@ -781,8 +709,7 @@ describe("WordPoll coverage gaps", () => {
 
   it("a delete still counts when ändern closes the result while it runs", async () => {
     const w = await startC();
-    await button(w, "Stimme und Angaben löschen").trigger("click");
-    await flushPromises();
+    await press(w, "Stimme und Angaben löschen");
     let finish!: () => void;
     fetchMock.mockImplementationOnce(
       () =>

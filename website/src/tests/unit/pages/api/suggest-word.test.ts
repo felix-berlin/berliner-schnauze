@@ -11,9 +11,9 @@ vi.mock("@services/payload.ts", () => ({
   siteRead: () => ({}),
 }));
 
-import type { APIContext } from "astro";
-
 import { POST } from "@/pages/api/suggest-word.ts";
+
+import { apiContext } from "../../helpers/api";
 
 const valid = {
   berlinerWord: "Kiez",
@@ -23,14 +23,7 @@ const valid = {
   userMail: "gast@example.com",
   userName: "",
 };
-const post = (body: unknown, raw = false) =>
-  POST({
-    clientAddress: "1.2.3.4",
-    request: new Request("https://berliner-schnauze.wtf/api/suggest-word", {
-      body: raw ? (body as string) : JSON.stringify(body),
-      method: "POST",
-    }),
-  } as unknown as APIContext);
+const post = (body: unknown) => POST(apiContext({ body, path: "/api/suggest-word" }));
 
 beforeEach(() => {
   verifyTurnstile.mockReset().mockResolvedValue("pass");
@@ -40,14 +33,14 @@ beforeEach(() => {
 
 describe("POST /api/suggest-word", () => {
   it("hands Turnstile the proxy's X-Forwarded-For entry, not the client-supplied first one", async () => {
-    await POST({
-      clientAddress: "6.6.6.6",
-      request: new Request("https://berliner-schnauze.wtf/api/suggest-word", {
-        body: JSON.stringify(valid),
+    await POST(
+      apiContext({
+        body: valid,
         headers: { "x-forwarded-for": "6.6.6.6, 9.8.7.6" },
-        method: "POST",
+        ip: "6.6.6.6",
+        path: "/api/suggest-word",
       }),
-    } as unknown as APIContext);
+    );
     expect(verifyTurnstile).toHaveBeenCalledWith("tok", "9.8.7.6");
   });
 
@@ -135,7 +128,7 @@ describe("POST /api/suggest-word", () => {
   });
 
   it.each([["not json"], [""]])("answers 400 for a body that is not json (%j)", async (body) => {
-    expect((await post(body, true)).status).toBe(400);
+    expect((await post(body)).status).toBe(400);
   });
 
   it("answers 502 when the suggestion cannot be stored", async () => {

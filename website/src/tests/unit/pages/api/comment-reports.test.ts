@@ -11,26 +11,21 @@ vi.mock("@services/payload.ts", () => ({
   getPayloadClient: async () => ({ create, findByID }),
 }));
 
-import type { APIContext } from "astro";
-
 import { POST } from "@/pages/api/comment-reports.ts";
+
+import { apiContext, uniqueViolation } from "../../helpers/api";
 
 let n = 0;
 /** Each test gets its own commentId, so the in-memory per-IP dedup never leaks between tests. */
 const post = (body: Record<string, unknown>, ip = "9.9.9.9") =>
-  POST({
-    clientAddress: ip,
-    cookies: { get: () => ({ value: "v-1" }), set: vi.fn() },
-    request: new Request("https://berliner-schnauze.wtf/api/comment-reports", {
-      body: JSON.stringify({ reason: "Spam", turnstileToken: "tok", ...body }),
-      method: "POST",
+  POST(
+    apiContext({
+      body: { reason: "Spam", turnstileToken: "tok", ...body },
+      cookies: { bs_visitor: "v-1" },
+      ip,
+      path: "/api/comment-reports",
     }),
-  } as unknown as APIContext);
-const uniqueViolation = Object.assign(new Error("The following field is invalid"), {
-  data: { errors: [{ message: "Value must be unique", path: "comment_id, visitor" }] },
-  name: "ValidationError",
-  status: 400,
-});
+  );
 let id: number;
 
 beforeEach(() => {
@@ -59,22 +54,21 @@ describe("POST /api/comment-reports", () => {
   });
 
   it("same visitor twice answers 200 without throwing", async () => {
-    create.mockRejectedValue(uniqueViolation);
+    create.mockRejectedValue(uniqueViolation("comment_id, visitor"));
     const res = await post({ commentId: id });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ reported: true });
   });
 
   it("hands Turnstile the proxy's X-Forwarded-For entry, not the spoofable first one", async () => {
-    await POST({
-      clientAddress: "6.6.6.6",
-      cookies: { get: () => ({ value: "v-1" }), set: vi.fn() },
-      request: new Request("https://berliner-schnauze.wtf/api/comment-reports", {
-        body: JSON.stringify({ commentId: id, reason: "Spam", turnstileToken: "tok" }),
+    await POST(
+      apiContext({
+        body: { commentId: id, reason: "Spam", turnstileToken: "tok" },
+        cookies: { bs_visitor: "v-1" },
         headers: { "x-forwarded-for": "6.6.6.6, 9.8.7.6" },
-        method: "POST",
+        path: "/api/comment-reports",
       }),
-    } as unknown as APIContext);
+    );
     expect(verifyTurnstile).toHaveBeenCalledWith("tok", "9.8.7.6");
   });
 

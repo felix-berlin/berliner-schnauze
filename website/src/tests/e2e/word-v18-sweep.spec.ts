@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { createHmac } from "node:crypto";
 
+import { hydrateIslands } from "./helpers";
+
 // Word page v18 sweep: overflow, headings, touch targets, content variants (sparse, long, trend, audio), the legacy
 // comment hashes, JSON-LD and the draft preview. The behaviour of the islands lives in word-v18.spec.ts.
 // Run against a fresh build: a stale service worker serves old CSS, so it is blocked.
@@ -14,33 +16,10 @@ const WORDS = {
 const WIDTHS = [390, 900, 1280] as const;
 const ROOT = ".o-word-v18";
 
-/** Scrolls through the page once so every client:visible island hydrates, then back to the top. */
 const settle = async (page: Page, slug: string, width: number) => {
   await page.setViewportSize({ height: 900, width });
   await page.goto(`/wort/${slug}`);
-  await hydrate(page);
-};
-
-const hydrate = async (page: Page) => {
-  await page.evaluate(async () => {
-    const step = window.innerHeight / 2;
-    for (let y = 0; y <= document.documentElement.scrollHeight; y += step) {
-      window.scrollTo({ behavior: "instant", top: y });
-      await new Promise((r) => setTimeout(r, 80));
-    }
-  });
-  // WebKit can miss the visibility callback of a short island: visit what is left one by one. Scroll the island's
-  // child: the astro-island itself is display: contents and has no box to scroll to.
-  await page.evaluate(async () => {
-    for (const island of document.querySelectorAll("astro-island[ssr]")) {
-      (island.firstElementChild ?? island).scrollIntoView({ behavior: "instant", block: "center" });
-      // Stay until it hydrated: an observer callback that arrives after scrolling on never fires again.
-      for (let i = 0; i < 60 && island.hasAttribute("ssr"); i++)
-        await new Promise((r) => setTimeout(r, 50));
-    }
-  });
-  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
-  await page.evaluate(() => window.scrollTo({ behavior: "instant", top: 0 }));
+  await hydrateIslands(page);
 };
 
 const played = (page: Page) =>
@@ -51,31 +30,12 @@ const setDark = (page: Page, dark: boolean) =>
 
 for (const [kind, slug] of Object.entries(WORDS)) {
   for (const width of WIDTHS) {
-    test.describe(`${kind} (${slug}) at ${width}px`, () => {
-      test("no horizontal overflow, light and dark", async ({ page }) => {
-        await settle(page, slug, width);
-        for (const dark of [false, true]) {
-          await setDark(page, dark);
-          const overflow = await page.evaluate(() => {
-            const limit = document.documentElement.clientWidth;
-            const wide = [...document.body.querySelectorAll<HTMLElement>("*")]
-              .filter((el) => el.getBoundingClientRect().right > limit + 1)
-              .filter(
-                (el) => !el.closest("[hidden], dialog:not([open])") && el.getClientRects().length,
-              )
-              .slice(0, 5)
-              .map((el) => `${el.tagName}.${el.className}`);
-            return { limit, scrollWidth: document.documentElement.scrollWidth, wide };
-          });
-          expect(
-            overflow.scrollWidth,
-            `${dark ? "dark" : "light"}: ${overflow.wide.join(", ")}`,
-          ).toBeLessThanOrEqual(overflow.limit);
-        }
-      });
+    test(`${kind} (${slug}) at ${width}px: headings, 44px controls, no overflow`, async ({
+      page,
+    }) => {
+      await settle(page, slug, width);
 
-      test("exactly one h1 and no skipped heading level", async ({ page }) => {
-        await settle(page, slug, width);
+      await test.step("exactly one h1 and no skipped heading level", async () => {
         await expect(page.locator("h1")).toHaveCount(1);
         const levels = await page.evaluate(() =>
           [...document.querySelectorAll("h1, h2, h3, h4, h5, h6")]
@@ -85,12 +45,11 @@ for (const [kind, slug] of Object.entries(WORDS)) {
         expect(levels[0]?.level).toBe(1);
         levels.forEach((h, i) => {
           const prev = levels[i - 1]?.level ?? 0;
-          expect(h.level, `"${h.text}" follows h${prev}`).toBeLessThanOrEqual(prev + 1);
+          expect.soft(h.level, `"${h.text}" follows h${prev}`).toBeLessThanOrEqual(prev + 1);
         });
       });
 
-      test("every visible control is at least 44x44", async ({ page }) => {
-        await settle(page, slug, width);
+      await test.step("every visible control is at least 44x44", async () => {
         // Without the root the sweep below would check nothing and pass.
         await expect(page.locator(ROOT)).toHaveCount(1);
         const small = await page.evaluate((root) => {
@@ -128,7 +87,28 @@ for (const [kind, slug] of Object.entries(WORDS)) {
               .map((c) => `${c.name} ${Math.round(c.w)}x${Math.round(c.h)}`)
           );
         }, ROOT);
-        expect(small).toEqual([]);
+        expect.soft(small).toEqual([]);
+      });
+
+      // Last: it switches the page to dark.
+      await test.step("no horizontal overflow, light and dark", async () => {
+        for (const dark of [false, true]) {
+          await setDark(page, dark);
+          const overflow = await page.evaluate(() => {
+            const limit = document.documentElement.clientWidth;
+            const wide = [...document.body.querySelectorAll<HTMLElement>("*")]
+              .filter((el) => el.getBoundingClientRect().right > limit + 1)
+              .filter(
+                (el) => !el.closest("[hidden], dialog:not([open])") && el.getClientRects().length,
+              )
+              .slice(0, 5)
+              .map((el) => `${el.tagName}.${el.className}`);
+            return { limit, scrollWidth: document.documentElement.scrollWidth, wide };
+          });
+          expect
+            .soft(overflow.scrollWidth, `${dark ? "dark" : "light"}: ${overflow.wide.join(", ")}`)
+            .toBeLessThanOrEqual(overflow.limit);
+        }
       });
     });
   }
@@ -290,7 +270,7 @@ test.describe("draft preview (existing preview cookie flow)", () => {
     await page.goto(`/api/preview?token=${token}`);
     await expect(page).toHaveURL(/\/wort\/alex\?preview=/);
     await expect(page.locator("h1")).toContainText("Alex");
-    await hydrate(page);
+    await hydrateIslands(page);
 
     await expect(
       page.locator(".c-word-head").getByRole("link", { name: "Gerade beliebt" }),

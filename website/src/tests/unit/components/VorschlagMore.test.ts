@@ -3,6 +3,8 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reactive } from "vue";
 
+import { buttonByText } from "../helpers/dom.ts";
+
 const THEMEN = [
   { name: "Essen", slug: "a" },
   { name: "Kiez", slug: "b" },
@@ -124,7 +126,7 @@ describe("VorschlagMore", () => {
 
   it("writes what is typed into the meaning and example rows to the form", async () => {
     const { form, w } = await mountMore({ open: false });
-    const add = (label: string) => w.findAll("button").find((b) => b.text() === label)!;
+    const add = (label: string) => buttonByText(w, label);
     await add("Bedeutung hinzufügen").trigger("click");
     await add("Beispiel hinzufügen").trigger("click");
     await w.find("input[id$='-0']").setValue("Bedeutung eins");

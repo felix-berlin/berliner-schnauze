@@ -4,12 +4,7 @@ import { soundex } from "bs-shared/soundex";
 // Deep import: the package entry loads all of natural (classifiers, WordNet, ...) for this one function.
 import JaroWinklerDistance from "natural/lib/natural/distance/jaro-winkler_distance.js";
 
-export {
-  countLetters,
-  getWordType,
-  translateNlpTags,
-  type WordTags,
-} from "payload-app/word-derived";
+export { countLetters } from "payload-app/word-derived";
 
 /** Minimal word shape for cross-word helpers; a `SiteWord` from fetchAllWords satisfies it. */
 export type WordRef = PayloadWordRef & { id: number };

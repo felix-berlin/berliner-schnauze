@@ -10,22 +10,6 @@ test.describe("Startseite (/)", () => {
     ).toBeVisible();
   });
 
-  test("Header zeigt Logo-Link", async ({ page }) => {
-    await page.goto("/");
-
-    const header = page.getByRole("banner");
-    await expect(header.getByRole("link", { name: "Berliner Schnauze" })).toHaveAttribute(
-      "href",
-      "/",
-    );
-  });
-
-  test("Suchfeld der Startseite schickt per GET an /wort", async ({ page }) => {
-    await page.goto("/");
-
-    await expect(page.getByRole("search")).toHaveAttribute("action", "/wort");
-  });
-
   test("alter ?q=-Link auf der Startseite leitet auf /wort?q= weiter", async ({ page }) => {
     await page.goto("/?q=aasen");
 

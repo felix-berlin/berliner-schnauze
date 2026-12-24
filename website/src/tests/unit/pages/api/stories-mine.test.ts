@@ -8,17 +8,20 @@ vi.mock("@services/payload.ts", () => ({
   siteRead: () => ({ context: { siteRead: "published" }, overrideAccess: false }),
 }));
 
-import type { APIContext } from "astro";
-
 import { voterKey } from "@services/payload/comments.ts";
 
 import { GET } from "@/pages/api/stories/mine.ts";
 
+import { apiContext } from "../../helpers/api";
+
 const get = (qs: string, visitor?: string) =>
-  GET({
-    cookies: { get: () => (visitor ? { value: visitor } : undefined) },
-    url: new URL(`https://berliner-schnauze.wtf/api/stories/mine${qs}`),
-  } as unknown as APIContext);
+  GET(
+    apiContext({
+      cookies: visitor ? { bs_visitor: visitor } : {},
+      method: "GET",
+      path: `/api/stories/mine${qs}`,
+    }),
+  );
 
 // Invented rows: visitor "me" voted on story 11 (+1) and 12 (-1); "other" voted on 11 (-1).
 const votes = [

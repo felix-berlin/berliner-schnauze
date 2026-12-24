@@ -1,5 +1,5 @@
 import HitList from "@components/search/HitList.vue";
-import { mount } from "@vue/test-utils";
+import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { hit } from "./fixtures";
@@ -27,12 +27,10 @@ const rows = [
 ];
 
 // Every list listens on window for the scroll-to-top signal: leave none behind for the next test.
-const mounted: { unmount: () => void }[] = [];
-const unmountAll = () => mounted.splice(0).forEach((w) => w.unmount());
-afterEach(unmountAll);
+enableAutoUnmount(afterEach);
 
 const mountList = () => {
-  const w = mount(HitList, {
+  return mount(HitList, {
     props: {
       activeIndex: 4,
       q: "",
@@ -43,8 +41,6 @@ const mountList = () => {
       wotd: "bammel",
     },
   });
-  mounted.push(w);
-  return w;
 };
 
 describe("HitList", () => {

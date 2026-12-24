@@ -238,8 +238,10 @@ describe("suggestions: adopt and lock", () => {
         berlinerisch: string;
         translations: { translation: string }[];
         examples: { example: string }[];
+        publishedAt?: string;
       };
       expect(word).toMatchObject({ slug: SLUG, _status: "published", berlinerisch: WORD });
+      expect(word.publishedAt).toBeTruthy();
       expect(word.translations[0]!.translation).toBe("Testwort");
       expect(word.examples[0]!.example).toBe("Ein Satz.");
 

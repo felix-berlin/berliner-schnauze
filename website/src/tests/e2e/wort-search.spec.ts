@@ -1,7 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
-import { mockLanguageModel } from "./helpers";
+import { axeViolations, mockLanguageModel } from "./helpers";
 
 const field = (page: Page) =>
   page.getByRole("main").getByRole("combobox", { name: "Wort oder Bedeutung suchen" });
@@ -48,13 +47,7 @@ const listAndFooter = (page: Page) =>
     return { footer: footer.top, lastRow: last.bottom, list: list.bottom };
   });
 
-const axe = async (page: Page) => {
-  const { violations } = await new AxeBuilder({ page }).include("main").analyze();
-  return violations.map(
-    (v) =>
-      `${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} (${n.failureSummary})`).join(" | ")}`,
-  );
-};
+const axe = (page: Page) => axeViolations(page, "main");
 
 test.describe("/wort search page", () => {
   test("redirects /suche with its query", async ({ request }) => {

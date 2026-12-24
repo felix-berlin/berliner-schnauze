@@ -3,6 +3,8 @@ import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
+import { buttonByText } from "../../helpers/dom.ts";
+
 const { mockTrack } = vi.hoisted(() => ({ mockTrack: vi.fn() }));
 vi.mock("@utils/analytics", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -156,8 +158,6 @@ describe("BonCard.vue", () => {
       await nextTick();
       return wrapper;
     };
-    const button = (wrapper: ReturnType<typeof card>, label: string) =>
-      wrapper.findAll("button").find((b) => b.text() === label)!;
 
     it("asks first and focuses Weiterspielen", async () => {
       const wrapper = await ask();
@@ -166,18 +166,18 @@ describe("BonCard.vue", () => {
       );
       expect(wrapper.emitted("update:asking")).toEqual([[true]]);
       expect(wrapper.emitted("end")).toBeUndefined();
-      expect(document.activeElement).toBe(button(wrapper, "Weiterspielen").element);
+      expect(document.activeElement).toBe(buttonByText(wrapper, "Weiterspielen").element);
     });
 
     it("ends on „Runde beenden“", async () => {
       const wrapper = await ask();
-      await button(wrapper, "Runde beenden").trigger("click");
+      await buttonByText(wrapper, "Runde beenden").trigger("click");
       expect(wrapper.emitted("end")).toHaveLength(1);
     });
 
     it.each(["button", "Escape"])("closes by %s and gives the focus back", async (how) => {
       const wrapper = await ask();
-      if (how === "button") await button(wrapper, "Weiterspielen").trigger("click");
+      if (how === "button") await buttonByText(wrapper, "Weiterspielen").trigger("click");
       else document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
       await nextTick();
       await nextTick();

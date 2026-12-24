@@ -1,13 +1,9 @@
 import { toSupportContent } from "@services/payload/supportPage.ts";
-// @vitest-environment node
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createAstroRender } from "../helpers";
 
-vi.mock("@layouts/Layout.astro", async () => {
-  const { default: MockLayout } = await import("../helpers/MockLayout.astro");
-  return { default: MockLayout };
-});
+vi.mock("@layouts/Layout.astro", () => import("../helpers/MockLayout.astro"));
 vi.mock("@utils/helpers.ts", async (importOriginal) => {
   const original = await importOriginal<typeof import("@utils/helpers.ts")>();
   // The container has no `site`.

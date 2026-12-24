@@ -1,4 +1,4 @@
-import { flushPromises, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent } from "vue";
 
@@ -57,14 +57,18 @@ const TurnStileStub = defineComponent({
 
 const payload = (word: string) =>
   toPayload({ ...emptyForm(), meaning: "Beispielbedeutung", word }, { email: "", name: "" });
-const wrappers: { unmount: () => void }[] = [];
-const mountSync = () => {
-  const w = mount(VorschlagSync, { global: { stubs: { TurnStile: TurnStileStub } } });
-  wrappers.push(w);
-  return w;
-};
+const mountSync = () => mount(VorschlagSync, { global: { stubs: { TurnStile: TurnStileStub } } });
 const settle = async () => {
   for (let i = 0; i < 6; i++) await flushPromises();
+};
+
+// One queued suggestion, the answer the server gives to it, and the mounted component after the run.
+const runWith = async (word: string, result: object) => {
+  await store.add({ payload: payload(word) });
+  postSuggestion.mockResolvedValue(result);
+  const w = mountSync();
+  await settle();
+  return w;
 };
 
 beforeEach(() => {
@@ -77,9 +81,10 @@ beforeEach(() => {
   postSuggestion.mockReset();
 });
 afterEach(() => {
-  for (const w of wrappers.splice(0)) w.unmount();
   vi.useRealTimers();
 });
+// Registered last, so it runs first.
+enableAutoUnmount(afterEach);
 
 describe("VorschlagSync", () => {
   it("renders no widget while nothing waits", async () => {
@@ -103,10 +108,7 @@ describe("VorschlagSync", () => {
   });
 
   it("sends a waiting suggestion with a token, empties the queue and says so", async () => {
-    await store.add({ payload: payload("Beispielwort") });
-    postSuggestion.mockResolvedValue({ kind: "sent" });
-    mountSync();
-    await settle();
+    await runWith("Beispielwort", { kind: "sent" });
     expect(postSuggestion).toHaveBeenCalledOnce();
     expect(postSuggestion.mock.calls[0]![1]).toBe("token-1");
     expect(store.items).toHaveLength(0);
@@ -135,19 +137,13 @@ describe("VorschlagSync", () => {
   it("tells the page when the queue changed", async () => {
     const changed = vi.fn();
     window.addEventListener(QUEUED_EVENT, changed);
-    await store.add({ payload: payload("Beispielwort") });
-    postSuggestion.mockResolvedValue({ kind: "sent" });
-    mountSync();
-    await settle();
+    await runWith("Beispielwort", { kind: "sent" });
     expect(changed).toHaveBeenCalledOnce();
     window.removeEventListener(QUEUED_EVENT, changed);
   });
 
   it("puts a refused suggestion into the draft and offers to open it", async () => {
-    await store.add({ payload: payload("Beispielwort") });
-    postSuggestion.mockResolvedValue({ kind: "refused", message: "" });
-    mountSync();
-    await settle();
+    await runWith("Beispielwort", { kind: "refused", message: "" });
     expect(store.items).toHaveLength(0);
     expect(loadDraft()?.word).toBe("Beispielwort");
     const toast = createToastNotify.mock.calls.at(-1)![0];
@@ -157,10 +153,7 @@ describe("VorschlagSync", () => {
 
   it("keeps a refused suggestion queued when a draft is open, and does not send it again", async () => {
     saveDraft({ ...emptyForm(), word: "Tippe-ich-gerade" });
-    await store.add({ payload: payload("Beispielwort") });
-    postSuggestion.mockResolvedValue({ kind: "refused", message: "" });
-    mountSync();
-    await settle();
+    await runWith("Beispielwort", { kind: "refused", message: "" });
     expect(store.items).toHaveLength(1);
     expect(loadDraft()?.word).toBe("Tippe-ich-gerade");
     const toast = createToastNotify.mock.calls.at(-1)![0];
@@ -173,10 +166,7 @@ describe("VorschlagSync", () => {
   });
 
   it("waits after a failed send: a new token does not restart it, 'online' does", async () => {
-    await store.add({ payload: payload("Beispielwort") });
-    postSuggestion.mockResolvedValue({ kind: "error", message: "" });
-    mountSync();
-    await settle();
+    await runWith("Beispielwort", { kind: "error", message: "" });
     expect(postSuggestion).toHaveBeenCalledOnce();
     expect(store.items).toHaveLength(1);
 
@@ -201,10 +191,7 @@ describe("VorschlagSync", () => {
   it("waits for a fresh token between two suggestions", async () => {
     autoReset = false;
     await store.add({ payload: payload("Eins") });
-    await store.add({ payload: payload("Zwei") });
-    postSuggestion.mockResolvedValue({ kind: "sent" });
-    const w = mountSync();
-    await settle();
+    const w = await runWith("Zwei", { kind: "sent" });
     expect(postSuggestion).toHaveBeenCalledOnce();
     w.findComponent(TurnStile).vm.$emit("token", "token-next");
     await settle();
@@ -217,10 +204,7 @@ describe("VorschlagSync", () => {
     vi.useFakeTimers({ toFake: ["clearTimeout", "setTimeout"] });
     autoReset = false;
     await store.add({ payload: payload("Eins") });
-    await store.add({ payload: payload("Zwei") });
-    postSuggestion.mockResolvedValue({ kind: "sent" });
-    mountSync();
-    await settle();
+    await runWith("Zwei", { kind: "sent" });
     await vi.advanceTimersByTimeAsync(60_000);
     await settle();
     expect(postSuggestion).toHaveBeenCalledOnce();
@@ -228,10 +212,7 @@ describe("VorschlagSync", () => {
   });
 
   it("tells the visitor when the captcha widget fails", async () => {
-    await store.add({ payload: payload("Beispielwort") });
-    postSuggestion.mockResolvedValue({ kind: "error", message: "" });
-    const w = mountSync();
-    await settle();
+    const w = await runWith("Beispielwort", { kind: "error", message: "" });
     createToastNotify.mockClear();
     w.findComponent(TurnStile).vm.$emit("error");
     expect(createToastNotify).toHaveBeenCalledWith(
@@ -248,10 +229,7 @@ describe("VorschlagSync", () => {
   });
 
   it("opens the saved draft from the failure toast", async () => {
-    await store.add({ payload: payload("Beispielwort") });
-    postSuggestion.mockResolvedValue({ kind: "refused", message: "" });
-    mountSync();
-    await settle();
+    await runWith("Beispielwort", { kind: "refused", message: "" });
     createToastNotify.mock.calls.at(-1)![0].actions[0].onClick();
     await settle();
     expect(openVorschlag).toHaveBeenCalledOnce();
@@ -259,10 +237,7 @@ describe("VorschlagSync", () => {
 
   it("asks for a new token on 'online' when the last one is spent, and warns after three failed rounds", async () => {
     autoReset = false;
-    await store.add({ payload: payload("Beispielwort") });
-    postSuggestion.mockResolvedValue({ kind: "error", message: "" });
-    const w = mountSync();
-    await settle();
+    const w = await runWith("Beispielwort", { kind: "error", message: "" });
     expect(postSuggestion).toHaveBeenCalledOnce();
     // Token spent, no new one yet: 'online' asks the widget for one (the stub gives none).
     window.dispatchEvent(new Event("online"));
@@ -281,10 +256,7 @@ describe("VorschlagSync", () => {
   it("sends when the service worker wakes the page for background sync", async () => {
     const worker = new EventTarget();
     Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: worker });
-    await store.add({ payload: payload("Beispielwort") });
-    postSuggestion.mockResolvedValue({ kind: "error", message: "" });
-    mountSync();
-    await settle();
+    await runWith("Beispielwort", { kind: "error", message: "" });
     expect(postSuggestion).toHaveBeenCalledOnce();
     worker.dispatchEvent(new MessageEvent("message", { data: { tag: SYNC_TAG } }));
     await settle();

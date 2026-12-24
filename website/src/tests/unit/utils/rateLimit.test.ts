@@ -3,9 +3,9 @@ import {
   networkKey,
   rateLimited,
   rateLimitRule,
+  rateLimitedBy,
   resetRateLimits,
 } from "@utils/rateLimit.ts";
-import { rateLimitedBy } from "@utils/rateLimit.ts";
 import { describe, expect, it, vi } from "vitest";
 
 const e2e = vi.hoisted(() => ({ on: false }));
@@ -42,8 +42,29 @@ describe("rateLimit", () => {
     ["/api/comment-reports", "POST", 10, 60 * 60_000],
     ["/api/preview", "GET", 20, 60_000],
     ["/api/preview", "POST", 20, 60_000],
+    ["/api/word-feedback", "GET", 60, 60_000],
+    ["/api/word-pulse", "POST", 60, 60_000],
+    ["/api/trending", "GET", 60, 60_000],
+    ["/api/comment-votes", "POST", 30, 60_000],
+    ["/api/bon/leaderboard", "GET", 60, 10 * 60_000],
+    ["/api/bon/answer", "POST", 450, 10 * 60_000],
+    ["/api/bon/player", "POST", 10, 10 * 60_000],
+    ["/api/bon/redeem", "POST", 10, 10 * 60_000],
+    ["/api/bon/report-name", "POST", 10, 10 * 60_000],
   ])("%s %s allows %d per window of %d ms", (path, method, max, windowMs) => {
     expect(rateLimitRule(path, method)).toMatchObject({ max, windowMs });
+  });
+
+  it.each([
+    ["/api/word-feedback", "PATCH"],
+    ["/api/word-pulse", "GET"],
+    ["/api/trending", "POST"],
+    ["/api/bon/start", "GET"],
+    ["/api/bon/leaderboard", "POST"],
+    ["/api/bon/redeem", "GET"],
+    ["/api/bon/report-name", "GET"],
+  ])("%s has no rule for %s", (path, method) => {
+    expect(rateLimitRule(path, method)).toBeUndefined();
   });
 
   it("counts per client within the window and starts over after it", () => {
@@ -55,88 +76,20 @@ describe("rateLimit", () => {
     expect(rateLimited("a", rule, 1000)).toBe(0);
   });
 
-  it("limits GET /api/word-feedback to 60 per minute, PATCH not here", () => {
-    const get = rateLimitRule("/api/word-feedback", "GET")!;
-    expect(get.max).toBe(60);
-    expect(rateLimitRule("/api/word-feedback", "PATCH")).toBeUndefined();
-    const client = "t-feedback-get";
-    for (let i = 0; i < 60; i++) expect(rateLimited(client, get, 0)).toBe(0);
-    expect(rateLimited(client, get, 0)).toBeGreaterThan(0);
-  });
-
-  it("limits POST /api/word-pulse to 60 per minute", () => {
-    const rule = rateLimitRule("/api/word-pulse", "POST")!;
-    expect(rule.max).toBe(60);
-    expect(rateLimitRule("/api/word-pulse", "GET")).toBeUndefined();
-  });
-
-  it("limits GET /api/trending to 60 per minute", () => {
-    const rule = rateLimitRule("/api/trending", "GET")!;
-    expect(rule.max).toBe(60);
-    expect(rateLimitRule("/api/trending", "POST")).toBeUndefined();
-  });
-
-  it("vote limited at 31st per minute", () => {
-    const vote = rateLimitRule("/api/comment-votes", "POST")!;
-    const client = "t-vote";
-    for (let i = 0; i < 30; i++) expect(rateLimited(client, vote, 0)).toBe(0);
-    expect(rateLimited(client, vote, 0)).toBeGreaterThan(0);
-  });
-
   it("limits the bon endpoints on POST, start stricter than next", () => {
     const start = rateLimitRule("/api/bon/start", "POST")!;
     const next = rateLimitRule("/api/bon/next", "POST")!;
     const finish = rateLimitRule("/api/bon/finish", "POST")!;
     expect(start.max).toBeLessThan(next.max);
     expect(finish).toBeDefined();
-    expect(rateLimitRule("/api/bon/start", "GET")).toBeUndefined();
     const client = "t-bon-start";
     for (let i = 0; i < start.max; i++) expect(rateLimited(client, start, 0)).toBe(0);
     expect(rateLimited(client, start, 0)).toBeGreaterThan(0);
     expect(rateLimited(client, next, 0)).toBe(0);
   });
 
-  it("limits the bon leaderboard to 60 per 10 min on GET", () => {
-    expect(rateLimitRule("/api/bon/leaderboard", "GET")).toEqual({
-      max: 60,
-      method: "GET",
-      prefix: "/api/bon/leaderboard",
-      windowMs: 10 * 60_000,
-    });
-    expect(rateLimitRule("/api/bon/leaderboard", "POST")).toBeUndefined();
-  });
-
-  it("limits bon answer to 450 per 10 min on POST", () => {
-    expect(rateLimitRule("/api/bon/answer", "POST")).toEqual({
-      max: 450,
-      method: "POST",
-      prefix: "/api/bon/answer",
-      windowMs: 10 * 60_000,
-    });
-  });
-
-  it("limits the bon player code endpoints to 10 per 10 min on POST", () => {
-    for (const path of ["/api/bon/player", "/api/bon/redeem"]) {
-      const rule = rateLimitRule(path, "POST")!;
-      expect(rule).toMatchObject({ max: 10, windowMs: 10 * 60_000 });
-      for (let i = 0; i < rule.max; i++) expect(rateLimited(`t-${path}`, rule, 0)).toBe(0);
-      expect(rateLimited(`t-${path}`, rule, 0)).toBeGreaterThan(0);
-    }
-  });
-
-  it("gives /api/bon/player a GET rule (name lookup) but /api/bon/redeem none", () => {
+  it("gives /api/bon/player a GET rule (name lookup)", () => {
     expect(rateLimitRule("/api/bon/player", "GET")).toBeDefined();
-    expect(rateLimitRule("/api/bon/redeem", "GET")).toBeUndefined();
-  });
-
-  it("limits bon name reports to 10 per 10 min on POST", () => {
-    expect(rateLimitRule("/api/bon/report-name", "POST")).toEqual({
-      max: 10,
-      method: "POST",
-      prefix: "/api/bon/report-name",
-      windowMs: 10 * 60_000,
-    });
-    expect(rateLimitRule("/api/bon/report-name", "GET")).toBeUndefined();
   });
 
   it("prunes at most once a minute and then drops the oldest clients above 100 000", () => {

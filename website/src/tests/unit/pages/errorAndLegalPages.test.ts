@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { JSDOM } from "jsdom";
 import { describe, expect, it, vi } from "vitest";
 

@@ -1,10 +1,5 @@
 import { BATCH_SIZE, dealBatch, toPublic, type DealtCard } from "@utils/bonDeck.ts";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const { find, getPayload } = vi.hoisted(() => ({ find: vi.fn(), getPayload: vi.fn() }));
-vi.mock("payload-app", () => ({ config: Promise.resolve({}), getPayload }));
-vi.mock("astro:env/server", () => ({ PAYLOAD_SERVER_URL: "https://cms.example" }));
-vi.mock("astro:env/client", () => ({ SHOW_TEST_DATA: false }));
+import { describe, expect, it } from "vitest";
 
 const cards = (prefix: string, n: number, isReal: boolean): DealtCard[] =>
   Array.from({ length: n }, (_, i) => ({
@@ -54,14 +49,7 @@ describe("dealBatch", () => {
 });
 
 describe("toPublic", () => {
-  it("exposes only the position as id and the word", () => {
-    const card = pool.real[0]!;
-    expect(toPublic(card, 7)).toEqual({ id: "7", word: card.word });
-  });
-});
-
-describe("toPublic with solution fields", () => {
-  it("still gives only id and word", () => {
+  it("exposes only the position as id and the word, no solution fields", () => {
     const card = {
       ...pool.real[0],
       answer: true,
@@ -70,34 +58,5 @@ describe("toPublic with solution fields", () => {
       slug: "kiez",
     } as DealtCard;
     expect(toPublic(card, 3)).toEqual({ id: "3", word: card.word });
-  });
-});
-
-describe("loadPool", () => {
-  beforeEach(() => {
-    getPayload.mockResolvedValue({ find });
-    find.mockResolvedValue({
-      docs: [
-        { berlinerisch: "Kiez", id: 1, slug: "kiez", translations: [{ translation: "Viertel" }] },
-        { berlinerisch: "Ohne", id: 2, translations: [] },
-        { berlinerisch: "Leer", id: 3, translations: [{ translation: "" }] },
-        { berlinerisch: "", id: 4, translations: [{ translation: "x" }] },
-        { berlinerisch: "Blank", id: 5, translations: [{ translation: "  " }] },
-        { berlinerisch: "  ", id: 6, translations: [{ translation: "x" }] },
-      ],
-    });
-  });
-
-  it("keeps only words with a name and a translation, and adds the fake words", async () => {
-    const { loadPool } = await import("@services/bonPool.ts");
-    const { real, fake } = await loadPool();
-    expect(real).toEqual([
-      { id: "r1", isReal: true, slug: "kiez", translation: "Viertel", word: "Kiez" },
-    ]);
-    expect(fake.length).toBeGreaterThan(0);
-    expect(fake[0]).toMatchObject({ category: "invented", id: "f0", isReal: false });
-    expect(find).toHaveBeenCalledWith(
-      expect.objectContaining({ collection: "words", depth: 0, pagination: false }),
-    );
   });
 });

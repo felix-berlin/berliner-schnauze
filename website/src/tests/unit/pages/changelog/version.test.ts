@@ -61,10 +61,7 @@ const { entries, previewDraft } = vi.hoisted(() => {
   };
 });
 
-vi.mock("@layouts/Layout.astro", async () => {
-  const { default: MockLayout } = await import("../../helpers/MockSeoLayout.astro");
-  return { default: MockLayout };
-});
+vi.mock("@layouts/Layout.astro", () => import("../../helpers/MockSeoLayout.astro"));
 vi.mock("astro:env/server", () => ({
   IMAGOR_HOST: "https://img.example",
   IMAGOR_SECRET: "geheim",

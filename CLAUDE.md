@@ -4,7 +4,7 @@
 
 Berliner Schnauze is a Berlin dialect translator web app. Data lives in the Payload CMS (`payload/`, Postgres); the frontend is an Astro site with Vue 3 islands for interactivity. Every page renders on demand (`output: "server"`, Node adapter, Docker image); the build needs no database.
 
-**Layout** (pnpm workspace, like Payload's `examples/astro`): `website/` is the Astro app (package `website`), `payload/` the CMS (package `payload-app`), `shared/` the rules both use (package `bs-shared`). The root holds only workspace, release (`.releaserc` bumps the root, `website/` and `payload/` `package.json` versions to one product version (also the MCP `serverInfo.version`)), `compose.yaml`, `docs/`, `data/` and the CMS/Anki scripts in `scripts/`. The root scripts below delegate to `website` or `payload-app` via `pnpm --filter`.
+**Layout** (pnpm workspace, like Payload's `examples/astro`): `website/` is the Astro app (package `website`), `payload/` the CMS (package `payload-app`), `shared/` the rules both use (package `bs-shared`). The root holds only workspace, release (`.releaserc` bumps the root, `website/`, `payload/` and `shared/` `package.json` versions to one product version (also the MCP `serverInfo.version`)), `compose.yaml`, `docs/`, `data/` and the CMS/Anki scripts in `scripts/`. The root scripts below delegate to `website` or `payload-app` via `pnpm --filter`.
 
 **Validation:** validate with zod. A rule that client and server share lives in `shared/` (package `bs-shared`, zod 4 `zod/mini`; `payload/` itself stays on zod 3 for the MCP plugin): the form and the route or CMS field import the same schema, and messages are written there only.
 
@@ -38,7 +38,7 @@ pnpm format:check            # Check formatting without writing
 
 # Docker (Node adapter; run after build)
 docker compose up --build    # Serve website/dist/ via server/index.mjs
-website/scripts/docker-smoke.sh   # Build image from dist/, check routes/headers/redirects (every PR; leaves a postgres up)
+website/scripts/docker-smoke.sh   # Build image from dist/, check routes/headers/redirects (every PR)
                              # Release CI pushes ghcr.io/felix-berlin/berliner-schnauze (`docker` job) and …-cms (`docker-cms` job)
 
 # Cloudflare Workers cannot serve this stack (no wrangler config, a Workers Build fails).

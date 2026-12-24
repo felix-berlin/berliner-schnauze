@@ -9,12 +9,7 @@ vi.mock("astro:transitions/client", () => ({ navigate: vi.fn() }));
 vi.mock("@utils/reportError.ts", () => ({ reportError: mocks.reportError }));
 vi.mock("@utils/analytics", () => ({ trackEvent: mocks.trackEvent }));
 
-const deferred = <T>() => {
-  let resolve!: (v: T) => void;
-  let reject!: (e: unknown) => void;
-  const promise = new Promise<T>((res, rej) => ((resolve = res), (reject = rej)));
-  return { promise, reject, resolve };
-};
+const deferred = <T>() => Promise.withResolvers<T>();
 
 const words = ["Quarkwolke", "Plinsentopf", "Zuckerkante"].map((w) => entry(w));
 const answer = (...slugs: string[]) => JSON.stringify({ slugs });

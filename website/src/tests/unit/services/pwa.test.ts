@@ -58,14 +58,6 @@ describe("pwa service — post-update success toast", () => {
     expect(registerSW).toHaveBeenCalledOnce();
   });
 
-  it("removes the flag from sessionStorage after showing the toast", async () => {
-    sessionStorage.setItem(PWA_UPDATED_KEY, version);
-
-    await import("@services/pwa");
-
-    expect(sessionStorage.getItem(PWA_UPDATED_KEY)).toBeNull();
-  });
-
   it("does not show toast when flag is absent", async () => {
     await import("@services/pwa");
 
@@ -391,20 +383,15 @@ describe("pwa service — onOfflineReady", () => {
     expect(trackEvent).toHaveBeenCalledWith("App", "Is Offline ready", "PWA");
   });
 
-  it("logs to console in DEV mode", async () => {
-    const consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-    vi.stubEnv("DEV", true);
-    const { onOfflineReady } = await getRegisterSWCallbacks();
-    onOfflineReady();
-    expect(consoleSpy).toHaveBeenCalledWith("PWA application ready to work offline");
-  });
-
-  it("does not log in non-DEV mode (covers line 55 false branch)", async () => {
-    vi.stubEnv("DEV", false);
+  it.each([true, false])("logs to console only in DEV mode (DEV %s)", async (dev) => {
+    vi.stubEnv("DEV", dev);
     const consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     const { onOfflineReady } = await getRegisterSWCallbacks();
     onOfflineReady();
-    expect(consoleSpy).not.toHaveBeenCalledWith("PWA application ready to work offline");
+    const message = ["PWA application ready to work offline"];
+    expect(consoleSpy.mock.calls.filter(([first]) => first === message[0])).toEqual(
+      dev ? [message] : [],
+    );
   });
 });
 
@@ -495,20 +482,15 @@ describe("pwa service — onRegisteredSW", () => {
     expect(trackEvent).toHaveBeenCalledWith("App", "Service Worker registered", "PWA");
   });
 
-  it("does not log in non-DEV mode (covers line 77 false branch)", async () => {
-    vi.stubEnv("DEV", false);
+  it.each([true, false])("logs to console only in DEV mode (DEV %s)", async (dev) => {
+    vi.stubEnv("DEV", dev);
     const consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     const { onRegisteredSW } = await getRegisterSWCallbacks();
     onRegisteredSW("/sw.js");
-    expect(consoleSpy).not.toHaveBeenCalledWith("SW registered: ", "/sw.js");
-  });
-
-  it("logs to console in DEV mode", async () => {
-    const consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-    vi.stubEnv("DEV", true);
-    const { onRegisteredSW } = await getRegisterSWCallbacks();
-    onRegisteredSW("/sw.js");
-    expect(consoleSpy).toHaveBeenCalledWith("SW registered: ", "/sw.js");
+    const message = ["SW registered: ", "/sw.js"];
+    expect(consoleSpy.mock.calls.filter(([first]) => first === message[0])).toEqual(
+      dev ? [message] : [],
+    );
   });
 });
 

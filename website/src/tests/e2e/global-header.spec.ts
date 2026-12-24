@@ -1,7 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
-import { dismissToasts } from "./helpers";
+import { axeViolations, dismissToasts, skipMobileAxe } from "./helpers";
 
 const menuButton = (page: Page) =>
   page.getByRole("banner").getByRole("button", { exact: true, name: "Menü" });
@@ -358,13 +357,13 @@ test.describe("Header beim Scrollen", () => {
 
 for (const scheme of ["light", "dark"] as const) {
   for (const width of [390, 834, 1280]) {
-    test(`Header und Menü ohne axe-Befund (${scheme}, ${width}px)`, async ({ page }) => {
+    test(`Header und Menü ohne axe-Befund (${scheme}, ${width}px)`, async ({ page }, testInfo) => {
+      skipMobileAxe(testInfo);
       await dismissToasts(page);
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
       await page.setViewportSize({ height: 800, width });
       await page.goto("/magazin");
-      const scan = async () =>
-        (await new AxeBuilder({ page }).include(".o-header").analyze()).violations;
+      const scan = () => axeViolations(page, ".o-header");
 
       expect(await scan()).toEqual([]);
       await openMenu(page);

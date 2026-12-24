@@ -6,6 +6,8 @@ import { buildShareUrl } from "@utils/bonShare";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { buttonByText } from "../../helpers/dom.ts";
+
 vi.mock("@components/games/BonPlayerCode.vue", () => ({
   default: { props: ["mode"], template: "<section class='mock-code' :data-mode='mode' />" },
 }));
@@ -212,10 +214,7 @@ describe("BonResult", () => {
       expect(wrapper.get(".place .note").text()).toBe(
         "Dein Ergebnis ist nicht angekommen. Ohne Speichern fehlt die Runde in der Rangliste.",
       );
-      await wrapper
-        .findAll("button")
-        .find((b) => b.text() === "Nochmal speichern")!
-        .trigger("click");
+      await buttonByText(wrapper, "Nochmal speichern").trigger("click");
       expect(wrapper.emitted("retryFinish")).toHaveLength(1);
     });
 

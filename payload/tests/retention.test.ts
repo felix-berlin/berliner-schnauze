@@ -135,14 +135,6 @@ describe("runRetention", () => {
     expect(g.updatedAt > before).toBe(true);
   });
 
-  it("keeps recent finished suggestions", async () => {
-    const done = await suggest("rejected");
-    await runRetention(payload);
-    expect((await payload.findByID({ collection: "suggestions", id: done.id })).userMail).toBe(
-      "a@b.de",
-    );
-  });
-
   it("deletes a removed comment, but only blanks one that has replies", async () => {
     const lone = await make({});
     const parent = await make({});

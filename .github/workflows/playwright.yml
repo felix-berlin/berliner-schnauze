@@ -34,35 +34,7 @@ jobs:
         with:
           # every: a file counts as code only if it matches "**" and no "!" pattern; the default (some) matches "**" for every file
           predicate-quantifier: every
-          filters: |
-            code:
-              - "**"
-              - "!**.md"
-              - "!docs/**"
-              - "!renovate.json"
-              - "!.claude/**"
-              - "!.vscode/**"
-              - "!.opencodereview/**"
-              - "!.design-sync/**"
-              - "!orca.yaml"
-              - "!.worktreeinclude"
-              - "!skills-lock.json"
-              - "!data/**"
-              - "!scripts/berlin-map/**"
-              - "!scripts/orca-*.sh"
-              - "!scripts/*anki*"
-              - "!scripts/test_*.py"
-              - "!.editorconfig"
-              - "!.gitattributes"
-              - "!**/.gitignore"
-              - "!.mcp.json"
-              - "!.github/hooks/**"
-              - "!.oxlintrc.json"
-              - "!.oxfmtrc.json"
-              - "!.infisical.yaml"
-              - "!website/public/robots.txt"
-              - "!website/public/.well-known/security.txt"
-              - "!codecov.yml"
+          filters: .github/filters/code.yml
 
   playwright-version:
     needs: changes
@@ -96,17 +68,8 @@ jobs:
       - name: Checkout ✅
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Setup pnpm 🛠️
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-
-      - name: Setup Node.js 🔧
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .nvmrc # the images run this major (dist/ is built here)
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Setup pnpm, Node.js and dependencies 🛠️
+        uses: ./.github/actions/setup
 
       - name: Fetch secrets from Infisical 🔐
         uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
@@ -154,17 +117,8 @@ jobs:
           path: website/dist
 
       # The script migrates and seeds a throwaway Postgres with the payload-app package.
-      - name: Setup pnpm 🛠️
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-
-      - name: Setup Node.js 🔧
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Setup pnpm, Node.js and dependencies 🛠️
+        uses: ./.github/actions/setup
 
       - name: Docker smoke test 🐳
         run: website/scripts/docker-smoke.sh
@@ -224,17 +178,8 @@ jobs:
       - name: Checkout ✅
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Setup pnpm 🛠️
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-
-      - name: Setup Node.js 🔧
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Setup pnpm, Node.js and dependencies 🛠️
+        uses: ./.github/actions/setup
 
       - name: Fetch secrets from Infisical 🔐
         uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
@@ -292,12 +237,12 @@ jobs:
         # word-v3.spec.ts signs a draft preview token with the same secret as the server.
         env:
           PAYLOAD_SECRET: e2e-secret
-          # Playwright cuts the test list into contiguous blocks by test count, but a Mobile Safari test takes
-          # about 4.5 s and a Chromium one 1.3 s, so equal blocks left shards 3 and 6 about twice as slow.
-          # These are relative block sizes, one per shard (the count must match the shard total), tuned on
-          # run 50712825220 to about 7 min of test time per shard. Re-tune when tests or projects are added.
+          # Playwright cuts the test list into contiguous blocks by test count, but tests take very different times
+          # (WebKit and the word page longest), so equal blocks leave some shards about twice as slow.
+          # These are relative block sizes, one per shard (the count must match the shard total), computed from the
+          # test times of run 51490831187 for about equal test time per shard. Re-tune when tests or projects are added.
           # PWTEST_ is Playwright's internal prefix: if an upgrade rejects it, drop the line.
-          PWTEST_SHARD_WEIGHTS: "289:194:131:264:94:93"
+          PWTEST_SHARD_WEIGHTS: "272:266:269:222:354:227"
         run: pnpm exec playwright test --shard=${{ matrix.shard }}/6
 
       # Traces/screenshots/console logs can contain secrets — this repo is public,

@@ -1,8 +1,8 @@
-// @vitest-environment jsdom
 import { useHeldSubmit, useTurnstile } from "@composables/useTurnstile.ts";
-import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
+
+import { withSetup } from "../helpers";
 
 const reset = vi.fn();
 const Widget = defineComponent({
@@ -12,18 +12,7 @@ const Widget = defineComponent({
   },
 });
 
-const setupWith = <T>(use: () => T): T => {
-  let api!: T;
-  mount(
-    defineComponent({
-      setup() {
-        api = use();
-        return () => h(Widget, { ref: "turnstile" });
-      },
-    }),
-  );
-  return api;
-};
+const setupWith = <T>(use: () => T): T => withSetup(use, () => h(Widget, { ref: "turnstile" })).api;
 const setup = (onReady?: (token: string) => void) => setupWith(() => useTurnstile(onReady));
 
 describe("useTurnstile", () => {

@@ -1,7 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
-import { mockLanguageModel } from "./helpers";
+import { axeViolations, mockLanguageModel } from "./helpers";
 
 // Quick search dialog (docs/design/suche-v1/SPEC.md §18–§27), against the seed:e2e words only.
 test.use({ serviceWorkers: "block" });
@@ -36,13 +35,7 @@ async function search(page: Page, q: string) {
   await expect(dialog(page).getByRole("option").last()).toContainText(/Treffer|vorschlagen/);
 }
 
-const axe = async (page: Page) => {
-  const { violations } = await new AxeBuilder({ page }).include(".c-quick-search").analyze();
-  return violations.map(
-    (v) =>
-      `${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} (${n.failureSummary})`).join(" | ")}`,
-  );
-};
+const axe = (page: Page) => axeViolations(page, ".c-quick-search");
 
 /** Visible elements in the dialog with their own text below 13px (global constraint). */
 const smallText = (page: Page) =>

@@ -1,5 +1,4 @@
 import { dotsFromShares, largestRemainder } from "@lib/largestRemainder.ts";
-import { buildPollResult } from "@lib/pollResult.ts";
 import { describe, expect, it } from "vitest";
 
 describe("largestRemainder", () => {
@@ -26,22 +25,5 @@ describe("dotsFromShares", () => {
   it("repeats each entry by its share, in order", () => {
     expect(dotsFromShares(["a", "b", "c"], [2, 0, 1])).toEqual(["a", "a", "c"]);
     expect(dotsFromShares(["a"], [0])).toEqual([]);
-  });
-});
-
-describe("buildPollResult matrix", () => {
-  it("has 100 dots with votes and none without", () => {
-    const rows = [
-      { usage: "say" as const },
-      { usage: "know" as const },
-      { usage: "never" as const },
-    ];
-    const r = buildPollResult(rows);
-    expect(r.matrix).toHaveLength(100);
-    expect(r.shares).toEqual({ kenn: 33, nie: 33, selbst: 34 });
-    expect(r.matrix.filter((u) => u === "say")).toHaveLength(34);
-    const empty = buildPollResult([]);
-    expect(empty.matrix).toEqual([]);
-    expect(empty.shares).toEqual({ kenn: 0, nie: 0, selbst: 0 });
   });
 });

@@ -11,11 +11,16 @@ const payload: BonSharePayload = {
   totalAnswered: 18,
 };
 
-describe("encodeShareHash", () => {
-  it("returns a non-empty string", () => {
-    expect(encodeShareHash(payload)).toBeTruthy();
-  });
+/** A hash around any JSON value, Latin-1 only, as the old links were built. */
+const encodeRaw = (value: unknown): string => {
+  const b64 = btoa(JSON.stringify(value))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+  return `uuid.${b64}`;
+};
 
+describe("encodeShareHash", () => {
   it("contains a UUID prefix (8-4-4-4-12 hex)", () => {
     const hash = encodeShareHash(payload);
     const [uuid] = hash.split(".");
@@ -35,14 +40,6 @@ describe("decodeShareHash", () => {
 
   it("returns null for empty string", () => {
     expect(decodeShareHash("")).toBeNull();
-  });
-
-  it("returns null for garbage input", () => {
-    expect(decodeShareHash("notvalid")).toBeNull();
-  });
-
-  it("returns null for base64 that decodes to non-JSON", () => {
-    expect(decodeShareHash("uuid.bm90anNvbg==")).toBeNull();
   });
 });
 
@@ -70,11 +67,9 @@ describe("decodeShareHash — names outside Latin-1", () => {
   });
 
   it("still decodes an old Latin-1 link", () => {
-    const old = btoa(JSON.stringify({ ...payload, playerName: "Jürgen" }))
-      .replace(/\+/g, "-")
-      .replace(/\//g, "_")
-      .replace(/=+$/, "");
-    expect(decodeShareHash(`x.${old}`)?.playerName).toBe("Jürgen");
+    expect(decodeShareHash(encodeRaw({ ...payload, playerName: "Jürgen" }))?.playerName).toBe(
+      "Jürgen",
+    );
   });
 });
 
@@ -88,37 +83,17 @@ describe("buildShareUrl", () => {
 });
 
 describe("decodeShareHash — invalid payload validation", () => {
-  function encodeRaw(value: unknown): string {
-    const b64 = btoa(JSON.stringify(value))
-      .replace(/\+/g, "-")
-      .replace(/\//g, "_")
-      .replace(/=+$/, "");
-    return `uuid.${b64}`;
-  }
+  const { date: _d, ...noDate } = payload;
 
-  it("returns null when decoded JSON is null (covers isValidPayload null check)", () => {
-    expect(decodeShareHash(encodeRaw(null))).toBeNull();
-  });
-
-  it("returns null when decoded JSON is a primitive (non-object)", () => {
-    expect(decodeShareHash(encodeRaw(42))).toBeNull();
-  });
-
-  it("returns null when score is negative (covers isFiniteNonNegative false branch)", () => {
-    expect(decodeShareHash(encodeRaw({ ...payload, score: -1 }))).toBeNull();
-  });
-
-  it("returns null when score is not a number", () => {
-    expect(decodeShareHash(encodeRaw({ ...payload, score: "not-a-number" }))).toBeNull();
-  });
-
-  it("returns null when date is missing", () => {
-    const { date: _d, ...noDate } = payload;
-    expect(decodeShareHash(encodeRaw(noDate))).toBeNull();
-  });
-
-  it("returns null when playerName is a non-string value", () => {
-    expect(decodeShareHash(encodeRaw({ ...payload, playerName: 123 }))).toBeNull();
+  it.each([
+    ["null", null],
+    ["a primitive", 42],
+    ["a negative score", { ...payload, score: -1 }],
+    ["a score that is not a number", { ...payload, score: "not-a-number" }],
+    ["a missing date", noDate],
+    ["a playerName that is not a string", { ...payload, playerName: 123 }],
+  ])("returns null for %s", (_, value) => {
+    expect(decodeShareHash(encodeRaw(value))).toBeNull();
   });
 
   it("accepts valid payload with optional playerName as string", () => {

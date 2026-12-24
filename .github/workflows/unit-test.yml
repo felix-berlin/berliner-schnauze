@@ -36,35 +36,7 @@ jobs:
         with:
           # every: a file counts as code only if it matches "**" and no "!" pattern; the default (some) matches "**" for every file
           predicate-quantifier: every
-          filters: |
-            code:
-              - "**"
-              - "!**.md"
-              - "!docs/**"
-              - "!renovate.json"
-              - "!.claude/**"
-              - "!.vscode/**"
-              - "!.opencodereview/**"
-              - "!.design-sync/**"
-              - "!orca.yaml"
-              - "!.worktreeinclude"
-              - "!skills-lock.json"
-              - "!data/**"
-              - "!scripts/berlin-map/**"
-              - "!scripts/orca-*.sh"
-              - "!scripts/*anki*"
-              - "!scripts/test_*.py"
-              - "!.editorconfig"
-              - "!.gitattributes"
-              - "!**/.gitignore"
-              - "!.mcp.json"
-              - "!.github/hooks/**"
-              - "!.oxlintrc.json"
-              - "!.oxfmtrc.json"
-              - "!.infisical.yaml"
-              - "!website/public/robots.txt"
-              - "!website/public/.well-known/security.txt"
-              - "!codecov.yml"
+          filters: .github/filters/code.yml
 
       # Own step: the payload patterns are positive only and need the default quantifier (some).
       - name: Detect schema-relevant changes
@@ -80,10 +52,10 @@ jobs:
               - "pnpm-workspace.yaml"
               - "package.json"
               - "patches/**"
-              - ".npmrc"
               - ".nvmrc"
               - "scripts/migration-upgrade-test.sh"
               - ".github/workflows/unit-test.yml"
+              - ".github/actions/**"
 
   lint:
     needs: changes
@@ -104,17 +76,8 @@ jobs:
       - name: Checkout ✅
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Setup pnpm 🛠️
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-
-      - name: Setup Node.js 🔧
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .nvmrc
-          cache: "pnpm"
-
-      - name: Install dependencies 🛠️
-        run: pnpm install --frozen-lockfile
+      - name: Setup pnpm, Node.js and dependencies 🛠️
+        uses: ./.github/actions/setup
 
       - name: Run Vitest (with coverage report) 🧪
         run: pnpm run test:ci
@@ -199,17 +162,8 @@ jobs:
       - name: Checkout ✅
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Setup pnpm 🛠️
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-
-      - name: Setup Node.js 🔧
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .nvmrc
-          cache: "pnpm"
-
-      - name: Install dependencies 🛠️
-        run: pnpm install --frozen-lockfile
+      - name: Setup pnpm, Node.js and dependencies 🛠️
+        uses: ./.github/actions/setup
 
       - name: Run CMS tests 🧪
         run: pnpm --filter payload-app test
@@ -257,17 +211,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup pnpm 🛠️
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-
-      - name: Setup Node.js 🔧
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .nvmrc
-          cache: "pnpm"
-
-      - name: Install dependencies 🛠️
-        run: pnpm install --frozen-lockfile
+      - name: Setup pnpm, Node.js and dependencies 🛠️
+        uses: ./.github/actions/setup
 
       - name: Upgrade from the base branch 🗄️
         # The base's lockfile may hold packages younger than pnpm's minimumReleaseAge (e.g. while a PR repairs it).

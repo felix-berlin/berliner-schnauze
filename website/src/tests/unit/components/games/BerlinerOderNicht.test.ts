@@ -95,6 +95,9 @@ const history_replace = (url: string) => window.history.replaceState(null, "", u
 // Each mount registers a document key listener; leaked ones would answer twice.
 enableAutoUnmount(afterEach);
 
+const key = (k: string, init: KeyboardEventInit = {}, target: EventTarget = document.body) =>
+  target.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: k, ...init }));
+
 describe("BerlinerOderNicht", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -223,9 +226,6 @@ describe("BerlinerOderNicht", () => {
   });
 
   describe("feedback", () => {
-    const key = (k: string, init: KeyboardEventInit = {}, target: EventTarget = document.body) =>
-      target.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: k, ...init }));
-
     beforeEach(() => {
       vi.useFakeTimers();
       card.value = { id: "1", word: "Quatsch" };
@@ -292,9 +292,6 @@ describe("BerlinerOderNicht", () => {
   });
 
   describe("play", () => {
-    const key = (k: string, target: EventTarget = document.body) =>
-      target.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: k }));
-
     beforeEach(() => {
       vi.useFakeTimers();
       phase.value = "play";
@@ -321,7 +318,7 @@ describe("BerlinerOderNicht", () => {
       const wrapper = mount(BerlinerOderNicht, { attachTo: document.body });
       const input = document.createElement("input");
       document.body.append(input);
-      key("ArrowLeft", input);
+      key("ArrowLeft", {}, input);
       input.dispatchEvent(
         new KeyboardEvent("keydown", { altKey: true, bubbles: true, key: "ArrowLeft" }),
       );

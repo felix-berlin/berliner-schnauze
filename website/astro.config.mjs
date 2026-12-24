@@ -92,6 +92,29 @@ async function addLooseAssets(sonda, dir, bundle) {
   );
 }
 
+// The latin subset of Fontsource's Fira Sans Extra Condensed.
+const LATIN_RANGE = [
+  "U+0000-00FF",
+  "U+0131",
+  "U+0152-0153",
+  "U+02BB-02BC",
+  "U+02C6",
+  "U+02DA",
+  "U+02DC",
+  "U+0304",
+  "U+0308",
+  "U+0329",
+  "U+2000-206F",
+  "U+20AC",
+  "U+2122",
+  "U+2191",
+  "U+2193",
+  "U+2212",
+  "U+2215",
+  "U+FEFF",
+  "U+FFFD",
+];
+
 // https://astro.build/config
 export default defineConfig({
   site: SITE_ORIGIN,
@@ -246,27 +269,7 @@ export default defineConfig({
             src: [
               "./node_modules/@fontsource/fira-sans-extra-condensed/files/fira-sans-extra-condensed-latin-600-normal.woff2",
             ],
-            unicodeRange: [
-              "U+0000-00FF",
-              "U+0131",
-              "U+0152-0153",
-              "U+02BB-02BC",
-              "U+02C6",
-              "U+02DA",
-              "U+02DC",
-              "U+0304",
-              "U+0308",
-              "U+0329",
-              "U+2000-206F",
-              "U+20AC",
-              "U+2122",
-              "U+2191",
-              "U+2193",
-              "U+2212",
-              "U+2215",
-              "U+FEFF",
-              "U+FFFD",
-            ],
+            unicodeRange: LATIN_RANGE,
           },
           {
             weight: 800,
@@ -274,27 +277,7 @@ export default defineConfig({
             src: [
               "./node_modules/@fontsource/fira-sans-extra-condensed/files/fira-sans-extra-condensed-latin-800-normal.woff2",
             ],
-            unicodeRange: [
-              "U+0000-00FF",
-              "U+0131",
-              "U+0152-0153",
-              "U+02BB-02BC",
-              "U+02C6",
-              "U+02DA",
-              "U+02DC",
-              "U+0304",
-              "U+0308",
-              "U+0329",
-              "U+2000-206F",
-              "U+20AC",
-              "U+2122",
-              "U+2191",
-              "U+2193",
-              "U+2212",
-              "U+2215",
-              "U+FEFF",
-              "U+FFFD",
-            ],
+            unicodeRange: LATIN_RANGE,
           },
           {
             weight: 800,
@@ -372,11 +355,6 @@ export default defineConfig({
         context: "server",
         access: "secret",
       }),
-      ENABLE_ANALYTICS: envField.boolean({
-        context: "server",
-        access: "public",
-        default: true,
-      }),
       MATOMO_HOST: envField.string({
         context: "client",
         access: "public",
@@ -399,24 +377,8 @@ export default defineConfig({
         context: "client",
         access: "public",
       }),
-      // Only the build reads these (source map upload via loadEnv): the running server must not need them.
-      SENTRY_AUTH_TOKEN: envField.string({
-        context: "server",
-        access: "secret",
-        optional: true,
-      }),
       SENTRY_DSN: envField.string({
         context: "client",
-        access: "public",
-        optional: true,
-      }),
-      SENTRY_PROJECT: envField.string({
-        context: "server",
-        access: "public",
-        optional: true,
-      }),
-      SENTRY_ORG: envField.string({
-        context: "server",
         access: "public",
         optional: true,
       }),
@@ -432,16 +394,6 @@ export default defineConfig({
         context: "client",
         access: "public",
         default: false,
-      }),
-      PWA_DEBUG: envField.boolean({
-        context: "server",
-        access: "public",
-        default: false,
-      }),
-      CODECOV_TOKEN: envField.string({
-        context: "server",
-        access: "secret",
-        optional: true,
       }),
       PUBLIC_VAPID_PUBLIC_KEY: envField.string({
         context: "client",
@@ -511,9 +463,6 @@ export default defineConfig({
     vue({
       appEntrypoint: "/src/pages/_app",
       compiler: vueCompiler,
-      // devtools: {
-      //   launchEditor: "code",
-      // },
     }),
     matomo({
       enabled: process.env.ENABLE_ANALYTICS === "true",
@@ -537,12 +486,6 @@ export default defineConfig({
         contentElement: "main",
       },
     }),
-    // partytown({
-    //   config: {
-    //     forward: ["_paq.push"],
-    //   },
-    // }),
-    // spotlightjs(),
     AstroPWA({
       $schema: "https://json.schemastore.org/web-manifest-combined.json",
       // @vite-pwa/astro only redirects to dist/client for output "server"; with
@@ -739,8 +682,7 @@ export default defineConfig({
         ],
       },
       devOptions: {
-        enabled: PWA_DEBUG ?? false,
-        // navigateFallbackAllowlist: [/^\//],
+        enabled: PWA_DEBUG === "true",
       },
     }),
     // workbox-build 8 dropped `importScripts` from generateSW: put the Background Sync script of the suggestion queue

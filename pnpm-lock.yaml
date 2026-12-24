@@ -182,13 +182,11 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@vitejs/plugin-vue': ^6.1.2
   '@emnapi/core': 1.11.3
   '@emnapi/runtime': 1.11.3
   '@modelcontextprotocol/sdk': ^1.32.3
   body-parser: ^2.4.0
   dompurify: ^3.5.1
-  handlebars: ^4.7.10
   happy-dom: ^21.0.4
   mongoose: ^9.13.6
   undici@6: ^6.29.2
@@ -395,12 +393,6 @@ importers:
       de-compromise:
         specifier: ^0.2.0
         version: 0.2.0(rollup@4.71.1)
-      hyphenation.de:
-        specifier: ^0.2.1
-        version: 0.2.1
-      hypher:
-        specifier: ^0.2.5
-        version: 0.2.5
       nanostores:
         specifier: ^1.5.5
         version: 1.5.5
@@ -444,9 +436,6 @@ importers:
       '@codecov/astro-plugin':
         specifier: 2.0.1
         version: 2.0.1(astro@7.5.3(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.2.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.2.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
-      '@infisical/cli':
-        specifier: 0.46.3
-        version: 0.46.3
       '@nanostores/logger':
         specifier: 1.1.0
         version: 1.1.0(nanostores@1.5.5)
@@ -465,18 +454,12 @@ importers:
       '@vite-pwa/astro':
         specifier: 2.0.5
         version: 2.0.5(@vite-pwa/assets-generator@2.0.0(@types/node@26.6.12))(astro@7.5.3(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.2.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(magicast@0.5.5)(rolldown@1.5.1)(typescript@7.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.2.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
-      '@vitejs/plugin-vue':
-        specifier: ^6.1.2
-        version: 6.1.2(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.2.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.48(typescript@7.1.2))
       '@vitest/coverage-v8':
         specifier: 5.1.2
         version: 5.1.2(@vitest/ui@5.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.2.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2)
       '@vitest/ui':
         specifier: 5.1.2
         version: 5.1.2(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.2.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2)
-      '@vitest/web-worker':
-        specifier: 5.1.2
-        version: 5.1.2(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.2.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2)
       '@vue/compiler-sfc':
         specifier: 3.5.48
         version: 3.5.48
@@ -4704,11 +4687,6 @@ packages:
 
   '@vitest/utils@5.1.2':
     resolution: {integrity: sha512-SledZ6XVTrtJlEs3ecDbuFWddjmc4QFCs1biOOaLjZGn6EHRwZuTJxgRN8KjHEb6a79XRIEdH9BtbFFXVelQKQ==}
-
-  '@vitest/web-worker@5.1.2':
-    resolution: {integrity: sha512-zKQ+IRWdzBg/4fjJHHu7gykeyfnKfCewxrFCSJqMFj2XFoaOBPSADZzgAqA3tSPk6C6Si6jXDNNehwMOp6wqFg==}
-    peerDependencies:
-      vitest: 5.1.2
 
   '@vscode/diff@0.0.2-145':
     resolution: {integrity: sha512-atPcmNrAU4B8OsbrmqYlHbZREt//m8z52o400YA8uuvq3Be5wnmIhLoLqhMum7Jv7kRC0FE+m3WAUbaZF681wg==}
@@ -13739,15 +13717,6 @@ snapshots:
       '@vitest/pretty-format': 5.1.2
       convert-source-map: 2.0.0
       tinyrainbow: 3.2.1
-
-  '@vitest/web-worker@5.1.2(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.2.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2)':
-    dependencies:
-      obug: 3.0.0
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.2.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
-    transitivePeerDependencies:
-      - '@vitest/coverage-v8'
-      - '@vitest/ui'
-      - vite
 
   '@vscode/diff@0.0.2-145': {}
 

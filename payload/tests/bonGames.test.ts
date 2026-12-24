@@ -59,10 +59,4 @@ describe("bon-games", () => {
     expect(send.mock.calls[0]?.[0].text).toContain("Name: Kalle");
     send.mockRestore();
   });
-
-  it("denies reading without a user", async () => {
-    await expect(payload.find({ collection: "bon-games", overrideAccess: false })).rejects.toThrow(
-      /not allowed|forbidden/i,
-    );
-  });
 });

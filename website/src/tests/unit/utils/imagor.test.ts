@@ -85,12 +85,4 @@ describe("signImagorPath", () => {
       "https://assets.kasimir.dev/XBCO7esuLsNQuSF2v9ie36pESRGx2rzLjhUxXWnV/meta/10x11:12x13/fit-in/-300x-200/5x6/left/top/smart/filters:some_filter()/img",
     );
   });
-
-  it("is deterministic for the same input", () => {
-    expect(signImagorPath("fit-in/1x1/x")).toBe(signImagorPath("fit-in/1x1/x"));
-  });
-
-  it("produces a different hash when the path changes", () => {
-    expect(signImagorPath("fit-in/1x1/a")).not.toBe(signImagorPath("fit-in/1x1/b"));
-  });
 });

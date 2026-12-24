@@ -1,37 +1,10 @@
-import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 
-import { dismissToasts } from "./helpers";
+import { axeViolations, dismissToasts, hydrateIslands, pillsIn, skipMobileAxe } from "./helpers";
 
 // Start page v20 (docs/design/startseite-v20/SPEC.md). Runs against the e2e seed: it carries invented votes and BON
 // games above MIN_GROUP, so the aggregate sections (BON trial card, results band) are always there.
 const searchField = (page: Page) => page.getByRole("combobox", { name: "Wort suchen" });
-/** Waits until no island is left unhydrated; the failure message names the pending ones. */
-const readyIslands = (page: Page) =>
-  expect
-    .poll(() =>
-      page.evaluate(() =>
-        [...document.querySelectorAll("astro-island[ssr]")].map((i) =>
-          i.getAttribute("component-url"),
-        ),
-      ),
-    )
-    .toEqual([]);
-
-/** Brings every pending client:visible island into view so it hydrates (stepwise scrolling misses observers in WebKit). */
-const hydrate = async (page: Page) => {
-  await page.evaluate(async () => {
-    for (const island of document.querySelectorAll("astro-island[ssr]")) {
-      (island.firstElementChild ?? island).scrollIntoView({ behavior: "instant", block: "center" });
-      // Stay until it hydrated: an observer callback that arrives after scrolling on never fires again.
-      for (let i = 0; i < 60 && island.hasAttribute("ssr"); i++)
-        await new Promise((r) => setTimeout(r, 50));
-    }
-    window.scrollTo({ behavior: "instant", top: 0 });
-  });
-  await readyIslands(page);
-};
-
 const tabsByKeyboard = async (page: Page, label: string) => {
   const tablist = page.getByRole("tablist", { name: label });
   await tablist.scrollIntoViewIfNeeded();
@@ -58,7 +31,7 @@ test.describe("Startseite v20 (/)", () => {
 
   test("Suche: / fokussiert, Pfeile, Esc und Lösch-Kreuz", async ({ page, isMobile }) => {
     test.skip(isMobile, "no hardware keyboard");
-    await hydrate(page);
+    await hydrateIslands(page);
     await page.keyboard.press("/");
     await expect(searchField(page)).toBeFocused();
 
@@ -82,17 +55,17 @@ test.describe("Startseite v20 (/)", () => {
   });
 
   test("Reiter „Wörter-Ranking“ per Tastatur", async ({ page }) => {
-    await hydrate(page);
+    await hydrateIslands(page);
     await tabsByKeyboard(page, "Wörter-Ranking");
   });
 
   test("Reiter „Umfrage-Ergebnisse“ per Tastatur", async ({ page }) => {
-    await hydrate(page);
+    await hydrateIslands(page);
     await tabsByKeyboard(page, "Umfrage-Ergebnisse");
   });
 
   test("Umfrage: Stimme zeigt das Ergebnis und fokussiert es", async ({ page }) => {
-    await hydrate(page);
+    await hydrateIslands(page);
     const poll = page.getByRole("group", { name: "Sagste det noch?" });
     await poll.scrollIntoViewIfNeeded();
     await poll.getByRole("button").first().click();
@@ -103,7 +76,7 @@ test.describe("Startseite v20 (/)", () => {
 
   test("Spiel: ←/→ beantwortet die Probekarte", async ({ page, isMobile }) => {
     test.skip(isMobile, "no hardware keyboard");
-    await hydrate(page);
+    await hydrateIslands(page);
     const trial = page.locator(".c-home-bon .trial");
     await expect(trial).toHaveCount(1);
     await trial
@@ -145,7 +118,7 @@ test.describe("Startseite v20 (/)", () => {
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.reload();
-    await hydrate(page);
+    await hydrateIslands(page);
     const running = await page.evaluate(() =>
       document
         .getAnimations()
@@ -165,34 +138,8 @@ test.describe("Startseite v20 (/)", () => {
   test("Pillen-Regel: nur die Stöber-Chips sind Pillen (wortseite-v22 SPEC §14, §16, §20)", async ({
     page,
   }) => {
-    await hydrate(page);
-    // Same pill test as word-v22.spec.ts: a named box with border-radius >= height / 2, wider than tall (a round play
-    // button is the audio sign) and a visible rim or fill.
-    const pills = await page.locator("main").evaluate((main) => {
-      const visible = (c: string) => c !== "transparent" && !/rgba\(.*,\s*0\)$/.test(c);
-      return [...main.querySelectorAll<HTMLElement>("*")]
-        .filter((el) => {
-          const box = el.getBoundingClientRect();
-          if (box.height === 0 || el.checkVisibility({ visibilityProperty: true }) === false)
-            return false;
-          if (
-            el.closest('[aria-hidden="true"]') ||
-            !(el.getAttribute("aria-label") || el.textContent?.trim())
-          )
-            return false;
-          const css = getComputedStyle(el);
-          const rim =
-            parseFloat(css.borderTopWidth) > 0 &&
-            css.borderTopStyle !== "none" &&
-            visible(css.borderTopColor);
-          return (
-            parseFloat(css.borderTopLeftRadius) >= box.height / 2 &&
-            box.width > box.height + 1 &&
-            (rim || visible(css.backgroundColor))
-          );
-        })
-        .map((el) => `${el.parentElement?.className} > ${el.textContent?.trim().slice(0, 30)}`);
-    });
+    await hydrateIslands(page);
+    const pills = await pillsIn(page);
     expect(pills.length).toBeGreaterThan(0);
     expect(pills.filter((p) => !p.startsWith("links >"))).toEqual([]);
     // „Zufälliges Wort“ is its own text row, not a chip.
@@ -204,7 +151,7 @@ test.describe("Startseite v20 (/)", () => {
   });
 
   test("kein Text unter 13px im main", async ({ page }) => {
-    await hydrate(page);
+    await hydrateIslands(page);
     const small = await page.evaluate(() => {
       const found: string[] = [];
       const walker = document.createTreeWalker(
@@ -224,23 +171,6 @@ test.describe("Startseite v20 (/)", () => {
     expect(small).toEqual([]);
   });
 
-  // Visual comparison only (no committed baselines, mock data differs): files land in the test output dir.
-  for (const width of [390, 834, 1280]) {
-    for (const colorScheme of ["light", "dark"] as const) {
-      test(`Screenshot ${width}px ${colorScheme}`, async ({ page }, info) => {
-        await page.setViewportSize({ height: 900, width });
-        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-        await hydrate(page);
-        await page.screenshot({
-          fullPage: true,
-          path: info.outputPath(`home-${width}-${colorScheme}.png`),
-          // iPhone 12 renders at 3x: the ~11.7k px page would exceed WebKit's 32767 device-pixel limit.
-          scale: "css",
-        });
-      });
-    }
-  }
-
   for (const [width, colorScheme] of [
     [1280, "light"],
     [1280, "dark"],
@@ -248,19 +178,13 @@ test.describe("Startseite v20 (/)", () => {
     [390, "dark"],
   ] as const) {
     test(`axe ohne Verstöße ${width}px ${colorScheme}`, async ({ page }, testInfo) => {
-      test.skip(
-        testInfo.project.name.startsWith("Mobile"),
-        "axe sets its own viewport: the desktop project of the same engine covers it",
-      );
+      skipMobileAxe(testInfo);
       await page.setViewportSize({ height: 900, width });
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
       // Reload under the scheme: WebKit keeps `light-dark()` colours of the FAQ container when it flips after load.
       await page.reload();
-      await hydrate(page);
-      const { violations } = await new AxeBuilder({ page }).include("main").analyze();
-      expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`)).toEqual(
-        [],
-      );
+      await hydrateIslands(page);
+      expect(await axeViolations(page, "main")).toEqual([]);
     });
   }
 });

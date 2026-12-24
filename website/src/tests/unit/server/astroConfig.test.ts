@@ -22,4 +22,9 @@ describe("astro.config.mjs", () => {
     expect(pattern.test("/_astro/kalle-mood-thumbs-up.Ab_c-1D.css")).toBe(true);
     expect(pattern.test("/_astro/kalle-mood-wave.BUjEWzv_.css.map")).toBe(false);
   });
+
+  // `r` carries the player's name (share link); it must never reach Matomo.
+  it("drops the share parameter from tracked URLs", () => {
+    expect(config).toContain('["setExcludedQueryParams", ["r"]]');
+  });
 });

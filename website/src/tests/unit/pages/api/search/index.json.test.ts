@@ -92,13 +92,6 @@ describe("makeOramaSearchIndex — word properties", () => {
     expect(result.wordComponents).toEqual([]);
   });
 
-  it("uses 0 timestamps when the dates are missing and parses them otherwise", () => {
-    const missing = makeOramaSearchIndex(makeWord({ contentModifiedAt: null, publishedAt: null }));
-    expect([missing.dateTs, missing.modifiedTs]).toEqual([0, 0]);
-    const present = makeOramaSearchIndex(makeWord({ publishedAt: "2025-01-01T00:00:00.000Z" }));
-    expect(present.dateTs).toBe(Date.parse("2025-01-01T00:00:00Z"));
-  });
-
   it("stores the dates as epoch ms, 0 when missing", () => {
     const result = makeOramaSearchIndex(
       makeWord({
@@ -108,7 +101,8 @@ describe("makeOramaSearchIndex — word properties", () => {
     );
     expect(result.dateTs).toBe(Date.UTC(2025, 3, 9, 8, 12, 37, 123));
     expect(result.modifiedTs).toBe(Date.UTC(2026, 8, 20, 17, 24, 19, 987));
-    expect(makeOramaSearchIndex(makeWord({ publishedAt: null })).dateTs).toBe(0);
+    const missing = makeOramaSearchIndex(makeWord({ contentModifiedAt: null, publishedAt: null }));
+    expect([missing.dateTs, missing.modifiedTs]).toEqual([0, 0]);
   });
 
   it("lists the trimmed, non-empty alternative words as strings", () => {

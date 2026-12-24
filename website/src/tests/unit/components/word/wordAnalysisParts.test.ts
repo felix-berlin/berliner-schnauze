@@ -109,6 +109,19 @@ describe("WordLinks", () => {
     expect(html).toContain('href="/wort"');
     expect(html).toContain('href="/wort-vorschlagen"');
   });
+
+  it("never picks the current word", async () => {
+    for (let i = 0; i < 20; i++) {
+      const html = await render({
+        excludeSlug: "eins",
+        words: [
+          { berlinerisch: "Eins", slug: "eins" },
+          { berlinerisch: "Zwei", slug: "zwei" },
+        ],
+      });
+      expect(html).toContain('data-content-target="/wort/zwei"');
+    }
+  });
 });
 
 describe("WordMobileBar", () => {
@@ -126,22 +139,6 @@ describe("WordMobileBar", () => {
     const without = await render({});
     expect(without).toContain('href="#sagste"');
     expect(without).not.toContain("Anhören");
-  });
-});
-
-describe("WordLinks random pick", () => {
-  it("never picks the current word", async () => {
-    const render = await load("WordLinks");
-    for (let i = 0; i < 20; i++) {
-      const html = await render({
-        excludeSlug: "eins",
-        words: [
-          { berlinerisch: "Eins", slug: "eins" },
-          { berlinerisch: "Zwei", slug: "zwei" },
-        ],
-      });
-      expect(html).toContain('data-content-target="/wort/zwei"');
-    }
   });
 });
 

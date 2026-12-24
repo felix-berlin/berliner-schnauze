@@ -12,12 +12,12 @@ vi.mock("@services/payload.ts", async (importOriginal) => ({
   getPayloadClient: async () => ({ create, delete: del, find, findByID, update }),
 }));
 
-import type { APIContext } from "astro";
-
 import { siteRead } from "@services/payload.ts";
 import { sharedPollRows } from "@services/payload/pollRows.ts";
 
 import { DELETE, GET, PATCH } from "@/pages/api/word-feedback.ts";
+
+import { apiContext, uniqueViolation } from "../../helpers/api";
 
 const set = vi.fn();
 const ctx = (init: {
@@ -27,21 +27,15 @@ const ctx = (init: {
   url?: string;
   method?: string;
 }) =>
-  ({
-    clientAddress: init.ip,
-    cookies: { get: () => (init.cookie ? { value: init.cookie } : undefined), set },
-    request: new Request(init.url ?? "https://berliner-schnauze.wtf/api/word-feedback", {
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-      method: init.method ?? "PATCH",
-    }),
-    url: new URL(init.url ?? "https://berliner-schnauze.wtf/api/word-feedback"),
-  }) as unknown as APIContext;
+  apiContext({
+    body: init.body,
+    cookies: init.cookie ? { bs_visitor: init.cookie } : {},
+    ip: init.ip,
+    method: init.method ?? "PATCH",
+    path: init.url ?? "/api/word-feedback",
+    set,
+  });
 const patch = (body: unknown, cookie?: string, ip?: string) => PATCH(ctx({ body, cookie, ip }));
-const uniqueViolation = Object.assign(new Error("The following field is invalid"), {
-  data: { errors: [{ message: "Value must be unique", path: "word_id, visitor" }] },
-  name: "ValidationError",
-  status: 400,
-});
 
 beforeEach(() => {
   [7, 8].forEach((w) => sharedPollRows.forget(w));
@@ -140,14 +134,14 @@ describe("PATCH /api/word-feedback", () => {
 
   it("a unique-violation race re-finds and updates", async () => {
     find.mockResolvedValueOnce({ docs: [] }).mockResolvedValueOnce({ docs: [{ id: 4 }] });
-    create.mockRejectedValue(uniqueViolation);
+    create.mockRejectedValue(uniqueViolation("word_id, visitor"));
     const res = await patch({ usage: "say", word: 7 }, "v-1");
     expect(res.status).toBe(200);
     expect(update.mock.calls[0]?.[0]).toMatchObject({ data: { usage: "say" }, id: 4 });
   });
 
   it("the unique-violation retry keeps a matching locality and clears another area's one", async () => {
-    create.mockRejectedValue(uniqueViolation);
+    create.mockRejectedValue(uniqueViolation("word_id, visitor"));
     const raced = { area: "friedrichshain-kreuzberg", id: 4, locality: "kreuzberg" };
     find.mockResolvedValueOnce({ docs: [] }).mockResolvedValueOnce({ docs: [raced] });
     await patch({ area: "friedrichshain-kreuzberg", word: 7 }, "v-1");
@@ -267,9 +261,7 @@ describe("GET /api/word-feedback", () => {
         { reaction: "dislike", usage: "never" },
       ],
     });
-    const res = await GET(
-      ctx({ method: "GET", url: "https://berliner-schnauze.wtf/api/word-feedback?word=7" }),
-    );
+    const res = await GET(ctx({ method: "GET", url: "/api/word-feedback?word=7" }));
     const body = await res.json();
     expect(body.mine).toBeNull();
     expect(body.totals).toEqual({ dislike: 1, know: 1, like: 2, never: 1, say: 1 });
@@ -325,7 +317,7 @@ describe("GET /api/word-feedback", () => {
       ctx({
         cookie: "v-1",
         method: "GET",
-        url: "https://berliner-schnauze.wtf/api/word-feedback?word=7",
+        url: "/api/word-feedback?word=7",
       }),
     );
     expect(res.status).toBe(502);
@@ -333,13 +325,7 @@ describe("GET /api/word-feedback", () => {
   });
 
   it("400 on a bad word", async () => {
-    expect(
-      (
-        await GET(
-          ctx({ method: "GET", url: "https://berliner-schnauze.wtf/api/word-feedback?word=x" }),
-        )
-      ).status,
-    ).toBe(400);
+    expect((await GET(ctx({ method: "GET", url: "/api/word-feedback?word=x" }))).status).toBe(400);
   });
 });
 
@@ -422,7 +408,7 @@ const getResult = async (word: number, cookie?: string) =>
       ctx({
         cookie,
         method: "GET",
-        url: `https://berliner-schnauze.wtf/api/word-feedback?word=${word}`,
+        url: `/api/word-feedback?word=${word}`,
       }),
     )
   ).json();
@@ -434,7 +420,7 @@ describe("GET result and DELETE ?word", () => {
         cookie,
         ip,
         method: "DELETE",
-        url: `https://berliner-schnauze.wtf/api/word-feedback${word ? `?word=${word}` : ""}`,
+        url: `/api/word-feedback${word ? `?word=${word}` : ""}`,
       }),
     );
 
@@ -525,7 +511,7 @@ describe("GET result and DELETE ?word", () => {
             cookie: "v-1",
             ip: "10.0.1.4",
             method: "DELETE",
-            url: "https://berliner-schnauze.wtf/api/word-feedback?word=x",
+            url: "/api/word-feedback?word=x",
           }),
         )
       ).status,

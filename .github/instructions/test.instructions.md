@@ -8,5 +8,5 @@ applyTo: "**/*.test.ts,**/*.spec.ts,**/*.test.js,**/*.spec.js"
 
 - Test framework is [Vitest](https://vitest.dev/).
 - [jsdom](https://github.com/jsdom/jsdom) is used as the test environment.
-- [Sinon](https://github.com/sinonjs/sinon) is used for mocking, spying and stubs.
+- Vitest's `vi` is used for mocking, spying and stubs.
 - Use `describe` to group related tests.

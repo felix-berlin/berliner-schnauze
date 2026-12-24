@@ -1,9 +1,8 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import jsQR from "jsqr";
 
 import { company } from "../../../../payload/src/seed/siteData";
-import { dismissToasts } from "./helpers";
+import { axeViolations, dismissToasts } from "./helpers";
 
 // /unterstuetzen (docs/design/unterstuetzen-v1/SPEC.md) against the e2e seed: platforms and wallets of `company`, invented
 // costs and a test image; the e2e server pins Wakapi to 120 h since 2022-10-28.
@@ -256,8 +255,7 @@ test.describe("/unterstuetzen", () => {
       await page.locator("#krypto").scrollIntoViewIfNeeded();
       await expect(page.getByRole("button", { name: /Adresse für Bitcoin/ })).toBeVisible();
       await main(page).getByText("Bekomme ich eine Spendenquittung?").click();
-      const { violations } = await new AxeBuilder({ page }).include("main").analyze();
-      expect(violations).toEqual([]);
+      expect(await axeViolations(page, "main")).toEqual([]);
     });
   }
 

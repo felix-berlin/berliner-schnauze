@@ -1,28 +1,27 @@
 import StoryForm from "@components/word/StoryForm.vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defineComponent } from "vue";
+
+import { LateTurnStileStub, TurnStileStub } from "../../helpers/turnstile.ts";
+
 const trackEvent = vi.hoisted(() => vi.fn());
 vi.mock("@utils/analytics", () => ({ trackEvent }));
-
-const TurnStile = defineComponent({
-  emits: ["token", "error"],
-  methods: { reset() {} },
-  mounted() {
-    this.$emit("token", "test-token");
-  },
-  template: "<div />",
-});
 
 const fetchMock = vi.fn();
 const mountForm = (mode: "reply" | "report" = "report") =>
   mount(StoryForm, {
     attachTo: document.body,
-    global: { stubs: { TurnStile } },
+    global: { stubs: { TurnStile: TurnStileStub } },
     props: { mode, storyId: "7" },
   });
 const respond = (ok: boolean, body: unknown = {}) =>
   fetchMock.mockResolvedValue({ json: async () => body, ok, status: ok ? 200 : 502 });
+
+const send = async (w: ReturnType<typeof mountForm>, text?: string) => {
+  if (text !== undefined) await w.find("textarea").setValue(text);
+  await w.find("form").trigger("submit");
+  await flushPromises();
+};
 
 beforeEach(() => {
   trackEvent.mockClear();
@@ -52,9 +51,7 @@ describe("StoryForm report", () => {
   it("posts the reason and shows the thanks status, then emits done", async () => {
     respond(true, { reported: true });
     const w = mountForm();
-    await w.find("textarea").setValue("Werbung");
-    await w.find("form").trigger("submit");
-    await flushPromises();
+    await send(w, "Werbung");
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/comment-reports",
       expect.objectContaining({
@@ -68,9 +65,7 @@ describe("StoryForm report", () => {
   it("keeps the text, shows the alert and offers a retry when sending fails", async () => {
     respond(false);
     const w = mountForm();
-    await w.find("textarea").setValue("Werbung");
-    await w.find("form").trigger("submit");
-    await flushPromises();
+    await send(w, "Werbung");
     expect(w.find("[role=alert]").text()).toContain(
       "Nich jesendet. Keene Verbindung. Dein Text bleibt stehen.",
     );
@@ -86,29 +81,23 @@ describe("StoryForm report", () => {
       status: 429,
     });
     const w = mountForm();
-    await w.find("form").trigger("submit");
-    await flushPromises();
+    await send(w);
     expect(w.find("[role=alert]").text()).toContain("Dit wurde abjelehnt.");
     expect(w.find("[role=alert]").text()).not.toContain("Keene Verbindung");
   });
 
   it("waits for the captcha token and sends the held submit as soon as it arrives", async () => {
     respond(true, {});
-    const Late = defineComponent({
-      emits: ["token", "error"],
-      methods: { reset() {} },
-      template: "<div />",
-    });
     const w = mount(StoryForm, {
       attachTo: document.body,
-      global: { stubs: { TurnStile: Late } },
+      global: { stubs: { TurnStile: LateTurnStileStub } },
       props: { mode: "report", storyId: "7" },
     });
     await w.find("textarea").setValue("Werbung");
     await w.find("form").trigger("submit");
     expect(fetchMock).not.toHaveBeenCalled();
     expect(w.find("[role=status]").text()).not.toBe("");
-    w.findComponent(Late).vm.$emit("token", "late-token");
+    w.findComponent(LateTurnStileStub).vm.$emit("token", "late-token");
     await flushPromises();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(JSON.parse(fetchMock.mock.calls[0]![1].body).turnstileToken).toBe("late-token");
@@ -117,8 +106,7 @@ describe("StoryForm report", () => {
   it("treats a thrown fetch like a failed send", async () => {
     fetchMock.mockRejectedValue(new TypeError("offline"));
     const w = mountForm();
-    await w.find("form").trigger("submit");
-    await flushPromises();
+    await send(w);
     expect(w.find("[role=alert]").exists()).toBe(true);
   });
 
@@ -132,9 +120,7 @@ describe("StoryForm report", () => {
 describe("StoryForm reply", () => {
   it("says what the server would refuse and sends nothing", async () => {
     const w = mountForm("reply");
-    await w.find("textarea").setValue("kurz");
-    await w.find("form").trigger("submit");
-    await flushPromises();
+    await send(w, "kurz");
     expect(w.find("[role=alert]").text()).toContain("Bisken mehr musste schon schreiben.");
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -146,8 +132,7 @@ describe("StoryForm reply", () => {
     expect(w.text()).toContain("0 / 500");
     await w.find("textarea").setValue("Ditt kenn ick ooch");
     await w.find("input[type=text]").setValue("Icke");
-    await w.find("form").trigger("submit");
-    await flushPromises();
+    await send(w);
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/comments",
       expect.objectContaining({
@@ -165,34 +150,27 @@ describe("StoryForm reply", () => {
 });
 
 describe("StoryForm tracking", () => {
-  const send = async (mode: "reply" | "report") => {
-    const w = mountForm(mode);
-    await w.find("textarea").setValue("Ditt kenn ick ooch");
-    await w.find("form").trigger("submit");
-    await flushPromises();
-  };
-
   it("tracks a sent reply", async () => {
     respond(true, { editKey: "k".repeat(43), id: 31, ok: true });
-    await send("reply");
+    await send(mountForm("reply"), "Ditt kenn ick ooch");
     expect(trackEvent).toHaveBeenCalledExactlyOnceWith("Word", "Story reply sent", "");
   });
 
   it("tracks a sent report", async () => {
     respond(true, { reported: true });
-    await send("report");
+    await send(mountForm("report"), "Ditt kenn ick ooch");
     expect(trackEvent).toHaveBeenCalledExactlyOnceWith("Word", "Story reported", "");
   });
 
   it("tracks nothing when the server refuses", async () => {
     respond(false);
-    await send("reply");
+    await send(mountForm("reply"), "Ditt kenn ick ooch");
     expect(trackEvent).not.toHaveBeenCalled();
   });
 
   it("tracks nothing when the request throws", async () => {
     fetchMock.mockRejectedValue(new TypeError("offline"));
-    await send("report");
+    await send(mountForm("report"), "Ditt kenn ick ooch");
     expect(trackEvent).not.toHaveBeenCalled();
   });
 });

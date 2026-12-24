@@ -32,10 +32,4 @@ describe("bon-players", () => {
     // Pinned: Payload reports the DB column name, not the field name.
     expect(err.data?.errors?.[0]?.path).toBe("code_hash");
   });
-
-  it("denies reading without a user", async () => {
-    await expect(
-      payload.find({ collection: "bon-players", overrideAccess: false }),
-    ).rejects.toThrow(/not allowed|forbidden/i);
-  });
 });

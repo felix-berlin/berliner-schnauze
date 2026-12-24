@@ -2,9 +2,11 @@ import VorschlagForm from "@components/VorschlagForm.vue";
 import { enqueue } from "@lib/vorschlag/offline.ts";
 import { closeVorschlag, openVorschlag } from "@lib/vorschlag/open.ts";
 import { createToastNotify } from "@stores/toastNotify.ts";
-import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, nextTick } from "vue";
+
+import { buttonByText } from "../helpers/dom.ts";
 
 vi.mock("@utils/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@lib/wordSuggest.ts", () => ({
@@ -34,16 +36,12 @@ const TurnStile = defineComponent({
   template: "<div />",
 });
 
-const mounted: VueWrapper[] = [];
-const mountForm = (props: Record<string, unknown> = {}, stubs = {}) => {
-  const w = mount(VorschlagForm, {
+const mountForm = (props: Record<string, unknown> = {}, stubs = {}) =>
+  mount(VorschlagForm, {
     attachTo: document.body,
     global: { stubs: { TurnStile, ...stubs } },
     props: { view: "seite", ...props },
   });
-  mounted.push(w);
-  return w;
-};
 const field = (w: VueWrapper, label: string) =>
   w.find(
     `[id="${w
@@ -60,14 +58,22 @@ beforeEach(() => {
   vi.mocked(openVorschlag).mockClear();
 });
 afterEach(() => {
-  for (const w of mounted.splice(0)) w.unmount();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
+// Registered last, so it runs first.
+enableAutoUnmount(afterEach);
 
 const fillValid = async (w: VueWrapper) => {
   await field(w, "Berliner Wort oder Redewendung").setValue("Kiezkram");
   await field(w, "Bedeutung auf Hochdeutsch").setValue("Bedeutung");
+};
+const okFetch = () =>
+  vi.mocked(fetch).mockResolvedValue({ json: async () => ({}), ok: true, status: 200 } as Response);
+const send = async (w: VueWrapper) => {
+  await flushPromises();
+  await w.find("form").trigger("submit");
+  await flushPromises();
 };
 const toast = () => vi.mocked(createToastNotify).mock.calls.at(-1)![0];
 
@@ -116,10 +122,7 @@ describe("VorschlagForm", () => {
     );
     const w = mountForm({ word: "Neues" });
     expect(w.text()).toContain("Du hast noch einen Entwurf für Schnurpse.");
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Entwurf öffnen")!
-      .trigger("click");
+    await buttonByText(w, "Entwurf öffnen").trigger("click");
     expect((field(w, "Berliner Wort oder Redewendung").element as HTMLInputElement).value).toBe(
       "Schnurpse",
     );
@@ -132,10 +135,7 @@ describe("VorschlagForm", () => {
     );
     const w = mountForm({ word: "neues" });
     expect(w.text()).toContain("Dein Entwurf von vorhin.");
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Leeren")!
-      .trigger("click");
+    await buttonByText(w, "Leeren").trigger("click");
     expect(sessionStorage.getItem("vorschlag:draft")).toBeNull();
     expect((field(w, "Berliner Wort oder Redewendung").element as HTMLInputElement).value).toBe("");
   });
@@ -146,11 +146,7 @@ describe("VorschlagForm", () => {
       JSON.stringify({ meaning: "Bedeutung", origin: "Herkunftstext", word: "Neues" }),
     );
     const w = mountForm({ word: "neues" });
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Leeren")!
-      .trigger("click");
-    expect((w.vm as unknown as { form: { origin: string } }).form?.origin ?? "").toBe("");
+    await buttonByText(w, "Leeren").trigger("click");
     expect(w.html()).not.toContain("Herkunftstext");
     expect(
       JSON.stringify(
@@ -166,10 +162,7 @@ describe("VorschlagForm", () => {
     );
     const w = mountForm();
     expect(w.text()).toContain("Name und E-Mail sind gespeichert");
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Vergessen")!
-      .trigger("click");
+    await buttonByText(w, "Vergessen").trigger("click");
     expect(localStorage.getItem("vorschlag:profile")).toBeNull();
     expect(w.text()).toContain("In diesem Browser merken");
   });
@@ -188,24 +181,18 @@ describe("VorschlagForm", () => {
     vi.useFakeTimers();
     const w = mountForm();
     await fillValid(w);
-    mounted.pop()!.unmount();
+    w.unmount();
     sessionStorage.clear();
     await vi.advanceTimersByTimeAsync(400);
     expect(sessionStorage.getItem("vorschlag:draft")).toBeNull();
   });
 
   it("sends the suggestion and clears the draft", async () => {
-    vi.mocked(fetch).mockResolvedValue({
-      json: async () => ({}),
-      ok: true,
-      status: 200,
-    } as Response);
+    okFetch();
     const w = mountForm();
     await field(w, "Berliner Wort oder Redewendung").setValue("Beispielwort");
     await field(w, "Bedeutung auf Hochdeutsch").setValue("Bedeutung");
-    await flushPromises();
-    await w.find("form").trigger("submit");
-    await flushPromises();
+    await send(w);
     expect(vi.mocked(fetch)).toHaveBeenCalledOnce();
     const init = vi.mocked(fetch).mock.calls[0]![1] as RequestInit;
     const body = JSON.parse(init.body as string);
@@ -221,50 +208,32 @@ describe("VorschlagForm", () => {
     [true, "keeps"],
     [false, "does not keep"],
   ])("with 'merken' %s it %s name and e-mail after sending", async (remember) => {
-    vi.mocked(fetch).mockResolvedValue({
-      json: async () => ({}),
-      ok: true,
-      status: 200,
-    } as Response);
+    okFetch();
     const w = mountForm();
-    await field(w, "Berliner Wort oder Redewendung").setValue("Beispielwort");
-    await field(w, "Bedeutung auf Hochdeutsch").setValue("Bedeutung");
+    await fillValid(w);
     await field(w, "Name").setValue("Kalle");
     await field(w, "E-Mail").setValue("kalle@example.org");
     const tick = w.findAll("label").find((l) => l.text() === "In diesem Browser merken")!;
     await tick.find("input").setValue(remember);
-    await flushPromises();
-    await w.find("form").trigger("submit");
-    await flushPromises();
+    await send(w);
     expect(vi.mocked(fetch)).toHaveBeenCalledOnce();
     const stored = JSON.parse(localStorage.getItem("vorschlag:profile") ?? "null");
     expect(stored).toEqual(remember ? { email: "kalle@example.org", name: "Kalle" } : null);
   });
 
   it("does not bring a sent suggestion back as a draft when the form goes away", async () => {
-    vi.mocked(fetch).mockResolvedValue({
-      json: async () => ({}),
-      ok: true,
-      status: 200,
-    } as Response);
+    okFetch();
     const w = mountForm();
-    await field(w, "Berliner Wort oder Redewendung").setValue("Beispielwort");
-    await field(w, "Bedeutung auf Hochdeutsch").setValue("Bedeutung");
-    await flushPromises();
-    await w.find("form").trigger("submit");
-    await flushPromises();
+    await fillValid(w);
+    await send(w);
     w.unmount();
-    mounted.splice(0);
     expect(sessionStorage.getItem("vorschlag:draft")).toBeNull();
   });
 
   it("emits close from the close button and from 'Abbrechen' in the modal", async () => {
     const w = mountForm({ view: "modal" });
     await w.find("button.close").trigger("click");
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Abbrechen")!
-      .trigger("click");
+    await buttonByText(w, "Abbrechen").trigger("click");
     expect(w.emitted("close")).toHaveLength(2);
   });
 
@@ -319,17 +288,15 @@ describe("VorschlagForm", () => {
     const w = mountForm();
     await fillValid(w);
     w.unmount();
-    mounted.splice(0);
 
     const other = mountForm({ word: "Anderes" });
     expect(other.findComponent(TurnStile).exists()).toBe(false);
-    const open = other.findAll("button").find((b) => b.text() === "Entwurf öffnen")!;
+    const open = buttonByText(other, "Entwurf öffnen");
     await open.trigger("click");
     expect(other.findComponent(TurnStile).exists()).toBe(true);
 
     // A sendable draft that is restored at the start needs it at once.
     other.unmount();
-    mounted.splice(0);
     expect(mountForm().findComponent(TurnStile).exists()).toBe(true);
   });
 
@@ -345,9 +312,7 @@ describe("VorschlagForm", () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError("offline"));
     const w = mountForm();
     await fillValid(w);
-    await flushPromises();
-    await w.find("form").trigger("submit");
-    await flushPromises();
+    await send(w);
     expect(enqueue).toHaveBeenCalledOnce();
     expect(toast()).toMatchObject({ status: "info", title: "Vorschlag wartet" });
   });
@@ -357,9 +322,7 @@ describe("VorschlagForm", () => {
     vi.mocked(enqueue).mockRejectedValueOnce(new Error("blocked"));
     const w = mountForm();
     await fillValid(w);
-    await flushPromises();
-    await w.find("form").trigger("submit");
-    await flushPromises();
+    await send(w);
     expect(toast().text).toContain("nicht zwischengespeichert");
   });
 
@@ -371,9 +334,7 @@ describe("VorschlagForm", () => {
     } as Response);
     const w = mountForm();
     await fillValid(w);
-    await flushPromises();
-    await w.find("form").trigger("submit");
-    await flushPromises();
+    await send(w);
     expect(toast().actions).toEqual([]);
     expect(toast().text).toContain("Zu viele Links.");
   });
@@ -386,9 +347,7 @@ describe("VorschlagForm", () => {
     } as Response);
     const w = mountForm();
     await fillValid(w);
-    await flushPromises();
-    await w.find("form").trigger("submit");
-    await flushPromises();
+    await send(w);
     expect(toast().text).toContain("konnte nicht verschickt werden");
     toast().actions![0]!.onClick();
     await flushPromises();
@@ -396,32 +355,20 @@ describe("VorschlagForm", () => {
   });
 
   it("focuses the word field from 'Noch ein Wort' on the page", async () => {
-    vi.mocked(fetch).mockResolvedValue({
-      json: async () => ({}),
-      ok: true,
-      status: 200,
-    } as Response);
+    okFetch();
     const w = mountForm();
     await fillValid(w);
-    await flushPromises();
-    await w.find("form").trigger("submit");
-    await flushPromises();
+    await send(w);
     (document.activeElement as HTMLElement | null)?.blur();
     toast().actions![0]!.onClick();
     expect(document.activeElement).toBe(field(w, "Berliner Wort oder Redewendung").element);
   });
 
   it("closes the modal into the toast and reopens it from 'Noch ein Wort'", async () => {
-    vi.mocked(fetch).mockResolvedValue({
-      json: async () => ({}),
-      ok: true,
-      status: 200,
-    } as Response);
+    okFetch();
     const w = mountForm({ view: "modal" });
     await fillValid(w);
-    await flushPromises();
-    await w.find("form").trigger("submit");
-    await flushPromises();
+    await send(w);
     expect(closeVorschlag).toHaveBeenCalledOnce();
     toast().actions![0]!.onClick();
     expect(openVorschlag).toHaveBeenCalledWith({ fromToast: true });
