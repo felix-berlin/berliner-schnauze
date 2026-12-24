@@ -123,16 +123,6 @@ export default getViteConfig(
           access: "public",
           default: "not-a-real-key",
         }),
-        SENTRY_PROJECT: envField.string({
-          context: "server",
-          access: "public",
-          default: "not-a-real-project",
-        }),
-        SENTRY_ORG: envField.string({
-          context: "server",
-          access: "public",
-          default: "not-a-real-org",
-        }),
         SENTRY_ENVIRONMENT: envField.string({
           context: "client",
           access: "public",
@@ -143,11 +133,6 @@ export default getViteConfig(
           access: "public",
           default: 0.1,
         }),
-        SENTRY_AUTH_TOKEN: envField.string({
-          context: "server",
-          access: "secret",
-          default: "not-a-real-token",
-        }),
         IMAGOR_HOST: envField.string({
           context: "server",
           access: "public",
@@ -157,16 +142,6 @@ export default getViteConfig(
           context: "server",
           access: "secret",
           default: "not-a-real-secret",
-        }),
-        MATOMO_HOST: envField.string({
-          context: "client",
-          access: "public",
-          default: "matomo.example.com",
-        }),
-        MATOMO_SITE_ID: envField.number({
-          context: "client",
-          access: "public",
-          default: 1,
         }),
       },
     },
