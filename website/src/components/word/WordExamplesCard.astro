@@ -9,10 +9,12 @@ interface Props {
   word: string;
   /** Slug of the word, for the form. */
   slug?: string;
+  /** Undefined for drafts: a play is not counted. */
+  wordId?: number | undefined;
   examples?: WordExample[];
 }
 
-const { slug, word, examples = [] } = Astro.props;
+const { slug, word, wordId, examples = [] } = Astro.props;
 const items = examples.filter((e) => e.example);
 const gap = {
   cta: 'Beispiel ergänzen',
@@ -44,7 +46,7 @@ const gap = {
             )}
             <div class='actions'>
               {(sources.m || sources.w) && (
-                <VoiceButtons order='wm' aria-label={`Beispiel ${index + 1} anhören`} client:visible sources={sources} />
+                <VoiceButtons order='wm' aria-label={`Beispiel ${index + 1} anhören`} client:visible sources={sources} wordId={wordId} />
               )}
               <span class='record'>
                 <button class='add' data-record type='button' aria-disabled='true' data-tip-lead='Kommt bald.' data-tip='Einsprechen is noch in Arbeit.' aria-describedby={tip}>

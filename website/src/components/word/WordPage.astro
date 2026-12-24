@@ -91,7 +91,7 @@ const themes = model.word.themen;
       </slot>
     </div>
 
-    <div class='anchor' id='beispiele'><slot name='beispiele'><WordExamplesCard word={model.word.berlinerisch} slug={model.word.slug} examples={model.word.examples} /></slot></div>
+    <div class='anchor' id='beispiele'><slot name='beispiele'><WordExamplesCard word={model.word.berlinerisch} slug={model.word.slug} examples={model.word.examples} wordId={draft ? undefined : model.word.id} /></slot></div>
     {/* A draft preview has no poll and no Jeschichten: both would vote and post against the live word. */}
     {!draft && (
       <div class='community'>

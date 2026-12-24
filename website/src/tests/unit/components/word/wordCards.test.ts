@@ -43,6 +43,17 @@ describe("v18 word cards", () => {
     expect(await examples({ examples: [], word: "Testwort" })).not.toContain("data-own=");
   });
 
+  it("gives the voice buttons the word id, so a play counts for the word; a draft has none", async () => {
+    const card = {
+      examples: [
+        { example: "Kiek ma.", exampleAudio: [{ audio: { url: "/a.mp3" }, gender: "male" }] },
+      ],
+      word: "Testwort",
+    };
+    expect(await examples({ ...card, wordId: 7 })).toContain("&quot;wordId&quot;:[0,7]");
+    expect(await examples(card)).not.toContain("&quot;wordId&quot;:[0,7]");
+  });
+
   it("renders the gap text and the call to action of an empty card verbatim", async () => {
     const e = await examples({ examples: [], word: "Testwort" });
     expect(e).toContain(
