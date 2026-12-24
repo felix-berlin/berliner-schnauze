@@ -11,12 +11,7 @@ vi.mock("../src/lib/wordStats", async (importOriginal) => ({
   trending,
 }));
 
-import {
-  loadDailyStats,
-  loadHomeStats,
-  loadHourlyStats,
-  type HomeStats,
-} from "../src/lib/homeStatsLoad";
+import { loadDailyStats, loadHourlyStats, type HomeStats } from "../src/lib/homeStatsLoad";
 import { getTestPayload } from "./helpers/payload";
 
 // All data invented: test words "hs-…", visitors "hs-v…".
@@ -126,7 +121,7 @@ beforeAll(async () => {
     data: { visitor: "hs-g2", token: "hs-t2", cards: [], batches: [] } as never,
   });
 
-  stats = await loadHomeStats(payload);
+  stats = { ...(await loadDailyStats(payload)), ...(await loadHourlyStats(payload)) };
 }, 120_000);
 
 afterAll(async () => {
@@ -136,7 +131,7 @@ afterAll(async () => {
 
 const district = (area: string) => stats.districts.find((d) => d.area === area);
 
-describe("loadHomeStats", () => {
+describe("home stats", () => {
   it("lists the 12 Berlin districts with German names, null below MIN_GROUP", () => {
     expect(stats.districts.map((d) => d.area)).toHaveLength(12);
     expect(district("brandenburg")).toBeUndefined();

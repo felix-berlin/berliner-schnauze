@@ -3,6 +3,7 @@ import type { Access, CollectionBeforeChangeHook, FieldHook, PayloadRequest } fr
 import { APIError } from "payload";
 
 import { authenticated } from "../access";
+import { idOf } from "../lib/comments";
 
 /**
  * A suggestion is locked while the word it became is live. Derived on every check from the word's `_status`, so
@@ -12,7 +13,7 @@ export const isLockedByWord = async (
   req: PayloadRequest,
   word: number | { id: number } | null | undefined,
 ): Promise<boolean> => {
-  const id = typeof word === "object" ? word?.id : word;
+  const id = idOf(word);
   if (id == null) return false;
   const found = await req.payload.find({
     collection: "words",

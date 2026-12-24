@@ -339,14 +339,3 @@ export const loadHourlyStats = async (payload: BasePayload): Promise<HourlyStats
   const [{ popular, rising }, bon] = await Promise.all([loadTrending(payload), loadBon(payload)]);
   return { popular, rising, bon };
 };
-
-export const loadHomeStats = async (payload: BasePayload): Promise<HomeStats> => {
-  const [daily, hourly] = await Promise.all([loadDailyStats(payload), loadHourlyStats(payload)]);
-  return {
-    districts: daily.districts,
-    ageLists: daily.ageLists,
-    popular: hourly.popular,
-    rising: hourly.rising,
-    bon: hourly.bon,
-  };
-};

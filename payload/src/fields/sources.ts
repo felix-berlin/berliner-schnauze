@@ -8,7 +8,7 @@ import type { AnyValidate } from "../lib/requiredField";
 
 /**
  * Sources of a suggestion, a word or one fact: rows of free text (book, dictionary) and/or a link. Optional; the rules
- * (text or url, link http(s) only) live in `lib/sources.ts`, which the site's forms use too.
+ * (text or url, link http(s) only) live in `bs-shared/sources`, which the site's forms use too.
  */
 export const sourcesField = (admin: ArrayField["admin"]): ArrayField => ({
   name: "sources",

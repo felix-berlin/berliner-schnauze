@@ -18,11 +18,6 @@ export const multiplierStep = (streak: number) =>
 export const computeMultiplier = (streak: number) =>
   (MULTIPLIER_STEPS[multiplierStep(streak)] ?? MULTIPLIER_STEPS[0]).mult;
 
-/** "×1", "ab 3 · ×2", … as the HUD and the intro show the ladder. */
-export const MULTIPLIER_LABELS = MULTIPLIER_STEPS.map((s) =>
-  s.from ? `ab ${s.from} · ×${s.mult}` : `×${s.mult}`,
-);
-
 export type RunResult = {
   score: number;
   bestStreak: number;

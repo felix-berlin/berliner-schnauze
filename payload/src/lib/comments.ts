@@ -1,5 +1,4 @@
 // Pure comment rules, shared by Payload hooks and the site (`payload-app/comments`): no payload/next/config imports.
-export { COMMENT_MIN } from "bs-shared/submissionLimits";
 export const COMMENT_MAX = 1000;
 export const NAME_MAX = 50;
 export const EDIT_WINDOW_MS = 5 * 60_000;
