@@ -15,11 +15,11 @@ db="$(sed -n 's|^DATABASE_URL=.*/\(bsw_[a-z0-9_]*\)$|\1|p' .env.worktree)"
 fuser -k $(sed -n 's/^\(WEBSITE\|CMS\|E2E\)_PORT=\(.*\)/\2\/tcp/p' .env.worktree) >/dev/null 2>&1 || true
 
 # A stopped Docker must not block archiving: leave the databases and say so
-dev_db_require_docker || { echo "!! databases $db and ${db}_test stay behind; drop them later (psql on bs-dev-postgres)" >&2; exit 0; }
-dev_db_load_env || { echo "!! databases $db and ${db}_test stay behind (dev Postgres not usable)" >&2; exit 0; }
+dev_db_require_docker || { echo "!! databases $db, ${db}_test and ${db}_e2e stay behind; drop them later (psql on bs-dev-postgres)" >&2; exit 0; }
+dev_db_load_env || { echo "!! databases $db, ${db}_test and ${db}_e2e stay behind (dev Postgres not usable)" >&2; exit 0; }
 dev_db_lock
-for name in "$db" "${db}_test"; do
+for name in "$db" "${db}_test" "${db}_e2e"; do
   psql_admin -c "DROP DATABASE IF EXISTS \"$name\" WITH (FORCE)"
 done
 rm -f .env.worktree
-echo "== dropped $db and ${db}_test"
+echo "== dropped $db, ${db}_test and ${db}_e2e"
