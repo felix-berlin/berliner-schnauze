@@ -1,11 +1,13 @@
+import type { PostgresAdapter } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
 
+import { sql } from "@payloadcms/db-postgres/drizzle";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { getTestPayload } from "./helpers/payload";
 
 let payload: Payload;
-const slugs = ["related-label-a", "related-label-b"];
+const slugs = ["related-label-a", "related-label-b", "related-label-old"];
 const clean = () => payload.delete({ collection: "words", where: { slug: { in: slugs } } });
 
 beforeAll(async () => {
@@ -66,5 +68,36 @@ describe("words.related[].label", () => {
         },
       }),
     ).rejects.toThrow();
+  });
+});
+
+describe("words.alternativeWords[].kind", () => {
+  it("lets a stored row without a kind stay saveable, but rejects a new one", async () => {
+    const word = await payload.create({
+      collection: "words",
+      data: {
+        alternativeWords: [{ alternativeWord: "Altwörtchen", kind: "spelling" }],
+        berlinerisch: "Altwort",
+        slug: slugs[2]!,
+      },
+    });
+    // A row from before the field: the column is nullable, no write through Payload can leave it empty.
+    for (const table of ["words_alternative_words", "_words_v_version_alternative_words"])
+      await (payload.db as unknown as PostgresAdapter).drizzle.execute(
+        sql.raw(`update "${table}" set kind = null where alternative_word = 'Altwörtchen'`),
+      );
+    const stored = await payload.findByID({ collection: "words", id: word.id, depth: 0 });
+    expect(stored.alternativeWords?.[0]?.kind ?? null).toBeNull();
+
+    const update = (rows: typeof stored.alternativeWords) =>
+      payload.update({
+        collection: "words",
+        id: word.id,
+        data: { _status: "published", alternativeWords: rows },
+      });
+    expect((await update(stored.alternativeWords)).alternativeWords).toHaveLength(1);
+    await expect(
+      update([...(stored.alternativeWords ?? []), { alternativeWord: "Neu" }]),
+    ).rejects.toThrow(/Art/);
   });
 });
