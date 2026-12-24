@@ -1,0 +1,18 @@
+name: Setup pnpm, Node.js and dependencies
+description: Installs pnpm, the Node.js version of .nvmrc (the images run the same major) and the locked dependencies.
+
+runs:
+  using: composite
+  steps:
+    - name: Setup pnpm 🛠️
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+
+    - name: Setup Node.js 🔧
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+
+    - name: Install dependencies 🛠️
+      shell: bash
+      run: pnpm install --frozen-lockfile

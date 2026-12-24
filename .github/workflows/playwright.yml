@@ -34,35 +34,7 @@ jobs:
         with:
           # every: a file counts as code only if it matches "**" and no "!" pattern; the default (some) matches "**" for every file
           predicate-quantifier: every
-          filters: |
-            code:
-              - "**"
-              - "!**.md"
-              - "!docs/**"
-              - "!renovate.json"
-              - "!.claude/**"
-              - "!.vscode/**"
-              - "!.opencodereview/**"
-              - "!.design-sync/**"
-              - "!orca.yaml"
-              - "!.worktreeinclude"
-              - "!skills-lock.json"
-              - "!data/**"
-              - "!scripts/berlin-map/**"
-              - "!scripts/orca-*.sh"
-              - "!scripts/*anki*"
-              - "!scripts/test_*.py"
-              - "!.editorconfig"
-              - "!.gitattributes"
-              - "!**/.gitignore"
-              - "!.mcp.json"
-              - "!.github/hooks/**"
-              - "!.oxlintrc.json"
-              - "!.oxfmtrc.json"
-              - "!.infisical.yaml"
-              - "!website/public/robots.txt"
-              - "!website/public/.well-known/security.txt"
-              - "!codecov.yml"
+          filters: .github/filters/code.yml
 
   playwright-version:
     needs: changes
@@ -96,17 +68,8 @@ jobs:
       - name: Checkout ✅
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Setup pnpm 🛠️
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-
-      - name: Setup Node.js 🔧
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .nvmrc # the images run this major (dist/ is built here)
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Setup pnpm, Node.js and dependencies 🛠️
+        uses: ./.github/actions/setup
 
       - name: Fetch secrets from Infisical 🔐
         uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
@@ -154,17 +117,8 @@ jobs:
           path: website/dist
 
       # The script migrates and seeds a throwaway Postgres with the payload-app package.
-      - name: Setup pnpm 🛠️
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-
-      - name: Setup Node.js 🔧
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Setup pnpm, Node.js and dependencies 🛠️
+        uses: ./.github/actions/setup
 
       - name: Docker smoke test 🐳
         run: website/scripts/docker-smoke.sh
@@ -224,17 +178,8 @@ jobs:
       - name: Checkout ✅
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Setup pnpm 🛠️
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-
-      - name: Setup Node.js 🔧
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Setup pnpm, Node.js and dependencies 🛠️
+        uses: ./.github/actions/setup
 
       - name: Fetch secrets from Infisical 🔐
         uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
