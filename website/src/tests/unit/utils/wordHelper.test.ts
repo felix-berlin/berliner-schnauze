@@ -6,8 +6,9 @@ import {
   countLetters,
   similarSoundingWords,
   similarWords,
-  translateNlpTags,
 } from "@utils/wordHelper";
+import * as natural from "natural";
+import { getWordType, translateNlpTags } from "payload-app/word-derived";
 import { describe, expect, it } from "vitest";
 
 function makeWord(id: number, berlinerisch = "test"): WordRef {
@@ -33,8 +34,17 @@ describe("countLetters", () => {
     expect(countLetters("ß")).toEqual({ consonants: 1, vowels: 0 });
   });
 
-  it("ignores digits and spaces", () => {
+  it("ignores digits, spaces and punctuation", () => {
     expect(countLetters("a 1")).toEqual({ consonants: 0, vowels: 1 });
+    expect(countLetters("Hello, World!")).toEqual({ consonants: 7, vowels: 3 });
+  });
+});
+
+// ---------------------------------------------------------------------------
+
+describe("getWordType", () => {
+  it("returns the nlp tags of a word", () => {
+    expect(getWordType("Haus")).toEqual([{ haus: ["Noun", "NeuterNoun"] }]);
   });
 });
 
@@ -46,9 +56,17 @@ describe("translateNlpTags", () => {
   });
 
   it("translates known tags to German", () => {
-    const result = translateNlpTags([{ Bierpinsel: ["Noun", "Singular"] }]);
-    expect(result[0]?.Bierpinsel).toContain("Nomen");
-    expect(result[0]?.Bierpinsel).toContain("Einzahl");
+    expect(
+      translateNlpTags([
+        { word1: ["Noun", "Singular"] },
+        { word2: ["Verb", "Plural"] },
+        { word3: ["Adjective", "ProperNoun"] },
+      ]),
+    ).toEqual([
+      { word1: ["Nomen", "Einzahl"] },
+      { word2: ["Verb", "Mehrzahl"] },
+      { word3: ["Adjektiv", "Eigenname"] },
+    ]);
   });
 
   it("passes unknown tags through as-is rather than returning undefined", () => {
@@ -97,6 +115,40 @@ describe("similarWords", () => {
     const withUndefined = similarWords([current, other], current, undefined);
     expect(withZero).toHaveLength(withUndefined.length);
   });
+
+  it("returns words with their similarity score", () => {
+    const results = similarWords(
+      [makeWord(1, "word1"), makeWord(2, "word2")],
+      makeWord(1, "word1"),
+    );
+    expect(results[0]?.isSimilar).toBe(natural.JaroWinklerDistance("word2", "word1"));
+  });
+
+  it("length pre-filter never drops a word that reaches the threshold", () => {
+    const texts = [
+      "wa",
+      "was",
+      "wat",
+      "waschen",
+      "wachtmeister",
+      "a",
+      "ab",
+      "abc",
+      "abcd",
+      "abcdefgh",
+    ];
+    const words = texts.map((t, i) => makeWord(i, t));
+    for (const threshold of [0.81, 0.85, 0.9, 0.95]) {
+      for (const current of words) {
+        const expected = words
+          .filter((w) => w.id !== current.id)
+          .filter(
+            (w) => natural.JaroWinklerDistance(w.berlinerisch!, current.berlinerisch!) >= threshold,
+          );
+        expect(similarWords(words, current, threshold).map((r) => r.word)).toEqual(expected);
+      }
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -112,7 +164,7 @@ describe("similarSoundingWords", () => {
   it("returns phonetically similar words", () => {
     const current = makeWord(1, "Smith");
     const similar = makeWord(2, "Smyth");
-    const results = similarSoundingWords([current, similar], current);
+    const results = similarSoundingWords([current, similar, makeWord(3, "Pier")], current);
     expect(results.map((r) => r.id)).toEqual([2]);
   });
 
@@ -140,8 +192,6 @@ describe("capitalizeFirstLetter", () => {
     expect(capitalizeFirstLetter("")).toBe("");
   });
 });
-
-// ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
 
@@ -181,5 +231,12 @@ describe("alphabeticNeighbors", () => {
     const result = alphabeticNeighbors(words, makeWord(5, "Feige"), 3);
     expect(result.after).toEqual([]);
     expect(result.before.map((w) => w.id)).toEqual([4, 3, 2]);
+  });
+
+  it("sorts umlauts correctly under German locale (ä after a, before b)", () => {
+    const umlautWords = [makeWord(1, "Affe"), makeWord(2, "Äpfel"), makeWord(3, "Birne")];
+    const { before, after } = alphabeticNeighbors(umlautWords, umlautWords[1]!, 2);
+    expect(before.map((w) => w.berlinerisch)).toEqual(["Affe"]);
+    expect(after.map((w) => w.berlinerisch)).toEqual(["Birne"]);
   });
 });
