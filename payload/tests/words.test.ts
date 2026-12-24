@@ -1,8 +1,8 @@
+import { soundex } from "bs-shared/soundex";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { PRESERVE_CONTENT_MODIFIED_AT } from "../src/fields/contentModified";
 import { textToLexical } from "../src/lib/suggestionEntry";
-import { soundexCode } from "../src/lib/wordDerived";
 import { getTestPayload } from "./helpers/payload";
 
 const SLUG = "words-test-aasen";
@@ -106,7 +106,7 @@ describe("words", () => {
     });
     expect(doc.derived?.wordGroup).toBe("A");
     expect(doc.derived?.characterLength).toBe(5);
-    expect(doc.derived?.soundexCode).toBe(soundexCode("aasen"));
+    expect(doc.derived?.soundexCode).toBe(soundex("aasen"));
     const upd = await payload.update({
       collection: "words",
       id: doc.id,

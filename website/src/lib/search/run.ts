@@ -2,13 +2,14 @@ import type { WordDb } from "@services/wordSearchDb";
 
 import { search } from "@orama/orama";
 import { FULL_TEXT } from "@services/wordSearchDb";
+import { soundex } from "bs-shared/soundex";
 
 import type { SearchState } from "./state";
 import type { ListRow, RankedHit, SearchEntry } from "./types";
 
 import { facets } from "./facets";
 import { matches } from "./filters";
-import { normalize, soundex, terms } from "./query";
+import { normalize, terms } from "./query";
 import { rankHits, withDividers } from "./rank";
 import { sortHits } from "./sort";
 import { effectiveSort } from "./state";

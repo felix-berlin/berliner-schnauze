@@ -1,7 +1,8 @@
+import { soundex } from "bs-shared/soundex";
 import natural from "natural";
 import { describe, expect, it } from "vitest";
 
-import { deriveWordFields, soundexCode, wordGroupOf } from "../src/lib/wordDerived";
+import { deriveWordFields, wordGroupOf } from "../src/lib/wordDerived";
 import expected from "./fixtures/wordDerived.expected.json";
 
 it.each([
@@ -15,7 +16,7 @@ it("derives fields for a multi-word headword", () => {
   const d = deriveWordFields("Ballast der Republik");
   expect(d.characterLength).toBe(20);
   expect(d.wordComponents).toContain("publik");
-  expect(d.soundexCode).toBe(soundexCode("Ballast der Republik"));
+  expect(d.soundexCode).toBe(soundex("Ballast der Republik"));
 });
 
 it("handles the empty headword", () => {
@@ -36,7 +37,7 @@ describe("matches the original Astro helpers", () => {
   });
 });
 
-it("soundexCode equals natural.SoundEx().process", () => {
+it("soundex equals natural.SoundEx().process", () => {
   const ref = new natural.SoundEx();
-  for (const { berlinerisch: b } of expected) if (b) expect(soundexCode(b)).toBe(ref.process(b));
+  for (const { berlinerisch: b } of expected) if (b) expect(soundex(b)).toBe(ref.process(b));
 });

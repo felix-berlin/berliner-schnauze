@@ -68,7 +68,6 @@
     "hyphenation.de": "^0.2.1",
     "hypher": "^0.2.5",
     "jsdom": "^31.3.0",
-    "natural": "^8.2.6",
     "next": "16.5.3",
     "nodemailer": "^10.6.8",
     "payload": "3.97.0",
@@ -83,6 +82,7 @@
     "@types/nodemailer": "8.0.2",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "natural": "^8.2.6",
     "typescript": "7.1.2",
     "vitest": "5.1.2"
   },

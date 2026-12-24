@@ -1,8 +1,8 @@
 import type { WordRef as PayloadWordRef } from "payload-app/home-stats";
 
+import { soundex } from "bs-shared/soundex";
 // Deep import: the package entry loads all of natural (classifiers, WordNet, ...) for this one function.
 import JaroWinklerDistance from "natural/lib/natural/distance/jaro-winkler_distance.js";
-import { soundexCode } from "payload-app/word-derived";
 
 export {
   countLetters,
@@ -26,7 +26,7 @@ export const similarSoundingWords = (allWords: WordRef[], currentWord: WordRef):
     for (const word of allWords) {
       const { berlinerisch } = word;
       if (!berlinerisch) continue;
-      const code = soundexCode(berlinerisch);
+      const code = soundex(berlinerisch);
       const bucket = index.get(code);
       if (bucket) bucket.push(word);
       else index.set(code, [word]);
@@ -36,7 +36,7 @@ export const similarSoundingWords = (allWords: WordRef[], currentWord: WordRef):
 
   const currentBerlinerisch = currentWord.berlinerisch;
   if (!currentBerlinerisch) return [];
-  return (index.get(soundexCode(currentBerlinerisch)) ?? []).filter(
+  return (index.get(soundex(currentBerlinerisch)) ?? []).filter(
     (word) => word.id !== currentWord.id,
   );
 };
