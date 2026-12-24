@@ -24,6 +24,16 @@ const row = (data: Record<string, unknown>) =>
     collection: "word-feedback",
     data: { word: wordId, visitor: `v${n++}`, ...data } as never,
   });
+const storedRows = async () =>
+  (
+    await payload.find({
+      collection: "word-feedback",
+      depth: 0,
+      limit: 0,
+      pagination: false,
+      where: { word: { equals: wordId } },
+    })
+  ).docs;
 const rows = (count: number, data: Record<string, unknown>) =>
   Promise.all(Array.from({ length: count }, () => row(data)));
 
@@ -52,7 +62,7 @@ describe("word-feedback", () => {
     await row({ reaction: "dislike", usage: "say" });
     await row({ usage: "know" });
     await row({ reaction: "dislike" });
-    expect(await feedbackTotals(payload, wordId)).toEqual({
+    expect(totalsFromRows(await storedRows())).toEqual({
       like: 2,
       dislike: 2,
       say: 3,
@@ -66,7 +76,7 @@ describe("word-feedback", () => {
     await rows(3, { half: "east", usage: "know" });
     await rows(9, { half: "west", usage: "say" });
     await rows(5, { half: "both" });
-    expect(await feedbackCompare(payload, wordId, null)).toEqual({
+    expect(compareFromRows(await storedRows(), null)).toEqual({
       east: 70,
       west: null,
       moved: null,
@@ -79,7 +89,7 @@ describe("word-feedback", () => {
     await rows(10, { half: "east" });
     await rows(4, { origin: "movedOver10", area: "pankow", usage: "say" });
     await rows(6, { origin: "movedUnder10", area: "pankow", usage: "never" });
-    const c = await feedbackCompare(payload, wordId, "pankow");
+    const c = compareFromRows(await storedRows(), "pankow");
     expect(c).toEqual({ east: null, west: null, moved: 40, area: 40, locality: null });
   });
 
@@ -87,10 +97,11 @@ describe("word-feedback", () => {
     await rows(8, { area: "pankow", locality: "prenzlauer-berg", usage: "say" });
     await rows(2, { area: "pankow", locality: "prenzlauer-berg", usage: "never" });
     await rows(9, { area: "pankow", locality: "weissensee", usage: "say" });
-    expect((await feedbackCompare(payload, wordId, "pankow", "prenzlauer-berg")).locality).toBe(80);
-    const small = await feedbackCompare(payload, wordId, "pankow", "weissensee");
+    const stored = await storedRows();
+    expect(compareFromRows(stored, "pankow", "prenzlauer-berg").locality).toBe(80);
+    const small = compareFromRows(stored, "pankow", "weissensee");
     expect(small).toMatchObject({ area: 89, locality: null });
-    expect((await feedbackCompare(payload, wordId, "pankow")).locality).toBeNull();
+    expect(compareFromRows(stored, "pankow").locality).toBeNull();
   });
 
   it("stores the Locality and rejects an unknown one", async () => {
@@ -165,13 +176,7 @@ describe("in-memory counts and profile rules", () => {
     await rows(6, { area: "pankow", half: "east", reaction: "like", usage: "say" });
     await rows(5, { origin: "movedOver10", usage: "know" });
     await row({ reaction: "dislike" });
-    const { docs } = await payload.find({
-      collection: "word-feedback",
-      depth: 0,
-      limit: 0,
-      pagination: false,
-      where: { word: { equals: wordId } },
-    });
+    const docs = await storedRows();
     expect(totalsFromRows(docs)).toEqual(await feedbackTotals(payload, wordId));
     expect(compareFromRows(docs, "pankow", null)).toEqual(
       await feedbackCompare(payload, wordId, "pankow", null),

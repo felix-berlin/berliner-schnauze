@@ -235,6 +235,10 @@ describe("PATCH /api/word-feedback", () => {
   it("says the vote is stored when only the count afterwards fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     count.mockRejectedValue(new Error("count down"));
+    find.mockImplementation(async (a: { select?: unknown }) => {
+      if (a.select) throw new Error("rows down");
+      return { docs: [] };
+    });
     const res = await patch({ usage: "say", word: 7 }, "v-1");
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -245,11 +249,16 @@ describe("PATCH /api/word-feedback", () => {
   });
 
   it("computes the comparison only once there is an own vote", async () => {
-    await patch({ reaction: "like", word: 7 }, "v-1");
-    expect(count).toHaveBeenCalledTimes(5); // totals only
-    count.mockClear();
-    await patch({ usage: "say", word: 7 }, "v-1");
-    expect(count.mock.calls.length).toBeGreaterThan(5);
+    count.mockResolvedValue({ totalDocs: 10 });
+    find.mockImplementation(async (a: { select?: unknown }) => ({
+      docs: a.select ? Array.from({ length: 10 }, () => ({ half: "east", usage: "say" })) : [],
+    }));
+    const before = await (await patch({ reaction: "like", word: 7 }, "v-1")).json();
+    expect(before.compare.east).toBeNull();
+    expect(before.totals.say).toBe(10);
+    const after = await (await patch({ usage: "say", word: 7 }, "v-1")).json();
+    expect(after.compare.east).toBe(100);
+    expect(after).not.toHaveProperty("result");
   });
 });
 
