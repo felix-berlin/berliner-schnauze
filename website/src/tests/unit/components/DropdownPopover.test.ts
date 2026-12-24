@@ -72,50 +72,26 @@ describe("DropdownPopover.vue", () => {
 
   // --- Slot scope: triggerProps ---
 
-  it("triggerProps.popovertarget matches panel id", () => {
+  it("triggerProps point the button at the closed panel", () => {
     const wrapper = mountWithTrigger();
     const panelId = wrapper.find("[popover]").attributes("id");
-    expect(wrapper.find("[data-testid=trigger-btn]").attributes("popovertarget")).toBe(panelId);
+    const button = wrapper.find("[data-testid=trigger-btn]");
+    expect(button.attributes("popovertarget")).toBe(panelId);
+    expect(button.attributes("aria-controls")).toBe(panelId);
+    expect(button.attributes("aria-expanded")).toBe("false");
   });
 
-  it("triggerProps.aria-controls matches panel id", () => {
-    const wrapper = mountWithTrigger();
-    const panelId = wrapper.find("[popover]").attributes("id");
-    expect(wrapper.find("[data-testid=trigger-btn]").attributes("aria-controls")).toBe(panelId);
-  });
-
-  it("triggerProps.aria-expanded is 'false' initially", () => {
-    const wrapper = mountWithTrigger();
-    expect(wrapper.find("[data-testid=trigger-btn]").attributes("aria-expanded")).toBe("false");
-  });
-
-  it("triggerProps.aria-expanded becomes 'true' after toggle newState='open'", async () => {
+  it("triggerProps.aria-expanded follows the toggle: 'true' when open, 'false' when closed", async () => {
     const wrapper = mountWithTrigger();
     openToggle(wrapper);
     await nextTick();
     expect(wrapper.find("[data-testid=trigger-btn]").attributes("aria-expanded")).toBe("true");
-  });
-
-  it("triggerProps.aria-expanded becomes 'false' after toggle newState='closed'", async () => {
-    const wrapper = mountWithTrigger();
-    openToggle(wrapper);
-    await nextTick();
     closeToggle(wrapper);
     await nextTick();
     expect(wrapper.find("[data-testid=trigger-btn]").attributes("aria-expanded")).toBe("false");
   });
 
   // --- Anchor & positioning ---
-
-  it("trigger span style contains anchor-name", () => {
-    const wrapper = mountDropdown();
-    expect(wrapper.find("span[data-slot]").attributes("style")).toContain("anchor-name:");
-  });
-
-  it("panel style contains position-anchor", () => {
-    const wrapper = mountDropdown();
-    expect(wrapper.find("[popover]").attributes("style")).toContain("position-anchor:");
-  });
 
   it("anchor-name on trigger matches position-anchor fallback on panel", () => {
     const wrapper = mountDropdown();
@@ -128,14 +104,15 @@ describe("DropdownPopover.vue", () => {
 
   // --- Props: placement, theme ---
 
-  it("puts every placement into data-variant", () => {
-    for (const placement of ["bottom-start", "bottom-end", "top-end"] as const) {
+  it.each(["bottom-start", "bottom-end", "top-end"] as const)(
+    "puts the placement %s into data-variant",
+    (placement) => {
       const wrapper = mountDropdown({ props: { placement } });
       expect(wrapper.find(`.c-dropdown-popover[data-variant='${placement} bare']`).exists()).toBe(
         true,
       );
-    }
-  });
+    },
+  );
 
   it("theme joins the placement in data-variant; the panel slot sits in .content[data-slot]", async () => {
     const wrapper = mountWithTrigger({
