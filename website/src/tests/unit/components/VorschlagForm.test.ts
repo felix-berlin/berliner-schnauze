@@ -6,6 +6,8 @@ import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from "@vue/t
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, nextTick } from "vue";
 
+import { buttonByText } from "../helpers/dom.ts";
+
 vi.mock("@utils/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@lib/wordSuggest.ts", () => ({
   suggestWords: vi.fn(async () => [{ label: "Beispielwort", meaning: "", slug: "beispielwort" }]),
@@ -120,10 +122,7 @@ describe("VorschlagForm", () => {
     );
     const w = mountForm({ word: "Neues" });
     expect(w.text()).toContain("Du hast noch einen Entwurf für Schnurpse.");
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Entwurf öffnen")!
-      .trigger("click");
+    await buttonByText(w, "Entwurf öffnen").trigger("click");
     expect((field(w, "Berliner Wort oder Redewendung").element as HTMLInputElement).value).toBe(
       "Schnurpse",
     );
@@ -136,10 +135,7 @@ describe("VorschlagForm", () => {
     );
     const w = mountForm({ word: "neues" });
     expect(w.text()).toContain("Dein Entwurf von vorhin.");
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Leeren")!
-      .trigger("click");
+    await buttonByText(w, "Leeren").trigger("click");
     expect(sessionStorage.getItem("vorschlag:draft")).toBeNull();
     expect((field(w, "Berliner Wort oder Redewendung").element as HTMLInputElement).value).toBe("");
   });
@@ -150,10 +146,7 @@ describe("VorschlagForm", () => {
       JSON.stringify({ meaning: "Bedeutung", origin: "Herkunftstext", word: "Neues" }),
     );
     const w = mountForm({ word: "neues" });
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Leeren")!
-      .trigger("click");
+    await buttonByText(w, "Leeren").trigger("click");
     expect(w.html()).not.toContain("Herkunftstext");
     expect(
       JSON.stringify(
@@ -169,10 +162,7 @@ describe("VorschlagForm", () => {
     );
     const w = mountForm();
     expect(w.text()).toContain("Name und E-Mail sind gespeichert");
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Vergessen")!
-      .trigger("click");
+    await buttonByText(w, "Vergessen").trigger("click");
     expect(localStorage.getItem("vorschlag:profile")).toBeNull();
     expect(w.text()).toContain("In diesem Browser merken");
   });
@@ -243,10 +233,7 @@ describe("VorschlagForm", () => {
   it("emits close from the close button and from 'Abbrechen' in the modal", async () => {
     const w = mountForm({ view: "modal" });
     await w.find("button.close").trigger("click");
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Abbrechen")!
-      .trigger("click");
+    await buttonByText(w, "Abbrechen").trigger("click");
     expect(w.emitted("close")).toHaveLength(2);
   });
 
@@ -304,7 +291,7 @@ describe("VorschlagForm", () => {
 
     const other = mountForm({ word: "Anderes" });
     expect(other.findComponent(TurnStile).exists()).toBe(false);
-    const open = other.findAll("button").find((b) => b.text() === "Entwurf öffnen")!;
+    const open = buttonByText(other, "Entwurf öffnen");
     await open.trigger("click");
     expect(other.findComponent(TurnStile).exists()).toBe(true);
 

@@ -2,6 +2,7 @@ import FilterSheet from "@components/search/FilterSheet.vue";
 import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { buttonByText } from "../../helpers/dom.ts";
 import { meta, result, state } from "./fixtures";
 
 // Capture the callback so a test can fire the resize the opener's width drops to 0 on.
@@ -29,9 +30,6 @@ afterEach(() => {
 
 const mountSheet = (s = state(), total = 12) =>
   mount(FilterSheet, { attachTo: document.body, props: { facets, meta, state: s, total } });
-
-const button = (w: ReturnType<typeof mountSheet>, text: string) =>
-  w.findAll("button").find((b) => b.text() === text)!;
 
 describe("FilterSheet", () => {
   it("filter button shows the count pill", () => {
@@ -71,7 +69,7 @@ describe("FilterSheet", () => {
     await w.get('button[aria-haspopup="dialog"]').trigger("click");
     expect(dialog.attributes("open")).toBeDefined();
 
-    await button(w, "12 Wörter zeigen").trigger("click");
+    await buttonByText(w, "12 Wörter zeigen").trigger("click");
     expect(dialog.attributes("open")).toBeUndefined();
     expect(w.emitted("update")).toBeUndefined();
     expect(w.emitted("reset")).toBeUndefined();
@@ -79,8 +77,8 @@ describe("FilterSheet", () => {
 
   it("says 1 Wort zeigen and Zurücksetzen asks for a reset", async () => {
     const w = mountSheet(state({ pos: ["Verb"] }), 1);
-    expect(button(w, "1 Wort zeigen").exists()).toBe(true);
-    await button(w, "Zurücksetzen").trigger("click");
+    expect(buttonByText(w, "1 Wort zeigen").exists()).toBe(true);
+    await buttonByText(w, "Zurücksetzen").trigger("click");
     expect(w.emitted("reset")).toHaveLength(1);
   });
 

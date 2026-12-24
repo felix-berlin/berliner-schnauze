@@ -5,6 +5,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 
+import { buttonByText } from "../../helpers/dom.ts";
 import { installPopover } from "../../helpers/popover.ts";
 
 const cite = vi.hoisted(() => vi.fn());
@@ -83,11 +84,7 @@ const denyClipboard = () =>
   clipboard(() => Promise.reject(new DOMException("denied", "NotAllowedError")));
 const setShare = (value: unknown) =>
   Object.defineProperty(navigator, "share", { configurable: true, value });
-const teilen = (w: Wrapper) =>
-  w
-    .findAll("button")
-    .find((b) => b.text() === "Teilen")!
-    .trigger("click");
+const teilen = (w: Wrapper) => buttonByText(w, "Teilen").trigger("click");
 const openCite = async (w: Wrapper) => {
   await openMenu(w);
   await items(w)[2]!.trigger("click");
@@ -375,7 +372,7 @@ describe("WordActions citing", () => {
     wrapper = await mountIt();
     await openCite(wrapper);
     const shown = text(wrapper);
-    const copy = wrapper.findAll("button").find((b) => b.text() === "Kopieren")!;
+    const copy = buttonByText(wrapper, "Kopieren");
     await copy.trigger("click");
     await flushPromises();
     expect(writeText).toHaveBeenCalledWith(shown);
@@ -389,7 +386,7 @@ describe("WordActions citing", () => {
     denyClipboard();
     wrapper = await mountIt();
     await openCite(wrapper);
-    const copy = wrapper.findAll("button").find((b) => b.text() === "Kopieren")!;
+    const copy = buttonByText(wrapper, "Kopieren");
     await copy.trigger("click");
     await flushPromises();
     expect(live().textContent).toBe("Markiert. Mit Strg+C kopieren.");
@@ -451,7 +448,7 @@ describe("WordActions share", () => {
   it("flips the visible Teilen label to Link kopiert for 2 s", async () => {
     clipboard(vi.fn().mockResolvedValue(undefined));
     wrapper = await mountIt();
-    const pill = wrapper.findAll("button").find((b) => b.text() === "Teilen")!;
+    const pill = buttonByText(wrapper, "Teilen");
     await pill.trigger("click");
     await flushPromises();
     expect(pill.text()).toBe("Link kopiert");

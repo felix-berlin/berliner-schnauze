@@ -5,6 +5,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 
+import { buttonByText } from "../../helpers/dom.ts";
 import { installPopover } from "../../helpers/popover.ts";
 import { TurnStileStub } from "../../helpers/turnstile.ts";
 
@@ -402,7 +403,7 @@ describe("WordStories replies (v23 SPEC §F)", () => {
     route = routed(() => ({ body: { editKey: "k".repeat(43), id: 55, ok: true } }));
     const w = await mountIt({ items: items(2, 7) });
     const item = w.findAll("li.item")[0]!;
-    const open = item.findAll("button").find((b) => b.text() === "Antworten")!;
+    const open = buttonByText(item, "Antworten");
     expect(open.attributes("aria-expanded")).toBe("false");
     await open.trigger("click");
     await settle();
@@ -423,17 +424,12 @@ describe("WordStories replies (v23 SPEC §F)", () => {
   it("closes the reply form with Abbrechen and returns the focus to the Antworten button", async () => {
     const w = await mountIt({ items: items(2, 7) });
     const item = w.findAll("li.item")[0]!;
-    await item
-      .findAll("button")
-      .find((b) => b.text() === "Antworten")!
-      .trigger("click");
+    await buttonByText(item, "Antworten").trigger("click");
     await settle();
     await item.find("button[data-action=cancel]").trigger("click");
     await settle();
     expect(item.find("form").exists()).toBe(false);
-    expect(document.activeElement).toBe(
-      item.findAll("button").find((b) => b.text() === "Antworten")!.element,
-    );
+    expect(document.activeElement).toBe(buttonByText(item, "Antworten").element);
   });
 });
 

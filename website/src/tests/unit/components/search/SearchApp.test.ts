@@ -7,6 +7,7 @@ import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
+import { buttonByText } from "../../helpers/dom.ts";
 import { entry, meta, result, state } from "./fixtures";
 
 const mocks = vi.hoisted(() => ({
@@ -353,10 +354,7 @@ describe("SearchApp", () => {
   it("Alles zurücksetzen keeps q", async () => {
     history.replaceState(null, "", "/wort?q=aal&wortart=verb&silben=2");
     const w = mountApp({ state: state({ pos: ["Verb"], q: "aal", syllables: 2 }) });
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Alles zurücksetzen")!
-      .trigger("click");
+    await buttonByText(w, "Alles zurücksetzen").trigger("click");
     expect(location.search).toBe("?q=aal");
     expect(w.find("button[aria-label^='Filter entfernen']").exists()).toBe(false);
     expect(mocks.trackEvent).toHaveBeenCalledWith("Search", "Filter changed", "reset");
@@ -392,7 +390,7 @@ describe("SearchApp", () => {
     const w = mountApp({ state: state({ pos: ["Verb"], q: "aal" }) });
     // Stands in for display: none: the first chip refuses focus.
     (w.get("button[popovertarget]").element as HTMLButtonElement).disabled = true;
-    const reset = w.findAll("button").find((b) => b.text() === "Alles zurücksetzen")!;
+    const reset = buttonByText(w, "Alles zurücksetzen");
     (reset.element as HTMLElement).focus();
     await reset.trigger("click");
     await flushPromises();

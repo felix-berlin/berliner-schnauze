@@ -6,6 +6,7 @@ import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from "@vue/t
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Component, nextTick } from "vue";
 
+import { buttonByText } from "../../helpers/dom.ts";
 import { LateTurnStileStub, TurnStileStub } from "../../helpers/turnstile.ts";
 
 const trackEvent = vi.hoisted(() => vi.fn());
@@ -120,10 +121,7 @@ describe("ContributeForm states", () => {
   it("Abbrechen closes the form", async () => {
     const w = make("example");
     await open("example");
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Abbrechen")!
-      .trigger("click");
+    await buttonByText(w, "Abbrechen").trigger("click");
     expect(w.find("form").exists()).toBe(false);
     expect(openForm.get()).toBeNull();
   });
@@ -292,10 +290,7 @@ describe("ContributeForm thanks", () => {
     const w = make("example");
     await sendExample(w, "Ein Satz");
     await flushPromises();
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Noch wat ergänzen")!
-      .trigger("click");
+    await buttonByText(w, "Noch wat ergänzen").trigger("click");
     await nextTick();
     expect(w.find("[role=status]").text()).toBe("");
     expect((byLabel(w, "Satz uff Berlinerisch").element as HTMLTextAreaElement).value).toBe("");
@@ -548,11 +543,7 @@ describe("ContributeForm captcha timing", () => {
 describe("ContributeForm close and reopen", () => {
   const issue = (w: VueWrapper, value = "tok") =>
     w.findComponent(LateTurnStileStub).vm.$emit("token", value);
-  const cancel = (w: VueWrapper) =>
-    w
-      .findAll("button")
-      .find((b) => b.text() === "Abbrechen")!
-      .trigger("click");
+  const cancel = (w: VueWrapper) => buttonByText(w, "Abbrechen").trigger("click");
 
   it("a click before the token, cancel and reopen: the new widget's first token does not send", async () => {
     const w = mountForm("example", lateStubs);
@@ -825,10 +816,7 @@ describe("ContributeForm word picker keys and edge cases", () => {
     document.body.append(hidden, visible);
     const w = make("error");
     await open("error");
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Abbrechen")!
-      .trigger("click");
+    await buttonByText(w, "Abbrechen").trigger("click");
     await flushPromises();
     expect(document.activeElement).toBe(visible);
     hidden.remove();
@@ -898,10 +886,7 @@ describe("ContributeForm sources (fact only)", () => {
     ).toBe(false);
     await byLabel(w, "Quelle 1: Text").setValue("eins");
     await byLabel(w, "Quelle 2: Text").setValue("zwei");
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Quelle 1 entfernen")!
-      .trigger("click");
+    await buttonByText(w, "Quelle 1 entfernen").trigger("click");
     expect((byLabel(w, "Quelle 1: Text").element as HTMLInputElement).value).toBe("zwei");
   });
 
@@ -963,10 +948,7 @@ describe("ContributeForm tracking", () => {
   it("tracks Abbrechen with the type", async () => {
     const w = make("example");
     await open("example");
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Abbrechen")!
-      .trigger("click");
+    await buttonByText(w, "Abbrechen").trigger("click");
     expect(trackEvent).toHaveBeenCalledWith("Word", "Contribute cancelled", "example");
   });
 });

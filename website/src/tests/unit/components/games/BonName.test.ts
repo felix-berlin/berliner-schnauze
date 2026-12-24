@@ -3,6 +3,8 @@ import { $bonStats } from "@stores/bonStats";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { buttonByText } from "../../helpers/dom.ts";
+
 const { renamePlayer } = vi.hoisted(() => ({ renamePlayer: vi.fn() }));
 
 vi.mock("@services/bonPlayerApi.ts", async (importOriginal) => ({
@@ -79,10 +81,7 @@ describe("editor", () => {
     expect(wrapper.find("input").exists()).toBe(false);
     expect(wrapper.get("button").attributes("aria-expanded")).toBe("false");
     await wrapper.get("button").trigger("click");
-    await wrapper
-      .findAll("button")
-      .find((b) => b.text() === "Abbrechen")!
-      .trigger("click");
+    await buttonByText(wrapper, "Abbrechen").trigger("click");
     expect(wrapper.find("input").exists()).toBe(false);
     expect(renamePlayer).not.toHaveBeenCalled();
   });

@@ -2,6 +2,7 @@ import FilterBar from "@components/search/FilterBar.vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { buttonByText } from "../../helpers/dom.ts";
 import { installPopover } from "../../helpers/popover";
 import { meta, result, state } from "./fixtures";
 
@@ -47,7 +48,7 @@ describe("FilterBar", () => {
     expect(w.emitted("update")).toEqual([[{ pos: ["Verb"] }]]);
     expect(dialog.text()).toContain("12 Wörter passen");
 
-    const done = dialog.findAll("button").find((b) => b.text() === "Fertig")!;
+    const done = buttonByText(dialog, "Fertig");
     expect(done.attributes("popovertargetaction")).toBe("hide");
     await done.trigger("click");
     await flushPromises();
@@ -81,7 +82,7 @@ describe("FilterBar", () => {
 
   it("Nur Berolinismen has aria-pressed", async () => {
     const w = mountBar(state({ berolinismus: true }));
-    const toggle = w.findAll("button").find((b) => b.text() === "Nur Berolinismen")!;
+    const toggle = buttonByText(w, "Nur Berolinismen");
     expect(toggle.attributes("aria-pressed")).toBe("true");
     expect(toggle.attributes("title")).toBe("Nur Berliner Spitznamen für Orte, Straßen und Plätze");
     await toggle.trigger("click");

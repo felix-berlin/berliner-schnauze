@@ -7,6 +7,8 @@ import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 
+import { buttonByText } from "../../helpers/dom.ts";
+
 const desktop = ref(true);
 // The observer of the own row: tests say whether it is in view.
 const observer = vi.hoisted(() => ({
@@ -74,8 +76,6 @@ const withMe = (rank = 40) =>
   });
 
 const fetchMock = vi.mocked(fetchLeaderboard);
-const button = (w: ReturnType<typeof mount>, label: string) =>
-  w.findAll("button").find((b) => b.text() === label)!;
 const chips = (w: ReturnType<typeof mount>) => w.findAll('[aria-label="Zeitraum"] button');
 const mountBoard = async (data: LeaderboardReply = reply()) => {
   fetchMock.mockResolvedValue(data);
@@ -87,7 +87,8 @@ const mountBoard = async (data: LeaderboardReply = reply()) => {
   return wrapper;
 };
 
-const openReport = (w: ReturnType<typeof mount>) => button(w, "Namen melden").trigger("click");
+const openReport = (w: ReturnType<typeof mount>) =>
+  buttonByText(w, "Namen melden").trigger("click");
 
 enableAutoUnmount(afterEach);
 
@@ -203,7 +204,7 @@ describe("BonLeaderboard", () => {
     desktop.value = false;
     const w = await mountBoard(withMe(40));
     vi.mocked(fetchLeaderboard).mockResolvedValue(withMe(3));
-    await button(w, "Insgesamt").trigger("click");
+    await buttonByText(w, "Insgesamt").trigger("click");
     await flushPromises();
     await w.get('[aria-label="Dein Platz in Kürze"] button').trigger("click");
     expect(document.activeElement?.getAttribute("aria-current")).toBe("true");
@@ -279,7 +280,7 @@ describe("BonLeaderboard", () => {
   it("Mehr anzeigen appends the next 25", async () => {
     const w = await mountBoard();
     fetchMock.mockResolvedValue(reply({ entries: rows(26, 50) }));
-    await button(w, "Mehr anzeigen").trigger("click");
+    await buttonByText(w, "Mehr anzeigen").trigger("click");
     await flushPromises();
     expect(fetchMock).toHaveBeenLastCalledWith("week", 25, 25);
     expect(w.findAll(".board ol > li")).toHaveLength(50);
@@ -287,7 +288,7 @@ describe("BonLeaderboard", () => {
 
   it("a failed Mehr anzeigen shows its error, gone after the next try works", async () => {
     const w = await mountBoard();
-    const more = () => button(w, "Mehr anzeigen").trigger("click");
+    const more = () => buttonByText(w, "Mehr anzeigen").trigger("click");
     fetchMock.mockRejectedValueOnce(new Error("x"));
     await more();
     await flushPromises();
@@ -301,7 +302,7 @@ describe("BonLeaderboard", () => {
   it("mobile: Mehr anzeigen first shows the loaded rows, then fetches", async () => {
     desktop.value = false;
     const w = await mountBoard();
-    await button(w, "Mehr anzeigen").trigger("click");
+    await buttonByText(w, "Mehr anzeigen").trigger("click");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(w.findAll(".board ol > li")).toHaveLength(25);
   });
@@ -374,7 +375,7 @@ describe("BonLeaderboard", () => {
   it("hides Mehr anzeigen when a page comes back empty", async () => {
     const w = await mountBoard();
     fetchMock.mockResolvedValue(reply({ entries: [] }));
-    await button(w, "Mehr anzeigen").trigger("click");
+    await buttonByText(w, "Mehr anzeigen").trigger("click");
     await flushPromises();
     expect(w.findAll("button").some((b) => b.text() === "Mehr anzeigen")).toBe(false);
   });
@@ -418,7 +419,7 @@ describe("BonLeaderboard", () => {
       "Die Rangliste ist gerade nicht zu erreichen.",
     );
     fetchMock.mockResolvedValue(reply());
-    await button(w, "Nochmal versuchen").trigger("click");
+    await buttonByText(w, "Nochmal versuchen").trigger("click");
     await flushPromises();
     expect(w.find("[role='alert']").exists()).toBe(false);
     expect(w.findAll(".board ol > li")).toHaveLength(25);

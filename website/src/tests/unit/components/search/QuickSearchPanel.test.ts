@@ -4,6 +4,7 @@ import { reportError } from "@utils/reportError.ts";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { buttonByText } from "../../helpers/dom.ts";
 import { entry, hit, result } from "./fixtures";
 
 const mocks = vi.hoisted(() => ({
@@ -169,10 +170,7 @@ describe("QuickSearchPanel: empty state (SPEC §21.1)", () => {
 
     await field(w).setValue("");
     await settle();
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Verlauf löschen")!
-      .trigger("click");
+    await buttonByText(w, "Verlauf löschen").trigger("click");
     await settle();
     expect(localStorage.getItem(HISTORY_KEY)).toBeNull();
     expect(w.find('[aria-label="Zuletzt jesucht"]').exists()).toBe(false);
@@ -467,10 +465,7 @@ describe("QuickSearchPanel: typing (SPEC §21.2, §23)", () => {
     const w = mountPanel({ wide: false });
     await settle();
     expect(field(w).attributes("placeholder")).toBe("Wort oder Bedeutung");
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Abbrechen")!
-      .trigger("click");
+    await buttonByText(w, "Abbrechen").trigger("click");
     expect(w.emitted("close")).toHaveLength(1);
     const desk = mountPanel();
     expect(field(desk).attributes("placeholder")).toBe("Such ’n Wort oder wat et bedeutet");

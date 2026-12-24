@@ -5,6 +5,8 @@ import BonStart from "@components/games/BonStart.vue";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { buttonByText } from "../../helpers/dom.ts";
+
 vi.mock("@components/games/BonPlayerCode.vue", () => ({
   default: {
     emits: ["close", "play"],
@@ -100,10 +102,7 @@ describe("BonProbe", () => {
     expect(w.text()).toContain("Richtig!");
     expect(w.text()).toContain("Dit Wort is erfunden.");
     expect(w.find("a").exists()).toBe(false);
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Jetzt richtig spielen")!
-      .trigger("click");
+    await buttonByText(w, "Jetzt richtig spielen").trigger("click");
     expect(w.emitted("start")).toHaveLength(1);
   });
 });
