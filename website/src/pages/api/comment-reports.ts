@@ -3,16 +3,16 @@ import type { APIRoute } from "astro";
 import { getPayloadClient } from "@services/payload.ts";
 import { visitorId, voterKey } from "@services/payload/comments.ts";
 import { isUniqueViolation, orNull, parseSubmission, reply } from "@utils/apiReply.ts";
-import { reportSchema } from "@utils/commentSchema.ts";
 import { logRouteError } from "@utils/logError.ts";
 import { clientIp, rateLimitedBy, refundHit } from "@utils/rateLimit.ts";
+import { commentReportSchema } from "bs-shared/stories";
 
 /**
  * Reports are idempotent: a repeat on the same comment (same IP within 24 h, or same visitor cookie) answers like
  * the first, so nothing leaks.
  */
 export const POST: APIRoute = async ({ clientAddress, cookies, request }) => {
-  const parsed = await parseSubmission(request, clientAddress, reportSchema, {
+  const parsed = await parseSubmission(request, clientAddress, commentReportSchema, {
     plainInvalid: true,
   });
   if ("response" in parsed) return parsed.response;

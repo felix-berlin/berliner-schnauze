@@ -5,17 +5,15 @@ import { authorTagOf, newEditKey, visitorId } from "@services/payload/comments.t
 import { fetchStories } from "@services/payload/stories.ts";
 import { cachedWordIdBySlug, wordIdBySlug } from "@services/payload/wordId.ts";
 import { parseSubmission, positiveInt, reply, submitFailure } from "@utils/apiReply.ts";
-import { storyText } from "@utils/commentSchema.ts";
 import { logRouteError } from "@utils/logError.ts";
-import { wordSlugField } from "@utils/submissionSchema.ts";
-import { visibleLine } from "@utils/visibleText.ts";
+import { storyName, storyText } from "bs-shared/stories";
+import { wordSlugField } from "bs-shared/submission";
 import { STORY_BEZIRKE } from "payload-app/story-bezirk";
-import { SUBMISSION_NAME_MAX, TOO_LONG } from "payload-app/submission-limits";
 import { z } from "zod";
 
 const storyCreateSchema = z.object({
   bezirk: z.enum(STORY_BEZIRKE, "Ungültiger Bezirk").optional(),
-  name: visibleLine.pipe(z.string().max(SUBMISSION_NAME_MAX, TOO_LONG)).default(""),
+  name: storyName,
   text: storyText,
   word: wordSlugField,
 });

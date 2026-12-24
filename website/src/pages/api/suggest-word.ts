@@ -4,7 +4,7 @@ import { WORD_TYPES } from "@lib/vorschlag/form.ts";
 import { getPayloadClient, siteRead } from "@services/payload.ts";
 import { parseSubmission, reply, submitFailure } from "@utils/apiReply.ts";
 import { logRouteError } from "@utils/logError.ts";
-import { suggestWordSchema } from "@utils/suggestWordSchema.ts";
+import { suggestWordSchema } from "bs-shared/suggestWord";
 
 /**
  * Validates, then checks the Turnstile token server-side (the browser check alone protects nothing), then stores the

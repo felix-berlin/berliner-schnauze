@@ -198,7 +198,7 @@ import { FACT_KIND_LABEL, REPORT_KIND_LABEL } from "@lib/contribute.ts";
 import { OFFLINE_HINT } from "@lib/offlineHint.ts";
 import { rememberOwnStory } from "@lib/ownStories.ts";
 import { rememberSubmission } from "@lib/ownSubmissions.ts";
-import { type SourceDraft, sourcesError, sourcesPayload } from "@lib/sources.ts";
+import { type SourceDraft, sourcesPayload } from "@lib/sources.ts";
 import { RELATION_LABEL, RELATION_ORDER } from "@lib/wordNetwork.ts";
 import { suggestWords, type WordSuggestion } from "@lib/wordSuggest.ts";
 import { useStore } from "@nanostores/vue";
@@ -207,22 +207,23 @@ import { trackEvent } from "@utils/analytics";
 import { captchaWaitToast } from "@utils/captchaToast.ts";
 import { reportError } from "@utils/reportError.ts";
 import { TURNSTILE_SITE_KEY } from "astro:env/client";
+import { exampleFields, factFields, relatedFields, reportFields } from "bs-shared/contribute";
+import { storyName, storyText } from "bs-shared/stories";
 import {
   EXAMPLE_MAX,
   FACT_MAX,
   HIGHDEUTSCH_MAX,
-  MISSING,
   RELATED_MAX,
   REPORT_EMAIL_MAX,
   REPORT_TEXT_MAX,
   STORY_TEXT_MAX,
   SUBMISSION_NAME_MAX,
-  TOO_LONG,
-} from "payload-app/submission-limits";
+} from "bs-shared/submissionLimits";
 import { FACT_KINDS, REPORT_KINDS } from "payload-app/suggestion-enums";
 import CircleAlert from "virtual:icons/lucide/circle-alert";
 import Hourglass from "virtual:icons/lucide/hourglass";
 import { computed, nextTick, onMounted, reactive, ref, useId, useTemplateRef, watch } from "vue";
+import * as z from "zod/mini";
 
 type FormType = "error" | "example" | "fact" | "related" | "story";
 type Field = {
@@ -465,11 +466,16 @@ const focusSources = (): void =>
 // --- required fields, limits, counter -------------------------------------------------------------
 const requiredKey: Key = props.type === "related" ? "target" : "text";
 const tooLong = (f: Field): boolean => !!f.max && v[f.key].trim().length > f.max;
-const over = computed(() => fields.value.some(tooLong));
-const sourcesRefusal = computed(() => (props.type === "fact" ? sourcesError(sources.value) : null));
-const ready = computed(
-  () => v[requiredKey].trim().length > 0 && !over.value && !sourcesRefusal.value,
-);
+// The routes' own schemas on the body that would be sent.
+const SCHEMAS = {
+  error: z.object(reportFields),
+  example: z.object(exampleFields),
+  fact: z.object(factFields),
+  related: z.object(relatedFields),
+  story: z.object({ name: storyName, text: storyText }),
+};
+const issue = computed(() => SCHEMAS[props.type].safeParse(body("")).error?.issues[0]);
+const ready = computed(() => !issue.value);
 const counter = (f: Field): string =>
   f.max && v[f.key].length >= f.max * COUNTER_FROM ? `${v[f.key].length} / ${f.max}` : "";
 const counterNote = (f: Field): string =>
@@ -658,28 +664,31 @@ const body = (turnstileToken: string): Record<string, unknown> => {
   }
 };
 
+/** A field of the request body, by its name in the form. */
+const keyOf = (field: string): string =>
+  field === "relatedText"
+    ? "target"
+    : field === "kind" && props.type === "error"
+      ? "reportKind"
+      : field;
+
 const refuse = (): void => {
-  // Only called while not `ready`: with a fine required field, the sources are what is wrong.
-  if (v[requiredKey].trim() && !over.value) {
-    sourcesRefused.value = sourcesRefusal.value ?? "";
+  const { message, path } = issue.value!;
+  const key = keyOf(String(path[0]));
+  if (key === "sources") {
+    sourcesRefused.value = message;
     focusSources();
     return;
   }
-  const field = requiredKey;
-  refused.value = { field, message: over.value ? TOO_LONG : MISSING };
-  document.getElementById(`${uid}-${field}`)?.focus();
+  refused.value = { field: key as Key, message };
+  document.getElementById(`${uid}-${key}`)?.focus();
 };
 
 const fail = (why = "", field?: string): void => {
   failed.value = true;
   reason.value = why;
   // A 400 about an optional field (e-mail, name ...) marks that field like a refused click does.
-  const key =
-    field === "kind" && props.type === "error"
-      ? "reportKind"
-      : field === "relatedText"
-        ? "target"
-        : field;
+  const key = field && keyOf(field);
   if (key === "sources" && why) {
     sourcesRefused.value = why;
     focusSources();

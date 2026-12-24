@@ -1,5 +1,6 @@
-import { suggestWordSchema } from "@utils/suggestWordSchema.ts";
+import { suggestWordSchema } from "bs-shared/suggestWord";
 import { describe, expect, it } from "vitest";
+import * as z from "zod/mini";
 
 const valid = {
   berlinerWord: "Kiez",
@@ -13,7 +14,10 @@ const errorsOf = (input: unknown) => {
   return result.success
     ? {}
     : Object.fromEntries(
-        Object.entries(result.error.flatten().fieldErrors).map(([k, v]) => [k, v?.[0]]),
+        Object.entries(z.flattenError(result.error).fieldErrors).map(([k, v]) => [
+          k,
+          (v as string[] | undefined)?.[0],
+        ]),
       );
 };
 

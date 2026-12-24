@@ -1,4 +1,4 @@
-import { compactSources, sourceError } from "payload-app/sources";
+import { compactSources, sourceError } from "bs-shared/sources";
 
 /** One row of the sources field while it is being edited: both inputs hold strings, blank means unset. `id` keys the row. */
 export type SourceDraft = { id: number; text: string; url: string };

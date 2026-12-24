@@ -129,7 +129,7 @@ import {
   ADDITIONAL_MEANING_MAX,
   ORIGIN_MAX,
   PLURAL_MAX,
-} from "payload-app/submission-limits";
+} from "bs-shared/submissionLimits";
 import { computed, defineAsyncComponent, ref, watch } from "vue";
 
 // "Mehr zum Wort" (SPEC D2): the optional word details. `open` is the section's state: the topics load once it opens.

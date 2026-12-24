@@ -9,8 +9,8 @@
     >
       <p class="title">Name und E-Mail</p>
       <div class="pair">
-        <VorschlagField id="settings-name" label="Name" optional>
-          <template #default="{ describedby }">
+        <VorschlagField id="settings-name" label="Name" optional alert :error="errors.name">
+          <template #default="{ describedby, invalid }">
             <input
               id="settings-name"
               ref="nameField"
@@ -20,10 +20,11 @@
               autocomplete="name"
               :maxlength="SUGGESTER_NAME_MAX"
               :aria-describedby="describedby"
+              :aria-invalid="invalid"
             />
           </template>
         </VorschlagField>
-        <VorschlagField id="settings-email" label="E-Mail" optional alert :error="error">
+        <VorschlagField id="settings-email" label="E-Mail" optional alert :error="errors.email">
           <template #default="{ describedby, invalid }">
             <input
               id="settings-email"
@@ -87,7 +88,7 @@
 <script setup lang="ts">
 import VorschlagField from "@components/VorschlagField.vue";
 import { emptyForm, validate, type VorschlagProfile } from "@lib/vorschlag/form.ts";
-import { SUGGESTER_MAIL_MAX, SUGGESTER_NAME_MAX } from "payload-app/submission-limits";
+import { SUGGESTER_MAIL_MAX, SUGGESTER_NAME_MAX } from "bs-shared/submissionLimits";
 import { computed, nextTick, reactive, ref, useTemplateRef } from "vue";
 
 const { profile, save } = defineProps<{
@@ -104,9 +105,9 @@ const nameField = useTemplateRef<HTMLInputElement>("nameField");
 const emailField = useTemplateRef<HTMLInputElement>("emailField");
 const editButton = useTemplateRef<HTMLButtonElement>("editButton");
 
-// The rule of the suggestion form; the error shows after the first try and goes once the address is right.
-const emailError = () => validate(emptyForm(), draft).email;
-const error = computed(() => (wasSubmitted.value ? emailError() : undefined));
+// The rules of the suggestion form; an error shows after the first try and goes once the address is right.
+const rules = () => validate(emptyForm(), draft);
+const errors = computed(() => (wasSubmitted.value ? rules() : {}));
 
 async function open(): Promise<void> {
   Object.assign(draft, { email: profile?.email ?? "", name: profile?.name ?? "" });
@@ -124,8 +125,9 @@ async function close(): Promise<void> {
 
 async function submit(): Promise<void> {
   wasSubmitted.value = true;
-  if (emailError()) {
-    emailField.value?.focus();
+  const { email, name } = rules();
+  if (email || name) {
+    (name ? nameField : emailField).value?.focus();
     return;
   }
   if (await save({ email: draft.email.trim(), name: draft.name.trim() })) await close();

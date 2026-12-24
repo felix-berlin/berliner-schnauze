@@ -82,8 +82,9 @@
 <script setup lang="ts">
 import { reportError } from "@utils/reportError.ts";
 import { useIntervalFn } from "@vueuse/core";
-import { COMMENT_MIN, EDIT_WINDOW_MS } from "payload-app/comments";
-import { STORY_TEXT_MAX } from "payload-app/submission-limits";
+import { storyText } from "bs-shared/stories";
+import { STORY_TEXT_MAX } from "bs-shared/submissionLimits";
+import { EDIT_WINDOW_MS } from "payload-app/comments";
 import CircleAlert from "virtual:icons/lucide/circle-alert";
 import Pencil from "virtual:icons/lucide/pencil";
 import Trash2 from "virtual:icons/lucide/trash-2";
@@ -179,13 +180,14 @@ const call = async (method: "DELETE" | "PATCH", body: Record<string, string>): P
 
 const save = async (): Promise<void> => {
   if (expired.value || busy.value) return;
-  const text = draft.value.trim();
-  if (text.length < COMMENT_MIN) {
+  const parsed = storyText.safeParse(draft.value);
+  if (!parsed.success) {
     failed.value = true;
     refused.value = false;
-    reason.value = "Bisken mehr musste schon schreiben.";
+    reason.value = parsed.error.issues[0]!.message;
     return;
   }
+  const text = parsed.data;
   if (!(await call("PATCH", { text }))) return;
   shownText.value = text;
   editing.value = false;

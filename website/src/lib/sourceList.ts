@@ -1,5 +1,5 @@
 import { hostOf } from "@lib/wordBook.ts";
-import { compactSources } from "payload-app/sources";
+import { compactSources } from "bs-shared/sources";
 
 /** A source as the word page shows it: `text`, a safe `url`, or both. */
 export type SourceItem = { text?: string; url?: string };

@@ -3,9 +3,9 @@ import type { APIRoute } from "astro";
 import { getPayloadClient } from "@services/payload.ts";
 import { visitorId, voterKey } from "@services/payload/comments.ts";
 import { isUniqueViolation, orNull, reply } from "@utils/apiReply.ts";
-import { voteSchema } from "@utils/commentSchema.ts";
 import { logRouteError } from "@utils/logError.ts";
 import { clientIp, rateLimitedBy } from "@utils/rateLimit.ts";
+import { voteSchema } from "bs-shared/stories";
 
 /** One vote per visitor and comment; Payload's hooks recount the comment, we only read it back. */
 export const POST: APIRoute = async ({ clientAddress, cookies, request }) => {

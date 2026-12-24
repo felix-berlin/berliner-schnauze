@@ -1,5 +1,7 @@
 // Pure BON name rules (payload-app/bon-names): the filter for new names and the report limit for shown ones.
 
+import { visibleName } from "bs-shared/visibleText";
+
 export const NAME_REPORT_LIMIT = 3;
 /** The name of a player without one, or with a refused or hidden one. */
 export const ANONYM = "Anonym";
@@ -340,8 +342,7 @@ export const isOffensiveName = (name: string): boolean => nameCategory(name) !==
 
 export const cleanName = (name: string): string => (isOffensiveName(name) ? ANONYM : name);
 
-/** Format characters (bidi overrides, zero-width) removed: "\u202EizaN" renders as "Nazi". ZWJ stays for emoji sequences. */
-export const visibleName = (name: string): string => name.replace(/(?!\u200D)\p{Cf}/gu, "");
+export { visibleName };
 
 /** The name to show: hidden or reported often enough counts as no name; a stored name is cleaned again on the way out (rows from before a filter change). */
 export const displayName = (game: {

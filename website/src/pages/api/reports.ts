@@ -4,19 +4,15 @@ import { getPayloadClient } from "@services/payload.ts";
 import { wordIdBySlug } from "@services/payload/wordId.ts";
 import { parseSubmission, reply, submitFailure } from "@utils/apiReply.ts";
 import { logRouteError } from "@utils/logError.ts";
-import { trimmedText, wordSlugField } from "@utils/submissionSchema.ts";
-import { REPORT_EMAIL_MAX, REPORT_TEXT_MAX } from "payload-app/submission-limits";
+import { reportFields } from "bs-shared/contribute";
+import { wordSlugField } from "bs-shared/submission";
 import { REPORT_KINDS } from "payload-app/suggestion-enums";
 import { z } from "zod";
 
 // Values come from the shared tuple the reports collection builds its select options from.
 const reportSchema = z.object({
-  // z.email rejects whitespace, so a CR/LF can never reach a mail header.
-  email: z
-    .union([z.literal(""), z.email("Irgendwas läuft hier nicht").max(REPORT_EMAIL_MAX)])
-    .optional(),
+  ...reportFields,
   kind: z.enum(REPORT_KINDS, "Was stimmt nich?"),
-  text: trimmedText(REPORT_TEXT_MAX),
   word: wordSlugField,
 });
 

@@ -1,18 +1,11 @@
-import { newSourceRow, sourcesError, sourcesPayload, type SourceDraft } from "@lib/sources.ts";
-import { ALTERNATIVE_SPELLING_MAX, ALTERNATIVE_SPELLINGS_MAX } from "payload-app/submission-limits";
-import { regexes } from "zod/v4/core";
+import { newSourceRow, sourcesPayload, type SourceDraft } from "@lib/sources.ts";
+import { ALTERNATIVE_SPELLING_MAX, ALTERNATIVE_SPELLINGS_MAX } from "bs-shared/submissionLimits";
+import { MESSAGES, suggestWordSchema, WORD_TYPES } from "bs-shared/suggestWord";
+
+export { MESSAGES, WORD_TYPES };
 
 /** Rows of every list in "Mehr zum Wort" (further meanings, further examples). */
 export const LIST_MAX = 5;
-
-/** The word types of the toggle; the API route maps a key to the `word-types` entry by its German name. */
-export const WORD_TYPES = [
-  { key: "noun", label: "Substantiv" },
-  { key: "verb", label: "Verb" },
-  { key: "adjective", label: "Adjektiv" },
-  { key: "adverb", label: "Adverb" },
-  { key: "other", label: "Andere" },
-] as const;
 
 export const ARTICLES = ["der", "die", "das"] as const;
 
@@ -49,33 +42,38 @@ export const emptyForm = (): VorschlagForm => ({
   wordType: "",
 });
 
-export type FieldKey = "email" | "meaning" | "sources" | "word";
+export type FieldKey = "email" | "example" | "meaning" | "name" | "sources" | "word";
 export type Errors = Partial<Record<FieldKey, string>>;
 
-export const MESSAGES = {
-  email: "Die E-Mail-Adresse sieht nicht vollständig aus.",
-  meaning: "Schreib kurz, was das Wort auf Hochdeutsch bedeutet.",
-  word: "Gib das Berliner Wort ein.",
-} as const;
+/** The fields with an error text, in the order of the page, each with its name in the request body. */
+const FIELDS: [FieldKey, string][] = [
+  ["word", "berlinerWord"],
+  ["meaning", "translation"],
+  ["example", "example"],
+  ["sources", "sources"],
+  ["name", "userName"],
+  ["email", "userMail"],
+];
 
-/** Required fields, link and e-mail format. Runs on submit (`novalidate`), then live per field. */
+/** The server's schema on the body that would be sent. Runs on submit (`novalidate`), then live per field. */
 export const validate = (form: VorschlagForm, profile: VorschlagProfile): Errors => {
+  const issues = suggestWordSchema.safeParse(toPayload(form, profile)).error?.issues ?? [];
   const errors: Errors = {};
-  if (!form.word.trim()) errors.word = MESSAGES.word;
-  if (!form.meaning.trim()) errors.meaning = MESSAGES.meaning;
-  const email = profile.email.trim();
-  // The server's rule (z.email): an address it refuses must be marked in the form.
-  if (email && !regexes.email.test(email)) errors.email = MESSAGES.email;
-  const sources = sourcesError(form.sources);
-  if (sources) errors.sources = sources;
+  for (const [key, name] of FIELDS) {
+    const issue = issues.find((i) => i.path[0] === name);
+    if (issue) errors[key] = issue.message;
+  }
   return errors;
 };
 
+const NUMBERS = ["Eine", "Zwei", "Drei", "Vier", "Fünf", "Sechs"];
+
 /** Heading of the error list: counts what is missing, else what is wrong. */
 export const summaryTitle = (errors: Errors): string => {
-  const missing = Number(Boolean(errors.word)) + Number(Boolean(errors.meaning));
+  const missing =
+    Number(errors.word === MESSAGES.word) + Number(errors.meaning === MESSAGES.meaning);
   const count = missing || Object.keys(errors).length;
-  const noun = count === 1 ? "Eine Angabe" : "Zwei Angaben";
+  const noun = `${NUMBERS[count - 1]} ${count === 1 ? "Angabe" : "Angaben"}`;
   if (missing) return `${noun} ${count === 1 ? "fehlt" : "fehlen"} noch.`;
   return `${noun} ${count === 1 ? "stimmt" : "stimmen"} noch nicht.`;
 };

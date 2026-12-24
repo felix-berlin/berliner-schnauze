@@ -3,15 +3,15 @@ import type { APIRoute } from "astro";
 import { getPayloadClient } from "@services/payload.ts";
 import { editKeyMatches } from "@services/payload/comments.ts";
 import { orNull, positiveInt, reply, submitFailure } from "@utils/apiReply.ts";
-import { commentEditSchema } from "@utils/commentSchema.ts";
 import { logRouteError } from "@utils/logError.ts";
+import { commentEditSchema } from "bs-shared/stories";
 import { EDIT_WINDOW_MS, SELF_DELETED } from "payload-app/comments";
-import { z } from "zod";
+import * as z from "zod/mini";
 
 /** One body for every refusal, so a probe can't tell unknown id from wrong key or expired window. */
 const forbidden = () => reply({ error: "Dit jeht nich mehr." }, 403);
 
-const deleteSchema = commentEditSchema.pick({ editKey: true });
+const deleteSchema = z.pick(commentEditSchema, { editKey: true });
 
 /** The stored comment if `editKey` matches, its status is one of `statuses` and it is inside the edit window. */
 const ownComment = async (id: number, editKey: string, statuses: readonly string[]) => {
@@ -26,7 +26,7 @@ const ownComment = async (id: number, editKey: string, statuses: readonly string
 const own =
   <T extends { editKey: string }>(
     statuses: readonly string[],
-    schema: z.ZodType<T>,
+    schema: z.ZodMiniType<T>,
     change: (input: T) => Record<string, unknown>,
     answer: (updated: Awaited<ReturnType<typeof applyChange>>) => Response,
   ): APIRoute =>

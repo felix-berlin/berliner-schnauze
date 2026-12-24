@@ -111,8 +111,8 @@
           <h2 id="vorschlag-optional-title" class="title">Wenn du mehr weißt</h2>
           <p class="hint">Alles hier ist freiwillig. Du kannst auch gleich abschicken.</p>
 
-          <VorschlagField id="vorschlag-example" label="Beispielsatz">
-            <template #default="{ describedby }">
+          <VorschlagField id="vorschlag-example" label="Beispielsatz" :error="errors.example">
+            <template #default="{ describedby, invalid }">
               <textarea
                 id="vorschlag-example"
                 v-model="form.example"
@@ -121,6 +121,7 @@
                 :maxlength="SUGGESTED_EXAMPLE_MAX"
                 :aria-describedby="describedby"
                 placeholder="Wie sagt man das in Berlin? Ein ganzer Satz hilft am meisten."
+                :aria-invalid="invalid"
               />
             </template>
           </VorschlagField>
@@ -169,6 +170,7 @@
                   v-model:remember="remember"
                   :stored="stored"
                   :error="errors.email"
+                  :name-error="errors.name"
                   @forget="forget"
                 />
               </AccordionContent>
@@ -275,7 +277,7 @@ import {
   BERLINER_WORD_MAX,
   SUGGESTED_EXAMPLE_MAX,
   TRANSLATION_MAX,
-} from "payload-app/submission-limits";
+} from "bs-shared/submissionLimits";
 import {
   computed,
   defineAsyncComponent,
@@ -409,7 +411,9 @@ watch([form, profile], () => {
 
 const FIELDS: Record<FieldKey, { id: string; label: string }> = {
   email: { id: "vorschlag-email", label: "E-Mail" },
+  example: { id: "vorschlag-example", label: "Beispielsatz" },
   meaning: { id: "vorschlag-meaning", label: "Bedeutung auf Hochdeutsch" },
+  name: { id: "vorschlag-name", label: "Name" },
   sources: { id: "vorschlag-sources", label: "Quellen" },
   word: { id: "vorschlag-word", label: "Berliner Wort oder Redewendung" },
 };
@@ -434,7 +438,7 @@ const submit = async (): Promise<void> => {
   submitted.value = true;
   errors.value = validate(form, profile);
   if (Object.keys(errors.value).length) {
-    if (errors.value.email) aboutOpen.value = true;
+    if (errors.value.email || errors.value.name) aboutOpen.value = true;
     if (errors.value.sources) sourcesOpen.value = true;
     await nextTick();
     summaryEl.value?.focus();

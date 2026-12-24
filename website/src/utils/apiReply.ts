@@ -1,7 +1,6 @@
-import type { ZodType } from "zod";
-
 import { verifyTurnstile } from "@services/turnstile.ts";
 import { requestIp } from "@utils/rateLimit.ts";
+import { type $ZodType, type output, safeParse } from "zod/v4/core";
 
 export const reply = (body: unknown, status: number) =>
   Response.json(body, { headers: { "Cache-Control": "no-store" }, status });
@@ -54,17 +53,18 @@ const captchaGate = async (body: unknown, ip?: string): Promise<Response | null>
  * before the visitor passed). `{ response }` is the refusal to send; an invalid input answers the first issue as
  * `{ field, message }`, or the plain "Ungültige Eingabe" with `plainInvalid`.
  */
-export const parseSubmission = async <S extends ZodType>(
+export const parseSubmission = async <S extends $ZodType>(
   request: Request,
   clientAddress: string,
   schema: S,
   { plainInvalid = false } = {},
-): Promise<{ data: S["_output"] } | { response: Response }> => {
+): Promise<{ data: output<S> } | { response: Response }> => {
   const body: unknown = await request.json().catch(() => undefined);
   if (typeof body !== "object" || body === null)
     return { response: reply({ error: "Ungültige Anfrage" }, 400) };
 
-  const input = schema.safeParse(body);
+  // The core functions take classic and mini schemas alike.
+  const input = safeParse(schema, body);
   if (!input.success) {
     const issue = input.error.issues[0]!;
     return {

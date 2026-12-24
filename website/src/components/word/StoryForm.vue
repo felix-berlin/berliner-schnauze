@@ -88,7 +88,8 @@ import { trackEvent } from "@utils/analytics";
 import { captchaWaitToast } from "@utils/captchaToast.ts";
 import { reportError } from "@utils/reportError.ts";
 import { TURNSTILE_SITE_KEY } from "astro:env/client";
-import { STORY_TEXT_MAX, SUBMISSION_NAME_MAX } from "payload-app/submission-limits";
+import { commentReportSchema, replyCreateSchema } from "bs-shared/stories";
+import { STORY_TEXT_MAX, SUBMISSION_NAME_MAX } from "bs-shared/submissionLimits";
 import Check from "virtual:icons/lucide/check";
 import CircleAlert from "virtual:icons/lucide/circle-alert";
 import Hourglass from "virtual:icons/lucide/hourglass";
@@ -169,6 +170,14 @@ const body = (turnstileToken: string): Record<string, unknown> =>
 
 const onSubmit = async (): Promise<void> => {
   if (sending.value) return;
+  // The route's own schema: what it would refuse is not sent (and needs no captcha token).
+  const schema = props.mode === "report" ? commentReportSchema : replyCreateSchema;
+  const refusal = schema.safeParse(body("")).error?.issues[0]?.message;
+  if (refusal) {
+    failed.value = true;
+    reason.value = refusal;
+    return;
+  }
   if (!token.value) {
     waiting.value = captchaWaitToast(captchaFailed.value).text;
     sendWhenReady = !captchaFailed.value; // the click is not lost: it sends as soon as the token arrives

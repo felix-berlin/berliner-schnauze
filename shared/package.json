@@ -1,0 +1,17 @@
+{
+  "name": "bs-shared",
+  "version": "7.8.2",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typechecking": "tsc --noEmit",
+    "lint": "oxlint src --type-aware --deny-warnings --fix",
+    "lint:check": "oxlint src --type-aware --deny-warnings"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

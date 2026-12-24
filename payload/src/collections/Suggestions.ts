@@ -6,13 +6,6 @@ import type {
   Validate,
 } from "payload";
 
-import { relationship, select, text, textarea } from "payload/shared";
-
-import { authenticatedOnly, notOverMcp } from "../access";
-import { sourcesField } from "../fields/sources";
-import { adoptSuggestion, refuseBulkAccept } from "../hooks/adoptSuggestion";
-import { lockedByWordValue, refuseWhenLocked, updateUnlocked } from "../hooks/suggestionLock";
-import { notifyEditors } from "../lib/notifyEditors";
 import {
   ADDITIONAL_EXAMPLE_MAX,
   ADDITIONAL_EXAMPLES_MAX,
@@ -31,7 +24,14 @@ import {
   SUGGESTED_EXAMPLE_MAX,
   SUGGESTER_NAME_MAX,
   TRANSLATION_MAX,
-} from "../lib/submissionLimits";
+} from "bs-shared/submissionLimits";
+import { relationship, select, text, textarea } from "payload/shared";
+
+import { authenticatedOnly, notOverMcp } from "../access";
+import { sourcesField } from "../fields/sources";
+import { adoptSuggestion, refuseBulkAccept } from "../hooks/adoptSuggestion";
+import { lockedByWordValue, refuseWhenLocked, updateUnlocked } from "../hooks/suggestionLock";
+import { notifyEditors } from "../lib/notifyEditors";
 import { FACT_KINDS, RELATIONS } from "../lib/suggestionEnums";
 
 const TYPES = ["word", "example", "fact", "related"] as const;

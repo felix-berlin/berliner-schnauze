@@ -1,9 +1,9 @@
+import { compactSources } from "bs-shared/sources";
+import { SUBMISSION_NAME_MAX } from "bs-shared/submissionLimits";
 import { APIError } from "payload";
 
 import type { Word } from "../payload-types";
 
-import { compactSources } from "./sources";
-import { SUBMISSION_NAME_MAX } from "./submissionLimits";
 import { FACT_KINDS, RELATIONS } from "./suggestionEnums";
 
 type Rich = NonNullable<NonNullable<Word["facts"]>[number]["text"]>;

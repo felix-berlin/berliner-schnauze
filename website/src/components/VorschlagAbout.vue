@@ -2,8 +2,8 @@
   <div class="c-vorschlag-about">
     <p class="hint">Nur für Rückfragen. Deine E-Mail-Adresse wird nicht veröffentlicht.</p>
     <div class="pair">
-      <VorschlagField id="vorschlag-name" label="Name">
-        <template #default="{ describedby }">
+      <VorschlagField id="vorschlag-name" label="Name" :error="nameError">
+        <template #default="{ describedby, invalid }">
           <input
             id="vorschlag-name"
             v-model="profile.name"
@@ -12,6 +12,7 @@
             autocomplete="name"
             :maxlength="SUGGESTER_NAME_MAX"
             :aria-describedby="describedby"
+            :aria-invalid="invalid"
           />
         </template>
       </VorschlagField>
@@ -46,10 +47,14 @@
 import type { VorschlagProfile } from "@lib/vorschlag/form.ts";
 
 import VorschlagField from "@components/VorschlagField.vue";
-import { SUGGESTER_MAIL_MAX, SUGGESTER_NAME_MAX } from "payload-app/submission-limits";
+import { SUGGESTER_MAIL_MAX, SUGGESTER_NAME_MAX } from "bs-shared/submissionLimits";
 
 // "Über dich" (SPEC D2, G3): name and e-mail, kept in this browser after the tick; `stored` shows the forget line.
-const { error, stored } = defineProps<{ error?: string | undefined; stored: boolean }>();
+const { error, nameError, stored } = defineProps<{
+  error?: string | undefined;
+  nameError?: string | undefined;
+  stored: boolean;
+}>();
 const profile = defineModel<VorschlagProfile>({ required: true });
 const remember = defineModel<boolean>("remember", { required: true });
 const emit = defineEmits<{ forget: [] }>();

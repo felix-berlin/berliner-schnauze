@@ -75,6 +75,7 @@ jobs:
             # What can change the database schema or the migration run; the website cannot.
             payload:
               - "payload/**"
+              - "shared/**"
               - "pnpm-lock.yaml"
               - "pnpm-workspace.yaml"
               - "package.json"

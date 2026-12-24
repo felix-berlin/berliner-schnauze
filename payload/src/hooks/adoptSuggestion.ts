@@ -5,13 +5,13 @@ import type {
 } from "payload";
 
 import { sql } from "@payloadcms/db-postgres/drizzle";
+import { compactSources } from "bs-shared/sources";
 import { APIError } from "payload";
 
 import type { Suggestion } from "../payload-types";
 
 import { requestDb } from "../lib/requestDb";
 import { findSlugHolder } from "../lib/slugHolder";
-import { compactSources } from "../lib/sources";
 import {
   type SourceRow,
   suggestionEntry,
