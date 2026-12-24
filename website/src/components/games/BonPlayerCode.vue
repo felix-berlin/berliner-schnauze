@@ -34,7 +34,7 @@
             data-test="copy-code"
             @click="copy('code')"
           >
-            {{ copied === "code" ? "Code kopiert" : "Code kopieren" }}
+            {{ copied === "code" ? COPIED.code : "Code kopieren" }}
           </button>
           <button
             class="c-textlink"
@@ -43,7 +43,7 @@
             data-test="copy-link"
             @click="copy('link')"
           >
-            {{ copied === "link" ? "Link kopiert" : "Link kopieren" }}
+            {{ copied === "link" ? COPIED.link : "Link kopieren" }}
           </button>
           <button
             class="c-textlink"
@@ -178,6 +178,7 @@ import {
 } from "@services/bonPlayerApi.ts";
 import { $bonStats } from "@stores/bonStats";
 import { normalizeCode } from "@utils/bonPlayerCode.ts";
+import { useTimeoutFn } from "@vueuse/core";
 import { ANONYM } from "payload-app/bon-names";
 import CircleAlertIcon from "virtual:icons/lucide/circle-alert";
 import WarnIcon from "virtual:icons/lucide/triangle-alert";
@@ -333,15 +334,23 @@ async function toggleQr() {
   }
 }
 
+const COPIED = { code: "Code kopiert", link: "Link kopiert" };
+// One timer: a second copy restarts it, and a newer message of another kind stays.
+const { start: startReset } = useTimeoutFn(
+  () => {
+    if (copied.value && status.value === COPIED[copied.value]) status.value = "";
+    copied.value = "";
+  },
+  2000,
+  { immediate: false },
+);
+
 async function copy(what: "code" | "link") {
   try {
     await navigator.clipboard.writeText(what === "code" ? code.value : playerLink(code.value));
     copied.value = what;
-    status.value = what === "code" ? "Code kopiert" : "Link kopiert";
-    setTimeout(() => {
-      copied.value = "";
-      status.value = "";
-    }, 2000);
+    status.value = COPIED[what];
+    startReset();
   } catch {
     error.value = "Kopieren hat nich jeklappt, nimm den Code von Hand.";
   }

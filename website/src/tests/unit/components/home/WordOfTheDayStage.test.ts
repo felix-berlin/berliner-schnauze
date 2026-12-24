@@ -87,6 +87,13 @@ describe("WordOfTheDayStage", () => {
     expect(morse.attributes("data-state")).toBeUndefined();
   });
 
+  it("keeps the Morse loop while the duration of the recording is unknown", async () => {
+    const w = stage();
+    w.findComponent(WordSeal).vm.$emit("play");
+    await nextTick();
+    expect(w.get("h2 .c-morse-underline").attributes("data-state")).toBeUndefined();
+  });
+
   it("shows a plain play button, no Morse ring", () => {
     const w = stage();
     expect(w.get("button").attributes("aria-label")).toBe("Kiez anhören");

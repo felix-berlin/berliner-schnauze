@@ -23,15 +23,11 @@
   }
 }
 
-// „Zum Wort-Index“, „Alle Themen“ beside the heading.
-@mixin home-all-link {
-  justify-self: start;
-  margin-block-start: var(--space-3);
-  font-size: var(--font-size-md);
-  white-space: nowrap;
+// Underlined link in a band.
+@mixin home-link {
   color: var(--color-text-strong);
   text-decoration: underline;
-  text-underline-offset: 4px;
+  text-underline-offset: 3px;
   transition:
     color var(--duration-fast) var(--ease-standard),
     text-decoration-color var(--duration-fast) var(--ease-standard);
@@ -41,6 +37,18 @@
     text-decoration-color: var(--color-accent-active);
     text-decoration-thickness: 2px;
   }
+}
+
+// „Zum Wort-Index“, „Alle Themen“ beside the heading.
+@mixin home-all-link {
+  justify-self: start;
+  margin-block-start: var(--space-3);
+  font-size: var(--font-size-md);
+  white-space: nowrap;
+
+  @include home-link;
+
+  text-underline-offset: 4px;
 }
 
 // The h3 and the tabs of composables/useTabs.ts; reads --_tab (size), --_under (line offset) and --_head (active colour).

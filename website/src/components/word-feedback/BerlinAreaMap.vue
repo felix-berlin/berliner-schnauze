@@ -64,7 +64,7 @@
       <button
         type="button"
         class="c-choice"
-        :data-variant="variant"
+        data-variant="answer"
         :aria-pressed="modelValue === 'elsewhere'"
         @click="emit('update:modelValue', 'elsewhere')"
       >
@@ -83,7 +83,7 @@
           :key="a.key"
           type="button"
           class="c-choice"
-          :data-variant="variant"
+          data-variant="answer"
           :aria-pressed="modelValue === a.key"
           @click="emit('update:modelValue', a.key)"
         >
@@ -105,7 +105,6 @@ import { BERLIN_AREAS, MAP_H, MAP_VIEWBOX, MAP_W } from "@/data/berlinAreas";
 
 const props = defineProps<{
   modelValue: Area | null;
-  /** data-variant of the choice buttons (e.g. "answer" on the word page). */ variant?: string;
 }>();
 const emit = defineEmits<{ "update:modelValue": [Area] }>();
 

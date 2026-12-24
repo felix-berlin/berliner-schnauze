@@ -131,10 +131,6 @@
       cursor: progress;
     }
 
-    &:focus-visible {
-      outline-offset: 2px;
-    }
-
     .icon {
       display: grid;
       flex: 0 0 auto;

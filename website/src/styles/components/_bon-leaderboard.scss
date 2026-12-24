@@ -95,13 +95,6 @@
     @include mx.display-heading;
   }
 
-  .row[data-kind="head"] .rank {
-    font-size: inherit;
-    font-family: inherit;
-    font-weight: inherit;
-    line-height: inherit;
-  }
-
   .name {
     min-inline-size: 0;
     font-weight: var(--font-weight-bold);
@@ -136,7 +129,7 @@
     @include mx.display-heading;
   }
 
-  .row[data-kind="head"] .score {
+  .row[data-kind="head"] :is(.rank, .score) {
     font-size: inherit;
     font-family: inherit;
     font-weight: inherit;
@@ -274,6 +267,12 @@
 
     .name .sub {
       display: none;
+    }
+  }
+
+  @keyframes c-bon-leaderboard-sticky-in {
+    from {
+      translate: 0 100%;
     }
   }
 }

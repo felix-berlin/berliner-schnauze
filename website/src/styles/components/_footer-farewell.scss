@@ -76,9 +76,6 @@
     @container footer-farewell (inline-size >= 50.5rem) {
       --_title: var(--font-size-7xl);
     }
-    @container footer-farewell (inline-size >= 62.5rem) {
-      --_title: var(--font-size-7xl);
-    }
   }
 
   .sentence {
@@ -143,7 +140,7 @@
       }
 
       .title {
-        animation: footer-farewell-rise var(--_reveal) var(--_rise-delay) ease backwards;
+        animation: home-up var(--_reveal) var(--_rise-delay) ease backwards;
       }
     }
   }
@@ -155,17 +152,6 @@
 
     100% {
       transform: scaleX(1);
-    }
-  }
-  @keyframes footer-farewell-rise {
-    0% {
-      opacity: 0;
-      translate: 0 14px;
-    }
-
-    100% {
-      opacity: 1;
-      translate: 0 0;
     }
   }
 }

@@ -521,13 +521,9 @@
       h2 {
         margin: var(--_e1-6) 0 var(--_e0-55);
         font-family: var(--font-condensed);
-        font-size: var(--font-size-2xl); // SPEC E: 1.5rem on mobile
+        font-size: var(--font-size-2xl);
         font-weight: var(--font-weight-heavy);
         line-height: var(--font-leading-tight);
-
-        @include mx.breakpoint("word") {
-          font-size: var(--font-size-2xl);
-        }
       }
 
       ul,

@@ -119,11 +119,6 @@
 
     .chip {
       min-block-size: var(--size-tap-target);
-      padding-inline: var(--space-3) var(--space-3);
-    }
-
-    .chip[aria-pressed] {
-      padding-inline: var(--space-3);
     }
 
     .sort {

@@ -41,50 +41,18 @@ describe("InstallApp.vue", () => {
     );
   });
 
-  it("button is hidden when hideIfInstalled=true and isPwaInstalled=true", () => {
-    isPwaInstalledRef.value = true;
-    const wrapper = mount(InstallApp, {
-      attachTo: document.body,
-      props: { hideIfInstalled: true },
-    });
-    // v-show="hideIfInstalled && !isPwaInstalled" → true && false → hidden
-    expect(wrapper.find("button").isVisible()).toBe(false);
+  it.each([
+    [true, false],
+    [false, true],
+  ])("installed %s -> visible %s", (installed, visible) => {
+    isPwaInstalledRef.value = installed;
+    const wrapper = mount(InstallApp, { attachTo: document.body });
+    expect(wrapper.find("button").isVisible()).toBe(visible);
   });
 
-  it("button is visible when hideIfInstalled=true and isPwaInstalled=false", () => {
-    isPwaInstalledRef.value = false;
-    const wrapper = mount(InstallApp, {
-      attachTo: document.body,
-      props: { hideIfInstalled: true },
-    });
-    // v-show="true && !false" → visible
-    expect(wrapper.find("button").isVisible()).toBe(true);
-  });
-
-  it("button is hidden when hideIfInstalled=false", () => {
-    isPwaInstalledRef.value = false;
-    const wrapper = mount(InstallApp, {
-      attachTo: document.body,
-      props: { hideIfInstalled: false },
-    });
-    // v-show="false && ..." → always hidden
-    expect(wrapper.find("button").isVisible()).toBe(false);
-  });
-
-  it("renders default slot when showText=true", () => {
-    const wrapper = mount(InstallApp, {
-      props: { showText: true },
-      slots: { default: "<span>Install Now</span>" },
-    });
+  it("renders its slot", () => {
+    const wrapper = mount(InstallApp, { slots: { default: "<span>Install Now</span>" } });
     expect(wrapper.html()).toContain("Install Now");
-  });
-
-  it("does not render default slot when showText=false", () => {
-    const wrapper = mount(InstallApp, {
-      props: { showText: false },
-      slots: { default: "<span>Install Now</span>" },
-    });
-    expect(wrapper.html()).not.toContain("Install Now");
   });
 
   it("root element is the button itself", () => {

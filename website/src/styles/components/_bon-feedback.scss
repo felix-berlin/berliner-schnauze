@@ -137,4 +137,34 @@
       display: none;
     }
   }
+
+  @keyframes c-bon-feedback-timer {
+    from {
+      transform: scaleX(var(--bar-from, 1));
+    }
+
+    to {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes c-bon-feedback-flip {
+    from {
+      transform: perspective(800px) rotateY(-60deg) scale(0.96);
+      opacity: 0;
+    }
+  }
+  @keyframes c-bon-feedback-fly-right {
+    to {
+      transform: translateX(115%) rotate(14deg);
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+  @keyframes c-bon-feedback-fly-left {
+    to {
+      transform: translateX(-115%) rotate(-14deg);
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
 }

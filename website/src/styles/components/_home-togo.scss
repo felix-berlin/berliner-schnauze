@@ -24,10 +24,7 @@
     flex-wrap: wrap;
     gap: var(--space-4);
     align-items: center;
-  }
-
-  // Mock .h18__tgi: 44px buttons with .9375rem text.
-  .item {
+    // Mock .h18__tgi: 44px buttons with .9375rem text.
     --button-min-block-size: var(--size-tap-target);
     --button-font-size: var(--font-size-md);
     // The install button is disabled without a prompt (InstallApp's tooltip says why) and keeps the primary look.

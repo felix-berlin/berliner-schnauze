@@ -26,6 +26,13 @@ export const CONTENT_KEYS = [
 export type ContentKey = (typeof CONTENT_KEYS)[number];
 export const SORT_KEYS = ["beste", "az", "beliebt", "neu", "jesagt"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
+/** What the filter lists and the active pills need to name their values. */
+export type SearchMeta = {
+  areas: { key: string; name: string }[];
+  letters: { count: number; letter: string }[];
+  pos: string[];
+  themes: { name: string; slug: string }[];
+};
 /** word-exact, word-prefix, word, meaning-exact, meaning-part, fuzzy */
 export type Tier = 0 | 1 | 2 | 3 | 4 | 5;
 export type SearchEntry = OramaSearchIndex & {

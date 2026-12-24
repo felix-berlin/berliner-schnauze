@@ -39,7 +39,7 @@ describe("TurnStile.vue", () => {
 
   it("skips a widget unmounted before the script arrived", () => {
     const render = vi.fn();
-    mount(TurnStile, { props: { siteKey: "k" } }).unmount();
+    mount(TurnStile, { props: { siteKey: "k", wrapperId: "tw" } }).unmount();
     window.turnstile = { render, reset: vi.fn() };
     window.onloadTurnstileCallback!();
     expect(render).not.toHaveBeenCalled();
@@ -47,7 +47,7 @@ describe("TurnStile.vue", () => {
 
   it("emits an error when the script cannot load (blocker)", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const wrapper = mount(TurnStile, { props: { siteKey: "k" } });
+    const wrapper = mount(TurnStile, { props: { siteKey: "k", wrapperId: "tw" } });
     turnstileScripts()[0]!.dispatchEvent(new Event("error"));
     expect(wrapper.emitted("error")).toEqual([["script-blocked"]]);
     expect(wrapper.emitted("token")).toEqual([[""]]);
@@ -55,11 +55,11 @@ describe("TurnStile.vue", () => {
 
   it("tries again with a new script after a blocked one", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    mount(TurnStile, { props: { siteKey: "k" } }).unmount();
+    mount(TurnStile, { props: { siteKey: "k", wrapperId: "tw" } }).unmount();
     const blocked = turnstileScripts()[0]!;
     blocked.dispatchEvent(new Event("error"));
 
-    const again = mount(TurnStile, { props: { siteKey: "k" } });
+    const again = mount(TurnStile, { props: { siteKey: "k", wrapperId: "tw" } });
     expect(turnstileScripts()).toHaveLength(1);
     expect(turnstileScripts()[0]).not.toBe(blocked);
     turnstileScripts()[0]!.dispatchEvent(new Event("error"));
@@ -82,14 +82,8 @@ describe("TurnStile.vue", () => {
     expect(wrapper.emitted("error")).toEqual([["110200"]]);
   });
 
-  it("passes appearance to render, defaulting to always", () => {
-    const render = vi.fn();
-    window.turnstile = { render, reset: vi.fn() };
-    mount(TurnStile, { props: { appearance: "interaction-only", siteKey: "k", wrapperId: "tw" } });
-    expect(render.mock.calls[0]?.[1]).toMatchObject({ appearance: "interaction-only" });
-
-    const defaults = renderOptions();
-    expect(defaults.options).toMatchObject({ appearance: "always" });
+  it("shows the widget only when an interaction is needed", () => {
+    expect(renderOptions().options).toMatchObject({ appearance: "interaction-only" });
   });
 
   it('reset() resets its own widget id and emits ""', () => {

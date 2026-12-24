@@ -370,9 +370,7 @@
 
   @include butler-mx.feature("motion") {
     [role="tab"]::after {
-      @include butler-mx.feature("motion") {
-        transition: transform var(--_tab-line) var(--ease-standard);
-      }
+      transition: transform var(--_tab-line) var(--ease-standard);
     }
 
     .list a {

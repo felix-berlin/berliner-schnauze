@@ -3,7 +3,7 @@
 
 // Modal: a native <dialog> in the top layer, opened through stores/modal.ts. Variants = position
 // (center, bottom; unstyled for now). Part: .close (row that puts ModalCloseButton at the end).
-// Public: --modal-width (set inline from the width prop), --modal-block-size, --modal-max-block-size.
+// Public: --modal-width (set inline from the width prop).
 // No page scroll lock via overflow on body (modern-web-guidance: removes the scrollbar, jumps the page, breaks
 // sticky): overscroll-behavior on the dialog and its backdrop contains the scroll instead. Progressive enhancement:
 // Safari still scrolls the page under a short dialog until it supports overscroll-behavior on non-scrollable boxes.
@@ -21,8 +21,8 @@
     inset: 0;
     background-color: var(--color-surface-floating);
     inline-size: var(--modal-width, min(100% - var(--_gutter), var(--_max-width)));
-    block-size: var(--modal-block-size, fit-content);
-    max-block-size: var(--modal-max-block-size, 80svh);
+    block-size: fit-content;
+    max-block-size: 80svh;
     margin: auto;
     overscroll-behavior: contain;
 
@@ -86,7 +86,7 @@
     inline-size: var(--modal-width, var(--_width));
     max-inline-size: none; // the UA limit (100% - 6px - 2em) would leave a gap at full screen
     min-block-size: var(--_full-height);
-    max-block-size: var(--modal-max-block-size, calc(100dvb - var(--_top) * 2));
+    max-block-size: calc(100dvb - var(--_top) * 2);
     margin: var(--_top) auto auto;
     padding: 0;
     border-radius: var(--_radius);

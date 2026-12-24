@@ -99,7 +99,6 @@
       padding: 0;
       border: 0;
       background: none;
-      box-shadow: none;
       // Track the rail's live top offset (--word-toc-top from WordToc) so it is neither clipped at scrollY = 0 nor when the header comes or goes.
       --_toc-default-top: calc(var(--site-header-offset) + var(--space-8));
 

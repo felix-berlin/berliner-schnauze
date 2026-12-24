@@ -15,6 +15,8 @@ interface Props {
 }
 
 const { seo, title } = Astro.props;
+const pageTitle = seo?.title || title;
+const ogTitle = seo?.opengraphTitle || pageTitle;
 // An editor-set canonical (CMS SEO field) wins; empty means the page's own URL on the main domain.
 const canonicalURL = seo?.canonical || canonicalUrl(Astro.url.pathname, Astro.site);
 // Fira 800 (latin, the first 800 file in astro.config.mjs) sets the wordmark of every page and the section titles.
@@ -37,7 +39,7 @@ const hasFraktur = /^\/(unterstuetzen|anki|themen|magazin|changelog|games)(\/|$)
 <SetColorMode />
 
 <title>
-  {seo?.title || title}
+  {pageTitle}
 </title>
 
 <!-- Fraktur only where it is in the first screen; elsewhere it loads when used. -->
@@ -79,11 +81,7 @@ const hasFraktur = /^\/(unterstuetzen|anki|themen|magazin|changelog|games)(\/|$)
 {seo?.opengraphSiteName && <meta content={seo?.opengraphSiteName} property='og:site_name' />}
 {seo?.opengraphType && <meta content={seo?.opengraphType} property='og:type' />}
 <meta content={canonicalURL} property='og:url' />
-{
-  (seo?.opengraphTitle || seo?.title || title) && (
-    <meta content={seo?.opengraphTitle || seo?.title || title} property='og:title' />
-  )
-}
+{ogTitle && <meta content={ogTitle} property='og:title' />}
 {
   seo?.opengraphDescription && (
     <meta content={seo?.opengraphDescription} property='og:description' />
@@ -93,10 +91,7 @@ const hasFraktur = /^\/(unterstuetzen|anki|themen|magazin|changelog|games)(\/|$)
   seo?.opengraphImage?.sourceUrl && (
     <>
       <meta content={seo?.opengraphImage?.sourceUrl} property='og:image' />
-      <meta
-        content={seo?.opengraphImage?.alt ?? (seo?.opengraphTitle || seo?.title || title) ?? ''}
-        property='og:image:alt'
-      />
+      <meta content={seo?.opengraphImage?.alt ?? ogTitle ?? ''} property='og:image:alt' />
       {seo?.opengraphImage?.width && (
         <meta content={seo?.opengraphImage?.width} property='og:image:width' />
       )}
@@ -113,17 +108,10 @@ const hasFraktur = /^\/(unterstuetzen|anki|themen|magazin|changelog|games)(\/|$)
 <!-- Twitter -->
 <meta content='summary_large_image' name='twitter:card' />
 <meta content={canonicalURL} name='twitter:url' />
+{pageTitle && <meta content={pageTitle} name='twitter:title' />}
 {
-  (seo?.twitterTitle || seo?.title || title) && (
-    <meta content={seo?.twitterTitle || seo?.title || title} name='twitter:title' />
-  )
-}
-{
-  (seo?.twitterDescription || seo?.opengraphDescription) && (
-    <meta
-      content={seo?.twitterDescription || seo?.opengraphDescription}
-      name='twitter:description'
-    />
+  seo?.opengraphDescription && (
+    <meta content={seo?.opengraphDescription} name='twitter:description' />
   )
 }
 {

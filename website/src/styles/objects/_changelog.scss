@@ -413,12 +413,8 @@
         @include condensed-heavy;
 
         margin: var(--_e1-6) 0 var(--_e0-5);
-        font-size: var(--font-size-2xl); // SPEC C mobile: 1.5rem
+        font-size: var(--font-size-2xl);
         line-height: var(--font-leading-tight);
-
-        @include mx.breakpoint("word") {
-          font-size: var(--font-size-2xl);
-        }
       }
 
       p,

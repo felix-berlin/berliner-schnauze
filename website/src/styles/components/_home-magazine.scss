@@ -187,7 +187,7 @@
     // The outline fades in and drifts sideways like the stage's (mock h19-fade, h19-drift).
     .ipa {
       animation:
-        home-fade var(--_ipa-fade) both,
+        fade-in var(--_ipa-fade) both,
         home-drift var(--_drift) var(--_ipa-fade) ease-in-out infinite alternate;
     }
 

@@ -26,13 +26,14 @@
 
 <script setup lang="ts">
 import type { SearchState } from "@lib/search/state";
+import type { SearchMeta } from "@lib/search/types";
 
 import { AGES, CONTENT, LENGTHS, OFTEN, SYLLABLES, WHERE, label } from "@lib/search/labels";
 import { computed, defineAsyncComponent, nextTick, useTemplateRef } from "vue";
 
 const props = defineProps<{
   state: SearchState;
-  meta: { themes: { name: string; slug: string }[]; areas: { key: string; name: string }[] };
+  meta: Pick<SearchMeta, "areas" | "themes">;
 }>();
 const emit = defineEmits<{ update: [patch: Partial<SearchState>]; reset: [] }>();
 

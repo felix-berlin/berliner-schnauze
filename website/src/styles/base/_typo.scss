@@ -16,11 +16,10 @@
     letter-spacing: 1px;
   }
 
-  // Components restyle links through --decoration-text; this rule beats a zero-specificity :where() class otherwise.
   a {
     color: inherit;
     cursor: pointer;
-    text-decoration: var(--decoration-text, none);
+    text-decoration: none;
   }
 
   :where(.t-small) {

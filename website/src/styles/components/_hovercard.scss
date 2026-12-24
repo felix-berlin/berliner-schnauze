@@ -1,11 +1,10 @@
 @use "@styles/mixins" as mx;
-@use "@sass-butler/mixins" as butler-mx;
 
 // Hovercard (directives/hovercard.ts): a hint popover placed with CSS Anchor Positioning below its trigger,
 // aligned to the trigger's start and flipped where it does not fit; position-anchor is set inline per instance.
 // The card holds only what the consumer renders into it (data-slot). Without Anchor Positioning it sits centred in
 // the viewport, like the dropdown and the tooltip.
-// Public: --hovercard-bg, --hovercard-width, --hovercard-padding, --hovercard-offset (gap to the trigger).
+// Public: --hovercard-bg, --hovercard-padding, --hovercard-offset (gap to the trigger).
 @include mx.component("hovercard") {
   :scope {
     --_offset: var(--hovercard-offset, var(--space-2));
@@ -26,18 +25,13 @@
       flip-inline,
       flip-block flip-inline;
     margin-block-start: var(--_offset);
-    inline-size: var(--hovercard-width, var(--_width));
+    inline-size: var(--_width);
     max-inline-size: calc(100vw - 2 * var(--space-4));
     padding: var(--hovercard-padding, var(--space-4));
     border-radius: var(--radius-sm);
     background: var(--hovercard-bg, var(--color-surface-floating));
     box-shadow: var(--shadow-menu);
     color: var(--color-text-body);
-
-    // Closed card must never catch clicks: during the allow-discrete exit it stays in the top layer.
-    &:not(:popover-open) {
-      pointer-events: none;
-    }
 
     @supports not (position-area: block-end) {
       inset-block-start: var(--_center);
@@ -47,22 +41,6 @@
     }
 
     // SPEC magazin F: with reduced motion the card appears without the fade.
-    @include butler-mx.feature("motion") {
-      opacity: 1;
-      transition:
-        opacity var(--_fade) ease,
-        display var(--_fade) allow-discrete,
-        overlay var(--_fade) allow-discrete;
-
-      &:not(:popover-open) {
-        opacity: 0;
-      }
-
-      @starting-style {
-        &:popover-open {
-          opacity: 0;
-        }
-      }
-    }
+    @include mx.popover-fade;
   }
 }

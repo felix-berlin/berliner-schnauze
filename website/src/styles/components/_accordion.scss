@@ -106,8 +106,6 @@
     display: var(--accordion-icon-display, flex);
     flex-shrink: 0;
     align-items: center;
-    align-self: var(--accordion-icon-align-self, auto);
-    padding: var(--accordion-icon-padding, 0);
     color: var(--accordion-icon-color, inherit);
 
     @include butler-mx.feature("motion") {
@@ -124,8 +122,6 @@
     padding-block-end: var(--accordion-content-padding-block-end, var(--space-3));
     padding-inline-start: var(--accordion-content-padding-inline-start, 0);
     padding-inline-end: var(--accordion-content-padding-inline-end, 0);
-    font-size: var(--accordion-content-font-size, inherit);
-    line-height: var(--accordion-content-line-height, inherit);
     text-wrap: var(--accordion-content-text-wrap, wrap);
   }
 }

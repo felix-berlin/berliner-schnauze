@@ -1,8 +1,7 @@
 ---
 import type { SitePost } from '@services/payload/posts.ts';
-import { metaTail } from '@lib/magazin.ts';
-import { formattedDate } from '@utils/helpers.ts';
 import { stripTags } from '@utils/article.ts';
+import MagazinMeta from './MagazinMeta.astro';
 import MagazinPlate from './MagazinPlate.astro';
 
 // SPEC D „Ältere Beiträge“ (also „Weiterlesen“ in E): head left, list of plate + title, excerpt and meta.
@@ -33,14 +32,7 @@ const { excerpt = true, heading, id, items } = Astro.props;
               <a href={`/magazin/${post.slug}`}>{post.title}</a>
             </h3>
             {excerpt && post.excerpt && <p class='row-excerpt' set:html={stripTags(post.excerpt)} />}
-            <p class='meta'>
-              {post.publishedAt && (
-                <>
-                  <time datetime={post.publishedAt}>{formattedDate(post.publishedAt)}</time>,{' '}
-                </>
-              )}
-              {metaTail(post.readingTime)}
-            </p>
+            <MagazinMeta post={post} />
           </div>
         </li>
       ))

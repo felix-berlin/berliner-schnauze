@@ -160,9 +160,7 @@ describe("StoryForm reply", () => {
       }),
     );
     expect(w.find("[role=status]").text()).toContain("Wird vor der Veröffentlichung jeprüft");
-    expect(w.emitted("done")![0]).toEqual([
-      { editKey: "k".repeat(43), id: 31, text: "Ditt kenn ick ooch" },
-    ]);
+    expect(w.emitted("done")).toHaveLength(1);
   });
 });
 

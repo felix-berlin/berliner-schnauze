@@ -281,9 +281,16 @@
 
       .ipa {
         animation:
-          home-fade var(--_fade) var(--_fade-start) both,
+          fade-in var(--_fade) var(--_fade-start) both,
           home-drift var(--_drift) var(--_drift-start) ease-in-out infinite alternate;
       }
+    }
+  }
+
+  @keyframes home-rise {
+    from {
+      opacity: 0;
+      translate: 0 45%;
     }
   }
 }

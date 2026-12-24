@@ -129,6 +129,7 @@
 
 <script setup lang="ts">
 import type { SearchResult } from "@lib/search/run";
+import type { SearchMeta } from "@lib/search/types";
 
 import { useAiAvailability } from "@composables/useAiAvailability";
 import { useSearchIndex } from "@composables/useSearchIndex";
@@ -138,6 +139,7 @@ import { runSearch } from "@lib/search/run";
 import { isFiltered, type SearchState } from "@lib/search/state";
 import { toParams } from "@lib/search/url";
 import { trackEvent } from "@utils/analytics";
+import { formatCount } from "@utils/formatCount.ts";
 import { isEditableTarget } from "@utils/helpers.ts";
 import { reportError } from "@utils/reportError.ts";
 import { refThrottled, useEventListener, useTimeoutFn, watchDebounced } from "@vueuse/core";
@@ -172,13 +174,7 @@ const SemanticSearch = defineAsyncComponent(() => import("./SemanticSearch.vue")
 const props = defineProps<{
   state: SearchState;
   result: SearchResult;
-  meta: {
-    themes: { name: string; slug: string }[];
-    pos: string[];
-    areas: { key: string; name: string }[];
-    letters: { letter: string; count: number }[];
-    totalWords: number;
-  };
+  meta: SearchMeta & { totalWords: number };
   wotd?: string;
   /** Slugs of the trend list, rank 1 first. */
   trend?: string[];
@@ -187,8 +183,6 @@ const props = defineProps<{
 const TYPE_DEBOUNCE = 150; // SPEC §5
 const SKELETON_DELAY = 300; // SPEC §9
 const ANNOUNCE_THROTTLE = 500; // SPEC §12
-
-const formatCount = (n: number) => n.toLocaleString("de");
 
 const { flush, reset, set, state } = useSearchState(props.state, {
   areas: props.meta.areas.map((a) => a.key),

@@ -7,9 +7,8 @@ import Layout from '@layouts/Layout.astro';
 import { Font } from 'astro:assets';
 
 const page = {
-  description: 'App-Einstellungen für Berliner Schnauze.',
   // An app screen, not content: linked from every page, so keep it out of the index.
-  seo: { robots: 'noindex, follow' },
+  seo: { opengraphDescription: 'App-Einstellungen für Berliner Schnauze.', robots: 'noindex, follow' },
   title: 'Einstellungen – Berliner Schnauze',
 };
 ---

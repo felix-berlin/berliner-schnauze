@@ -94,9 +94,6 @@ export default {
       rules: {},
     },
   ],
-  // plugins: ['stylelint-declaration-block-no-ignored-properties'],
-  // add your custom config here
-  // https://stylelint.io/user-guide/configuration
   rules: {
     "selector-class-pattern": null,
     "at-rule-empty-line-before": [

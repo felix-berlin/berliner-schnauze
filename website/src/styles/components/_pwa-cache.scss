@@ -30,7 +30,6 @@
     font-weight: var(--font-weight-heavy);
     font-size: var(--_h2);
     line-height: var(--font-leading-tight);
-    text-transform: none;
     color: var(--color-text-strong);
   }
 
@@ -203,10 +202,6 @@
 
     .offline {
       padding: var(--space-6) calc(var(--space-6) + var(--space-1));
-
-      h2 {
-        --_h2: var(--font-size-2xl);
-      }
     }
 
     .points {

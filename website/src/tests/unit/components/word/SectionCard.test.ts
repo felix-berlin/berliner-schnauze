@@ -29,16 +29,14 @@ describe("SectionCard.astro", () => {
     expect(html).toContain('id="heading-demo"');
   });
 
-  it("renders body and footer slots", async () => {
-    const html = await render(props, { default: "<p>Body</p>", footer: "Quelle" });
+  it("renders the body slot", async () => {
+    const html = await render(props, { default: "<p>Body</p>" });
     expect(html).toContain('<div class="body" data-slot><p>Body</p></div>');
-    expect(html).toMatch(/<footer[^>]*>Quelle<\/footer>/);
   });
 
-  it("omits an empty or whitespace-only body and footer", async () => {
-    const html = await render(props, { default: "  \n ", footer: "   " });
+  it("omits an empty or whitespace-only body", async () => {
+    const html = await render(props, { default: "  \n " });
     expect(html).not.toContain('class="body"');
-    expect(html).not.toContain("<footer");
     expect(await render(props)).not.toContain('class="body"');
   });
 

@@ -80,7 +80,7 @@
 
   @include butler-mx.feature("motion") {
     :scope[open] {
-      animation: quick-search-fade var(--_scrim-in) ease;
+      animation: fade-in var(--_scrim-in) ease;
     }
 
     :scope[open] .box {
@@ -252,11 +252,8 @@
 
     .label {
       margin-inline-end: var(--space-1);
-      font-size: var(--font-size-label);
-      font-weight: var(--font-weight-bold);
-      letter-spacing: 1.5px; // SPEC §22 label tracking
-      text-transform: uppercase;
-      color: var(--color-warm-quiet);
+
+      @include mx.search-label;
     }
 
     a {
@@ -400,11 +397,6 @@
     white-space: nowrap;
   }
 
-  @keyframes quick-search-fade {
-    from {
-      opacity: 0;
-    }
-  }
   @keyframes quick-search-in {
     from {
       opacity: 0;

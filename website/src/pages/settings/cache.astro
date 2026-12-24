@@ -7,9 +7,8 @@ import Layout from '@layouts/Layout.astro';
 import { Font } from 'astro:assets';
 
 const page = {
-  description: 'Was die Berliner Schnauze auf deinem Gerät speichert und was davon ohne Netz geht.',
   // An app screen, not content: keep it out of the index.
-  seo: { robots: 'noindex, follow' },
+  seo: { opengraphDescription: 'Was die Berliner Schnauze auf deinem Gerät speichert und was davon ohne Netz geht.', robots: 'noindex, follow' },
   title: 'Offline-Daten – Berliner Schnauze',
 };
 ---

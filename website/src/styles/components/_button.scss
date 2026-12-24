@@ -1,17 +1,15 @@
 @use "@styles/mixins" as mx;
 @use "@sass-butler/mixins" as butler-mx;
 
-// Variants (space-separated in data-variant): primary, secondary, soft, lg, xl, center-icon, filter, paper, raised,
-// outline. Parts: .plus, .icon (outline). A
-// pressed filter button is aria-pressed="true". Public: --button-padding, --button-bg, --button-color,
-// --button-border-color, --button-border-style, --button-border-width, --button-display,
-// --button-disabled-bg, --button-disabled-color, --button-disabled-border-color, --button-disabled-border-style,
-// --button-font-size, --button-min-block-size, --button-transition, --button-flex, --button-gap, --button-display,
-// --button-plus-color, --button-icon-translate.
+// Variants (space-separated in data-variant): primary, secondary, soft, lg, xl, center-icon, raised, outline, card.
+// Parts: .plus, .icon (outline). Public: --button-padding, --button-bg, --button-color, --button-border-color,
+// --button-border-style, --button-display, --button-disabled-bg, --button-disabled-color,
+// --button-disabled-border-color, --button-disabled-border-style, --button-font-size, --button-min-block-size,
+// --button-flex, --button-gap, --button-plus-color, --button-icon-translate.
 // Locked but focusable (busy, offline): aria-disabled="true"; aria-busy="true" shows the progress cursor.
 @include mx.component("button") {
   :scope {
-    --_rim: var(--color-border-rim); // hover rim of primary and filter
+    --_rim: var(--color-border-rim); // hover rim of primary
     --_bg: var(--button-bg, var(--color-control-bg));
     --_color: var(--button-color, var(--color-control-text));
     --_border-color: var(--button-border-color, var(--color-border-control));
@@ -25,15 +23,13 @@
     gap: var(--button-gap, normal);
     min-block-size: var(--button-min-block-size, auto);
     background-color: var(--_bg);
-    border: var(--button-border-width, 1px) var(--_border-style) var(--_border-color);
+    border: 1px var(--_border-style) var(--_border-color);
     color: var(--_color);
-    transition: var(
-      --button-transition,
+    transition:
       background-color var(--duration-base) var(--ease-standard),
       border-color var(--duration-base) var(--ease-standard),
       color var(--duration-base) var(--ease-standard),
-      box-shadow var(--duration-base) var(--ease-standard)
-    );
+      box-shadow var(--duration-base) var(--ease-standard);
 
     // Hover: solid → dashed border plus the orange glow (DESIGN.md: the interaction signature).
     @include butler-mx.hover {
@@ -84,13 +80,6 @@
     align-items: center;
   }
 
-  // Paper secondary (Anki pages): field surface instead of the control fill, bold label.
-  :scope[data-variant~="paper"] {
-    --_bg: var(--button-bg, var(--color-surface-field)); // colour inventory R23
-
-    font-weight: var(--font-weight-bold);
-  }
-
   // Raised call to action (Anki pages): Paper Lift at rest; hover still swaps it for the glow.
   :scope[data-variant~="raised"] {
     box-shadow: var(--shadow-paper-lift);
@@ -112,7 +101,7 @@
     // stylelint-enable function-disallowed-list
     --_border-style: dashed;
 
-    border-width: var(--button-border-width, 1.5px);
+    border-width: 1.5px;
     font-family: var(--font-family-body);
     font-weight: var(--font-weight-bold);
 
@@ -138,7 +127,7 @@
     flex: var(--button-flex, none);
     min-block-size: var(--button-min-block-size, var(--size-tap-target));
     padding: var(--button-padding, 0 var(--space-4));
-    border-width: var(--button-border-width, 1.5px);
+    border-width: 1.5px;
     border-radius: var(--radius-sm);
     font: inherit;
     font-size: var(--button-font-size, inherit);
@@ -208,30 +197,6 @@
     --_border-color: transparent;
 
     cursor: not-allowed;
-  }
-
-  :scope[data-variant~="filter"] {
-    padding: var(--button-padding, var(--space-1) var(--space-2));
-    gap: var(--space-1);
-
-    > * {
-      gap: var(--space-1);
-    }
-
-    // A disabled pressed filter keeps the disabled look (that rule is less specific).
-    &[aria-pressed="true"]:not(:disabled) {
-      --_bg: var(--color-accent-active);
-      --_color: var(--button-color, var(--color-surface-overlay));
-      --_border-color: var(--_rim);
-      --_border-style: dashed;
-    }
-
-    @include butler-mx.hover {
-      --_bg: var(--color-accent-active);
-      --_color: var(--button-color, var(--color-surface-overlay));
-      --_border-color: var(--_rim);
-      --_border-style: dashed;
-    }
   }
 
   // Disabled: no fill, muted text, dotted border (dashed stays the hover signature). Plain

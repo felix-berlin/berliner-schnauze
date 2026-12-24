@@ -13,12 +13,7 @@
     <div class="inner">
       <p class="head">
         <span class="lemma">
-          <span class="word"
-            ><template v-for="(p, i) in highlightParts(word, q)" :key="i"
-              ><mark v-if="p.mark">{{ p.text }}</mark
-              ><template v-else>{{ p.text }}</template></template
-            ></span
-          >
+          <span class="word"><MarkedText :parts="highlightParts(word, q)" /></span>
           <span v-if="entry.article" class="article">, {{ entry.article }}</span>
         </span>
         <span v-if="pos" class="pos">{{ pos }}</span>
@@ -36,10 +31,7 @@
             <span class="dot" aria-hidden="true" />
             <span class="u-sr-only">; </span>
           </template>
-          <template v-for="(p, j) in highlightParts(meaning, q)" :key="j"
-            ><mark v-if="p.mark">{{ p.text }}</mark
-            ><template v-else>{{ p.text }}</template></template
-          >
+          <MarkedText :parts="highlightParts(meaning, q)" />
         </template>
         <span v-if="meanings.length > MEANINGS_SHOWN" class="more"
           >+{{ meanings.length - MEANINGS_SHOWN }}</span
@@ -80,12 +72,13 @@ import type { RankedHit } from "@lib/search/types";
 import { isVoicePlaying, newVoiceKey, toggleVoice } from "@composables/useVoicePlayer.ts";
 import { foundVia } from "@lib/alternatives.ts";
 import { highlightParts } from "@lib/search/highlight";
+import { TREND_BADGE_MAX } from "@lib/search/labels";
 import { usageFor } from "@lib/search/usage";
 import { trackEvent } from "@utils/analytics";
 import { computed, defineAsyncComponent } from "vue";
 
-/** SPEC §6.1: the top 10 of the trend list get the badge. */
-const TREND_BADGE_MAX = 10;
+import MarkedText from "./MarkedText.ts";
+
 /** v23 SPEC B: at most 3 meanings in a hit, the rest as "+n". */
 const MEANINGS_SHOWN = 3;
 

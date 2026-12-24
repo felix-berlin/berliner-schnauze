@@ -5,8 +5,6 @@
 // (h2, text, .maybe = „Meinste“ label + pills, .actions with outline .action links/buttons).
 @include mx.component("search-empty") {
   :scope {
-    --_track: 1.5px; // SPEC §4 label tracking
-
     container: search-empty / inline-size;
     border-radius: var(--radius-sm);
     background: var(--color-warm-sheet);
@@ -72,11 +70,7 @@
   }
 
   .label {
-    font-size: var(--font-size-label);
-    font-weight: var(--font-weight-bold);
-    letter-spacing: var(--_track);
-    text-transform: uppercase;
-    color: var(--color-warm-quiet);
+    @include mx.search-label;
   }
 
   .actions {

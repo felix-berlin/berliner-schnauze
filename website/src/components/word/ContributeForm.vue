@@ -65,48 +65,15 @@
             <option v-for="o in f.options" :key="o.value" :value="o.value">{{ o.label }}</option>
           </select>
 
-          <div v-else-if="f.control === 'combo'" class="combo">
-            <input
-              :id="`${uid}-${f.key}`"
-              v-model="v[f.key]"
-              class="c-input"
-              type="text"
-              role="combobox"
-              autocomplete="off"
-              aria-autocomplete="list"
-              :aria-activedescendant="active >= 0 ? `${uid}-opt-${active}` : undefined"
-              :aria-controls="`${uid}-listbox`"
-              :aria-describedby="describedBy(f)"
-              :aria-expanded="listOpen"
-              :aria-invalid="refused?.field === f.key ? true : undefined"
-              :placeholder="f.placeholder"
-              @blur="listOpen = false"
-              @keydown="onComboKey"
-            />
-            <ul
-              v-show="listOpen"
-              :id="`${uid}-listbox`"
-              class="listbox"
-              role="listbox"
-              :aria-label="f.label"
-            >
-              <li
-                v-for="(s, i) in suggestions"
-                :id="`${uid}-opt-${i}`"
-                :key="s.slug"
-                class="option"
-                role="option"
-                :aria-selected="i === active"
-                @mousedown.prevent
-                @click="pick(s.label)"
-              >
-                <span class="word">
-                  <b>{{ matchOf(s.label) }}</b>{{ s.label.slice(matchOf(s.label).length) }}
-                </span>
-                <small class="meaning">{{ s.meaning }}</small>
-              </li>
-            </ul>
-          </div>
+          <WordPicker
+            v-else-if="f.control === 'combo'"
+            :id="`${uid}-${f.key}`"
+            v-model="v[f.key]"
+            :describedby="describedBy(f)"
+            :invalid="refused?.field === f.key"
+            :label="f.label"
+            :word="word"
+          />
 
           <input
             v-else
@@ -141,7 +108,6 @@
 
       <TurnStile
         ref="turnstile"
-        appearance="interaction-only"
         :site-key="TURNSTILE_SITE_KEY"
         :wrapper-id="`turnstile-${type}`"
         @error="onError"
@@ -191,8 +157,9 @@
 import BerlinerBaer from "@components/kalle/BerlinerBaer.vue";
 import SourcesField from "@components/SourcesField.vue";
 import TurnStile from "@components/TurnStile.vue";
+import WordPicker from "@components/word/WordPicker.vue";
 import { useGuardedAction } from "@composables/useGuardedAction.ts";
-import { useTurnstile } from "@composables/useTurnstile.ts";
+import { useHeldSubmit } from "@composables/useTurnstile.ts";
 import { BEZIRK_NAMES } from "@lib/bezirkNames.ts";
 import { FACT_KIND_LABEL, REPORT_KIND_LABEL } from "@lib/contribute.ts";
 import { OFFLINE_HINT } from "@lib/offlineHint.ts";
@@ -200,11 +167,9 @@ import { rememberOwnStory } from "@lib/ownStories.ts";
 import { rememberSubmission } from "@lib/ownSubmissions.ts";
 import { type SourceDraft, sourcesPayload } from "@lib/sources.ts";
 import { RELATION_LABEL, RELATION_ORDER } from "@lib/wordNetwork.ts";
-import { suggestWords, type WordSuggestion } from "@lib/wordSuggest.ts";
 import { useStore } from "@nanostores/vue";
 import { closeContributeForm, openForm } from "@stores/contribute.ts";
 import { trackEvent } from "@utils/analytics";
-import { captchaWaitToast } from "@utils/captchaToast.ts";
 import { reportError } from "@utils/reportError.ts";
 import { TURNSTILE_SITE_KEY } from "astro:env/client";
 import { exampleFields, factFields, relatedFields, reportFields } from "bs-shared/contribute";
@@ -456,7 +421,6 @@ const sending = computed(() => busy.has("send"));
 const done = ref(false);
 const failed = ref(false);
 const reason = ref("");
-const waiting = ref("");
 const refused = ref<null | { field: Key; message: string }>(null);
 // The sources field has its own error: it is not one of `fields`, so it stays out of `refused`.
 const sourcesRefused = ref("");
@@ -499,28 +463,9 @@ watch(sources, () => (sourcesRefused.value = ""), { deep: true });
 
 // --- Turnstile ------------------------------------------------------------------------------------
 // A token works once; the widget issues the next one after spend().
-let sendWhenReady = false;
-const {
-  failed: captchaFailed,
-  clear: clearToken,
-  onError,
-  onToken,
-  spend,
-  token,
-} = useTurnstile(() => {
-  waiting.value = "";
-  if (sendWhenReady) {
-    sendWhenReady = false;
-    void onSubmit();
-  }
-});
-// Closing unmounts the widget: a click waiting for its token must not fire on the next widget, and a token from before
-// the close may be spent or expired.
-const dropPendingCaptcha = (): void => {
-  sendWhenReady = false;
-  clearToken();
-  waiting.value = "";
-};
+const { drop, hold, onError, onToken, spend, token, waiting } = useHeldSubmit(
+  () => void onSubmit(),
+);
 
 // --- open / close ---------------------------------------------------------------------------------
 const FIRST_FIELD = "textarea, input, select, [aria-pressed]";
@@ -529,7 +474,7 @@ watch(
   (open) => {
     if (open) root.value?.querySelector<HTMLElement>(FIRST_FIELD)?.focus();
     else {
-      dropPendingCaptcha();
+      drop();
       if (done.value) again();
     }
   },
@@ -542,7 +487,7 @@ onMounted(() => {
 
 const cancel = (): void => {
   trackEvent("Word", "Contribute cancelled", props.type);
-  dropPendingCaptcha();
+  drop();
   closeContributeForm(props.type);
   // The trigger lives outside this island (SectionCard, WordReportLine): hand the focus back to the first visible one,
   // the section's own button rather than the sidebar gap entry (data-toc), which may sit far from the form.
@@ -562,59 +507,6 @@ const again = (): void => {
   failed.value = false;
   reason.value = "";
   void nextTick(() => root.value?.querySelector<HTMLElement>(FIRST_FIELD)?.focus());
-};
-
-// --- related: the word picker ---------------------------------------------------------------------
-const suggestions = ref<WordSuggestion[]>([]);
-const active = ref(-1);
-const listOpen = ref(false);
-let picked = "";
-let asked = 0;
-watch(
-  () => v.target,
-  async (term) => {
-    if (props.type !== "related") return;
-    const query = term.trim();
-    if (query.length < 2 || query === picked) {
-      suggestions.value = [];
-      listOpen.value = false;
-      return;
-    }
-    const mine = ++asked;
-    // No index (offline, failed load) only means no suggestions: free text stays allowed.
-    const found = await suggestWords(query, props.word).catch(() => []);
-    if (mine !== asked) return;
-    suggestions.value = found;
-    active.value = -1;
-    listOpen.value = found.length > 0;
-  },
-);
-const pick = (label: string): void => {
-  picked = label;
-  v.target = label;
-  listOpen.value = false;
-  active.value = -1;
-};
-const matchOf = (label: string): string => {
-  const term = v.target.trim();
-  return label.toLowerCase().startsWith(term.toLowerCase()) ? label.slice(0, term.length) : "";
-};
-const onComboKey = (e: KeyboardEvent): void => {
-  if (e.isComposing) return;
-  const count = suggestions.value.length;
-  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-    if (!count) return;
-    e.preventDefault();
-    listOpen.value = true;
-    const step = e.key === "ArrowDown" ? 1 : -1;
-    active.value = (active.value + step + count) % count;
-  } else if (e.key === "Enter" && listOpen.value && active.value >= 0) {
-    e.preventDefault(); // takes the suggestion, does not submit
-    pick(suggestions.value[active.value]!.label);
-  } else if (e.key === "Escape" && listOpen.value) {
-    e.stopPropagation();
-    listOpen.value = false;
-  }
 };
 
 // --- sending --------------------------------------------------------------------------------------
@@ -704,11 +596,7 @@ const fail = (why = "", field?: string): void => {
 const onSubmit = async (): Promise<void> => {
   if (!canRun("send")) return;
   if (!ready.value) return refuse();
-  if (!token.value) {
-    waiting.value = captchaWaitToast(captchaFailed.value).text;
-    sendWhenReady = !captchaFailed.value; // the click is not lost: it sends as soon as the token arrives
-    return;
-  }
+  if (!token.value) return hold(); // the click is not lost: it sends as soon as the token arrives
   await run("send", send);
 };
 

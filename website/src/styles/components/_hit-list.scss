@@ -4,8 +4,6 @@
 // divs holding a c-hit-row, a .letter head (h2 + count, outside the card look) or a .divider label row.
 @include mx.component("hit-list") {
   :scope {
-    --_track: 1.5px; // SPEC §4 label tracking
-
     border-radius: var(--radius-sm);
     background: var(--color-warm-sheet);
     box-shadow: var(--shadow-paper-lift);
@@ -38,11 +36,8 @@
   .divider {
     padding: var(--space-2) var(--space-4);
     background: var(--color-warm-card2);
-    font-size: var(--font-size-label);
-    font-weight: var(--font-weight-bold);
-    letter-spacing: var(--_track);
-    text-transform: uppercase;
-    color: var(--color-warm-quiet);
+
+    @include mx.search-label;
   }
 
   @container hit-list (inline-size >= 48rem) {

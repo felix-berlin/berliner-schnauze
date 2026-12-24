@@ -17,7 +17,7 @@
             type="radio"
             name="settings-look"
             :checked="isDarkMode === look.value"
-            @change="choose(look.value)"
+            @change="chooseDarkMode(look.value, 'Settings')"
           />
           {{ look.label }}
         </span>
@@ -28,8 +28,7 @@
 
 <script setup lang="ts">
 import { useStore } from "@nanostores/vue";
-import { $isDarkMode, type DarkMode, setDarkMode } from "@stores/darkMode.ts";
-import { trackEvent } from "@utils/analytics";
+import { $isDarkMode, chooseDarkMode } from "@stores/darkMode.ts";
 
 const LOOKS = [
   { label: "Hell", themes: ["light"], value: false },
@@ -38,11 +37,4 @@ const LOOKS = [
 ] as const;
 
 const isDarkMode = useStore($isDarkMode);
-
-function choose(value: DarkMode): void {
-  setDarkMode(value);
-  // The same event as the picker in the menu (ColorModePicker.vue).
-  const mode = value === null ? "System" : value ? "Dark Mode" : "Light Mode";
-  trackEvent("Color Mode", mode, "Settings");
-}
 </script>

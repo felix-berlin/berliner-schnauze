@@ -1,7 +1,7 @@
 <template>
   <button
     ref="root"
-    v-show="hideIfInstalled && !isPwaInstalled"
+    v-show="!isPwaInstalled"
     v-tooltip="{
       content:
         'Entschuldige die App kann leider nicht installiert werden. Dein Browser unterstützt die Installation nicht.',
@@ -17,7 +17,7 @@
     data-content-ignoreinteraction
     @click="triggerPwaInstall()"
   >
-    <slot v-if="showText"> App installieren </slot>
+    <slot />
   </button>
 </template>
 
@@ -32,14 +32,10 @@ import {
 } from "@stores/installApp.ts";
 import { ref } from "vue";
 
-export interface InstallAppProps {
-  hideIfInstalled?: boolean;
-  showText?: boolean;
+const { plain = false } = defineProps<{
   /** No classes of its own, for a text row: the parent styles it (a `c-` root would end the parent's @scope). */
   plain?: boolean;
-}
-
-const { hideIfInstalled = true, plain = false, showText = true } = defineProps<InstallAppProps>();
+}>();
 
 const root = ref<HTMLElement | null>(null);
 useContentTracking(root);

@@ -89,12 +89,11 @@
 
   .c-input:where(:not(.c-switch)) {
     // Public, inherited from a parent (the field is a c- root, so a component cannot style it):
-    // --input-inline-size, --input-max-inline-size, --input-text-align, --input-text-transform,
+    // --input-inline-size, --input-text-transform,
     // --input-letter-spacing, --input-min-block-size. The fallbacks are today's defaults.
     inline-size: var(--input-inline-size, auto);
-    max-inline-size: var(--input-max-inline-size, none);
     min-block-size: var(--input-min-block-size, 44px);
-    text-align: var(--input-text-align, start);
+    text-align: start;
     text-transform: var(--input-text-transform, none);
     letter-spacing: var(--input-letter-spacing, 1px);
 
@@ -103,11 +102,9 @@
     }
   }
 
-  // A form may let the field grow with its text: --textarea-field-sizing: content plus a
-  // --textarea-min-block-size floor (field-sizing ignores rows).
+  // Public: --textarea-min-block-size.
   .c-textarea {
     display: block;
-    field-sizing: var(--textarea-field-sizing, fixed);
     min-block-size: var(--textarea-min-block-size, auto);
     line-height: var(--font-leading-compact);
     resize: vertical;

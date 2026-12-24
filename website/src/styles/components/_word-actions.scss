@@ -102,7 +102,7 @@
       border-radius: var(--radius-pill);
       cursor: pointer;
 
-      // Looks 40px, hits 48px: the band fills the segment padding (as c-choice segment/chip).
+      // Looks 40px, hits 48px: the band fills the segment padding (as c-choice chip).
       @include mx.hit-band("block");
 
       &[aria-selected="true"] {

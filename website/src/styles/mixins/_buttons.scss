@@ -10,6 +10,16 @@
   cursor: pointer;
 }
 
+// Bold underlined link with a 44px target; the part adds gap, colour and placement.
+@mixin tap-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--size-tap-target);
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
 // Orange rim (search: empty state, KI search, load error).
 @mixin outline-button {
   display: inline-flex;

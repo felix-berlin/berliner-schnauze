@@ -51,7 +51,7 @@
 
   :scope[data-view="modal"] {
     flex: 1;
-    max-block-size: var(--vorschlag-max-block-size, 100%);
+    max-block-size: 100%;
   }
 
   .head {

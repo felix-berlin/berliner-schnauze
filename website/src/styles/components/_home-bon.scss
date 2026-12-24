@@ -34,11 +34,8 @@
 
   h2 {
     margin: 0;
-    font-family: var(--font-condensed);
-    font-size: var(--_h2);
-    font-weight: var(--font-weight-black);
-    line-height: 1;
-    text-transform: uppercase;
+
+    @include mx.home-title;
   }
 
   .sub {
@@ -404,6 +401,13 @@
 
     .answers button:active {
       scale: 0.97;
+    }
+  }
+
+  @keyframes home-flip {
+    from {
+      opacity: 0;
+      transform: rotateY(70deg);
     }
   }
 }

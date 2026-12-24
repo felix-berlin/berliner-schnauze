@@ -73,14 +73,10 @@
   }
 
   .lite {
-    display: inline-flex;
-    align-items: center;
     gap: var(--space-2);
-    min-block-size: var(--size-tap-target);
-    font-weight: var(--font-weight-bold);
     color: var(--color-text-strong);
-    text-decoration: underline;
-    text-underline-offset: 0.25em;
+
+    @include mx.tap-link;
   }
 
   // Book: the cover column replaces the app/Anki "text | action" split, the title keeps 3.5rem down to mobile.
@@ -143,8 +139,6 @@
     }
 
     .actions {
-      flex-wrap: wrap;
-      align-items: center;
       gap: var(--space-3) var(--space-5);
       margin-block-start: var(--space-2);
     }

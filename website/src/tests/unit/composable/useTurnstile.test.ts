@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { useTurnstile } from "@composables/useTurnstile.ts";
+import { useHeldSubmit, useTurnstile } from "@composables/useTurnstile.ts";
 import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
@@ -12,18 +12,19 @@ const Widget = defineComponent({
   },
 });
 
-const setup = (onReady?: (token: string) => void) => {
-  let api!: ReturnType<typeof useTurnstile>;
+const setupWith = <T>(use: () => T): T => {
+  let api!: T;
   mount(
     defineComponent({
       setup() {
-        api = useTurnstile(onReady);
+        api = use();
         return () => h(Widget, { ref: "turnstile" });
       },
     }),
   );
   return api;
 };
+const setup = (onReady?: (token: string) => void) => setupWith(() => useTurnstile(onReady));
 
 describe("useTurnstile", () => {
   it("keeps the token, clears a failure and reports a ready token", () => {
@@ -57,5 +58,43 @@ describe("useTurnstile", () => {
     t.spend();
     expect(t.token.value).toBe("");
     expect(reset).toHaveBeenCalledOnce();
+  });
+});
+
+describe("useHeldSubmit", () => {
+  const held = () => {
+    const send = vi.fn();
+    return { send, t: setupWith(() => useHeldSubmit(send)) };
+  };
+
+  it("sends a held click once, when the token arrives", () => {
+    const { send, t } = held();
+    t.hold();
+    expect(t.waiting.value).toContain("läuft noch");
+    t.onToken("tok");
+    expect(send).toHaveBeenCalledOnce();
+    expect(t.waiting.value).toBe("");
+    t.onToken("tok2");
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  it("does not hold the click while the check cannot run", () => {
+    const { send, t } = held();
+    t.onError();
+    t.hold();
+    expect(t.waiting.value).toContain("lädt nicht");
+    t.onToken("tok");
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("drop() forgets the click, the token and the text", () => {
+    const { send, t } = held();
+    t.onToken("tok");
+    t.hold();
+    t.drop();
+    expect(t.token.value).toBe("");
+    expect(t.waiting.value).toBe("");
+    t.onToken("next");
+    expect(send).not.toHaveBeenCalled();
   });
 });

@@ -11,7 +11,7 @@
 @include mx.component("tooltip") {
   :scope {
     // drop-shadow unifies panel + arrow into one silhouette (no double shadow where the arrow overlaps).
-    // shadow.paper-lift as a filter (a token cannot hold drop-shadow()); same in _dropdown-popover.scss
+    // shadow.paper-lift as a filter (a token cannot hold drop-shadow())
     --_lift: drop-shadow(0 0.5px 0.6px var(--color-shadow-soft))
       drop-shadow(0 4px 5px var(--color-shadow-strong));
     --_offset: var(--tooltip-offset, 8px);
@@ -39,11 +39,6 @@
     max-inline-size: var(--_max);
     filter: var(--_lift);
 
-    // Closed panel must never catch clicks: during the allow-discrete exit it stays in the top layer.
-    &:not(:popover-open) {
-      pointer-events: none;
-    }
-
     // Without Anchor Positioning: centred in the viewport, so an arrow would point nowhere.
     @supports not (position-area: block-end) {
       inset-block-start: var(--_center);
@@ -55,23 +50,7 @@
       }
     }
 
-    @include butler-mx.feature("motion") {
-      opacity: 1;
-      transition:
-        opacity var(--_fade) ease,
-        display var(--_fade) allow-discrete,
-        overlay var(--_fade) allow-discrete;
-
-      &:not(:popover-open) {
-        opacity: 0;
-      }
-
-      @starting-style {
-        &:popover-open {
-          opacity: 0;
-        }
-      }
-    }
+    @include mx.popover-fade;
   }
 
   // Ink look. Ground and text are the SPEC "ink-strong" / "card" pair (text-strong on sheet, as the active TOC pill).

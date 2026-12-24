@@ -17,3 +17,12 @@
     border-block-start: 0;
   }
 }
+
+// Small uppercase label over a group of the search (filters, suggestions, hit list).
+@mixin search-label {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 1.5px; // SPEC §4 label tracking
+  text-transform: uppercase;
+  color: var(--color-warm-quiet);
+}

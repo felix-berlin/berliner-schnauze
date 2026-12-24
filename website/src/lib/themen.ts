@@ -181,6 +181,3 @@ export const themaRobots = (
   if (isIndexable(count, meta?.noindex)) return meta?.nofollow ? "nofollow" : undefined;
   return `noindex, ${meta?.nofollow ? "nofollow" : "follow"}`;
 };
-
-/** „Alle 548 Wörter“: a German-grouped number. */
-export const formatCount = (n: number): string => n.toLocaleString("de");

@@ -22,4 +22,16 @@ describe("renderOgImage", () => {
     await expect(renderOgImage({ title: "Wat" })).rejects.toThrow("OG worker exited");
     expect(error).toHaveBeenCalledWith("[og] worker failed:", expect.any(Error));
   });
+
+  it("adds what all cards share to the options of a route", async () => {
+    writeFileSync(
+      join(tmpdir(), brokenWorker),
+      `import { parentPort } from "node:worker_threads";
+       parentPort.on("message", ({ id, options }) =>
+         parentPort.postMessage({ id, image: new TextEncoder().encode(JSON.stringify(options)) }));`,
+    );
+    const options = JSON.parse(new TextDecoder().decode(await renderOgImage({ title: "Wat" })));
+    // cacheDir: the routes keep the images, astro-og-canvas must not write its own cache.
+    expect(options).toMatchObject({ cacheDir: false, padding: 72, title: "Wat" });
+  });
 });

@@ -284,16 +284,12 @@
     }
   }
 
-  // SPEC §3.2: Kurztext of meaning 1, body font 700, 28px (v23 SPEC B: 1.5rem on mobile).
+  // SPEC §3.2: Kurztext of meaning 1, body font 700 (v23 SPEC B).
   .short {
     font-size: var(--font-size-2xl);
     font-weight: var(--font-weight-bold);
     line-height: var(--font-leading-tight);
     color: var(--color-text-strong);
-
-    @container word-head (inline-size >= 35rem) {
-      font-size: var(--font-size-2xl);
-    }
   }
 
   // v23 SPEC B: text button behind the 5th of 7 or more meanings; 44px touch target, no pill.

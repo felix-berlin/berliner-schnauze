@@ -1,0 +1,24 @@
+---
+import type { SitePost } from '@services/payload/posts.ts';
+import { metaTail } from '@lib/magazin.ts';
+import { formattedDate } from '@utils/helpers.ts';
+
+interface Props {
+  post: Pick<SitePost, 'publishedAt' | 'readingTime'>;
+  /** Number of sources, named only in the article. */
+  sources?: number;
+}
+
+const { post, sources } = Astro.props;
+---
+
+<p class='meta'>
+  {
+    post.publishedAt && (
+      <>
+        <time datetime={post.publishedAt}>{formattedDate(post.publishedAt)}</time>,{' '}
+      </>
+    )
+  }
+  {metaTail(post.readingTime, sources)}
+</p>

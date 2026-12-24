@@ -309,7 +309,6 @@ describe("metaToSeo", () => {
   it("maps the plugin meta group to the BaseHead props, marks og:type and names the site", async () => {
     const { metaToSeo } = await import("@services/payload/seo.ts");
     expect(metaToSeo(doc.meta as never, "article")).toEqual({
-      metaDesc: "Meta",
       opengraphDescription: "Meta",
       opengraphImage: { sourceUrl: "https://cms.example/api/media/file/og.png" },
       opengraphSiteName: "Berliner Schnauze",

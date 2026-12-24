@@ -14,47 +14,18 @@
       </button>
     </div>
 
-    <!-- TODO(suche): data has ~40 wordTypes, SPEC names six — ask owner whether to cut. -->
-    <div v-else-if="group === 'wortart'">
+    <div v-else-if="checks">
       <button
-        v-for="pos in meta.pos"
-        :key="pos"
+        v-for="c in checks"
+        :key="c.key"
         type="button"
         role="checkbox"
         class="check"
-        :aria-checked="state.pos.includes(pos) ? 'true' : 'false'"
-        @click="emit('update', { pos: toggle(state.pos, pos) })"
+        :aria-checked="c.on ? 'true' : 'false'"
+        @click="emit('update', c.patch)"
       >
-        <span class="box" aria-hidden="true"><IconCheck /></span>{{ pos }}
-      </button>
-    </div>
-
-    <div v-else-if="group === 'thema'">
-      <button
-        v-for="t in meta.themes"
-        :key="t.slug"
-        type="button"
-        role="checkbox"
-        class="check"
-        :aria-checked="state.themes.includes(t.slug) ? 'true' : 'false'"
-        @click="emit('update', { themes: toggle(state.themes, t.slug) })"
-      >
-        <span class="box" aria-hidden="true"><IconCheck /></span>{{ t.name }}
-      </button>
-    </div>
-
-    <div v-else-if="group === 'inhalt'">
-      <button
-        v-for="[key, text] in CONTENT"
-        :key="key"
-        type="button"
-        role="checkbox"
-        class="check"
-        :aria-checked="state.content.includes(key) ? 'true' : 'false'"
-        @click="emit('update', { content: toggle(state.content, key) })"
-      >
-        <span class="box" aria-hidden="true"><IconCheck /></span>{{ text }}
-        <small>{{ formatCount(facets.content[key] ?? 0) }}</small>
+        <span class="box" aria-hidden="true"><IconCheck /></span>{{ c.label }}
+        <small v-if="c.count !== undefined">{{ formatCount(c.count) }}</small>
       </button>
     </div>
 
@@ -126,20 +97,17 @@
 <script setup lang="ts">
 import type { facets as facetsOf } from "@lib/search/facets";
 import type { FilterGroup, SearchState } from "@lib/search/state";
+import type { SearchMeta } from "@lib/search/types";
 
 import { AGES, CONTENT, LENGTHS, OFTEN, SYLLABLES, WHERE } from "@lib/search/labels";
+import { formatCount } from "@utils/formatCount.ts";
 import { computed, defineAsyncComponent } from "vue";
 
 const props = defineProps<{
   group: FilterGroup;
   state: SearchState;
   facets: ReturnType<typeof facetsOf>;
-  meta: {
-    themes: { name: string; slug: string }[];
-    pos: string[];
-    areas: { key: string; name: string }[];
-    letters: { letter: string; count: number }[];
-  };
+  meta: SearchMeta;
 }>();
 const emit = defineEmits<{ update: [patch: Partial<SearchState>] }>();
 
@@ -147,9 +115,47 @@ const IconCheck = defineAsyncComponent(() => import("virtual:icons/lucide/check"
 
 const MAX_TEXT = 30; // same cap as the url parser
 
-const formatCount = (n: number) => n.toLocaleString("de");
 const toggle = <T>(list: T[], value: T): T[] =>
   list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
+
+type Check = {
+  count?: number;
+  key: string;
+  label: string;
+  on: boolean;
+  patch: Partial<SearchState>;
+};
+// Multiple-choice groups.
+const checks = computed((): Check[] | undefined => {
+  const { facets, meta, state } = props;
+  switch (props.group) {
+    // TODO(suche): data has ~40 wordTypes, SPEC names six — ask owner whether to cut.
+    case "wortart":
+      return meta.pos.map((pos) => ({
+        key: pos,
+        label: pos,
+        on: state.pos.includes(pos),
+        patch: { pos: toggle(state.pos, pos) },
+      }));
+    case "thema":
+      return meta.themes.map(({ name, slug }) => ({
+        key: slug,
+        label: name,
+        on: state.themes.includes(slug),
+        patch: { themes: toggle(state.themes, slug) },
+      }));
+    case "inhalt":
+      return CONTENT.map(([key, label]) => ({
+        count: facets.content[key] ?? 0,
+        key,
+        label,
+        on: state.content.includes(key),
+        patch: { content: toggle(state.content, key) },
+      }));
+    default:
+      return undefined;
+  }
+});
 
 type Pill = { label: string; on: boolean; patch: Partial<SearchState> };
 type Single = "often" | "where" | "age" | "syllables" | "length";

@@ -9,9 +9,6 @@
       var(--color-pattern-ground) 1.1px
     );
     background-size: 22px 22px;
-
-    // _skeleton.scss reads this property.
-    --color-background-body: var(--color-surface-skeleton);
   }
 
   body,

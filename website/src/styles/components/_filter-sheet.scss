@@ -123,11 +123,6 @@
   // Scroll lock without touching html/body (guide prevent-page-scroll-under-modal-dialog).
   .sheet:modal {
     overscroll-behavior: contain;
-
-    &::backdrop {
-      overflow: hidden;
-      overscroll-behavior: contain;
-    }
   }
 
   .grip {

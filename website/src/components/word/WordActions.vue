@@ -158,19 +158,21 @@
           <X aria-hidden="true" height="20" width="20" />
         </button>
       </div>
-      <div ref="tablist" aria-label="Zitierformat" class="tabs" role="tablist" @keydown="onTabKey">
+      <div ref="tablist" aria-label="Zitierformat" class="tabs" role="tablist">
         <button
-          v-for="f in FORMATS"
-          :id="`${uid}-${f.value}`"
-          :key="f.value"
+          v-for="(t, i) in tabs"
+          :id="`${uid}-${t.key}`"
+          :key="t.key"
+          ref="tabEls"
           :aria-controls="`${uid}-panel`"
-          :aria-selected="format === f.value"
-          :tabindex="format === f.value ? 0 : -1"
+          :aria-selected="format === t.key"
+          :tabindex="format === t.key ? 0 : -1"
           role="tab"
           type="button"
-          @click="format = f.value"
+          @click="format = t.key"
+          @keydown="onKey($event, i)"
         >
-          {{ f.label }}
+          {{ t.label }}
         </button>
       </div>
       <div
@@ -196,6 +198,7 @@
 <script setup lang="ts">
 import DropdownPopover from "@components/DropdownPopover.vue";
 import { onMenuKeydown, useMenuOpen } from "@composables/useMenuKeys.ts";
+import { useTabs } from "@composables/useTabs.ts";
 import { useWordReaction } from "@composables/useWordReaction.ts";
 import { OFFLINE_HINT } from "@lib/offlineHint.ts";
 import { WORD_ACTIONS_READY } from "@lib/wordActionsReady.ts";
@@ -204,8 +207,7 @@ import { openContributeForm } from "@stores/contribute.ts";
 import { trackEvent } from "@utils/analytics";
 import { reportError } from "@utils/reportError.ts";
 import { reportWord } from "@utils/wordPulse.ts";
-import { useOnline } from "@vueuse/core";
-import { useEventListener } from "@vueuse/core";
+import { useEventListener, useOnline } from "@vueuse/core";
 import Check from "virtual:icons/lucide/check";
 import Copy from "virtual:icons/lucide/copy";
 import EllipsisVertical from "virtual:icons/lucide/ellipsis-vertical";
@@ -217,7 +219,7 @@ import Share2 from "virtual:icons/lucide/share-2";
 import ThumbsDown from "virtual:icons/lucide/thumbs-down";
 import ThumbsUp from "virtual:icons/lucide/thumbs-up";
 import X from "virtual:icons/lucide/x";
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 
 const props = defineProps<{
   /** External article about the word (Wikipedia and the like); an entry of the menu. */
@@ -239,10 +241,10 @@ const REACTIONS = [
   { icon: ThumbsDown, label: "Daumen runter", value: "dislike" },
 ] as const;
 const FORMATS = [
-  { label: "Kurz", value: "short" },
-  { label: "APA", value: "apa" },
-  { label: "Wikipedia", value: "wikipedia" },
-] as const satisfies readonly { label: string; value: CitationFormat }[];
+  { key: "short", label: "Kurz", show: true },
+  { key: "apa", label: "APA", show: true },
+  { key: "wikipedia", label: "Wikipedia", show: true },
+] satisfies { key: CitationFormat; label: string; show: boolean }[];
 const HINTS: Record<CitationFormat, string> = {
   apa: "Für Schule und Uni (APA 7)",
   short: "Für Fließtext, Mails und Präsentationen",
@@ -252,7 +254,6 @@ const MARKED = "Markiert. Mit Strg+C kopieren.";
 const FAILED = "Ditt hat nich jeklappt.";
 const COPIED_MS = 2000;
 
-const uid = useId();
 const online = useOnline();
 const root = useTemplateRef<HTMLElement>("root");
 const trigger = useTemplateRef<HTMLButtonElement>("trigger");
@@ -441,7 +442,7 @@ useEventListener(
 );
 
 // --- citing ------------------------------------------------------------------------------------------
-const format = ref<CitationFormat>("apa");
+const { active: format, onKey, tabs, uid } = useTabs<CitationFormat>("apa", () => FORMATS);
 // Set when the panel opens, so no date is part of the server HTML.
 const today = ref(new Date());
 
@@ -470,22 +471,6 @@ const closeCite = (): void => {
 };
 
 const copyCite = () => copy(citation.value, "cite", "Kopiert", () => citeText.value);
-
-// ARIA tabs: roving tabindex, selection follows focus.
-const onTabKey = (event: KeyboardEvent): void => {
-  const tabs = [...(tablist.value?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])];
-  const at = tabs.findIndex((t) => t === document.activeElement);
-  const target = {
-    ArrowLeft: (at - 1 + tabs.length) % tabs.length,
-    ArrowRight: (at + 1) % tabs.length,
-    End: tabs.length - 1,
-    Home: 0,
-  }[event.key];
-  if (target === undefined || at < 0) return;
-  event.preventDefault();
-  format.value = FORMATS[target]!.value;
-  tabs[target]?.focus();
-};
 
 // --- report -----------------------------------------------------------------------------------------
 const report = async (): Promise<void> => {

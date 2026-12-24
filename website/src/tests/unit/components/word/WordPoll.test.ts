@@ -778,4 +778,24 @@ describe("WordPoll coverage gaps", () => {
     await button(offline, "Ja, löschen").trigger("click");
     expect(fetchMock.mock.calls.filter(([, i]) => i?.method === "DELETE")).toHaveLength(1);
   });
+
+  it("a delete still counts when ändern closes the result while it runs", async () => {
+    const w = await startC();
+    await button(w, "Stimme und Angaben löschen").trigger("click");
+    await flushPromises();
+    let finish!: () => void;
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ json: async () => ({}), ok: true, status: 200 } as never);
+        }),
+    );
+    await button(w, "Ja, löschen").trigger("click");
+    await button(w, "ändern").trigger("click");
+    expect(w.text()).toContain("Wo wohnste?");
+    finish();
+    await flushPromises();
+    expect(w.text()).not.toContain("Wo wohnste?");
+    expect(w.find("section").attributes("aria-busy")).not.toBe("true");
+  });
 });

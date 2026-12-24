@@ -6,7 +6,6 @@ import { atom } from "nanostores";
 import {
   AGES,
   AREAS,
-  AREA_LOCALITIES,
   HALVES,
   ORIGINS,
   LOCALITIES,
@@ -56,7 +55,7 @@ export const parseProfile = (raw: unknown): Profile => {
   }
   // The API rejects a locality outside the area sent with it.
   if (out.locality && LOCALITY_AREA[out.locality as Locality] !== out.area) delete out.locality;
-  // The API rejects a half without origin grewUp; a stale one would fail every vote. nextStep never asks
+  // The API rejects a half without origin grewUp; a stale one would fail every vote. the poll never asks
   // for one outside Berlin, so a stale half there is dropped too.
   if (out.half && (out.origin !== "grewUp" || NOT_BERLIN.has(out.area ?? ""))) delete out.half;
   return out as Profile;
@@ -88,21 +87,6 @@ export const rereadRemembered = () => {
 };
 // Withdrawn on /settings in another tab: the next answer here must not store the profile again.
 if (typeof window !== "undefined") window.addEventListener("storage", rereadRemembered);
-
-export const nextStep = (
-  profile: Profile,
-): "age" | "area" | "done" | "half" | "locality" | "origin" => {
-  if (!("area" in profile)) return "area";
-  // Asked only for a Berlin borough; brandenburg, elsewhere and a skipped area offer no localities.
-  if (profile.area && profile.area in AREA_LOCALITIES && !("locality" in profile))
-    return "locality";
-  if (!("origin" in profile)) return "origin";
-  // Woanders (outside Berlin) is not asked for the East/West half.
-  const woanders = NOT_BERLIN.has(profile.area ?? "");
-  if (profile.origin === "grewUp" && !woanders && !("half" in profile)) return "half";
-  if (!("age" in profile)) return "age";
-  return "done";
-};
 
 const ENDPOINT = "/api/word-feedback";
 let loadedFor: number | null = null;

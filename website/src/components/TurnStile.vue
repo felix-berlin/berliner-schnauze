@@ -8,18 +8,7 @@ import { $isDarkMode } from "@stores/darkMode.ts";
 import { reportError } from "@utils/reportError.ts";
 import { onMounted, onUnmounted } from "vue";
 
-interface TurnStileProps {
-  siteKey: string;
-  wrapperId?: string;
-  /** "interaction-only" shows the widget only when Turnstile needs a user interaction. */
-  appearance?: "always" | "interaction-only";
-}
-
-const {
-  siteKey,
-  wrapperId = "turnstileWrapper",
-  appearance = "always",
-} = defineProps<TurnStileProps>();
+const { siteKey, wrapperId } = defineProps<{ siteKey: string; wrapperId: string }>();
 
 const isDarkMode = useStore($isDarkMode);
 
@@ -48,7 +37,7 @@ const render = (): void => {
   if (!mounted) return;
   if (!window.turnstile) return fail("api-missing");
   widgetId = window.turnstile.render(`#${wrapperId}`, {
-    appearance,
+    appearance: "interaction-only", // shows the widget only when Turnstile needs the visitor
     callback: (token) => emit("token", token),
     "error-callback": fail,
     "expired-callback": () => emit("token", ""),
