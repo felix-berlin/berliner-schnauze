@@ -2,10 +2,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { createAstroRender } from "../helpers";
 
-vi.mock("@layouts/Layout.astro", async () => {
-  const { default: MockLayout } = await import("../helpers/MockLayout.astro");
-  return { default: MockLayout };
-});
+vi.mock("@layouts/Layout.astro", () => import("../helpers/MockLayout.astro"));
 
 describe("wort-vorschlagen.astro", () => {
   let Page: unknown;
