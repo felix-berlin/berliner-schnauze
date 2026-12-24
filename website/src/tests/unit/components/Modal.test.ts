@@ -1,8 +1,8 @@
 import Modal from "@components/Modal.vue";
 import { useStore } from "@nanostores/vue";
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { markRaw, ref } from "vue";
+import { defineComponent, markRaw, ref } from "vue";
 
 const { mockResetModal, mockSetElement } = vi.hoisted(() => ({
   mockResetModal: vi.fn(),
@@ -20,6 +20,9 @@ vi.mock("@nanostores/vue", () => ({
   useStore: vi.fn(),
 }));
 
+const Content = markRaw(
+  defineComponent({ props: { label: String }, template: "<p>{{ label }}</p>" }),
+);
 const mockView = ref<Record<string, unknown>>({});
 const mockProps = ref({
   ariaLabel: "",
@@ -104,42 +107,24 @@ describe("Modal.vue", () => {
     expect(mockSetElement).toHaveBeenCalledOnce();
   });
 
-  it("renders inner template when hasView is true (covers line 16 true branch)", async () => {
-    mockView.value = { component: markRaw({ render: () => null }), props: {} };
+  const mountWithView = async () => {
+    mockView.value = { component: Content, props: { label: "Inhalt" } };
     setupUseStore();
     const wrapper = mount(Modal);
-    await wrapper.vm.$nextTick();
-    expect(wrapper.find("dialog").exists()).toBe(true);
+    // ModalCloseButton is loaded lazily.
+    await vi.dynamicImportSettled();
+    await flushPromises();
+    return wrapper;
+  };
+
+  it("renders the component of the view with its props", async () => {
+    expect((await mountWithView()).find("dialog p").text()).toBe("Inhalt");
   });
 
-  it("renders close button when showCloseButton is true and hasView is true (covers line 17 true branch)", async () => {
-    mockView.value = { props: { foo: "bar" } };
-    mockProps.value = { ...mockProps.value, showCloseButton: true };
-    setupUseStore();
-    const wrapper = mount(Modal);
-    await wrapper.vm.$nextTick();
-    expect(wrapper.find("dialog").exists()).toBe(true);
-  });
-
-  it("does not render close button when showCloseButton is false and hasView is true (covers line 17 false branch)", async () => {
-    mockView.value = { props: { foo: "bar" } };
-    mockProps.value = { ...mockProps.value, showCloseButton: false };
-    setupUseStore();
-    const wrapper = mount(Modal);
-    await wrapper.vm.$nextTick();
-    expect(wrapper.find("dialog").exists()).toBe(true);
-  });
-
-  it("renders Component when viewIsComponent is true (covers line 22 true branch)", async () => {
-    mockView.value = {
-      component: markRaw({ render: () => null }),
-      events: { click: vi.fn() },
-      props: {},
-    };
-    setupUseStore();
-    const wrapper = mount(Modal);
-    await wrapper.vm.$nextTick();
-    expect(wrapper.find("dialog").exists()).toBe(true);
+  it.each([true, false])("shows the close button only with showCloseButton (%s)", async (show) => {
+    mockProps.value = { ...mockProps.value, showCloseButton: show };
+    const wrapper = await mountWithView();
+    expect(wrapper.find(".close button").exists()).toBe(show);
   });
 
   it("renders nothing inside the dialog when view has no component", async () => {
