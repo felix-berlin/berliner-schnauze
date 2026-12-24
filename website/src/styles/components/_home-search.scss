@@ -102,10 +102,6 @@
       stroke-linecap: round;
     }
 
-    &:focus-visible {
-      outline-offset: 2px;
-    }
-
     @include butler-mx.hover {
       background: var(--color-warm-card2);
       color: var(--color-text-strong);
@@ -324,10 +320,6 @@
     @include butler-mx.hover {
       border-color: var(--color-accent-active);
     }
-  }
-
-  a:focus-visible {
-    outline-offset: 2px;
   }
 
   // From 728px container (= the 808px viewport minus the 40px tablet padding).

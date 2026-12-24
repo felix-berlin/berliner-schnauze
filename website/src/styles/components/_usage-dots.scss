@@ -53,7 +53,7 @@
 
     :scope[data-variant="matrix"],
     :scope[data-variant="row"] {
-      --_anim: usage-dots-fade var(--duration-fast) ease-out backwards;
+      --_anim: fade-in var(--duration-fast) ease-out backwards;
     }
 
     // 100 dots: a fifth of the row offset keeps the fill under half a second
@@ -64,12 +64,6 @@
     .dot {
       animation: var(--_anim);
       animation-delay: calc(var(--i, 0) * var(--_stagger));
-    }
-  }
-
-  @keyframes usage-dots-fade {
-    from {
-      opacity: 0;
     }
   }
 }

@@ -26,24 +26,14 @@
     font-family: var(--font-ziffern), var(--font-family-body);
   }
 
+  @include mx.page-headings;
+
   h1,
   h2 {
-    margin: 0;
-    font-family: var(--font-condensed);
-    font-weight: var(--font-weight-heavy);
-    color: var(--color-text-strong);
-    text-transform: none;
     text-wrap: balance;
   }
 
-  h1 {
-    font-size: var(--_h1);
-    line-height: 1;
-  }
-
   h2 {
-    font-size: var(--_h2);
-    line-height: var(--font-leading-tight);
     margin-block: var(--space-6) var(--space-4);
   }
 
@@ -114,13 +104,9 @@
   }
 
   .learn {
-    display: inline-flex;
-    align-items: center;
     align-self: center;
-    min-block-size: var(--size-tap-target);
-    font-weight: var(--font-weight-bold);
-    text-decoration: underline;
-    text-underline-offset: 0.25em;
+
+    @include mx.tap-link;
   }
 
   @container anki-thanks (inline-size >= 48rem) {

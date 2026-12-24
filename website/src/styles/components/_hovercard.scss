@@ -1,5 +1,4 @@
 @use "@styles/mixins" as mx;
-@use "@sass-butler/mixins" as butler-mx;
 
 // Hovercard (directives/hovercard.ts): a hint popover placed with CSS Anchor Positioning below its trigger,
 // aligned to the trigger's start and flipped where it does not fit; position-anchor is set inline per instance.
@@ -34,11 +33,6 @@
     box-shadow: var(--shadow-menu);
     color: var(--color-text-body);
 
-    // Closed card must never catch clicks: during the allow-discrete exit it stays in the top layer.
-    &:not(:popover-open) {
-      pointer-events: none;
-    }
-
     @supports not (position-area: block-end) {
       inset-block-start: var(--_center);
       inset-inline-start: var(--_center);
@@ -47,22 +41,6 @@
     }
 
     // SPEC magazin F: with reduced motion the card appears without the fade.
-    @include butler-mx.feature("motion") {
-      opacity: 1;
-      transition:
-        opacity var(--_fade) ease,
-        display var(--_fade) allow-discrete,
-        overlay var(--_fade) allow-discrete;
-
-      &:not(:popover-open) {
-        opacity: 0;
-      }
-
-      @starting-style {
-        &:popover-open {
-          opacity: 0;
-        }
-      }
-    }
+    @include mx.popover-fade;
   }
 }

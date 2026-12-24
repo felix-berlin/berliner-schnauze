@@ -28,4 +28,16 @@
       fill: none;
     }
   }
+
+  @keyframes c-bon-hud-wobble {
+    20%,
+    60% {
+      translate: -6px;
+    }
+
+    40%,
+    80% {
+      translate: 6px;
+    }
+  }
 }

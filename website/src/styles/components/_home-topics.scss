@@ -69,10 +69,6 @@
     padding: var(--space-4) 0;
     color: var(--color-text-strong);
     text-decoration: none;
-
-    &:focus-visible {
-      outline-offset: 2px;
-    }
   }
 
   .no,

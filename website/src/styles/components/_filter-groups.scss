@@ -6,7 +6,6 @@
 // selects, .two (Beginnt mit / Endet auf side by side).
 @include mx.component("filter-groups") {
   :scope {
-    --_track: 1.5px; // SPEC §4 label tracking
     --_pill: 2.25rem; // SPEC §7.2 option pill 36px
     --_check: 2.5rem; // SPEC §7.2 checkbox row 40px
     --_box: 1.25rem; // SPEC §7.2 box 20px
@@ -28,12 +27,9 @@
   .label {
     margin-block-end: var(--space-2);
     padding: 0;
-    font-size: var(--font-size-label);
-    font-weight: var(--font-weight-bold);
     line-height: var(--font-leading-compact);
-    letter-spacing: var(--_track);
-    text-transform: uppercase;
-    color: var(--color-warm-quiet);
+
+    @include mx.search-label;
   }
 
   button {

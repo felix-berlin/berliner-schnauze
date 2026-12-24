@@ -1,5 +1,4 @@
 @use "@styles/mixins" as mx;
-@use "@sass-butler/mixins" as butler-mx;
 
 // Start page FAQ + about (docs/design/startseite-v20/SPEC.md §12.2, §15-17). Parts: .questions (h2, accordion with
 // h3 triggers) and .about (h3, p, .stats of li > b + span, .links).
@@ -92,18 +91,7 @@
     gap: var(--space-2) var(--space-5);
 
     a {
-      color: var(--color-text-strong);
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      transition:
-        color var(--duration-fast) var(--ease-standard),
-        text-decoration-color var(--duration-fast) var(--ease-standard);
-
-      @include butler-mx.hover {
-        color: var(--color-text-accent);
-        text-decoration-color: var(--color-accent-active);
-        text-decoration-thickness: 2px;
-      }
+      @include mx.home-link;
     }
   }
 

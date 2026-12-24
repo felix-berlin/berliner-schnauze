@@ -136,7 +136,6 @@
 
       @include mx.breakpoint("word") {
         margin-block-start: var(--space-16);
-        font-size: var(--font-size-2xl);
       }
     }
 

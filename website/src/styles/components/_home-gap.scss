@@ -106,4 +106,10 @@
       animation: home-bob var(--_bob) ease-in-out infinite;
     }
   }
+
+  @keyframes home-bob {
+    50% {
+      translate: 0 -6px;
+    }
+  }
 }

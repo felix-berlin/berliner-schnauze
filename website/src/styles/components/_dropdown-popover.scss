@@ -41,11 +41,6 @@
     padding: 0;
     color: var(--color-text-body);
 
-    // Closed panel must never catch clicks: during the allow-discrete exit it stays in the top layer.
-    &:not(:popover-open) {
-      pointer-events: none;
-    }
-
     // Without Anchor Positioning: centred in the viewport.
     @supports not (position-area: block-end) {
       inset-block-start: var(--_center);
@@ -53,23 +48,7 @@
       translate: -50% -50%;
     }
 
-    @include butler-mx.feature("motion") {
-      opacity: 1;
-      transition:
-        opacity var(--_fade) ease,
-        display var(--_fade) allow-discrete,
-        overlay var(--_fade) allow-discrete;
-
-      &:not(:popover-open) {
-        opacity: 0;
-      }
-
-      @starting-style {
-        &:popover-open {
-          opacity: 0;
-        }
-      }
-    }
+    @include mx.popover-fade;
   }
 
   :scope[data-variant~="bottom-start"] .panel {

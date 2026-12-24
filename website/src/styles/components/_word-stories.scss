@@ -56,21 +56,18 @@
 
   .item {
     padding-block: var(--space-4);
+    // v23 SPEC §F: a story opened by #story-<id> is marked for 3 s (the class goes away, the colours fade over the slow duration token, SPEC: 600 ms;
+    // reduced motion drops the transition globally). The SPEC's 13 % / 55 % orange tints map to the warm tint token.
+    transition:
+      background-color var(--duration-slow) ease-out,
+      outline-color var(--duration-slow) ease-out;
+    outline: 2px solid transparent;
 
     @include mx.row-divider(false);
 
     &:focus-visible {
       outline-offset: var(--space-1);
     }
-  }
-
-  // v23 SPEC §F: a story opened by #story-<id> is marked for 3 s (the class goes away, the colours fade over the slow duration token, SPEC: 600 ms;
-  // reduced motion drops the transition globally). The SPEC's 13 % / 55 % orange tints map to the warm tint token.
-  .item {
-    transition:
-      background-color var(--duration-slow) ease-out,
-      outline-color var(--duration-slow) ease-out;
-    outline: 2px solid transparent;
   }
 
   .item[data-linked] {

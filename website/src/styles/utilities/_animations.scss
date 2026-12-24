@@ -10,24 +10,6 @@
     }
   }
 
-  // BON HUD: the points pop, a lost heart wobbles (bon-hearts).
-  @keyframes c-bon-hud-pop {
-    35% {
-      scale: 1.2;
-    }
-  }
-  @keyframes c-bon-hud-wobble {
-    20%,
-    60% {
-      translate: -6px;
-    }
-
-    40%,
-    80% {
-      translate: 6px;
-    }
-  }
-
   // BON card: the intro wiggle and the swipe hand (bon-card, bon-probe).
   @keyframes c-bon-card-intro {
     0%,
@@ -76,78 +58,11 @@
     }
   }
 
-  // BON feedback: timer bar, flip in, the answered card flies out (bon-feedback).
-  @keyframes c-bon-feedback-timer {
-    from {
-      transform: scaleX(var(--bar-from, 1));
-    }
-
-    to {
-      transform: scaleX(0);
-    }
-  }
-  @keyframes c-bon-feedback-flip {
-    from {
-      transform: perspective(800px) rotateY(-60deg) scale(0.96);
-      opacity: 0;
-    }
-  }
-  @keyframes c-bon-feedback-fly-right {
-    to {
-      transform: translateX(115%) rotate(14deg);
-      opacity: 0;
-      visibility: hidden;
-    }
-  }
-  @keyframes c-bon-feedback-fly-left {
-    to {
-      transform: translateX(-115%) rotate(-14deg);
-      opacity: 0;
-      visibility: hidden;
-    }
-  }
-
-  // BON leaderboard: the own-place bar slides up (bon-leaderboard).
-  @keyframes c-bon-leaderboard-sticky-in {
-    from {
-      translate: 0 100%;
-    }
-  }
-
-  // Morse underline: a symbol is lit at the loop's start and falls back (morse-underline; the easing holds it).
-  // Literal lift (= --_lift of the component), not var(): Chrome restyles a keyframe with var() on the main thread
-  // every frame (measured 76 vs 29 ms/s idle main thread on a word page, 4x CPU).
-  @keyframes morse-underline-blink {
-    from {
-      opacity: 1;
-      translate: 0 -0.06em;
-      scale: 1 1.35;
-    }
-
-    to {
-      opacity: 0.7;
-      translate: 0;
-      scale: 1;
-    }
-  }
-
-  // Start page stage (home-stage, home-intro; mock h19-*): letters rise, text moves up, the IPA
-  // outline fades in and drifts.
-  @keyframes home-rise {
-    from {
-      opacity: 0;
-      translate: 0 45%;
-    }
-  }
+  // Start page stage (home-stage, home-intro, both footer parts): text moves up, the IPA outline drifts.
   @keyframes home-up {
     from {
       opacity: 0;
       translate: 0 14px;
-    }
-  }
-  @keyframes home-fade {
-    from {
-      opacity: 0;
     }
   }
   @keyframes home-drift {
@@ -198,28 +113,6 @@
     from {
       opacity: 0;
       scale: 0.4;
-    }
-  }
-
-  // Start page game teaser (home-bon; mock h19-flip): the resolution turns in.
-  @keyframes home-flip {
-    from {
-      opacity: 0;
-      transform: rotateY(70deg);
-    }
-  }
-
-  // Start page sound rules (home-knowledge): the correction stroke draws in from the start.
-  @keyframes home-strike {
-    from {
-      scale: 0 1;
-    }
-  }
-
-  // Start page "Mitmachen" (home-gap; mock h19-bob): Kalle bobs.
-  @keyframes home-bob {
-    50% {
-      translate: 0 -6px;
     }
   }
 }

@@ -114,9 +114,6 @@
       "selection": {
         "$value": "{color.red.200}"
       },
-      "skeleton": {
-        "$value": "{color.white.100}"
-      },
       "wash-strong": {
         "$value": {
           "colorSpace": "srgb",

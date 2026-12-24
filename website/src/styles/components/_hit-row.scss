@@ -6,7 +6,6 @@
 // (.usage bar or .few, .play). Mobile: two lines, "jesagt 63 %" as text over the play button.
 @include mx.component("hit-row") {
   :scope {
-    --_track: 1.5px; // SPEC §4 label tracking
     --_bar: 4rem; // SPEC §6.1 bar 64px
     --_bar-height: 6px; // SPEC §6.1
     --_side: 9.25rem; // mock .s1__use min width 148px: the percent column stays flush
@@ -75,12 +74,9 @@
   }
 
   .pos {
-    font-size: var(--font-size-label);
-    font-weight: var(--font-weight-bold);
     line-height: var(--font-leading-snug);
-    letter-spacing: var(--_track);
-    text-transform: uppercase;
-    color: var(--color-warm-quiet);
+
+    @include mx.search-label;
   }
 
   mark {
@@ -190,6 +186,8 @@
   }
 
   .play[data-play="audio"] {
+    --_reach: calc((var(--size-tap-target) - var(--_play)) / 2);
+
     border: 1px solid var(--color-warm-line);
     border-radius: var(--radius-pill);
     background: var(--color-warm-sheet);
@@ -200,11 +198,7 @@
       color var(--duration-fast) var(--ease-standard);
 
     // 44px tap area around the 36px circle (SPEC §6.1, §12).
-    &::before {
-      content: "";
-      position: absolute;
-      inset: calc((var(--size-tap-target) - var(--_play)) / -2);
-    }
+    @include mx.hit-band;
 
     svg {
       inline-size: 0.875rem;

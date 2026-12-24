@@ -10,7 +10,6 @@
     --_tile: 2rem; // SPEC §22: 32px tile
     --_badge: 1.375rem; // SPEC §22: 22px status circle
     --_row: 3rem; // SPEC §22: desktop min 48px
-    --_track: 1.5px; // SPEC §22 label tracking
     --_bar-width: 7.5rem; // SPEC §21.4: progress 120px
     --_bar: 0.25rem; // SPEC §21.4: 4px
     --_wander: 1.4s; // as the page block, no duration token
@@ -25,11 +24,8 @@
     justify-content: space-between;
     gap: var(--space-3);
     padding: var(--space-3) var(--space-5) var(--space-2);
-    font-size: var(--font-size-label);
-    font-weight: var(--font-weight-bold);
-    letter-spacing: var(--_track);
-    text-transform: uppercase;
-    color: var(--color-warm-quiet);
+
+    @include mx.search-label;
   }
 
   // Group head note („Chrome-KI, lokal in deinem Browser“, SPEC §21.2): regular, not uppercase.

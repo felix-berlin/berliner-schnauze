@@ -16,3 +16,24 @@
 
   @include display-heading;
 }
+
+// h1 and h2 of a warm text page (Anki, donation); reads the sizes --_h1 and --_h2.
+@mixin page-headings {
+  h1,
+  h2 {
+    margin: 0;
+    font-family: var(--font-condensed);
+    font-weight: var(--font-weight-heavy);
+    color: var(--color-text-strong);
+  }
+
+  h1 {
+    font-size: var(--_h1);
+    line-height: 1;
+  }
+
+  h2 {
+    font-size: var(--_h2);
+    line-height: var(--font-leading-tight);
+  }
+}

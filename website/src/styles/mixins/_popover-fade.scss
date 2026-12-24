@@ -1,0 +1,27 @@
+@use "@sass-butler/mixins" as butler-mx;
+
+// Fade of a [popover]; --_fade is its duration. During the allow-discrete exit the closed panel stays in the top layer,
+// so it must not catch clicks.
+@mixin popover-fade {
+  &:not(:popover-open) {
+    pointer-events: none;
+  }
+
+  @include butler-mx.feature("motion") {
+    opacity: 1;
+    transition:
+      opacity var(--_fade) ease,
+      display var(--_fade) allow-discrete,
+      overlay var(--_fade) allow-discrete;
+
+    &:not(:popover-open) {
+      opacity: 0;
+    }
+
+    @starting-style {
+      &:popover-open {
+        opacity: 0;
+      }
+    }
+  }
+}

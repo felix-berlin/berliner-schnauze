@@ -5,7 +5,6 @@
 // each a link (letter + count) or a plain span without words. Mobile: one scrolling row; desktop: shares the width.
 @include mx.component("alphabet-register") {
   :scope {
-    --_track: 1.5px; // SPEC §4 label tracking
     --_cell: 2.5rem; // mock .s1__reg a min width 40px
 
     padding: var(--space-3) var(--space-4) var(--space-2);
@@ -26,10 +25,7 @@
   }
 
   .label {
-    font-size: var(--font-size-label);
-    font-weight: var(--font-weight-bold);
-    letter-spacing: var(--_track);
-    text-transform: uppercase;
+    @include mx.search-label;
   }
 
   // scroll alternative: none needed, the row scrolls with a visible scrollbar where the platform shows one.
