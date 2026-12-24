@@ -15,20 +15,13 @@ vi.mock("@services/payload.ts", () => ({
   siteRead: () => ({ context: { siteRead: "published" }, overrideAccess: false }),
 }));
 
-import type { APIContext } from "astro";
-
 import { GET, POST } from "@/pages/api/stories/index.ts";
 
-const cookies = { get: () => undefined, set: vi.fn() };
-const url = "https://berliner-schnauze.wtf/api/stories";
+import { apiContext } from "../../helpers/api";
+
 const valid = { text: "Ditt hab ick jestern jehört", turnstileToken: "tok", word: "icke" };
-const post = (body: unknown) =>
-  POST({
-    clientAddress: "1.2.3.4",
-    cookies,
-    request: new Request(url, { body: JSON.stringify(body), method: "POST" }),
-  } as unknown as APIContext);
-const get = (qs: string) => GET({ url: new URL(`${url}${qs}`) } as unknown as APIContext);
+const post = (body: unknown) => POST(apiContext({ body, path: "/api/stories", set: vi.fn() }));
+const get = (qs: string) => GET(apiContext({ method: "GET", path: `/api/stories${qs}` }));
 const row = (extra: Record<string, unknown> = {}) => ({
   authorName: "Icke",
   authorTag: "secret-tag",
@@ -96,13 +89,15 @@ describe("POST /api/stories", () => {
         ? { docs: [{ id: where.slug.equals === "icke" ? 5 : 6 }] }
         : { docs: [] },
     );
-    const same = { get: () => ({ value: "v-1" }), set: vi.fn() };
     const send = (word: string) =>
-      POST({
-        clientAddress: "1.2.3.4",
-        cookies: same,
-        request: new Request(url, { body: JSON.stringify({ ...valid, word }), method: "POST" }),
-      } as unknown as APIContext);
+      POST(
+        apiContext({
+          body: { ...valid, word },
+          cookies: { bs_visitor: "v-1" },
+          path: "/api/stories",
+          set: vi.fn(),
+        }),
+      );
     await send("icke");
     await send("keule");
     const [a, b] = create.mock.calls.map((c) => c[0].data.authorTag);

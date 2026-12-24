@@ -11,18 +11,11 @@ vi.mock("@services/payload.ts", () => ({
   siteRead: () => ({ context: { siteRead: "published" }, overrideAccess: false }),
 }));
 
-import type { APIContext } from "astro";
-
 import { POST } from "@/pages/api/contribute.ts";
 
-const post = (body: unknown) =>
-  POST({
-    clientAddress: "1.2.3.4",
-    request: new Request("https://berliner-schnauze.wtf/api/contribute", {
-      body: JSON.stringify(body),
-      method: "POST",
-    }),
-  } as unknown as APIContext);
+import { apiContext } from "../../helpers/api";
+
+const post = (body: unknown) => POST(apiContext({ body, path: "/api/contribute" }));
 const example = { text: "Ick bin da.", turnstileToken: "tok", type: "example", word: "icke" };
 const fact = {
   kind: "herkunft",

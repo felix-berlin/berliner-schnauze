@@ -11,15 +11,11 @@ vi.mock("@services/payload.ts", async (importOriginal) => ({
 }));
 vi.mock("payload-app/home-stats-load", () => ({ loadDailyStats, loadHourlyStats }));
 
-import type { APIContext } from "astro";
-
 import { GET } from "@/pages/api/home-stats.ts";
 
-const get = () =>
-  GET({
-    request: new Request("https://berliner-schnauze.wtf/api/home-stats"),
-    url: new URL("https://berliner-schnauze.wtf/api/home-stats"),
-  } as unknown as APIContext);
+import { apiContext } from "../../helpers/api";
+
+const get = () => GET(apiContext({ method: "GET", path: "/api/home-stats" }));
 
 const daily = {
   ageLists: { dying: [], growing: [] },

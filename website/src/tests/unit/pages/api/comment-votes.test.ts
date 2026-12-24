@@ -11,32 +11,28 @@ vi.mock("@services/payload.ts", () => ({
   getPayloadClient: async () => ({ create, delete: deleteByID, find, findByID, update }),
 }));
 
-import type { APIContext } from "astro";
-
 import { voterKey } from "@services/payload/comments.ts";
 
 import { POST } from "@/pages/api/comment-votes.ts";
 
+import { apiContext, uniqueViolation } from "../../helpers/api";
+
 const set = vi.fn();
 const post = (body: unknown, cookie?: string) =>
-  POST({
-    cookies: { get: () => (cookie ? { value: cookie } : undefined), set },
-    request: new Request("https://berliner-schnauze.wtf/api/comment-votes", {
-      body: JSON.stringify(body),
-      method: "POST",
+  POST(
+    apiContext({
+      body,
+      cookies: cookie ? { bs_visitor: cookie } : {},
+      path: "/api/comment-votes",
+      set,
     }),
-  } as unknown as APIContext);
+  );
 const comment = (extra: Record<string, unknown> = {}) => ({
   downvotes: 0,
   id: 7,
   status: "published",
   upvotes: 1,
   ...extra,
-});
-const uniqueViolation = Object.assign(new Error("The following field is invalid"), {
-  data: { errors: [{ message: "Value must be unique", path: "comment_id, visitor" }] },
-  name: "ValidationError",
-  status: 400,
 });
 
 beforeEach(() => {
@@ -97,7 +93,7 @@ describe("POST /api/comment-votes", () => {
 
   it("a unique-violation race re-reads and updates", async () => {
     find.mockResolvedValueOnce({ docs: [] }).mockResolvedValueOnce({ docs: [{ id: 4, value: 1 }] });
-    create.mockRejectedValue(uniqueViolation);
+    create.mockRejectedValue(uniqueViolation("comment_id, visitor"));
     const res = await post({ commentId: 7, value: -1 }, "v-1");
     expect(res.status).toBe(200);
     expect(update.mock.calls[0]?.[0]).toMatchObject({ data: { value: -1 }, id: 4 });
@@ -119,14 +115,14 @@ describe("POST /api/comment-votes", () => {
   });
   it("caps vote changes per IP and comment, even with a fresh cookie each time", async () => {
     const vote = () =>
-      POST({
-        clientAddress: "10.0.0.1",
-        cookies: { get: () => undefined, set },
-        request: new Request("https://berliner-schnauze.wtf/api/comment-votes", {
-          body: JSON.stringify({ commentId: 99, value: 1 }),
-          method: "POST",
+      POST(
+        apiContext({
+          body: { commentId: 99, value: 1 },
+          ip: "10.0.0.1",
+          path: "/api/comment-votes",
+          set,
         }),
-      } as unknown as APIContext);
+      );
     for (let i = 0; i < 20; i++) expect((await vote()).status).toBe(200);
     expect((await vote()).status).toBe(429);
   });

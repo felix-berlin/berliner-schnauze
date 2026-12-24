@@ -11,17 +11,13 @@ vi.mock("payload-app/word-stats", async (importOriginal) => ({
   trending,
 }));
 
-import type { APIContext } from "astro";
-
 import { siteRead } from "@services/payload.ts";
 
 import { GET } from "@/pages/api/trending.ts";
 
-const get = (query: string) =>
-  GET({
-    request: new Request(`https://berliner-schnauze.wtf/api/trending?${query}`),
-    url: new URL(`https://berliner-schnauze.wtf/api/trending?${query}`),
-  } as unknown as APIContext);
+import { apiContext } from "../../helpers/api";
+
+const get = (query: string) => GET(apiContext({ method: "GET", path: `/api/trending?${query}` }));
 
 beforeEach(() => {
   vi.useFakeTimers();

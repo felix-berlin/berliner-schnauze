@@ -5,11 +5,11 @@ vi.mock("@services/payload.ts", () => ({
   getPayloadClient: async () => ({ findByID, update }),
 }));
 
-import type { APIContext } from "astro";
-
 import { createHash } from "node:crypto";
 
 import { DELETE, PATCH } from "@/pages/api/comments/[id].ts";
+
+import { apiContext } from "../../helpers/api";
 
 const KEY = "k".repeat(43);
 const hash = (k: string) => createHash("sha256").update(k).digest("hex");
@@ -25,13 +25,7 @@ const stored = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 const call = (fn: typeof PATCH, body: unknown, id = "9") =>
-  fn({
-    params: { id },
-    request: new Request("https://x.test/api/comments/9", {
-      body: JSON.stringify(body),
-      method: "POST",
-    }),
-  } as unknown as APIContext);
+  fn(apiContext({ body, params: { id }, path: "/api/comments/9" }));
 const forbidden = { error: "Dit jeht nich mehr." };
 
 beforeEach(() => {
@@ -153,13 +147,13 @@ describe("DELETE /api/comments/:id", () => {
 
 describe("own comment edge cases", () => {
   it("400 without an id, 403 when the stored hash is missing", async () => {
-    const noId = await PATCH({
-      params: {},
-      request: new Request("https://x.test/api/comments", {
-        body: JSON.stringify({ editKey: KEY, text: "neu jeschrieben" }),
-        method: "POST",
+    const noId = await PATCH(
+      apiContext({
+        body: { editKey: KEY, text: "neu jeschrieben" },
+        params: {},
+        path: "/api/comments",
       }),
-    } as unknown as APIContext);
+    );
     expect(noId.status).toBe(400);
     findByID.mockResolvedValue(stored({ editKeyHash: null }));
     expect((await call(DELETE, { editKey: KEY })).status).toBe(403);

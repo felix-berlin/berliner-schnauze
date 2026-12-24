@@ -10,23 +10,14 @@ vi.mock("@services/payload.ts", () => ({
   getPayloadClient: async () => ({ create, findByID }),
 }));
 
-import type { APIContext } from "astro";
-
 import { createHash } from "node:crypto";
 
 import { POST } from "@/pages/api/comments/index.ts";
 
-const cookies = { get: () => undefined, set: vi.fn() };
+import { apiContext } from "../../helpers/api";
+
 const valid = { parentId: 9, text: "Ditt stimmt, ick kenn dit ooch", turnstileToken: "tok" };
-const post = (body: unknown) =>
-  POST({
-    clientAddress: "1.2.3.4",
-    cookies,
-    request: new Request("https://x.test/api/comments", {
-      body: JSON.stringify(body),
-      method: "POST",
-    }),
-  } as unknown as APIContext);
+const post = (body: unknown) => POST(apiContext({ body, path: "/api/comments", set: vi.fn() }));
 const parent = (extra: Record<string, unknown> = {}) => ({
   id: 9,
   parent: null,

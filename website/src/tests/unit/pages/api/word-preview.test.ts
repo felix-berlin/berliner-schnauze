@@ -1,5 +1,3 @@
-import type { APIContext } from "astro";
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { fetchWordBySlug } = vi.hoisted(() => ({ fetchWordBySlug: vi.fn() }));
@@ -10,10 +8,10 @@ vi.mock("@services/payload/words.ts", () => ({
 
 import { GET } from "@/pages/api/word-preview.ts";
 
+import { apiContext } from "../../helpers/api";
+
 const get = (qs: string) =>
-  GET({
-    url: new URL(`https://berliner-schnauze.wtf/api/word-preview${qs}`),
-  } as unknown as APIContext) as Promise<Response>;
+  GET(apiContext({ method: "GET", path: `/api/word-preview${qs}` })) as Promise<Response>;
 
 // An invented word.
 const word = {

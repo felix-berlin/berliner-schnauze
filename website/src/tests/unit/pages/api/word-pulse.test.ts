@@ -11,21 +11,15 @@ vi.mock("payload-app/word-stats", async (importOriginal) => ({
   bumpWordStat,
 }));
 
-import type { APIContext } from "astro";
-
 import { siteRead } from "@services/payload.ts";
 
 import { POST } from "@/pages/api/word-pulse.ts";
 
+import { apiContext } from "../../helpers/api";
+
 let testIp = "";
 const post = (body: unknown, ip = testIp) =>
-  POST({
-    clientAddress: ip,
-    request: new Request("https://berliner-schnauze.wtf/api/word-pulse", {
-      body: typeof body === "string" ? body : JSON.stringify(body),
-      method: "POST",
-    }),
-  } as unknown as APIContext);
+  POST(apiContext({ body, ip, path: "/api/word-pulse" }));
 
 let n = 0;
 beforeEach(() => {
