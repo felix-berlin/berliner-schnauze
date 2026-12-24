@@ -5,10 +5,11 @@ import { visitorId } from "@services/payload/comments.ts";
 import { reply } from "@utils/apiReply.ts";
 import { logRouteError } from "@utils/logError.ts";
 import { clientIp, DAY_MS, rateLimitedBy, refundHit } from "@utils/rateLimit.ts";
+import { rowId } from "bs-shared/rowId";
 import { nameKey } from "payload-app/bon-names";
 import { z } from "zod";
 
-const schema = z.strictObject({ id: z.number().int().positive() });
+const schema = z.strictObject({ id: rowId });
 
 // One report per client network (clientIp: the IP, for IPv6 its /64), game and name within 30 days, not per cookie:
 // a cookie is free to forge, so three of them could hide any name.
