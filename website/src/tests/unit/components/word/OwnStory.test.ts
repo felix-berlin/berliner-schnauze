@@ -14,6 +14,12 @@ const mountOwn = (props: Record<string, unknown> = {}) =>
   });
 const btn = (w: ReturnType<typeof mountOwn>, label: string) =>
   w.findAll("button").find((b) => b.text().includes(label))!;
+const edit = async (w: ReturnType<typeof mountOwn>, text: string) => {
+  await btn(w, "Bearbeiten").trigger("click");
+  await w.find("textarea").setValue(text);
+  await w.find("form").trigger("submit");
+  await flushPromises();
+};
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW });
@@ -78,10 +84,7 @@ describe("OwnStory", () => {
   it("keeps the text and offers a retry when saving fails", async () => {
     respond(false);
     const w = mountOwn();
-    await btn(w, "Bearbeiten").trigger("click");
-    await w.find("textarea").setValue("neu jeschrieben");
-    await w.find("form").trigger("submit");
-    await flushPromises();
+    await edit(w, "neu jeschrieben");
     expect(w.find("[role=alert]").text()).toContain("Nich jesendet.");
     expect((w.find("textarea").element as HTMLTextAreaElement).value).toBe("neu jeschrieben");
     expect(btn(w, "Nochmal versuchen").exists()).toBe(true);
@@ -104,10 +107,7 @@ describe("OwnStory", () => {
       status: 403,
     });
     const w = mountOwn();
-    await btn(w, "Bearbeiten").trigger("click");
-    await w.find("textarea").setValue("neu jeschrieben");
-    await w.find("form").trigger("submit");
-    await flushPromises();
+    await edit(w, "neu jeschrieben");
     expect(w.find("[role=alert]").text()).toContain("Dit jeht nich mehr.");
     expect(w.find("[role=alert]").text()).not.toContain("Keene Verbindung");
     expect(w.text()).not.toContain("Nochmal versuchen");
@@ -116,20 +116,14 @@ describe("OwnStory", () => {
   it("names a lost connection as such and offers a retry", async () => {
     fetchMock.mockRejectedValue(new TypeError("offline"));
     const w = mountOwn();
-    await btn(w, "Bearbeiten").trigger("click");
-    await w.find("textarea").setValue("neu jeschrieben");
-    await w.find("form").trigger("submit");
-    await flushPromises();
+    await edit(w, "neu jeschrieben");
     expect(w.find("[role=alert]").text()).toContain("Keene Verbindung");
     expect(btn(w, "Nochmal versuchen").exists()).toBe(true);
   });
 
   it("does not send a text that is too short", async () => {
     const w = mountOwn();
-    await btn(w, "Bearbeiten").trigger("click");
-    await w.find("textarea").setValue("ab");
-    await w.find("form").trigger("submit");
-    await flushPromises();
+    await edit(w, "ab");
     expect(fetchMock).not.toHaveBeenCalled();
     expect(w.find("[role=alert]").text()).toContain("Bisken mehr musste schon schreiben.");
   });
