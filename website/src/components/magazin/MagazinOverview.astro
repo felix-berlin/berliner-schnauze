@@ -3,10 +3,11 @@ import type { SitePost } from '@services/payload/posts.ts';
 import type { PostWord } from '@lib/magazin.ts';
 import { Breadcrumbs } from 'astro-breadcrumbs';
 import MagazinPlate from './MagazinPlate.astro';
+import MagazinMeta from './MagazinMeta.astro';
 import MagazinPostList from './MagazinPostList.astro';
-import { metaTail, overviewState } from '@lib/magazin.ts';
+import { overviewState } from '@lib/magazin.ts';
 import { stripTags } from '@utils/article.ts';
-import { formattedDate, routeToWord } from '@utils/helpers.ts';
+import { routeToWord } from '@utils/helpers.ts';
 
 import '@styles/plugins/astro-breadcrumbs.scss';
 import '@styles/objects/_magazin.scss';
@@ -53,14 +54,7 @@ const LEAD_WORDS = 4;
             <a href={`/magazin/${lead.post.slug}`}>{lead.post.title}</a>
           </h2>
           {lead.post.excerpt && <p class='lead-excerpt' set:html={stripTags(lead.post.excerpt)} />}
-          <p class='meta'>
-            {lead.post.publishedAt && (
-              <>
-                <time datetime={lead.post.publishedAt}>{formattedDate(lead.post.publishedAt)}</time>,{' '}
-              </>
-            )}
-            {metaTail(lead.post.readingTime)}
-          </p>
+          <MagazinMeta post={lead.post} />
           {lead.words.length > 0 && (
             <p class='lead-words'>
               <b>Wörter im Beitrag</b>

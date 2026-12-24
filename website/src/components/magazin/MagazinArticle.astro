@@ -6,11 +6,11 @@ import ArticleBody from './ArticleBody.astro';
 import ArticleImage from './ArticleImage.astro';
 import ArticleShare from './ArticleShare.vue';
 import { Breadcrumbs } from 'astro-breadcrumbs';
+import MagazinMeta from './MagazinMeta.astro';
 import MagazinPostList from './MagazinPostList.astro';
 import MagazinTocList from './MagazinTocList.astro';
-import { metaTail } from '@lib/magazin.ts';
 import { AD_TAG, stripTags } from '@utils/article.ts';
-import { formattedDate, routeToWord } from '@utils/helpers.ts';
+import { routeToWord } from '@utils/helpers.ts';
 import ChevronLeft from '~icons/lucide/chevron-left';
 
 import { AccordionContent, AccordionItem, AccordionTrigger, BaseAccordion } from '@components/accordion';
@@ -57,16 +57,7 @@ const shortTitle = post.title.split(/[:?]/)[0]?.trim() || post.title;
     <header class='head'>
       <h1 class='head-title'>{post.title}</h1>
       {post.excerpt && <p class='head-excerpt' set:html={stripTags(post.excerpt)} />}
-      <p class='meta'>
-        {
-          post.publishedAt && (
-            <>
-              <time datetime={post.publishedAt}>{formattedDate(post.publishedAt)}</time>,{' '}
-            </>
-          )
-        }
-        {metaTail(post.readingTime, sources.length)}
-      </p>
+      <MagazinMeta post={post} sources={sources.length} />
       {
         hasAffiliateLinks && (
           <p class='ad-notice' id='anzeige'>
