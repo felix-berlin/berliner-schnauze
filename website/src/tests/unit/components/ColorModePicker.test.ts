@@ -3,10 +3,6 @@ import { $isDarkMode } from "@stores/darkMode.ts";
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@stores/darkMode.ts", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@stores/darkMode.ts")>();
-  return { ...actual, setDarkMode: vi.fn() };
-});
 vi.mock("@utils/analytics", () => ({ trackEvent: vi.fn() }));
 
 const mountPicker = (props = {}) =>
@@ -41,11 +37,10 @@ describe("ColorModePicker.vue", () => {
     [1, true, "Dark Mode"],
     [2, null, "System"],
   ])("radio %i sets dark mode %s and tracks %s", async (index, value, action) => {
-    const { setDarkMode } = await import("@stores/darkMode.ts");
     const { trackEvent } = await import("@utils/analytics");
     $isDarkMode.set(value === null ? true : null); // start unchecked so the click fires change
     await mountPicker({ source: "Main Menu" }).findAll("input[type=radio]")[index]!.setValue();
-    expect(setDarkMode).toHaveBeenCalledWith(value);
+    expect($isDarkMode.get()).toBe(value);
     expect(trackEvent).toHaveBeenCalledWith("Color Mode", action, "Main Menu");
   });
 

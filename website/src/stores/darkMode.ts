@@ -1,4 +1,5 @@
 import { persistentAtom } from "@nanostores/persistent";
+import { trackEvent } from "@utils/analytics";
 import { THEME_COLORS } from "@utils/themeColors";
 
 export type DarkMode = boolean | null;
@@ -34,4 +35,10 @@ export const setDarkMode = (value: DarkMode): void => {
   document
     .querySelector("meta[name=theme-color]:not([media])")
     ?.setAttribute("content", resolved ? THEME_COLORS.dark : THEME_COLORS.light);
+};
+
+/** The visitor picked a mode; `source` says where, for Matomo. */
+export const chooseDarkMode = (value: DarkMode, source: string): void => {
+  setDarkMode(value);
+  trackEvent("Color Mode", value === null ? "System" : value ? "Dark Mode" : "Light Mode", source);
 };

@@ -8,7 +8,7 @@
           type="radio"
           :name="name"
           :checked="isDarkMode === m.value"
-          @change="applyDarkMode(m.value)"
+          @change="chooseDarkMode(m.value, source)"
         />
         <component :is="m.icon" aria-hidden="true" />
         <span>{{ m.label }}</span>
@@ -19,8 +19,7 @@
 
 <script setup lang="ts">
 import { useStore } from "@nanostores/vue";
-import { $isDarkMode, setDarkMode } from "@stores/darkMode.ts";
-import { trackEvent } from "@utils/analytics";
+import { $isDarkMode, chooseDarkMode } from "@stores/darkMode.ts";
 import { defineAsyncComponent } from "vue";
 
 const { source } = defineProps<{
@@ -47,15 +46,9 @@ const MODES = [
   },
 ];
 
-// One radio group per usage: menu and settings can both be on screen, and each Astro
-// island is its own Vue app, so useId() would collide ("v-0" in both).
+// Not useId(): every island is its own Vue app, so the ids of two islands would collide ("v-0" in both).
 const name = `color-mode-${source.toLowerCase().replaceAll(" ", "-")}`;
 const isDarkMode = useStore($isDarkMode);
-
-function applyDarkMode(value: boolean | null): void {
-  setDarkMode(value);
-  trackEvent("Color Mode", value === null ? "System" : value ? "Dark Mode" : "Light Mode", source);
-}
 </script>
 
 <style lang="scss">
