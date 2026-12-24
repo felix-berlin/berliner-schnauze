@@ -31,7 +31,7 @@ const reply = (value: unknown) => {
 const respond = (body?: unknown) => reply(ok(body));
 const refuse = (status: number, body: unknown = {}) =>
   reply({ json: async () => body, ok: false, status });
-const offline = () => offline();
+const offline = () => vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
 
 beforeEach(() => {
   localStorage.clear();
