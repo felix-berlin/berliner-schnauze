@@ -1,4 +1,3 @@
-import type { PostgresAdapter } from "@payloadcms/db-postgres";
 import type { Payload, PayloadRequest } from "payload";
 
 import { sql } from "@payloadcms/db-postgres/drizzle";
@@ -8,6 +7,7 @@ import type { Range } from "./statsRange";
 
 import { addDays, berlinDay, dayStart } from "./berlinTime";
 import { textResult } from "./mcpResult";
+import { queryRows } from "./requestDb";
 import { loadSearchStats } from "./searchStatsLoad";
 import { loadStats } from "./statsQueries";
 import { parseRange } from "./statsRange";
@@ -39,12 +39,13 @@ const n = (value: unknown) => nullable(value) ?? 0;
  * (columns must follow any rename, `statsQueries.test.ts` checks); never a visitor, token or player name.
  */
 export const bonStats = async (payload: Payload, range: Range): Promise<BonStats> => {
-  const { drizzle } = payload.db as unknown as PostgresAdapter;
   const from = dayStart(range.from).toISOString();
   const to = dayStart(addDays(range.to, 1)).toISOString();
   const inRange = sql`g.created_at >= ${from} and g.created_at < ${to}`;
-  const [summaryResult, wordsResult] = await Promise.all([
-    drizzle.execute(sql`select
+  const [[summary], words] = await Promise.all([
+    queryRows<Record<string, unknown>>(
+      payload,
+      sql`select
         count(*) filter (where g.status = 'finished') as finished,
         count(*) filter (where g.status = 'playing') as playing,
         percentile_cont(0.5) within group (order by g.score) filter (where g.status = 'finished') as score_p50,
@@ -52,8 +53,11 @@ export const bonStats = async (payload: Payload, range: Range): Promise<BonStats
         max(g.score) filter (where g.status = 'finished') as score_max,
         percentile_cont(0.5) within group (order by g.best_streak) filter (where g.status = 'finished') as streak_p50,
         max(g.best_streak) filter (where g.status = 'finished') as streak_max
-      from bon_games g where ${inRange}`),
-    drizzle.execute(sql`select c->>'word' as word, max(c->>'slug') as slug,
+      from bon_games g where ${inRange}`,
+    ),
+    queryRows<Record<string, unknown>>(
+      payload,
+      sql`select c->>'word' as word, max(c->>'slug') as slug,
         (c->>'isReal')::boolean as is_real,
         count(*) as dealt,
         count(*) filter (where c ? 'answer') as answered,
@@ -63,10 +67,9 @@ export const bonStats = async (payload: Payload, range: Range): Promise<BonStats
       group by 1, 3
       having count(*) filter (where c ? 'answer') >= ${MIN_ANSWERS}
       order by count(*) filter (where (c->>'answer')::boolean = (c->>'isReal')::boolean)::float
-        / count(*) filter (where c ? 'answer'), 1`),
+        / count(*) filter (where c ? 'answer'), 1`,
+    ),
   ]);
-  const [summary] = summaryResult.rows as Record<string, unknown>[];
-  const words = wordsResult.rows as Record<string, unknown>[];
   return {
     games: { finished: n(summary?.finished), playing: n(summary?.playing) },
     score: {

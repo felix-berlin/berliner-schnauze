@@ -1,4 +1,3 @@
-import type { PostgresAdapter } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
 
 import { sql } from "@payloadcms/db-postgres/drizzle";
@@ -6,6 +5,7 @@ import { sql } from "@payloadcms/db-postgres/drizzle";
 import type { Range } from "./statsRange";
 
 import { addDays, dayStart } from "./berlinTime";
+import { queryRows } from "./requestDb";
 import { METRICS, type Metric } from "./statsMetrics";
 import {
   REACTION_KEYS,
@@ -43,13 +43,12 @@ export const loadStats = async (
   range: Range,
   { tops = true }: { tops?: boolean } = {},
 ): Promise<StatsData> => {
-  const { drizzle } = payload.db as unknown as PostgresAdapter;
   const from = dayStart(range.from).toISOString();
   const to = dayStart(addDays(range.to, 1)).toISOString();
   // A failing query names itself, so the page log says which one broke.
   const run = async <T>(label: string, query: ReturnType<typeof sql>) => {
     try {
-      return (await drizzle.execute(query)).rows as T[];
+      return await queryRows<T>(payload, query);
     } catch (cause) {
       throw new Error(`stats query ${label} failed`, { cause });
     }
