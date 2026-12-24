@@ -8,9 +8,10 @@ export const check = (schema: z.ZodMiniType, value: unknown): string | true =>
   schema.safeParse(value).error?.issues[0]?.message ?? true;
 
 const LINK = "Vollständige Adresse mit https:// eintragen.";
-export const httpsUrl = z
-  .string(LINK)
-  .check(z.startsWith("https://", LINK), z.refine(URL.canParse, LINK));
+export const httpsUrl = z.string(LINK).check(
+  z.startsWith("https://", LINK),
+  z.refine((v) => URL.canParse(v), LINK),
+);
 
 const WALLET = "Nur die Adresse, ohne Leerzeichen oder unsichtbare Zeichen.";
 export const walletAddress = z.string(WALLET).check(z.regex(/^[A-Za-z0-9]+$/, WALLET));
