@@ -86,7 +86,7 @@
     "postcss-html": "2.0.1",
     "postcss-preset-env": "11.6.3",
     "postcss-scss": "4.0.9",
-    "sass": "2.2.0",
+    "sass": "2.3.0",
     "sonda": "0.14.0",
     "std-env": "4.3.0",
     "stylelint": "18.2.0",
