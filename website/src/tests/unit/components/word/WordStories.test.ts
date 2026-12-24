@@ -3,9 +3,10 @@ import { openForm } from "@stores/contribute.ts";
 import * as toasts from "@stores/toastNotify.ts";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defineComponent, ref } from "vue";
+import { ref } from "vue";
 
 import { installPopover } from "../../helpers/popover.ts";
+import { TurnStileStub } from "../../helpers/turnstile.ts";
 
 vi.mock("@vueuse/core", async (importOriginal) => {
   const { ref: vueRef } = await import("vue");
@@ -19,15 +20,6 @@ vi.mock("@vueuse/core", async (importOriginal) => {
 const { __state } = (await import("@vueuse/core")) as unknown as {
   __state: ReturnType<typeof ref<boolean>>;
 };
-
-const TurnStile = defineComponent({
-  emits: ["token", "error"],
-  methods: { reset() {} },
-  mounted() {
-    this.$emit("token", "test-token");
-  },
-  template: "<div />",
-});
 
 const story = (id: number, extra: Record<string, unknown> = {}) => ({
   anders: 1,
@@ -67,7 +59,7 @@ const mountIt = async (
   const list = initial.items ?? items(3);
   const w = mount(WordStories, {
     attachTo: document.body,
-    global: { stubs: { BerlinerBaer: true, ContributeForm: true, TurnStile } },
+    global: { stubs: { BerlinerBaer: true, ContributeForm: true, TurnStile: TurnStileStub } },
     props: {
       initial: { featured: null, items: list, total: list.length, ...initial } as never,
       label: "Schrippe",

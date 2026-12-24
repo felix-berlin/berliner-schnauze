@@ -2,9 +2,11 @@ import ContributeForm from "@components/word/ContributeForm.vue";
 import { ownSubmissions } from "@lib/ownSubmissions.ts";
 import { suggestWords } from "@lib/wordSuggest.ts";
 import { openForm } from "@stores/contribute.ts";
-import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type Component, defineComponent, nextTick } from "vue";
+import { type Component, nextTick } from "vue";
+
+import { LateTurnStileStub, TurnStileStub } from "../../helpers/turnstile.ts";
 
 const trackEvent = vi.hoisted(() => vi.fn());
 vi.mock("@utils/analytics", () => ({ trackEvent }));
@@ -16,29 +18,17 @@ vi.mock("@lib/wordSuggest.ts", () => ({
   ]),
 }));
 
-// The stub hands out a token right away, like Turnstile does once the check passed.
-const TurnStile = defineComponent({
-  emits: ["token", "error"],
-  methods: { reset() {} },
-  mounted() {
-    this.$emit("token", "test-token");
-  },
-  template: "<div />",
-});
-const stubs = { BerlinerBaer: true, TurnStile };
+const stubs = { BerlinerBaer: true, TurnStile: TurnStileStub };
+const lateStubs = { BerlinerBaer: true, TurnStile: LateTurnStileStub };
 
 type Props = { type: "error" | "example" | "fact" | "related" | "story"; word: string };
 // Attached: jsdom only submits a form that is in the document.
-const mounted: VueWrapper[] = [];
-const mountForm = (type: Props["type"], testStubs: Record<string, Component | boolean> = stubs) => {
-  const w = mount(ContributeForm, {
+const mountForm = (type: Props["type"], testStubs: Record<string, Component | boolean> = stubs) =>
+  mount(ContributeForm, {
     attachTo: document.body,
     global: { stubs: testStubs },
     props: { type, word: "schrippe" },
   });
-  mounted.push(w);
-  return w;
-};
 const make = (type: Props["type"]) => mountForm(type);
 const open = async (type: string) => {
   openForm.set(type);
@@ -51,6 +41,11 @@ const byLabel = (w: VueWrapper, text: string) => {
   return w.find(`[id="${label.attributes("for")}"]`);
 };
 const submit = (w: VueWrapper) => w.find("button[type=submit]");
+const sendExample = async (w: VueWrapper, text = "Satz") => {
+  await open("example");
+  await byLabel(w, "Satz uff Berlinerisch").setValue(text);
+  await submit(w).trigger("click");
+};
 const okResponse = (body: unknown = { ok: true }) => ({
   json: async () => body,
   ok: true,
@@ -66,10 +61,11 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
 });
 afterEach(() => {
-  for (const w of mounted.splice(0)) w.unmount();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
+// Registered last, so it runs first.
+enableAutoUnmount(afterEach);
 
 describe("ContributeForm states", () => {
   it("renders nothing while its type is not the open form", () => {
@@ -154,9 +150,7 @@ describe("ContributeForm states", () => {
   it("a TypeError is reported while online, an offline failure is not", async () => {
     const send = async () => {
       const w = make("example");
-      await open("example");
-      await byLabel(w, "Satz uff Berlinerisch").setValue("Satz");
-      await submit(w).trigger("click");
+      await sendExample(w);
       await flushPromises();
     };
     fetchMock.mockRejectedValue(new TypeError("boom"));
@@ -188,9 +182,7 @@ describe("ContributeForm sending", () => {
     let release!: (v: unknown) => void;
     fetchMock.mockReturnValue(new Promise((r) => (release = r)));
     const w = make("example");
-    await open("example");
-    await byLabel(w, "Satz uff Berlinerisch").setValue("Zwee Schrippen, bitte.");
-    await submit(w).trigger("click");
+    await sendExample(w, "Zwee Schrippen, bitte.");
     await submit(w).trigger("click");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(submit(w).attributes("aria-busy")).toBe("true");
@@ -202,9 +194,7 @@ describe("ContributeForm sending", () => {
   it("a failed request keeps the input and shows the error strip", async () => {
     fetchMock.mockResolvedValue({ json: async () => ({}), ok: false, status: 502 });
     const w = make("example");
-    await open("example");
-    await byLabel(w, "Satz uff Berlinerisch").setValue("Zwee Schrippen, bitte.");
-    await submit(w).trigger("click");
+    await sendExample(w, "Zwee Schrippen, bitte.");
     await flushPromises();
     const alert = w.find("[role=alert]");
     expect(alert.text()).toContain("Ditt hat nich jeklappt.");
@@ -219,9 +209,7 @@ describe("ContributeForm sending", () => {
   it("a network failure shows the same strip", async () => {
     fetchMock.mockRejectedValue(new TypeError("offline"));
     const w = make("example");
-    await open("example");
-    await byLabel(w, "Satz uff Berlinerisch").setValue("Satz");
-    await submit(w).trigger("click");
+    await sendExample(w);
     await flushPromises();
     expect(w.find("[role=alert]").exists()).toBe(true);
   });
@@ -233,19 +221,14 @@ describe("ContributeForm sending", () => {
       status: 400,
     });
     const w = make("example");
-    await open("example");
-    await byLabel(w, "Satz uff Berlinerisch").setValue("Satz");
-    await submit(w).trigger("click");
+    await sendExample(w);
     await flushPromises();
     expect(w.find("[role=alert]").text()).toContain("Ditt is ein bisken zu lang.");
   });
 
   it("sends nothing and says so while the captcha has no token", async () => {
-    const silent = defineComponent({ emits: ["token", "error"], template: "<div />" });
-    const w = mountForm("example", { BerlinerBaer: true, TurnStile: silent });
-    await open("example");
-    await byLabel(w, "Satz uff Berlinerisch").setValue("Satz");
-    await submit(w).trigger("click");
+    const w = mountForm("example", lateStubs);
+    await sendExample(w);
     await flushPromises();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(w.find("[role=status]").text()).toContain(
@@ -307,9 +290,7 @@ describe("ContributeForm thanks", () => {
 
   it("„Noch wat ergänzen“ opens an empty form", async () => {
     const w = make("example");
-    await open("example");
-    await byLabel(w, "Satz uff Berlinerisch").setValue("Ein Satz");
-    await submit(w).trigger("click");
+    await sendExample(w, "Ein Satz");
     await flushPromises();
     await w
       .findAll("button")
@@ -371,9 +352,7 @@ describe("ContributeForm requests", () => {
 
   it("example: /api/contribute with the exact body, optional fields omitted when empty", async () => {
     const w = make("example");
-    await open("example");
-    await byLabel(w, "Satz uff Berlinerisch").setValue("  Zwee Schrippen, bitte. ");
-    await submit(w).trigger("click");
+    await sendExample(w, "  Zwee Schrippen, bitte. ");
     await flushPromises();
     const { body, init, url } = lastCall();
     expect(url).toBe("/api/contribute");
@@ -553,22 +532,10 @@ describe("ContributeForm offline", () => {
 
 describe("ContributeForm captcha timing", () => {
   it("a click before the token arrives sends once the token is there", async () => {
-    const late = defineComponent({
-      emits: ["token", "error"],
-      methods: {
-        issue() {
-          this.$emit("token", "late-token");
-        },
-        reset() {},
-      },
-      template: "<div />",
-    });
-    const w = mountForm("example", { BerlinerBaer: true, TurnStile: late });
-    await open("example");
-    await byLabel(w, "Satz uff Berlinerisch").setValue("Satz");
-    await submit(w).trigger("click");
+    const w = mountForm("example", lateStubs);
+    await sendExample(w);
     expect(fetchMock).not.toHaveBeenCalled();
-    (w.findComponent(late).vm as unknown as { issue: () => void }).issue();
+    w.findComponent(LateTurnStileStub).vm.$emit("token", "late-token");
     await flushPromises();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(
@@ -579,18 +546,8 @@ describe("ContributeForm captcha timing", () => {
 });
 
 describe("ContributeForm close and reopen", () => {
-  const late = defineComponent({
-    emits: ["token", "error"],
-    methods: {
-      issue(value = "tok") {
-        this.$emit("token", value);
-      },
-      reset() {},
-    },
-    template: "<div />",
-  });
-  const issue = (w: VueWrapper, value?: string) =>
-    (w.findComponent(late).vm as unknown as { issue: (v?: string) => void }).issue(value);
+  const issue = (w: VueWrapper, value = "tok") =>
+    w.findComponent(LateTurnStileStub).vm.$emit("token", value);
   const cancel = (w: VueWrapper) =>
     w
       .findAll("button")
@@ -598,10 +555,8 @@ describe("ContributeForm close and reopen", () => {
       .trigger("click");
 
   it("a click before the token, cancel and reopen: the new widget's first token does not send", async () => {
-    const w = mountForm("example", { BerlinerBaer: true, TurnStile: late });
-    await open("example");
-    await byLabel(w, "Satz uff Berlinerisch").setValue("Satz");
-    await submit(w).trigger("click");
+    const w = mountForm("example", lateStubs);
+    await sendExample(w);
     await cancel(w);
     await open("example");
     issue(w);
@@ -611,10 +566,8 @@ describe("ContributeForm close and reopen", () => {
   });
 
   it("closing by another form also drops the pending send", async () => {
-    const w = mountForm("example", { BerlinerBaer: true, TurnStile: late });
-    await open("example");
-    await byLabel(w, "Satz uff Berlinerisch").setValue("Satz");
-    await submit(w).trigger("click");
+    const w = mountForm("example", lateStubs);
+    await sendExample(w);
     await open("fact");
     await open("example");
     issue(w);
@@ -623,7 +576,7 @@ describe("ContributeForm close and reopen", () => {
   });
 
   it("a token from before the close is not reused after reopening", async () => {
-    const w = mountForm("example", { BerlinerBaer: true, TurnStile: late });
+    const w = mountForm("example", lateStubs);
     await open("example");
     await byLabel(w, "Satz uff Berlinerisch").setValue("Satz");
     issue(w, "old-token");
@@ -975,9 +928,7 @@ describe("ContributeForm sources (fact only)", () => {
 
 describe("ContributeForm tracking", () => {
   const fill = async (w: VueWrapper) => {
-    await open("example");
-    await byLabel(w, "Satz uff Berlinerisch").setValue("Zwee Schrippen, bitte.");
-    await submit(w).trigger("click");
+    await sendExample(w, "Zwee Schrippen, bitte.");
     await flushPromises();
   };
 
