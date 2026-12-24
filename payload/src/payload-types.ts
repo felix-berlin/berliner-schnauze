@@ -1270,7 +1270,7 @@ export interface PayloadMcpApiKey {
      */
     restoreDocs?: boolean | null;
     /**
-     * Veröffentlicht den gespeicherten neuesten Entwurf eines Globals unverändert (Startseite, Wortseite, Anki, Plattformen, Navigation, Buchempfehlungen). Nur nach ausdrücklicher Freigabe durch den Owner.
+     * Veröffentlicht den gespeicherten neuesten Entwurf eines Globals unverändert (Startseite, Wortseite, Anki, Plattformen, Navigation, Buchempfehlungen, Spendenseite). Nur nach ausdrücklicher Freigabe durch den Owner.
      */
     publishGlobal?: boolean | null;
     /**
@@ -2335,10 +2335,6 @@ export interface Company {
         id?: string | null;
       }[]
     | null;
-  /**
-   * Ungenutzt seit /unterstuetzen; wird in einem späteren Release gelöscht.
-   */
-  donationHighlights?: string[] | null;
   socialMedia?:
     | {
         label: string;
@@ -2789,7 +2785,6 @@ export interface CompanySelect<T extends boolean = true> {
         chains?: T;
         id?: T;
       };
-  donationHighlights?: T;
   socialMedia?:
     | T
     | {

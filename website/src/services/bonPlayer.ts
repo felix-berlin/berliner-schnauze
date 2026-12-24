@@ -1,12 +1,10 @@
-import type { getPayloadClient } from "@services/payload.ts";
 import type { AstroCookies } from "astro";
+import type { Payload } from "payload-app";
 
 import { bonIdentityOf, bonVisitor } from "@services/bonGame.ts";
 import { sha256, visitorId } from "@services/payload/comments.ts";
 import { displayName } from "payload-app/bon-names";
 import { normalizeCode } from "payload-app/bon-player";
-
-type Client = Awaited<ReturnType<typeof getPayloadClient>>;
 
 const PLAYER_COOKIE = "bon_player";
 
@@ -14,7 +12,7 @@ const PLAYER_COOKIE = "bon_player";
 export const bonCodeHash = (code: string) => sha256(`bon-code:${code}`);
 
 /** The player for a code (any spelling), or undefined; `bon-players` is login-only, so default overrideAccess. */
-export const findPlayer = async (payload: Client, input: string) => {
+export const findPlayer = async (payload: Payload, input: string) => {
   const code = normalizeCode(input);
   if (!code) return undefined;
   const player = (
@@ -31,13 +29,13 @@ export const findPlayer = async (payload: Client, input: string) => {
 };
 
 /** A missing, malformed or unknown cookie is no player. */
-export const playerFromCookie = (payload: Client, cookies: AstroCookies) => {
+export const playerFromCookie = (payload: Payload, cookies: AstroCookies) => {
   const value = cookies.get(PLAYER_COOKIE)?.value;
   return value ? findPlayer(payload, value) : Promise.resolve(undefined);
 };
 
 /** Who is asking, as the ranking sees them; no cookie is set, so a browser without either is no one. */
-export const bonIdentity = async (payload: Client, cookies: AstroCookies) => {
+export const bonIdentity = async (payload: Payload, cookies: AstroCookies) => {
   const player = await playerFromCookie(payload, cookies);
   if (player)
     return { identity: bonIdentityOf(player.id), playerId: player.id, playerName: player.name };
@@ -57,7 +55,7 @@ export const setPlayerCookie = (cookies: AstroCookies, code: string) =>
   });
 
 /** Maxima over the player's finished games; all 0 when there are none. */
-export const playerStats = async (payload: Client, id: number) => {
+export const playerStats = async (payload: Payload, id: number) => {
   const { docs } = await payload.find({
     collection: "bon-games",
     depth: 0,

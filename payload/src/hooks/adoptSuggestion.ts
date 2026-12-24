@@ -10,6 +10,7 @@ import { APIError } from "payload";
 
 import type { Suggestion } from "../payload-types";
 
+import { idOf } from "../lib/comments";
 import { requestDb } from "../lib/requestDb";
 import { findSlugHolder } from "../lib/slugHolder";
 import {
@@ -28,11 +29,6 @@ const taken = (slug: string, inTrash = false) =>
       : `Es gibt schon ein Wort mit dem Slug „${slug}“. Bitte unter „Wort“ das vorhandene Wort auswählen (Ähnliche Wörter stehen in der Seitenleiste).`,
     400,
   );
-
-const idOf = (ref: unknown): number | undefined =>
-  typeof ref === "object" && ref !== null
-    ? (ref as { id: number }).id
-    : (ref as number | undefined);
 
 /** All strings under `text` keys, in order: what a rich text row reads like, whatever its node structure. */
 const plain = (node: unknown): string =>
@@ -55,8 +51,8 @@ const keyOf = ({ field, row }: Pick<SuggestionEntry, "field"> & { row: object })
 
 type MoreFieldsSource = Pick<
   Suggestion,
-  "additionalMeanings" | "alternativeSpellings" | "origin" | "plural" | "article"
-> & { themen?: unknown[] | null; wordType?: unknown };
+  "alternativeSpellings" | "origin" | "plural" | "article" | "themen" | "wordType"
+>;
 
 /** Non-blank trimmed texts of a suggestion's list of text rows. */
 const rowTexts = (rows: { text?: string | null }[] | null | undefined): string[] =>
@@ -70,7 +66,7 @@ const moreWordFields = (d: MoreFieldsSource) => {
   const text = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
   const origin = text(d.origin);
   const wordType = idOf(d.wordType);
-  const themen = (d.themen ?? []).map(idOf).filter((id) => id != null);
+  const themen = (d.themen ?? []).map((t) => idOf(t));
   const plural = text(d.plural);
   return {
     alternativeWords: rowTexts(d.alternativeSpellings).map((alternativeWord) => ({
@@ -80,7 +76,7 @@ const moreWordFields = (d: MoreFieldsSource) => {
     ...(d.article && { article: d.article as string }),
     ...(origin && { facts: [{ kind: "herkunft" as const, text: textToLexical(origin) }] }),
     ...(plural && { grammar: { plural } }),
-    ...(themen.length && { themen: themen as number[] }),
+    ...(themen.length && { themen }),
     ...(wordType != null && { wordTypes: [wordType] }),
   };
 };
@@ -102,7 +98,11 @@ const lockWord = async (req: PayloadRequest, id: number): Promise<void> => {
  * unpublished draft changes: publishing those would put unreviewed edits live. Idempotent: an entry already credited
  * to this suggestion is not added again (a changed text is refused instead of reporting a success that wrote nothing).
  */
-const adoptIntoWord = async (req: PayloadRequest, suggestion: SuggestionLike, wordRef: unknown) => {
+const adoptIntoWord = async (
+  req: PayloadRequest,
+  suggestion: SuggestionLike,
+  wordRef: Suggestion["targetWord"],
+) => {
   const id = idOf(wordRef);
   if (id == null) throw new APIError("Zu diesem Vorschlag fehlt das Wort.", 400);
   const entry = suggestionEntry(suggestion);
@@ -215,7 +215,7 @@ export const adoptSuggestion: CollectionBeforeChangeHook = async ({
         req,
       });
       const key = matchKey(berlinerWord);
-      const own = typeof d.word === "object" ? d.word?.id : d.word;
+      const own = idOf(d.word);
       const similar = key
         ? docs.filter((w) => w.id !== own && matchKey(w.berlinerisch ?? "") === key)
         : [];
@@ -229,7 +229,7 @@ export const adoptSuggestion: CollectionBeforeChangeHook = async ({
     }
   }
 
-  if (data.status === "accepted" && originalDoc?.status !== "accepted" && d.word == null) {
+  if (accepting && d.word == null) {
     const slug = wordSlug(berlinerWord);
     if (!slug) throw new APIError("Aus diesem Vorschlag lässt sich kein Slug bilden.", 400);
     const holder = await findSlugHolder(req.payload, "words", slug, { req });

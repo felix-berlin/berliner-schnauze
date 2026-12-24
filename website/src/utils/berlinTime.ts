@@ -24,9 +24,3 @@ export const berlinNumbers = (date: Date) =>
     keyof ReturnType<typeof berlinParts>,
     number
   >;
-
-/** The Berlin calendar day as `YYYY-MM-DD`. */
-export const berlinDayKey = (date: Date): string => {
-  const { year, month, day } = berlinParts(date);
-  return `${year}-${month}-${day}`;
-};

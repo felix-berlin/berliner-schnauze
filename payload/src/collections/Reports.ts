@@ -7,6 +7,7 @@ import type {
 import { REPORT_TEXT_MAX } from "bs-shared/submissionLimits";
 
 import { authenticatedOnly, notOverMcp } from "../access";
+import { idOf } from "../lib/comments";
 import { notifyEditors } from "../lib/notifyEditors";
 import { requiredSelect } from "../lib/requiredField";
 import { REPORT_KINDS } from "../lib/suggestionEnums";
@@ -32,7 +33,7 @@ const dropEmailWhenClosed: CollectionBeforeChangeHook = ({ data, originalDoc }) 
 /** Mails the editors about a new report; a failed mail is logged, the report stays in the admin. */
 const mailEditors: CollectionAfterChangeHook = ({ doc, operation, req }) => {
   if (operation !== "create") return doc;
-  const word = typeof doc.word === "object" ? doc.word?.id : doc.word;
+  const word = idOf(doc.word);
   notifyEditors(
     req,
     "Meldung - Berliner Schnauze",

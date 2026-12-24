@@ -11,28 +11,12 @@ import {
 } from "@lib/search/semantic";
 import { trackEvent } from "@utils/analytics";
 import { reportError } from "@utils/reportError.ts";
+import { safeGet, safeSet } from "@utils/safeStorage.ts";
 import { useEventListener } from "@vueuse/core";
 import { computed, onUnmounted, ref, shallowRef, watch } from "vue";
 
 const DISMISSED = "search-ai-dismissed";
 const CACHE = "search-ai:";
-
-const storage = {
-  get: (key: string) => {
-    try {
-      return sessionStorage.getItem(key);
-    } catch {
-      return null; // blocked storage: no offer memory, no cache
-    }
-  },
-  set: (key: string, value: string) => {
-    try {
-      sessionStorage.setItem(key, value);
-    } catch {
-      // full or blocked: the next visit computes again
-    }
-  },
-};
 
 type SemanticMode = "aus" | "angebot" | "laden" | "laeuft" | "fertig" | "fehler" | "leer";
 
@@ -52,7 +36,7 @@ export function useSemanticSearch(props: {
   const progress = ref<number | null>(null);
   const ranking = ref(false);
   const fb = ref<"ja" | "nee">();
-  let dismissed = storage.get(DISMISSED) === "1";
+  let dismissed = safeGet(DISMISSED, "session") === "1";
 
   const step = computed(() =>
     progress.value !== null
@@ -93,7 +77,7 @@ export function useSemanticSearch(props: {
     progress.value = null;
     ranking.value = false;
     mode.value = "laeuft";
-    const cached = storage.get(CACHE + key);
+    const cached = safeGet(CACHE + key, "session");
     try {
       // base() runs inside the click: create() may start the model download.
       const [session, candidates] = await Promise.all([cached ? undefined : base(), props.find(s)]);
@@ -103,7 +87,7 @@ export function useSemanticSearch(props: {
         ranking.value = true;
         slugs = await rankCandidates(session!, s.q, candidates, ctl.signal);
         if (id !== runId) return;
-        if (slugs.length) storage.set(CACHE + key, JSON.stringify(slugs)); // an empty answer is not kept: the retry asks again
+        if (slugs.length) safeSet(CACHE + key, JSON.stringify(slugs), "session"); // an empty answer is not kept: the retry asks again
       }
       const bySlug = new Map(candidates.map((e) => [e.slug, e]));
       hits.value = slugs.flatMap((slug) => bySlug.get(slug) ?? []);
@@ -132,7 +116,7 @@ export function useSemanticSearch(props: {
   function dismiss() {
     trackEvent("Search", "AI search dismissed", "");
     dismissed = true;
-    storage.set(DISMISSED, "1");
+    safeSet(DISMISSED, "1", "session");
     mode.value = "aus";
   }
 

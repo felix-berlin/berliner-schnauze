@@ -6,6 +6,7 @@ import { cachedWordIdBySlug } from "@services/payload/wordId.ts";
 import { reply } from "@utils/apiReply.ts";
 import { logRouteError } from "@utils/logError.ts";
 import { wordSlugField } from "bs-shared/submission";
+import { idOf } from "payload-app/comments";
 
 /**
  * The visitor's own state on the Jeschichten of a word: `reactions` on the published ones, `{ [commentId]: 1 | -1 }`,
@@ -61,10 +62,7 @@ export const GET: APIRoute = async ({ cookies, url }) => {
       },
     });
     const reactions: Record<string, 1 | -1> = {};
-    for (const v of votes)
-      reactions[String(typeof v.comment === "object" ? v.comment.id : v.comment)] = v.value as
-        | 1
-        | -1;
+    for (const v of votes) reactions[String(idOf(v.comment))] = v.value as 1 | -1;
     return reply({ pending, reactions }, 200);
   } catch (error) {
     logRouteError("stories", error);

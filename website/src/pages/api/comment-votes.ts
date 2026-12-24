@@ -4,7 +4,7 @@ import { getPayloadClient } from "@services/payload.ts";
 import { visitorId, voterKey } from "@services/payload/comments.ts";
 import { isUniqueViolation, orNull, reply } from "@utils/apiReply.ts";
 import { logRouteError } from "@utils/logError.ts";
-import { clientIp, rateLimitedBy } from "@utils/rateLimit.ts";
+import { DAY_MS, clientIp, rateLimitedBy } from "@utils/rateLimit.ts";
 import { voteSchema } from "bs-shared/stories";
 
 /** One vote per visitor and comment; Payload's hooks recount the comment, we only read it back. */
@@ -21,10 +21,10 @@ export const POST: APIRoute = async ({ clientAddress, cookies, request }) => {
     if (comment?.status !== "published") return reply({ error: "Kommentar nicht gefunden" }, 404);
 
     // The visitor cookie is free to drop, so cap vote changes per IP and comment as well.
-    const ip = clientIp(request.headers.get("x-forwarded-for"), clientAddress);
+    const ip = clientIp(request, clientAddress);
     if (
-      rateLimitedBy(ip, `comment-vote ${commentId}`, 20, 24 * 60 * 60_000) > 0 ||
-      rateLimitedBy(ip, "comment-vote-all", 300, 24 * 60 * 60_000) > 0
+      rateLimitedBy(ip, `comment-vote ${commentId}`, 20, DAY_MS) > 0 ||
+      rateLimitedBy(ip, "comment-vote-all", 300, DAY_MS) > 0
     )
       return reply({ error: "Jenug jestimmt für heute." }, 429);
 

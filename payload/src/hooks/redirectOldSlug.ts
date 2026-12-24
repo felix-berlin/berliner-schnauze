@@ -2,11 +2,24 @@ import type {
   CollectionAfterChangeHook,
   CollectionBeforeChangeHook,
   CollectionConfig,
+  PayloadRequest,
 } from "payload";
 
 import { docPath, isRoutedCollection } from "../lib/routes";
 
 export const contextKey = (id: number | string) => `publicSlug:${id}`;
+
+/** The public (published) state of a doc, ignoring its drafts. */
+export const publicState = (req: PayloadRequest, collection: string, id: number | string) =>
+  req.payload.findByID({
+    collection: collection as "words",
+    depth: 0,
+    disableErrors: true,
+    draft: false,
+    id,
+    req,
+    select: { _status: true, slug: true },
+  });
 
 /**
  * Remembers the slug the public page has before a publishing save. `originalDoc` is the latest version: the public
@@ -25,15 +38,7 @@ export const rememberPublicSlug: CollectionBeforeChangeHook = async ({
     req.context[contextKey(originalDoc.id)] = originalDoc.slug;
     return data;
   }
-  const published = await req.payload.findByID({
-    collection: collection.slug as "words",
-    depth: 0,
-    disableErrors: true,
-    draft: false,
-    id: originalDoc.id,
-    req,
-    select: { _status: true, slug: true },
-  });
+  const published = await publicState(req, collection.slug, originalDoc.id);
   if (published?._status === "published") {
     req.context[contextKey(originalDoc.id)] = published.slug;
     return data;

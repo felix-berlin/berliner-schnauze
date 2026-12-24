@@ -1,27 +1,32 @@
-// localStorage can be missing (SSR) or throw (blocked, full): every helper stays silent and falls back.
+// Storage can be missing (SSR) or throw (blocked, full): every helper stays silent and falls back.
 
-export const safeGet = (key: string): string | null => {
+type Area = "local" | "session";
+// Resolved inside each `try`: with blocked storage, reading the property itself throws.
+const store = (area: Area) => (area === "local" ? localStorage : sessionStorage);
+
+export const safeGet = (key: string, area: Area = "local"): string | null => {
   try {
-    return localStorage.getItem(key);
+    return store(area).getItem(key);
   } catch {
     return null;
   }
 };
 
-/** Stores `value`, or removes the key for `null`. */
-export const safeSet = (key: string, value: string | null): void => {
+/** Stores `value`, or removes the key for `null`. False when the browser refuses; most callers treat it as a convenience. */
+export const safeSet = (key: string, value: string | null, area: Area = "local"): boolean => {
   try {
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, value);
+    if (value === null) store(area).removeItem(key);
+    else store(area).setItem(key, value);
+    return true;
   } catch {
-    // Storage blocked or full: callers treat it as a convenience.
+    return false;
   }
 };
 
 /** Parsed JSON of `key`, `undefined` when missing, blocked or malformed. */
-export const safeGetJson = (key: string): unknown => {
+export const safeGetJson = (key: string, area: Area = "local"): unknown => {
   try {
-    const raw = safeGet(key);
+    const raw = safeGet(key, area);
     return raw === null ? undefined : JSON.parse(raw);
   } catch {
     return undefined;

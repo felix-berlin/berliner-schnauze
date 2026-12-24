@@ -1,5 +1,5 @@
 // Shared feedback options and counts (`payload-app/word-feedback`): no payload/next/config runtime imports.
-import type { BasePayload, Where } from "payload";
+import type { BasePayload } from "payload";
 
 export const REACTIONS = ["like", "dislike"] as const;
 export const USAGES = ["say", "know", "never"] as const;
@@ -214,56 +214,13 @@ export type FeedbackCompare = {
   locality: number | null;
 };
 
-type Counter = Pick<BasePayload, "count">;
-
-const count = async (payload: Counter, where: Where) =>
-  (await payload.count({ collection: "word-feedback", where })).totalDocs;
-
-export async function feedbackTotals(payload: Counter, wordId: number): Promise<FeedbackTotals> {
-  const keys = [...REACTIONS, ...USAGES] as const;
-  const counts = await Promise.all(
-    keys.map((k) =>
-      count(payload, {
-        word: { equals: wordId },
-        [REACTIONS.includes(k as Reaction) ? "reaction" : "usage"]: { equals: k },
-      }),
-    ),
-  );
-  return Object.fromEntries(keys.map((k, i) => [k, counts[i]])) as FeedbackTotals;
-}
-
-/** Percent of `say` among rows with a usage; null below MIN_GROUP. */
-async function share(payload: Counter, wordId: number, group: Where): Promise<number | null> {
-  const base: Where = { and: [{ word: { equals: wordId } }, { usage: { exists: true } }, group] };
-  const total = await count(payload, base);
-  if (total < MIN_GROUP) return null;
-  const say = await count(payload, { and: [base, { usage: { equals: "say" } }] });
-  return Math.round((say / total) * 100);
-}
-
-export async function feedbackCompare(
-  payload: Counter,
-  wordId: number,
-  area: Area | null,
-  locality: Locality | null = null,
-): Promise<FeedbackCompare> {
-  const [east, west, moved, areaShare, localityShare] = await Promise.all([
-    share(payload, wordId, { half: { equals: "east" } }),
-    share(payload, wordId, { half: { equals: "west" } }),
-    share(payload, wordId, { origin: { in: ["movedOver10", "movedUnder10"] } }),
-    area ? share(payload, wordId, { area: { equals: area } }) : null,
-    locality ? share(payload, wordId, { locality: { equals: locality } }) : null,
-  ]);
-  return { east, west, moved, area: areaShare, locality: localityShare };
-}
-
-/**
- * The consistency rules of a profile (the optional answers besides usage/reaction), shared by the PATCH schema and
- * the PATCH handler so they cannot drift apart. The client `profilePatch` mirrors the cascades.
- */
 /** Areas outside Berlin: no east/west half. */
 export const NOT_BERLIN = new Set<string>(["brandenburg", "elsewhere"]);
 
+/**
+ * The consistency rules of a profile (the optional answers besides usage/reaction), shared by the PATCH schema,
+ * the PATCH handler and the client so they cannot drift apart.
+ */
 export const profileRules = {
   /** Cascades for a partial update: a non-grewUp origin drops the half, a new area drops another area's locality. */
   cascade<
@@ -325,7 +282,27 @@ export type FeedbackCountRow = {
   usage?: string | null;
 };
 
-/** `feedbackTotals` over rows already loaded (the cacheable shared part of the word-feedback GET). */
+/** The `word-feedback` rows of a word with only what the poll and the counts read: one find, aggregated in code. */
+export const feedbackRows = async (payload: Pick<BasePayload, "find">, wordId: number) =>
+  (
+    await payload.find({
+      collection: "word-feedback",
+      depth: 0,
+      limit: 0,
+      pagination: false,
+      select: {
+        age: true,
+        area: true,
+        half: true,
+        locality: true,
+        origin: true,
+        reaction: true,
+        usage: true,
+      },
+      where: { word: { equals: wordId } },
+    })
+  ).docs;
+
 export const totalsFromRows = (rows: FeedbackCountRow[]): FeedbackTotals => ({
   dislike: rows.filter((r) => r.reaction === "dislike").length,
   know: rows.filter((r) => r.usage === "know").length,
@@ -334,7 +311,7 @@ export const totalsFromRows = (rows: FeedbackCountRow[]): FeedbackTotals => ({
   say: rows.filter((r) => r.usage === "say").length,
 });
 
-/** `feedbackCompare` over rows already loaded; same `MIN_GROUP` rule as `share`. */
+/** Percent of `say` per group among rows with a usage; null below MIN_GROUP. */
 export const compareFromRows = (
   rows: FeedbackCountRow[],
   area: Area | null,

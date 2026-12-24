@@ -5,8 +5,6 @@ import { useEventListener } from "@vueuse/core";
 import { onMounted, ref } from "vue";
 
 type Options = {
-  /** The newest probe wins (a slower older one is dropped). Off: every probe writes its result. */
-  guard?: boolean;
   /** Runs after a probe that found the model `available`. */
   onAvailable?: () => void;
 };
@@ -17,7 +15,7 @@ type Options = {
  * no KI chunk. A failed probe keeps the last known state (reported only online); only a definitive „unavailable“
  * clears it.
  */
-export function useAiAvailability({ guard = false, onAvailable }: Options = {}) {
+export function useAiAvailability({ onAvailable }: Options = {}) {
   const ai = ref<Exclude<Availability, "unavailable">>();
   let probeId = 0;
 
@@ -27,7 +25,7 @@ export function useAiAvailability({ guard = false, onAvailable }: Options = {}) 
     try {
       const { detectAvailability } = await import("@lib/search/semantic");
       const a = await detectAvailability();
-      if (guard && id !== probeId) return;
+      if (id !== probeId) return; // the newest probe wins
       ai.value = a === "unavailable" ? undefined : a;
       if (a === "available") onAvailable?.();
     } catch (error) {

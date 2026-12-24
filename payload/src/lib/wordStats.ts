@@ -4,6 +4,8 @@ import type { Payload } from "payload";
 import { sql } from "@payloadcms/db-postgres/drizzle";
 
 import { addDays, berlinDay, dayStart } from "./berlinTime";
+import { queryRows } from "./requestDb";
+import { PUBLISHED_WORD } from "./statsQueries";
 
 // Word stats helpers (`payload-app/word-stats`): the Berlin day, the trending ranks and the atomic counter.
 
@@ -105,15 +107,10 @@ export type TrendType = (typeof TREND_TYPES)[number];
 const W_COMMENT = 3;
 const W_OTHER = 1; // audio, share, click and reaction each
 
-/** Counts per word for the Berlin days `first..last` (inclusive). Words without activity get no entry. */
+/** Counts per published word for the Berlin days `first..last` (inclusive). Words without activity get no entry. */
 const collect = async (payload: Payload, first: string, last: string) => {
   const map = new Map<number, Counts>();
-  let dropped = 0;
-  const bump = (word: unknown, views: number, interactions: number) => {
-    if (typeof word !== "number") {
-      dropped++; // a row without a word (deleted word, NULL word_id) cannot be ranked
-      return;
-    }
+  const bump = (word: number, views: number, interactions: number) => {
     const c = map.get(word) ?? { views: 0, interactions: 0 };
     c.views += Number.isFinite(views) ? views : 0;
     c.interactions += Number.isFinite(interactions) ? interactions : 0;
@@ -121,35 +118,42 @@ const collect = async (payload: Payload, first: string, last: string) => {
   };
   const from = dayStart(first).toISOString();
   const to = dayStart(addDays(last, 1)).toISOString();
-  const { drizzle } = payload.db as unknown as PostgresAdapter;
   // Aggregated in SQL (one result row per word, not per word and day: a year is ~6000 words x 365 days). Raw SQL
-  // bypasses Payload access and hooks; table and column names (word_stats, word_feedback, comments, word_id,
+  // bypasses Payload access and hooks; table and column names (words, word_stats, word_feedback, comments, word_id,
   // created_at, reaction, status) must follow any collection or migration rename.
-  type Row = { word_id: number | null; views?: string; n: string };
-  const rows = async (query: ReturnType<typeof sql>) =>
-    (await drizzle.execute(query)).rows as Row[];
+  type Row = { word_id: number; views?: string; n: string };
+  // Unpublished words drop out before ranking, so they never take a slot from a live one.
+  const liveWord = sql`join words w on w.id = word_id and ${PUBLISHED_WORD}`;
   const [stats, feedback, comments] = await Promise.all([
-    rows(sql`
+    queryRows<Row>(
+      payload,
+      sql`
       select word_id, sum(views) as views, sum(audio + shares + clicks) as n
-      from word_stats where day >= ${first} and day <= ${last} group by word_id
-    `),
-    rows(sql`
-      select word_id, count(*) as n from word_feedback
-      where created_at >= ${from}::timestamptz and created_at < ${to}::timestamptz and reaction is not null
+      from word_stats ${liveWord} where day >= ${first} and day <= ${last} group by word_id
+    `,
+    ),
+    queryRows<Row>(
+      payload,
+      sql`
+      select word_id, count(*) as n from word_feedback f ${liveWord}
+      where f.created_at >= ${from}::timestamptz and f.created_at < ${to}::timestamptz and reaction is not null
       group by word_id
-    `),
-    rows(sql`
-      select word_id, count(*) as n from comments
-      where created_at >= ${from}::timestamptz and created_at < ${to}::timestamptz and status = 'published'
+    `,
+    ),
+    queryRows<Row>(
+      payload,
+      sql`
+      select word_id, count(*) as n from comments c ${liveWord}
+      where c.created_at >= ${from}::timestamptz and c.created_at < ${to}::timestamptz and c.status = 'published'
       group by word_id
-    `),
+    `,
+    ),
   ]);
   for (const s of stats) bump(s.word_id, Number(s.views), Number(s.n) * W_OTHER);
   // A reaction counts on the Berlin day the visitor FIRST answered anything (one row per visitor and word, createdAt
   // is the first-answer time); a later change is not moved.
   for (const f of feedback) bump(f.word_id, 0, Number(f.n) * W_OTHER);
   for (const c of comments) bump(c.word_id, 0, Number(c.n) * W_COMMENT);
-  if (dropped) console.warn(`wordStats: ${dropped} grouped rows without a word id were skipped`);
   return map;
 };
 
@@ -164,22 +168,6 @@ export const trending = async (
     type === "rising"
       ? await collect(payload, addDays(today, 1 - 2 * days), addDays(today, -days))
       : new Map<number, Counts>();
-  // Drop unpublished words before ranking so they never take a slot from a live one.
-  const ids = [...new Set([...cur.keys(), ...prev.keys()])];
-  if (!ids.length) return [];
-  const live = new Set(
-    (
-      await payload.find({
-        collection: "words",
-        draft: false,
-        where: { id: { in: ids }, _status: { equals: "published" } },
-        select: {},
-        pagination: false,
-        depth: 0,
-      })
-    ).docs.map((w) => w.id),
-  );
-  for (const m of [cur, prev]) for (const id of m.keys()) if (!live.has(id)) m.delete(id);
   const ranked =
     type === "viewed"
       ? rankViewed(cur, limit)

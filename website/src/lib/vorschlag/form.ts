@@ -4,11 +4,6 @@ import { MESSAGES, suggestWordSchema, WORD_TYPES } from "bs-shared/suggestWord";
 
 export { MESSAGES, WORD_TYPES };
 
-/** Rows of every list in "Mehr zum Wort" (further meanings, further examples). */
-export const LIST_MAX = 5;
-
-export const ARTICLES = ["der", "die", "das"] as const;
-
 /** What the visitor types. Name and e-mail are not part of it: they never reach the draft (see storage.ts). */
 export type VorschlagForm = {
   article: string;

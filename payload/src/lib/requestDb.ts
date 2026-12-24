@@ -1,5 +1,5 @@
 import type { PostgresAdapter } from "@payloadcms/db-postgres";
-import type { PayloadRequest } from "payload";
+import type { BasePayload, PayloadRequest } from "payload";
 
 import { sql } from "@payloadcms/db-postgres/drizzle";
 
@@ -9,6 +9,10 @@ export const inList = (ids: number[]) =>
     ids.map((id) => sql`${id}`),
     sql`, `,
   );
+
+/** Rows of a raw SQL read outside any transaction. It bypasses access and hooks: filter published words yourself. */
+export const queryRows = async <R>(payload: BasePayload, query: ReturnType<typeof sql>) =>
+  (await (payload.db as unknown as PostgresAdapter).drizzle.execute(query)).rows as R[];
 
 const sessionDb = async (req: PayloadRequest) => {
   const db = req.payload.db as unknown as PostgresAdapter;

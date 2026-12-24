@@ -153,7 +153,7 @@ const check = async (): Promise<void> => {
   // visitor with private-mode storage, and the form already warned when it could not queue (VorschlagForm finish).
   const items = await indexedDbStore.all().catch(() => []);
   waiting.value = items.some((item) => !skipped.has(item.id));
-  if (items.length) return safeSet(QUEUE_EMPTY_KEY, null);
+  if (items.length) return void safeSet(QUEUE_EMPTY_KEY, null);
   // Blocked storage never sets the flag, so such a visitor simply checks every time. Another tab may have queued
   // something since the read above: look once more after writing, and take the flag back if so.
   safeSet(QUEUE_EMPTY_KEY, "1");

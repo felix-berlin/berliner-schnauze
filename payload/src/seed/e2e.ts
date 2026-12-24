@@ -9,8 +9,8 @@ import type { Payload } from "payload";
 
 import type { Word } from "../payload-types";
 
+import { addDays, berlinDay } from "../lib/berlinTime";
 import { LOCAL_DB_HOSTS } from "../lib/localDb";
-import { berlinDay } from "../lib/wordStats";
 import { PNG_4X3, WAV } from "./fixtures";
 import { seedHome } from "./homeSeed";
 import { seedHomeStats } from "./homeStatsSeed";
@@ -631,8 +631,7 @@ export async function seedE2e(payload: Payload): Promise<void> {
   ];
   // Pulse views of earlier e2e runs pile up on words outside STATS (e.g. "wa") and push them into the top 10: start from zero.
   await payload.delete({ collection: "word-stats", depth: 0, where: { id: { exists: true } } });
-  const today = Date.parse(`${berlinDay()}T00:00:00Z`);
-  const dayOf = (back: number) => new Date(today - back * 864e5).toISOString().slice(0, 10);
+  const dayOf = (back: number) => addDays(berlinDay(), -back);
   for (const [slug, week, before] of STATS) {
     const word = wordIds.get(slug)!;
     // Last 7 days oldest first, then the previous week as one row on its first day.

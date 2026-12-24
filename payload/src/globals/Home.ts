@@ -9,7 +9,7 @@ export const Home: GlobalConfig = {
   label: "Startseite",
   access: authenticatedGlobal,
   fields: [
-    // Dead since start page v20 (nothing reads it); dropped one release later (expand/contract), see "Pending contract" in payload/CLAUDE.md.
+    // Dead since start page v20; the site stopped reading it, dropped in the next release, see "Pending contract" in payload/CLAUDE.md.
     {
       name: "facts",
       label: "Fakten zur Berliner Mundart",

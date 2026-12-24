@@ -1,7 +1,7 @@
 import type { CacheBucket, CacheEntry } from "@composables/useCacheStorage.ts";
 
 import { CACHE_MAX_AGE } from "@lib/cacheLimits.ts";
-import { berlinDayKey } from "@utils/berlinTime.ts";
+import { berlinDay } from "payload-app/berlin-time";
 
 const isAppCache = (name: string): boolean => name.startsWith("workbox-precache");
 
@@ -150,7 +150,7 @@ export const offlineState = (
       (e) =>
         (!e.date || e.date.getTime() >= now.getTime() - CACHE_MAX_AGE[name] * 1000) &&
         (name !== "api-word-of-the-day" ||
-          (e.date !== null && berlinDayKey(e.date) === berlinDayKey(now))),
+          (e.date !== null && berlinDay(e.date) === berlinDay(now))),
     );
   const status = (name: keyof typeof CACHE_MAX_AGE): CacheStatus => {
     if (valid(name).length) return "ready";

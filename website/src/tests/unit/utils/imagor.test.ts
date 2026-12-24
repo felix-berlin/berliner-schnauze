@@ -60,28 +60,16 @@ describe("buildImagorPath", () => {
     );
   });
 
-  it("omits an all-zero padding", () => {
+  it("adds smart cropping and extra filters", () => {
     const path = buildImagorPath("https://cms.berliner-schnauze.wtf/wp-content/uploads/foo.png", {
-      height: 1,
-      padding: { left: 0, top: 0 },
-      width: 2,
-    });
-    expect(path).not.toContain("0x0:0x0");
-  });
-
-  it("supports alternate endpoint modes and layout metadata when configured", () => {
-    const path = buildImagorPath("https://cms.berliner-schnauze.wtf/wp-content/uploads/foo.png", {
-      align: { horizontal: "left", vertical: "top" },
       filters: ["grayscale()"],
       height: 200,
-      mode: "stretch",
-      padding: { bottom: 40, left: 10, right: 30, top: 20 },
       smart: true,
       width: 400,
     });
 
     expect(path).toBe(
-      "stretch/400x200/10x20:30x40/left/top/smart/filters:format(webp):quality(80):grayscale()/https%3A%2F%2Fcms.berliner-schnauze.wtf%2Fwp-content%2Fuploads%2Ffoo.png",
+      "fit-in/400x200/smart/filters:format(webp):quality(80):grayscale()/https%3A%2F%2Fcms.berliner-schnauze.wtf%2Fwp-content%2Fuploads%2Ffoo.png",
     );
   });
 });

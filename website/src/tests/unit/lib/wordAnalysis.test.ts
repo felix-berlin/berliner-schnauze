@@ -40,7 +40,7 @@ describe("formKlangRows", () => {
 
   it("never shows Wortart, Genus, Plural, Silben or Lautschrift (they stand in the head)", () => {
     const rows = formKlangRows(
-      model({ grammar: { plural: "die Testwörter" }, ipa: "[tɛst]", stress: "erste Silbe" }),
+      model({ grammar: { plural: "die Testwörter" }, stress: "erste Silbe" }, { ipa: "[tɛst]" }),
     );
     const labels = rows.map((r) => r.label);
     for (const label of ["Wortart", "Genus", "Plural", "Silben", "Lautschrift"])

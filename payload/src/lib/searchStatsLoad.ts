@@ -1,12 +1,11 @@
-import type { PostgresAdapter } from "@payloadcms/db-postgres";
 import type { BasePayload } from "payload";
 
 import { sql } from "@payloadcms/db-postgres/drizzle";
 
-import type { Age } from "./wordFeedback";
-
 import { ageGroup, type AgeGroup } from "./homeStats";
+import { queryRows } from "./requestDb";
 import { PUBLISHED_WORD } from "./statsQueries";
+import { type Age, MIN_GROUP } from "./wordFeedback";
 
 // Shares ship in the public search index; 3 decimals keep it small (thresholds are 0.1 apart).
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
@@ -25,15 +24,9 @@ export type SearchUsage = Share & {
 };
 export type SearchStat = { usage?: SearchUsage; stories: number };
 
-// The search shows a share from 10 answers on (the poll's MIN_GROUP), not the start page's MIN_WORD_VOTES.
-const MIN_VOTES = 10;
-
-const query = async <R>(payload: BasePayload, q: ReturnType<typeof sql>) =>
-  (await (payload.db as unknown as PostgresAdapter).drizzle.execute(q)).rows as R[];
-
 export const loadSearchStats = async (payload: BasePayload): Promise<Map<number, SearchStat>> => {
   const [rows, stories] = await Promise.all([
-    query<{ word_id: number; kind: string; key: string | null; say: string; total: string }>(
+    queryRows<{ word_id: number; kind: string; key: string | null; say: string; total: string }>(
       payload,
       sql`select f.word_id, g.kind, g.key,
             count(*) filter (where f.usage = 'say') as say, count(*) as total
@@ -46,9 +39,9 @@ export const loadSearchStats = async (payload: BasePayload): Promise<Map<number,
             ('age', f.age::text)
           ) g(kind, key)
           where f.usage is not null and (g.kind = 'all' or g.key is not null)
-          group by f.word_id, g.kind, g.key having count(*) >= ${MIN_VOTES} or g.kind = 'age'`,
+          group by f.word_id, g.kind, g.key having count(*) >= ${MIN_GROUP} or g.kind = 'age'`,
     ),
-    query<{ word_id: number; n: string }>(
+    queryRows<{ word_id: number; n: string }>(
       payload,
       sql`select c.word_id, count(*) as n from comments c
           join words w on w.id = c.word_id and ${PUBLISHED_WORD}
@@ -85,7 +78,8 @@ export const loadSearchStats = async (payload: BasePayload): Promise<Map<number,
   }
   for (const [id, groups] of ages) {
     for (const [g, c] of groups) {
-      if (c.total >= MIN_VOTES)
+      // From 10 answers on, like the poll; not the start page's MIN_WORD_VOTES.
+      if (c.total >= MIN_GROUP)
         (out.get(id)!.usage!.ages ??= {})[g] = { say: round3(c.say / c.total), votes: c.total };
     }
   }

@@ -148,15 +148,24 @@ export const describeError = (req: PayloadRequest, what: string, error: unknown)
 export const NOT_FOUND = "nicht gefunden oder im Papierkorb";
 const SCHEDULED = "geplante (Un-)Veröffentlichung vorhanden: erst im Admin entfernen";
 
+/** One doc as the MCP user may see it, or null when it is missing (or in the trash, unless `trash`). */
+const readDoc = (
+  local: PayloadRequest,
+  collection: DocCollection,
+  id: number,
+  { draft = false, trash = false } = {},
+) =>
+  local.payload
+    .findByID({ collection, id, depth: 0, draft, overrideAccess: false, req: local, trash })
+    .catch(orNull);
+
 /** Publishes the stored latest draft of one doc as is (no data from the model). */
 export const publishOne = async (
   local: PayloadRequest,
   collection: DocCollection,
   id: number,
 ): Promise<DocResult> => {
-  const latest = await local.payload
-    .findByID({ collection, id, depth: 0, draft: true, overrideAccess: false, req: local })
-    .catch(orNull);
+  const latest = await readDoc(local, collection, id, { draft: true });
   if (!latest) return { id, ok: false, error: NOT_FOUND };
   if (await hasSchedule(local, collection, id)) return { id, ok: false, error: SCHEDULED };
   const doc = await local.payload.update({
@@ -177,9 +186,7 @@ export const publishDocs = (req: PayloadRequest, collection: DocCollection, ids:
 /** Takes each published doc off the site (back to draft); a doc that is not live is reported, not touched. */
 export const unpublishDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
   forEachDoc(req, "unpublishDocs", ids, async (local, id) => {
-    const live = await local.payload
-      .findByID({ collection, id, depth: 0, draft: false, overrideAccess: false, req: local })
-      .catch(orNull);
+    const live = await readDoc(local, collection, id);
     if (!live) return { id, ok: false, error: NOT_FOUND };
     if (live._status !== "published") return { id, ok: false, error: "nicht veröffentlicht" };
     if (await hasSchedule(local, collection, id)) return { id, ok: false, error: SCHEDULED };
@@ -201,9 +208,7 @@ export const trashOne = async (
   collection: DocCollection,
   id: number,
 ): Promise<DocResult> => {
-  const doc = await local.payload
-    .findByID({ collection, id, depth: 0, draft: false, overrideAccess: false, req: local })
-    .catch(orNull);
+  const doc = await readDoc(local, collection, id);
   if (!doc) return { id, ok: false, error: NOT_FOUND };
   // Without the stored doc as data, Payload merges onto the newest draft and a live doc would come back as that draft.
   await local.payload.update({
@@ -224,17 +229,7 @@ export const trashDocs = (req: PayloadRequest, collection: DocCollection, ids: n
 /** Brings trashed docs back with the status they had. */
 export const restoreDocs = (req: PayloadRequest, collection: DocCollection, ids: number[]) =>
   forEachDoc(req, "restoreDocs", ids, async (local, id) => {
-    const doc = await local.payload
-      .findByID({
-        collection,
-        id,
-        depth: 0,
-        draft: false,
-        overrideAccess: false,
-        req: local,
-        trash: true,
-      })
-      .catch(orNull);
+    const doc = await readDoc(local, collection, id, { trash: true });
     if (!doc) return { id, ok: false, error: "nicht gefunden" };
     if (!doc.deletedAt) return { id, ok: false, error: "nicht im Papierkorb" };
     const restored = await local.payload.update({
@@ -336,7 +331,7 @@ export const mcpDocTools = [
   {
     name: "publishGlobal",
     description:
-      "Veröffentlicht den gespeicherten neuesten Entwurf eines Globals unverändert (Startseite, Wortseite, Anki, Plattformen, Navigation, Buchempfehlungen). Nur nach ausdrücklicher Freigabe durch den Owner.",
+      "Veröffentlicht den gespeicherten neuesten Entwurf eines Globals unverändert (Startseite, Wortseite, Anki, Plattformen, Navigation, Buchempfehlungen, Spendenseite). Nur nach ausdrücklicher Freigabe durch den Owner.",
     parameters: globalTarget,
     handler: async (args: Record<string, unknown>, req: PayloadRequest) => {
       const { global } = z.object(globalTarget).parse(args);

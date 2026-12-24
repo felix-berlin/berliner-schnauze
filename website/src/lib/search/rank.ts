@@ -1,8 +1,9 @@
 import { inSlices } from "@utils/inSlices.ts";
+import { soundex } from "bs-shared/soundex";
 
 import type { ListRow, RankedHit, SearchEntry, Tier } from "./types";
 
-import { fold, normalize, soundex, terms } from "./query";
+import { fold, normalize, terms } from "./query";
 
 /** Fuzzy (sounds-like) hits only show when there are fewer real hits than this. */
 export const FUZZY_BELOW = 5;

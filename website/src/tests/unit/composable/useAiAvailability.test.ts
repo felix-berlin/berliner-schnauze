@@ -111,11 +111,11 @@ describe("useAiAvailability", () => {
 
   describe("racing probes", () => {
     /** The mount probe answers slowly, a second one answers at once. Returns the state after the slow one lands. */
-    async function race(guard: boolean) {
+    async function race() {
       const slow = deferred<string>();
       mocks.detectAvailability.mockImplementationOnce(() => slow.promise);
       mocks.detectAvailability.mockResolvedValue("available");
-      const { ai, detect } = setup({ guard });
+      const { ai, detect } = setup();
       await vi.waitFor(() => expect(mocks.detectAvailability).toHaveBeenCalledTimes(1));
       await detect();
       expect(ai.value).toBe("available");
@@ -124,12 +124,8 @@ describe("useAiAvailability", () => {
       return ai.value;
     }
 
-    it("with guard the newest probe wins", async () => {
-      expect(await race(true)).toBe("available");
-    });
-
-    it("without guard every probe writes its result", async () => {
-      expect(await race(false)).toBe("downloadable");
+    it("the newest probe wins", async () => {
+      expect(await race()).toBe("available");
     });
   });
 });

@@ -1,4 +1,5 @@
 import { $bonStats } from "@stores/bonStats";
+import { safeGet, safeSet } from "@utils/safeStorage.ts";
 import { ANONYM } from "payload-app/bon-names";
 
 interface PlayerStats {
@@ -87,21 +88,11 @@ export const playerLink = (code: string): string =>
   `${location.origin}/games/berliner-oder-nicht#code=${code}`;
 
 /** Like takeRedeemCode, but leaves the code for BonPlayerCode to redeem. */
-export function hasRedeemCode(): boolean {
-  try {
-    return Boolean(sessionStorage.getItem("bonRedeem"));
-  } catch {
-    return false;
-  }
-}
+export const hasRedeemCode = (): boolean => Boolean(safeGet("bonRedeem", "session"));
 
 /** Reads and removes the code the head script (BON_FRAGMENT_SCRIPT in utils/bonFragment.ts) took from the link. */
 export function takeRedeemCode(): string | undefined {
-  try {
-    const code = sessionStorage.getItem("bonRedeem") ?? undefined;
-    sessionStorage.removeItem("bonRedeem");
-    return code || undefined;
-  } catch {
-    return undefined;
-  }
+  const code = safeGet("bonRedeem", "session");
+  safeSet("bonRedeem", null, "session");
+  return code || undefined;
 }

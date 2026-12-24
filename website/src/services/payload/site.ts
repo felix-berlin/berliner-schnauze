@@ -1,7 +1,7 @@
 import type { Affiliate, Config } from "payload-app";
 
 import { ttl } from "@services/cache.ts";
-import { getPayloadClient, mediaUrl } from "@services/payload.ts";
+import { getPayloadClient, sizedImage } from "@services/payload.ts";
 import {
   ANKI_AUDIENCES,
   ANKI_FAQS,
@@ -12,14 +12,27 @@ import {
 } from "payload-app/anki-page";
 
 /** A global, cached for a minute. `depth: 1` where uploads are needed as documents. */
-export const global = <S extends keyof Config["globals"]>(slug: S, depth = 0) =>
-  ttl(60_000, async () => (await getPayloadClient()).findGlobal({ depth, slug }));
+export const global = <S extends keyof Config["globals"]>(
+  slug: S,
+  depth = 0,
+  select?: Config["globalsSelect"][S],
+) =>
+  ttl(
+    60_000,
+    async () =>
+      (await getPayloadClient()).findGlobal({
+        depth,
+        slug,
+        ...(select && { select: select as never }),
+      }) as Promise<Config["globals"][S]>,
+  );
 
 const navigation = global("navigation");
 const affiliate = global("affiliate");
 const company = global("company");
-const home = global("home");
-const anki = global("anki", 1);
+// `facts` and `steps` are unused: not reading them lets the next release drop their tables.
+const home = global("home", 0, { facts: false });
+const anki = global("anki", 1, { steps: false });
 const wordPage = global("word-page");
 
 export interface MenuItem {
@@ -142,11 +155,7 @@ export const fetchAnkiContent = async (values: {
   const rows = <T>(stored: T[] | null | undefined, fallback: T[]) =>
     stored?.length ? stored : fallback;
   const media = data.image;
-  const url = mediaUrl(media);
-  const image =
-    url && typeof media === "object" && media?.width && media.height
-      ? { height: media.height, url, width: media.width }
-      : undefined;
+  const image = sizedImage(media);
   if (media && !image) console.warn("[anki] image set but unusable (no URL or dimensions)");
   const features = (list: { text: string }[]) =>
     list.filter(({ text }) => !lacksPrice(text)).map(({ text }) => fill(text));

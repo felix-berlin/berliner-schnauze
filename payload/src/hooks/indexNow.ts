@@ -3,30 +3,17 @@ import type {
   CollectionAfterDeleteHook,
   CollectionBeforeChangeHook,
   CollectionConfig,
-  PayloadRequest,
 } from "payload";
 
 import { PRESERVE_CONTENT_MODIFIED_AT } from "../fields/contentModified";
 import { pingIndexNow } from "../lib/indexNow";
 import { docPath, isRoutedCollection, type RoutedCollection } from "../lib/routes";
-import { contextKey } from "./redirectOldSlug";
+import { contextKey, publicState } from "./redirectOldSlug";
 
 const wasPublicKey = (id: number | string) => `indexNowWasPublic:${id}`;
 
 const pathOf = (collection: RoutedCollection, slug: unknown): string[] =>
   typeof slug === "string" && slug ? [docPath(collection, slug)] : [];
-
-/** The public (published) state of a doc, ignoring its drafts. */
-const publicState = (req: PayloadRequest, collection: string, id: number | string) =>
-  req.payload.findByID({
-    collection: collection as "words",
-    depth: 0,
-    disableErrors: true,
-    draft: false,
-    id,
-    req,
-    select: { _status: true, slug: true },
-  });
 
 /**
  * A draft save can be an unpublish: the main table decides. Remembers the slug when the public doc is still published

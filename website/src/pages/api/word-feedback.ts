@@ -1,12 +1,14 @@
 import type { APIRoute } from "astro";
+import type { Payload } from "payload-app";
 
 import { buildPollResult } from "@lib/pollResult.ts";
-import { getPayloadClient, siteRead } from "@services/payload.ts";
+import { getPayloadClient } from "@services/payload.ts";
 import { sha256, visitorId } from "@services/payload/comments.ts";
 import { sharedPollRows } from "@services/payload/pollRows.ts";
-import { isUniqueViolation, orNull, positiveInt, reply } from "@utils/apiReply.ts";
+import { publishedWord } from "@services/payload/wordId.ts";
+import { isUniqueViolation, positiveInt, reply } from "@utils/apiReply.ts";
 import { logRouteError } from "@utils/logError.ts";
-import { clientIp, rateLimitedBy } from "@utils/rateLimit.ts";
+import { DAY_MS, clientIp, rateLimitedBy } from "@utils/rateLimit.ts";
 import {
   feedbackPatchSchema,
   type MyFeedback,
@@ -14,14 +16,11 @@ import {
 } from "@utils/wordFeedbackSchema.ts";
 import {
   compareFromRows,
-  feedbackCompare,
-  feedbackTotals,
   profileRules,
   totalsFromRows,
   type FeedbackCompare,
 } from "payload-app/word-feedback";
 
-const DAY = 24 * 60 * 60_000;
 const KEYS = ["reaction", "usage", "area", "locality", "origin", "half", "age"] as const;
 
 // Rows carry a hash of cookie and word, not the cookie: two rows of one visitor share no value, so a profile (age,
@@ -30,7 +29,7 @@ const feedbackVisitor = (cookie: string, word: number) => sha256(`word-feedback:
 // Rows written before the per-word hash carry this one: found, moved to the new hash on the next write, deleted with "all".
 const legacyVisitor = (cookie: string) => sha256(`word-feedback:${cookie}`);
 
-// The comparison is only shown after the own vote, so it is not computed before (10 queries per page view).
+// The comparison is only shown after the own vote and not sent before.
 const NO_COMPARE: FeedbackCompare = {
   area: null,
   east: null,
@@ -42,8 +41,7 @@ const NO_COMPARE: FeedbackCompare = {
 const toMine = (doc: Partial<Record<(typeof KEYS)[number], string | null>>) =>
   Object.fromEntries(KEYS.map((k) => [k, doc[k] ?? null])) as MyFeedback;
 
-type Client = Awaited<ReturnType<typeof getPayloadClient>>;
-const findMine = async (payload: Client, word: number, cookie: string | undefined) =>
+const findMine = async (payload: Payload, word: number, cookie: string | undefined) =>
   cookie
     ? (
         await payload.find({
@@ -59,14 +57,15 @@ const findMine = async (payload: Client, word: number, cookie: string | undefine
       ).docs[0]
     : undefined;
 
-const state = async (payload: Client, word: number, mine: MyFeedback | null) => {
-  const [compare, totals] = await Promise.all([
-    mine?.usage
-      ? feedbackCompare(payload, word, mine.area ?? null, mine.locality ?? null)
+const state = async (word: number, mine: MyFeedback | null) => {
+  const rows = await sharedPollRows(word);
+  return {
+    compare: mine?.usage
+      ? compareFromRows(rows, mine.area ?? null, mine.locality ?? null)
       : NO_COMPARE,
-    feedbackTotals(payload, word),
-  ]);
-  return { compare, mine, totals } satisfies WordFeedbackState;
+    mine,
+    totals: totalsFromRows(rows),
+  } satisfies WordFeedbackState;
 };
 
 export const GET: APIRoute = async ({ cookies, url }) => {
@@ -78,18 +77,8 @@ export const GET: APIRoute = async ({ cookies, url }) => {
     const mine = doc ? toMine(doc) : null;
     // The shared rows are cached for 60 s (`sharedPollRows`, no visitor data); mine (the own row, read above) is
     // never cached and applied on top, so the answer stays per visitor and `no-store`.
-    const rows = await sharedPollRows(word);
-    return reply(
-      {
-        compare: mine?.usage
-          ? compareFromRows(rows, mine.area ?? null, mine.locality ?? null)
-          : NO_COMPARE,
-        mine,
-        result: buildPollResult(rows, mine?.usage ?? undefined),
-        totals: totalsFromRows(rows),
-      } satisfies WordFeedbackState,
-      200,
-    );
+    const result = buildPollResult(await sharedPollRows(word), mine?.usage ?? undefined);
+    return reply({ ...(await state(word, mine)), result } satisfies WordFeedbackState, 200);
   } catch (error) {
     logRouteError("word-feedback read", error);
     return reply({ error: "Die Zahlen wollten leider nich laden." }, 502);
@@ -110,9 +99,7 @@ export const PATCH: APIRoute = async ({ clientAddress, cookies, request }) => {
 
   try {
     const payload = await getPayloadClient();
-    const found = await orNull(
-      payload.findByID({ collection: "words", depth: 0, id: word, ...siteRead() }),
-    );
+    const found = await publishedWord(payload, word);
     if (!found) return reply({ error: "Wort nicht gefunden" }, 404);
 
     const cookie = visitorId(cookies, true);
@@ -122,10 +109,10 @@ export const PATCH: APIRoute = async ({ clientAddress, cookies, request }) => {
 
     // The visitor cookie is free to drop, so cap writes per IP. Updating the own row adds no vote, so only a
     // new row counts against the per-word cap (a card run is up to 7 updates, shared IPs would hit it at once).
-    const ip = clientIp(request.headers.get("x-forwarded-for"), clientAddress);
+    const ip = clientIp(request, clientAddress);
     if (
-      rateLimitedBy(ip, "word-feedback-all", 500, DAY) > 0 ||
-      (!existing && rateLimitedBy(ip, `word-feedback ${word}`, 30, DAY) > 0)
+      rateLimitedBy(ip, "word-feedback-all", 500, DAY_MS) > 0 ||
+      (!existing && rateLimitedBy(ip, `word-feedback ${word}`, 30, DAY_MS) > 0)
     )
       return reply({ error: "Jenug jestimmt für heute." }, 429);
 
@@ -166,13 +153,13 @@ export const PATCH: APIRoute = async ({ clientAddress, cookies, request }) => {
         doc = await change(raced);
       }
     }
-    // The shared rows are stale now: the voter's next read must count the vote.
+    // The shared rows are stale now: `state` below and the voter's next read must count the vote.
     sharedPollRows.forget(word);
     // The vote is stored by now: a failing count must not read as "not counted". 200 with `stored` and the own
     // row but no totals; the client keeps its numbers and shows the message.
     const mine = toMine(doc);
     try {
-      return reply(await state(payload, word, mine), 200);
+      return reply(await state(word, mine), 200);
     } catch (error) {
       logRouteError("word-feedback state", error);
       return reply(
@@ -198,15 +185,13 @@ export const DELETE: APIRoute = async ({ clientAddress, cookies, request, url })
   if (rawWord !== null && !word) return reply({ error: "Ungültige Eingabe" }, 400);
   const cookie = visitorId(cookies, false);
   if (!cookie) return reply({ deleted: true }, 200);
-  const ip = clientIp(request.headers.get("x-forwarded-for"), clientAddress);
-  if (rateLimitedBy(ip, "word-feedback-delete", 20, DAY) > 0)
+  const ip = clientIp(request, clientAddress);
+  if (rateLimitedBy(ip, "word-feedback-delete", 20, DAY_MS) > 0)
     return reply({ error: "Jenug jestimmt für heute." }, 429);
   try {
     const payload = await getPayloadClient();
     if (word) {
-      const found = await orNull(
-        payload.findByID({ collection: "words", depth: 0, id: word, ...siteRead() }),
-      );
+      const found = await publishedWord(payload, word);
       if (!found) return reply({ error: "Wort nicht gefunden" }, 404);
       const { errors } = await payload.delete({
         collection: "word-feedback",

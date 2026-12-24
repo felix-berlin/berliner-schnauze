@@ -38,6 +38,7 @@
       legend="Weitere Bedeutungen"
       add-label="Bedeutung hinzufügen"
       :max="ADDITIONAL_MEANING_MAX"
+      :rows="ADDITIONAL_MEANINGS_MAX"
     />
     <VorschlagRows
       v-model="form.examples"
@@ -45,6 +46,7 @@
       add-label="Beispiel hinzufügen"
       multiline
       :max="ADDITIONAL_EXAMPLE_MAX"
+      :rows="ADDITIONAL_EXAMPLES_MAX"
     />
 
     <fieldset class="pills">
@@ -64,7 +66,7 @@
     <div v-if="form.wordType === 'noun'" class="pair">
       <fieldset class="pills">
         <legend class="legend">Artikel</legend>
-        <label v-for="article in ARTICLES" :key="article" class="pill">
+        <label v-for="article in SUGGESTED_ARTICLES" :key="article" class="pill">
           <input
             v-model="form.article"
             type="radio"
@@ -123,8 +125,11 @@ let themenCache: { name: string; slug: string }[] = [];
 <script setup lang="ts">
 import VorschlagField from "@components/VorschlagField.vue";
 import VorschlagRows from "@components/VorschlagRows.vue";
-import { ARTICLES, type VorschlagForm, WORD_TYPES } from "@lib/vorschlag/form.ts";
+import { type VorschlagForm, WORD_TYPES } from "@lib/vorschlag/form.ts";
 import {
+  ADDITIONAL_EXAMPLES_MAX,
+  ADDITIONAL_MEANINGS_MAX,
+  SUGGESTED_ARTICLES,
   ADDITIONAL_EXAMPLE_MAX,
   ADDITIONAL_MEANING_MAX,
   ORIGIN_MAX,

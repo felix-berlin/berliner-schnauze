@@ -1,3 +1,4 @@
+import { safeGet, safeSet } from "@utils/safeStorage.ts";
 import { atom } from "nanostores";
 
 type ToastStatus = "error" | "info" | "success" | "warning";
@@ -52,25 +53,15 @@ export const splitStack = <T>(toasts: readonly T[], limit: number) => {
   return { hidden, shown: toasts.slice(hidden) };
 };
 
-// Blocked storage (privacy settings) throws: then the memory set keeps it once per page load.
+// With blocked storage the memory set keeps it to once per page load.
 const seenInMemory = new Set<string>();
 
-const seenThisSession = (name: string): boolean => {
-  if (seenInMemory.has(name)) return true;
-  try {
-    return sessionStorage.getItem(ONCE_PREFIX + name) !== null;
-  } catch {
-    return false;
-  }
-};
+const seenThisSession = (name: string): boolean =>
+  seenInMemory.has(name) || safeGet(ONCE_PREFIX + name, "session") !== null;
 
 const markSeen = (name: string): void => {
   seenInMemory.add(name);
-  try {
-    sessionStorage.setItem(ONCE_PREFIX + name, "1");
-  } catch {
-    // the memory set covers this page load
-  }
+  safeSet(ONCE_PREFIX + name, "1", "session");
 };
 
 /** Queues a toast. Returns false when nothing new is shown (no popover support, duplicate, once per session). */

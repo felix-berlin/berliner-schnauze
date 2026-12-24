@@ -1,11 +1,9 @@
 // Pure word helpers shared by the Payload `words` beforeChange hook and the Astro app
 // (imported there via `payload-app/word-derived`). No payload/next/config imports here.
+import { soundex } from "bs-shared/soundex";
 import nlp from "de-compromise";
 import german from "hyphenation.de";
 import Hypher from "hypher";
-// ponytail: deep import of natural's SoundEx (the class `natural.SoundEx` re-exports). Loading natural's
-// index in-process breaks Prettier's TS parser, which `payload generate:types` needs. Re-check the path on natural bumps.
-import SoundEx from "natural/lib/natural/phonetics/soundex.js";
 
 export const hypher = new Hypher(german);
 
@@ -16,8 +14,6 @@ export const LETTER_RE = /[a-zäöüß]/i;
 export const isVowelChar = (c: string): boolean => VOWELS.has(c);
 /** Expects a lowercase char. */
 export const isConsonantChar = (c: string): boolean => LETTER_RE.test(c) && !isVowelChar(c);
-
-const _soundEx = new SoundEx();
 
 export const countLetters = (word: string) => {
   let vowelsCount = 0;
@@ -171,8 +167,6 @@ export function getWordComponents(word: string, minLen = 4): string[] {
   return [...suffixes];
 }
 
-export const soundexCode = (word: string): string => (word ? _soundEx.process(word) : "");
-
 export const wordGroupOf = (word: string): string => {
   const first = [...word][0] ?? "";
   return /\p{L}/u.test(first) ? first.toUpperCase() : "";
@@ -199,6 +193,6 @@ export const deriveWordFields = (berlinerisch: string): DerivedWordFields => {
     vowelsCount: vowels,
     nlpTags: translateNlpTags(getWordType(berlinerisch)),
     wordComponents: getWordComponents(berlinerisch),
-    soundexCode: soundexCode(berlinerisch),
+    soundexCode: soundex(berlinerisch),
   };
 };

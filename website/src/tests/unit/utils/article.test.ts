@@ -1,6 +1,7 @@
 import type { SiteMedia } from "@services/payload/words.ts";
 
-import { decorateLink, processArticleBlocks, slugify, stripTags } from "@utils/article";
+import { decorateLink, processArticleBlocks, stripTags } from "@utils/article";
+import { slugifyHeading } from "payload-app/lexical-html";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("astro:env/server", () => ({ PAYLOAD_SERVER_URL: "https://cms.example:3001" }));
@@ -15,12 +16,12 @@ const image = {
 const html = (blocks: ReturnType<typeof processArticleBlocks>["parts"]) =>
   blocks.map((p) => (typeof p.block === "string" ? p.block : "[img]")).join("");
 
-describe("slugify", () => {
+describe("slugifyHeading", () => {
   it("transliterates German umlauts and drops punctuation", () => {
-    expect(slugify("Französisch: das Erbe der Hugenotten")).toBe(
+    expect(slugifyHeading("Französisch: das Erbe der Hugenotten")).toBe(
       "franzoesisch-das-erbe-der-hugenotten",
     );
-    expect(slugify("Straße & Größe")).toBe("strasse-groesse");
+    expect(slugifyHeading("Straße & Größe")).toBe("strasse-groesse");
   });
 });
 

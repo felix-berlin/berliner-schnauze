@@ -1,13 +1,13 @@
 import type { PublicEntry } from "@services/bonLeaderboardApi.ts";
 
 import { bonIdentityOf } from "@services/bonGame.ts";
-import { ttl } from "@services/cache.ts";
+import { ttlBy } from "@services/cache.ts";
 import { getPayloadClient } from "@services/payload.ts";
 import { displayName } from "payload-app/bon-names";
 import { periodStart, rankGames, type Period, type RankedEntry } from "payload-app/bon-ranking";
 
 // shortcut: whole period in memory, move to SQL (DISTINCT ON) when bon_games grows past ~50k rows.
-const load = (period: Period) => async (): Promise<RankedEntry[]> => {
+const load = async (period: Period): Promise<RankedEntry[]> => {
   const payload = await getPayloadClient();
   const start = periodStart(period, new Date());
   const { docs } = await payload.find({
@@ -52,13 +52,9 @@ const load = (period: Period) => async (): Promise<RankedEntry[]> => {
   );
 };
 
-const makeCaches = () =>
-  Object.fromEntries(
-    (["week", "month", "all"] as const).map((p) => [p, ttl(60_000, load(p))]),
-  ) as Record<Period, () => Promise<RankedEntry[]>>;
-let caches = makeCaches();
+const ranking = ttlBy(60_000, 3, load);
 
-export const loadRanking = (period: Period) => caches[period]();
+export const loadRanking = (period: Period) => ranking(period);
 
 /** An entry as the browser sees it: no identity, `isMe` on the asker's own row. */
 export const toPublicEntry =
@@ -69,8 +65,8 @@ export const toPublicEntry =
   });
 
 /** The own row at `index` with up to two neighbours on each side. */
-export const aroundOf = (ranking: RankedEntry[], index: number) =>
-  ranking.slice(Math.max(0, index - 2), index + 3).map(toPublicEntry(ranking[index]!.identity));
+export const aroundOf = (entries: RankedEntry[], index: number) =>
+  entries.slice(Math.max(0, index - 2), index + 3).map(toPublicEntry(entries[index]!.identity));
 
 /**
  * A finished game must show up in the very next ranking read, not 60 s later.
@@ -78,5 +74,5 @@ export const aroundOf = (ranking: RankedEntry[], index: number) =>
  * week/month or debounce when bon_games grows.
  */
 export const invalidateRanking = () => {
-  caches = makeCaches();
+  for (const period of ["week", "month", "all"] as const) ranking.forget(period);
 };

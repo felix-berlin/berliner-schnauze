@@ -1,5 +1,6 @@
 import type { PollResult } from "@lib/pollResult.ts";
 
+import { rowId } from "bs-shared/rowId";
 import {
   AGES,
   AREAS,
@@ -32,7 +33,7 @@ export const feedbackPatchSchema = z
     origin: opt(ORIGINS),
     reaction: opt(REACTIONS),
     usage: opt(USAGES),
-    word: z.number().int().positive(),
+    word: rowId,
   })
   .refine(profileRules.halfFitsOrigin, { message: "half needs origin grewUp" })
   .refine(profileRules.localityFitsArea, { message: "locality needs its own area" });

@@ -3,10 +3,9 @@ import type { APIRoute } from "astro";
 import { fetchAllWords, type SiteWord, translationTexts } from "@services/payload/words.ts";
 import { searchStatsOrEmpty } from "@services/searchStats.ts";
 import { etagOf, jsonWithEtag } from "@utils/cacheHeaders.ts";
+import { soundex } from "bs-shared/soundex";
 
 import type { SearchEntry, Usage } from "@/lib/search/types";
-
-import { soundex } from "@/lib/search/query";
 
 /** The base fields only (what the BON game and the start page read); `SearchEntry` adds the search-page fields. */
 export type OramaSearchIndex = ReturnType<typeof makeBaseEntry>;

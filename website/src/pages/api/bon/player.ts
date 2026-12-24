@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import type { Payload } from "payload-app";
 
 import { bonVisitor, gamesOf } from "@services/bonGame.ts";
 import {
@@ -13,16 +14,13 @@ import { visitorId } from "@services/payload/comments.ts";
 import { isUniqueViolation, reply } from "@utils/apiReply.ts";
 import { renameSchema } from "@utils/bonSchema.ts";
 import { logRouteError } from "@utils/logError.ts";
-import { rateLimitedBy, refundHit } from "@utils/rateLimit.ts";
-import { displayName, NAME_REPORT_LIMIT, nameCategory } from "payload-app/bon-names";
+import { DAY_MS, rateLimitedBy, refundHit } from "@utils/rateLimit.ts";
+import { displayName, isNameHidden, nameCategory, nameKey } from "payload-app/bon-names";
 import { generateCode } from "payload-app/bon-player";
 import { bonTag } from "payload-app/bon-ranking";
 
 /** A new player with a fresh code; undefined on a code-hash collision. */
-const createPlayer = async (
-  payload: Awaited<ReturnType<typeof getPayloadClient>>,
-  name: string | undefined,
-) => {
+const createPlayer = async (payload: Payload, name: string | undefined) => {
   const code = generateCode();
   try {
     const row = await payload.create({
@@ -105,7 +103,6 @@ export const POST: APIRoute = async ({ cookies }) => {
 
 const named = (name: string, identity: string) => ({ name, tag: bonTag(identity) });
 
-const DAY = 24 * 60 * 60_000;
 const NOT_PLAYED = { error: "Du hast noch nich jespielt." };
 
 export const GET: APIRoute = async ({ cookies }) => {
@@ -143,7 +140,7 @@ export const PATCH: APIRoute = async ({ cookies, request }) => {
     if (nameCategory(name)) return reply({ error: "Den Namen nehm wa nich." }, 422);
     // Only a name that passed the filter counts, so a typo-and-retry is not punished.
     // shortcut: in memory per Node process, a restart or second web container resets it; move to the DB if renames get abused.
-    if (rateLimitedBy(who.identity, "bon-rename", 5, DAY) > 0)
+    if (rateLimitedBy(who.identity, "bon-rename", 5, DAY_MS) > 0)
       return reply({ error: "Heute jenug umjetauft – morjen wieder." }, 429);
 
     try {
@@ -155,7 +152,6 @@ export const PATCH: APIRoute = async ({ cookies, request }) => {
         // Only finished games: a playing one gets its name at finish, and a write here could undo an answer in flight.
         where: { and: [gamesOf(who), { status: { equals: "finished" } }] },
       });
-      const norm = (v: string | null | undefined) => (v ?? "").trim().toLowerCase();
       // One at a time, not a burst per game. A retry after a failure rewrites the same values.
       for (const g of docs)
         // oxlint-disable-next-line no-await-in-loop -- one game at a time keeps the DB load flat
@@ -164,9 +160,7 @@ export const PATCH: APIRoute = async ({ cookies, request }) => {
           // Reports below the limit belong to the old name. A hidden game stays hidden: clearing it would let
           // A -> B -> A bring a moderated name back.
           data:
-            norm(g.playerName) === norm(name) ||
-            g.nameHidden ||
-            (g.nameReports ?? 0) >= NAME_REPORT_LIMIT
+            nameKey(g.playerName) === nameKey(name) || isNameHidden(g)
               ? { playerName: name }
               : { nameReports: 0, playerName: name },
           depth: 0,

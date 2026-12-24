@@ -18,6 +18,7 @@ const slugs = [
   "trend-test-cout",
   "trend-test-none",
   "trend-test-null",
+  "trend-test-trash",
 ] as const;
 const today = "2026-11-30";
 let payload: Payload;
@@ -38,12 +39,13 @@ const cleanup = async () => {
     pagination: false,
     depth: 0,
     draft: true,
+    trash: true,
   });
   const ids = old.docs.map((d) => d.id);
   await payload.delete({ collection: "word-stats", where: { word: { in: ids } } });
   await payload.delete({ collection: "comments", where: { word: { in: ids } } });
   await payload.delete({ collection: "word-feedback", where: { word: { in: ids } } });
-  await payload.delete({ collection: "words", where: { slug: { in: slugs } } });
+  await payload.delete({ collection: "words", trash: true, where: { slug: { in: slugs } } });
 };
 
 const ids = (rows: Ranked[]) => rows.filter((r) => [a, b, draft].includes(r.word));
@@ -131,6 +133,30 @@ describe("trending", () => {
       const r = await trending(payload, { ...opts, type });
       expect(r.map((x) => x.word)).not.toContain(draft);
     }
+  });
+
+  it("never lists a word in the trash, and lists it again after a restore", async () => {
+    const { id } = await payload.create({
+      collection: "words",
+      data: { berlinerisch: "Trendmüll", slug: "trend-test-trash", _status: "published" },
+    });
+    await stat(id, "2026-11-12", { views: 400, audio: 1 });
+    await stat(id, "2026-10-05", { views: 1 });
+    const listed = async () =>
+      Promise.all(
+        (["viewed", "rising", "engaged"] as const).map(async (type) =>
+          (await trending(payload, { ...opts, type, limit: 1000 })).some((r) => r.word === id),
+        ),
+      );
+    const setTrash = (deletedAt: string | null) =>
+      payload.update({ collection: "words", id, trash: true, data: { deletedAt } });
+    expect(await listed()).toEqual([true, true, true]);
+    await setTrash(new Date().toISOString());
+    expect(await listed()).toEqual([false, false, false]);
+    await setTrash(null);
+    expect(await listed()).toEqual([true, true, true]);
+    await payload.delete({ collection: "word-stats", where: { word: { equals: id } } });
+    await payload.delete({ collection: "words", id });
   });
 
   it("returns [] without data", async () => {

@@ -120,7 +120,7 @@ describe("WordHead.astro", () => {
 
   it("shows one Augenbraue: the word of the day wins over the trend, as text without pill or tooltip", async () => {
     const html = await render({
-      model: model({ trend: { rank: 7, views7: 5 }, wotd: { date: "2026-11-22" } }),
+      model: model({ trend: { rank: 7 }, wotd: { date: "2026-11-22" } }),
     });
     expect(html).toMatch(
       /<p class="eyebrow" data-variant="wotd">\s*<a href="\/#wort-des-tages">Wort des Tages<\/a>\s*<span class="detail">heute<\/span>/,
@@ -130,7 +130,7 @@ describe("WordHead.astro", () => {
   });
 
   it("shows the trend rank in the Augenbraue without a word of the day", async () => {
-    const html = await render({ model: model({ trend: { rank: 7, views7: 5 } }) });
+    const html = await render({ model: model({ trend: { rank: 7 } }) });
     expect(html).toMatch(
       /<a href="\/wort">Gerade beliebt<\/a>\s*<span class="detail">Platz 7<\/span>/,
     );

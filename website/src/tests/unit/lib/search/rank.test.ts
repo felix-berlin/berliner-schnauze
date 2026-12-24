@@ -1,8 +1,8 @@
 import type { SearchEntry } from "@lib/search/types";
 
-import { normalize, soundex, terms } from "@lib/search/query";
+import { normalize, terms } from "@lib/search/query";
 import { FUZZY_BELOW, rankHits, tierOf, withDividers } from "@lib/search/rank";
-import { soundexCode } from "payload-app/word-derived";
+import { soundex } from "bs-shared/soundex";
 import { describe, expect, it } from "vitest";
 
 const makeEntry = ({
@@ -116,12 +116,6 @@ describe("search ranking", () => {
   it("handles a blank query", () => {
     expect(rankHits(base, "  ")).toEqual([]);
     expect(terms("-")).toEqual([]);
-  });
-
-  it("keeps the soundex copy in parity with payload-app", () => {
-    for (const w of ["brötchen", "schrippe", "jehen", "gehen", "a", "stinkende füße", "ä", "x1"]) {
-      expect(soundex(w)).toBe(soundexCode(w));
-    }
   });
 
   it("normalizes decomposed umlauts to NFC", () => {

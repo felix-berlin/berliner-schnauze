@@ -1,5 +1,7 @@
 import { isE2eServer } from "@utils/e2eServer.ts";
 
+export const DAY_MS = 24 * 60 * 60_000;
+
 type Rule = {
   max: number;
   method?: string;
@@ -99,8 +101,8 @@ let loggedSource = false;
  * entries come from the client and can be anything (Astro's clientAddress takes the first). Without the header, the
  * socket address, which behind the proxy is the same for everyone. Turnstile gets this one too (audit SEC-03).
  */
-export const requestIp = (forwardedFor: string | null, socketAddress: string): string => {
-  const forwarded = forwardedFor?.split(",").at(-1)?.trim();
+export const requestIp = (request: Request, socketAddress: string): string => {
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
   if (!loggedSource) {
     loggedSource = true;
     console.info(`[rate-limit] client ip from ${forwarded ? "x-forwarded-for" : "the socket"}`);
@@ -109,9 +111,9 @@ export const requestIp = (forwardedFor: string | null, socketAddress: string): s
 };
 
 /** The key a client is counted under: networkKey of its requestIp. */
-export const clientIp = (forwardedFor: string | null, socketAddress: string): string => {
+export const clientIp = (request: Request, socketAddress: string): string => {
   // An IPv6 client gets a whole /64, so it counts by network (networkKey) or every address would be a new client.
-  const ip = requestIp(forwardedFor, socketAddress);
+  const ip = requestIp(request, socketAddress);
   return ip ? networkKey(ip) : ip;
 };
 

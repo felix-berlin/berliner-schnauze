@@ -3,9 +3,9 @@ import type {
   CollectionBeforeDeleteHook,
   CollectionConfig,
   Field,
-  PayloadRequest,
 } from "payload";
 
+import { SUBMISSION_NAME_MAX } from "bs-shared/submissionLimits";
 import { text } from "payload/shared";
 
 import { draftsAccess, notOverMcp } from "../access";
@@ -17,15 +17,18 @@ import {
 import { identityFields } from "../fields/identity";
 import { liveLinkField } from "../fields/liveLink";
 import { sourcesField } from "../fields/sources";
+import { FACT_KIND_LABEL, labelled, RELATION_LABEL } from "../fields/suggestionOptions";
 import { setDerivedWordFields } from "../hooks/deriveWordFields";
 import { mcpDraftOnly, mcpKeepCredits, mcpUpdateDraftOnly } from "../hooks/mcpDraftOnly";
 import { previewUrl } from "../lib/preview";
 import {
+  alternativeKind,
+  isStoredRow,
   requiredSelect,
-  requiredSelectForNewRow,
   requiredRichText,
   type AnyValidate,
 } from "../lib/requiredField";
+import { FACT_KINDS, RELATIONS } from "../lib/suggestionEnums";
 
 const gender: Field = { name: "gender", type: "select", options: ["male", "female"] };
 const audioRows = (name: string): Field => ({
@@ -61,6 +64,20 @@ const stampPublishedAt: CollectionBeforeChangeHook = ({ data }) => {
   if (data._status === "published") data.publishedAt ??= new Date().toISOString();
   return data;
 };
+
+/**
+ * Public credit under an example, fact or related word, copied from the suggestion; not covered by the 90-day clean-up
+ * of suggestions (name it in the privacy policy). Hidden from MCP like the suggestion's own name.
+ */
+const contributorFields: Field[] = [
+  {
+    name: "contributorName",
+    type: "text",
+    maxLength: SUBMISSION_NAME_MAX,
+    access: { read: notOverMcp, update: notOverMcp },
+  },
+  { name: "contributorSuggestion", type: "relationship", relationTo: "suggestions" },
+];
 
 export const Words: CollectionConfig = {
   slug: "words",
@@ -117,7 +134,7 @@ export const Words: CollectionConfig = {
             { label: "Wortfamilie", value: "family" },
           ],
           // Nullable in the database (rolling release, rows from before v23 stay null): required for a new row only.
-          validate: requiredSelectForNewRow("alternativeWords"),
+          validate: alternativeKind,
           admin: {
             description:
               "Schreibweise, Kurzform oder Wortfamilie. Steuert, wie die Suche den Treffer benennt.",
@@ -133,14 +150,7 @@ export const Words: CollectionConfig = {
         { name: "example", type: "text" },
         { name: "exampleExplanation", type: "textarea" },
         audioRows("exampleAudio"),
-        {
-          name: "contributorName",
-          type: "text",
-          maxLength: 40,
-          // Public credit under the example, copied from the suggestion; same rules as on `facts` and `related`.
-          access: { read: notOverMcp, update: notOverMcp },
-        },
-        { name: "contributorSuggestion", type: "relationship", relationTo: "suggestions" },
+        ...contributorFields,
       ],
     },
     audioRows("berlinerischAudio"),
@@ -163,13 +173,7 @@ export const Words: CollectionConfig = {
           name: "kind",
           type: "select",
           validate: requiredSelect,
-          options: [
-            { label: "Herkunft", value: "herkunft" },
-            { label: "Geschichte", value: "geschichte" },
-            { label: "Gebrauch", value: "gebrauch" },
-            { label: "Anekdote", value: "anekdote" },
-            { label: "Sonstiges", value: "sonstiges" },
-          ],
+          options: labelled(FACT_KINDS, FACT_KIND_LABEL),
         },
         // Rich text: the old origin text (`infoText`) moves here with its formatting.
         { name: "text", type: "richText", validate: requiredRichText },
@@ -177,15 +181,7 @@ export const Words: CollectionConfig = {
           description:
             "Quellen genau dieses Eintrags (Buch, Wörterbuch, Webseite). Die Seite nennt sie vor der Namensnennung.",
         }),
-        {
-          name: "contributorName",
-          type: "text",
-          maxLength: 40,
-          // Public credit under the entry, copied by an editor from the suggestion; not covered by the 90-day clean-up of
-          // suggestions (name it in the privacy policy). Hidden from MCP like the suggestion's own name.
-          access: { read: notOverMcp, update: notOverMcp },
-        },
-        { name: "contributorSuggestion", type: "relationship", relationTo: "suggestions" },
+        ...contributorFields,
       ],
     },
     {
@@ -202,19 +198,9 @@ export const Words: CollectionConfig = {
           // `word_id` (FK on delete set null): such an existing row stays saveable, only a new row is checked.
           validate: (async (value, options) => {
             const stock = text as AnyValidate; // keeps maxLength
-            const { siblingData, operation, id, req } = options as {
-              siblingData: { id?: string; word?: unknown };
-              operation?: string;
-              id?: number | string;
-              req: PayloadRequest;
-            };
+            const { siblingData } = options as { siblingData?: { word?: unknown } };
             if (value || siblingData?.word) return stock(value, options);
-            if (operation === "update" && id != null && siblingData?.id) {
-              const original = await req.payload
-                .findByID({ collection: "words", id, depth: 0, draft: true, req })
-                .catch(() => null);
-              if (original?.related?.some((r) => r.id === siblingData.id)) return true;
-            }
+            if (await isStoredRow("related", options)) return true;
             return "Wort verknüpfen oder Bezeichnung eintragen.";
           }) as AnyValidate,
           admin: { description: "Wird genutzt, wenn kein Wort verknüpft ist." },
@@ -222,23 +208,10 @@ export const Words: CollectionConfig = {
         {
           name: "relation",
           type: "select",
-          options: [
-            { label: "Gleich", value: "gleich" },
-            { label: "Gegenteil", value: "gegenteil" },
-            { label: "Verwandt", value: "verwandt" },
-            { label: "Redewendung", value: "redewendung" },
-          ],
+          options: labelled(RELATIONS, RELATION_LABEL),
         },
         { name: "note", type: "text", maxLength: 60 },
-        {
-          name: "contributorName",
-          type: "text",
-          maxLength: 40,
-          // Public credit under the entry, copied by an editor from the suggestion; not covered by the 90-day clean-up of
-          // suggestions (name it in the privacy policy). Hidden from MCP like the suggestion's own name.
-          access: { read: notOverMcp, update: notOverMcp },
-        },
-        { name: "contributorSuggestion", type: "relationship", relationTo: "suggestions" },
+        ...contributorFields,
       ],
     },
     {

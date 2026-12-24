@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import type { Payload } from "payload-app";
 
 import { getPayloadClient } from "@services/payload.ts";
 import { editKeyMatches } from "@services/payload/comments.ts";
@@ -44,11 +45,8 @@ const own =
     }
   };
 
-const applyChange = (
-  payload: Awaited<ReturnType<typeof getPayloadClient>>,
-  id: number,
-  data: Record<string, unknown>,
-) => payload.update({ collection: "comments", data, depth: 0, id });
+const applyChange = (payload: Payload, id: number, data: Record<string, unknown>) =>
+  payload.update({ collection: "comments", data, depth: 0, id });
 
 // Only a comment still waiting for review can be edited: after approval a new text would go live unreviewed.
 // A link in the new text still sends it back to review (the hook decides). Deleting stays possible once published.

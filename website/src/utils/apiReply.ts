@@ -77,9 +77,6 @@ export const parseSubmission = async <S extends $ZodType>(
     };
   }
 
-  const blocked = await captchaGate(
-    body,
-    requestIp(request.headers.get("x-forwarded-for"), clientAddress),
-  );
+  const blocked = await captchaGate(body, requestIp(request, clientAddress));
   return blocked ? { response: blocked } : { data: input.data };
 };

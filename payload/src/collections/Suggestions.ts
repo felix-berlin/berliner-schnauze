@@ -1,10 +1,4 @@
-import type {
-  CollectionAfterChangeHook,
-  CollectionConfig,
-  Field,
-  FieldHook,
-  Validate,
-} from "payload";
+import type { CollectionAfterChangeHook, CollectionConfig, Field, FieldHook } from "payload";
 
 import {
   ADDITIONAL_EXAMPLE_MAX,
@@ -29,9 +23,12 @@ import { relationship, select, text, textarea } from "payload/shared";
 
 import { authenticatedOnly, notOverMcp } from "../access";
 import { sourcesField } from "../fields/sources";
+import { FACT_KIND_LABEL, labelled, RELATION_LABEL } from "../fields/suggestionOptions";
 import { adoptSuggestion, refuseBulkAccept } from "../hooks/adoptSuggestion";
 import { lockedByWordValue, refuseWhenLocked, updateUnlocked } from "../hooks/suggestionLock";
+import { idOf } from "../lib/comments";
 import { notifyEditors } from "../lib/notifyEditors";
+import { type AnyValidate } from "../lib/requiredField";
 import { FACT_KINDS, RELATIONS } from "../lib/suggestionEnums";
 
 const TYPES = ["word", "example", "fact", "related"] as const;
@@ -40,19 +37,6 @@ const TYPE_LABEL: Record<(typeof TYPES)[number], string> = {
   fact: "Wissenswertes",
   related: "Verwandtes Wort",
   word: "Neues Wort",
-};
-const RELATION_LABEL: Record<(typeof RELATIONS)[number], string> = {
-  gegenteil: "Gegenteil",
-  gleich: "Gleich",
-  redewendung: "Redewendung",
-  verwandt: "Verwandt",
-};
-const FACT_KIND_LABEL: Record<(typeof FACT_KINDS)[number], string> = {
-  anekdote: "Anekdote",
-  gebrauch: "Gebrauch",
-  geschichte: "Geschichte",
-  herkunft: "Herkunft",
-  sonstiges: "Sonstiges",
 };
 // The stored value stays a free string at runtime (old rows), so the lookups take any string.
 const typeLabel = (type: string) => TYPE_LABEL[type as (typeof TYPES)[number]] ?? type;
@@ -73,7 +57,7 @@ const mailEditors: CollectionAfterChangeHook = async ({ doc, operation, req }) =
   if (operation !== "create") return doc;
   const type: string = doc.type ?? "word";
   if (type !== "word") {
-    const targetId = typeof doc.targetWord === "object" ? doc.targetWord?.id : doc.targetWord;
+    const targetId = idOf(doc.targetWord);
     const target = targetId
       ? await req.payload
           .findByID({
@@ -154,10 +138,6 @@ const titleValue: FieldHook = ({ siblingData }) => {
   return `${typeLabel(d.type ?? "")}: ${body.length > 60 ? `${body.slice(0, 59)}…` : body}`;
 };
 
-/** Payload's `Validate` generics differ per field type; the wrappers below only forward to the stock validator. */
-// oxlint-disable-next-line typescript/no-explicit-any
-type AnyValidate = Validate<any, any, any, any>;
-
 /** Required only for the given suggestion types: runs the stock validator with `required` switched per type. */
 const requiredFor =
   (types: string[], base: AnyValidate): AnyValidate =>
@@ -174,9 +154,6 @@ const limitFor =
     const max = limits[type];
     return requiredFor(types, base)(value, { ...options, ...(max ? { maxLength: max } : {}) });
   };
-
-const labelled = <K extends string>(keys: readonly K[], labels: Record<K, string>) =>
-  keys.map((value) => ({ value, label: labels[value] }));
 
 /** Only the "Neues Wort" type carries the "Mehr zum Wort" fields (old rows have no type: they are words). */
 const wordOnly = (data: { type?: string } | undefined) => ["word", undefined].includes(data?.type);

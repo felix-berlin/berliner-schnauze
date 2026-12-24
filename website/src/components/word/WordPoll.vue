@@ -318,13 +318,12 @@ import { trackEvent } from "@utils/analytics";
 import {
   ALL_STEPS,
   CHOICES,
-  NOT_BERLIN,
   QUESTIONS,
-  profilePatch,
   progressSegments,
   type ProfileStep,
 } from "@utils/wordFeedbackView";
 import { useOnline } from "@vueuse/core";
+import { NOT_BERLIN, profileRules } from "payload-app/word-feedback";
 import { AREA_LOCALITIES, AREA_NAMES, LOCALITY_NAMES } from "payload-app/word-feedback";
 import CircleAlert from "virtual:icons/lucide/circle-alert";
 import Trash2 from "virtual:icons/lucide/trash-2";
@@ -537,7 +536,7 @@ const answer = async (key: ProfileStep, value: string | null) => {
   try {
     const dropsHalf = key === "area" && NOT_BERLIN.has(value ?? "");
     const hadLocality = answers.value.locality || $profile.get().locality;
-    const patch = profilePatch(key, value, {
+    const patch = profileRules.patch(key, value, {
       area: answers.value.area,
       hadLocality,
     }) as Parameters<typeof sendFeedback>[1];

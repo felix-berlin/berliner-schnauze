@@ -1,4 +1,3 @@
-import type { PostgresAdapter } from "@payloadcms/db-postgres";
 import type { BasePayload } from "payload";
 
 import { sql } from "@payloadcms/db-postgres/drizzle";
@@ -17,7 +16,7 @@ import {
   type UsageCounts,
   type WordRef,
 } from "./homeStats";
-import { inList } from "./requestDb";
+import { inList, queryRows } from "./requestDb";
 import { PUBLISHED_WORD } from "./statsQueries";
 import { AREA_NAMES, AREAS, MIN_GROUP, type Age, type Area, type Usage } from "./wordFeedback";
 import { trending } from "./wordStats";
@@ -63,9 +62,6 @@ const DAYS = 7;
 
 const emptyCounts = (): UsageCounts => ({ say: 0, know: 0, never: 0 });
 
-const query = async <R>(payload: BasePayload, q: ReturnType<typeof sql>) =>
-  (await (payload.db as unknown as PostgresAdapter).drizzle.execute(q)).rows as R[];
-
 // A word's meaning as the site shows it: its translations joined with ", " (needs the word aliased as w).
 const MEANING = sql`(select string_agg(t.translation, ', ' order by t._order) from words_translations t
   where t._parent_id = w.id and coalesce(t.translation, '') <> '')`;
@@ -76,11 +72,11 @@ const VOTES = sql`word_feedback f join words w on w.id = f.word_id and ${PUBLISH
 
 const loadDistricts = async (payload: BasePayload): Promise<District[]> => {
   const [usage, perWord] = await Promise.all([
-    query<{ area: string; usage: Usage; n: string }>(
+    queryRows<{ area: string; usage: Usage; n: string }>(
       payload,
       sql`select f.area, f.usage, count(*) as n from ${VOTES} and f.area is not null group by f.area, f.usage`,
     ),
-    query<{
+    queryRows<{
       area: string;
       word_id: number;
       slug: string;
@@ -134,7 +130,7 @@ const loadDistricts = async (payload: BasePayload): Promise<District[]> => {
 
 const loadAgeLists = async (payload: BasePayload): Promise<HomeStats["ageLists"]> => {
   // MIN_WORD_VOTES counts the votes that carry an age (the base of the profile).
-  const rows = await query<{
+  const rows = await queryRows<{
     word_id: number;
     slug: string;
     berlinerisch: string;
@@ -208,7 +204,7 @@ const toCard = (card: {
 
 /** A published word picked by day (stable for 24 h, no per-request randomness), as a card without statistics. */
 const poolCard = async (payload: BasePayload, day: string): Promise<BonCard | null> => {
-  const [row] = await query<{ word: string; slug: string; meaning: string | null }>(
+  const [row] = await queryRows<{ word: string; slug: string; meaning: string | null }>(
     payload,
     sql`select w.berlinerisch as word, w.slug, ${MEANING} as meaning from words w
         where ${PUBLISHED_WORD} and w.slug is not null
@@ -229,7 +225,7 @@ const loadBon = async (payload: BasePayload): Promise<HomeStats["bon"]> => {
   const end = dayStart(addDays(today, 1)).toISOString();
   const todayStart = dayStart(today).toISOString();
   const weekStart = dayStart(addDays(today, 1 - DAYS)).toISOString();
-  const rounds = await query<{ n: string }>(
+  const rounds = await queryRows<{ n: string }>(
     payload,
     sql`select count(*) as n from bon_games where status = 'finished'
         and finished_at >= ${todayStart}::timestamptz and finished_at < ${end}::timestamptz`,
@@ -237,7 +233,7 @@ const loadBon = async (payload: BasePayload): Promise<HomeStats["bon"]> => {
   // TODO(startseite): "most wrongly answered" read as the highest wrong count (share breaks ties); confirm.
   // Real cards carry the word's slug (bonPool); slug and meaning come from the published word only.
   const hardest = async (since: string) => {
-    const [row] = await query<{
+    const [row] = await queryRows<{
       word: string;
       is_real: boolean;
       wrong: string;
@@ -292,12 +288,12 @@ const loadTrending = async (
   const ids = [...new Set([...viewed, ...rising].map((r) => r.word))];
   if (!ids.length) return { popular: [], rising: [] };
   const [refs, usage] = await Promise.all([
-    query<{ id: number; slug: string; berlinerisch: string; meaning: string | null }>(
+    queryRows<{ id: number; slug: string; berlinerisch: string; meaning: string | null }>(
       payload,
       sql`select w.id, w.slug, w.berlinerisch, ${MEANING} as meaning
           from words w where ${PUBLISHED_WORD} and w.id in (${inList(ids)})`,
     ),
-    query<{ word_id: number; usage: Usage; n: string }>(
+    queryRows<{ word_id: number; usage: Usage; n: string }>(
       payload,
       sql`select word_id, usage, count(*) as n from word_feedback
           where usage is not null and word_id in (${inList(ids)}) group by word_id, usage`,
@@ -338,15 +334,4 @@ const loadTrending = async (
 export const loadHourlyStats = async (payload: BasePayload): Promise<HourlyStats> => {
   const [{ popular, rising }, bon] = await Promise.all([loadTrending(payload), loadBon(payload)]);
   return { popular, rising, bon };
-};
-
-export const loadHomeStats = async (payload: BasePayload): Promise<HomeStats> => {
-  const [daily, hourly] = await Promise.all([loadDailyStats(payload), loadHourlyStats(payload)]);
-  return {
-    districts: daily.districts,
-    ageLists: daily.ageLists,
-    popular: hourly.popular,
-    rising: hourly.rising,
-    bon: hourly.bon,
-  };
 };
