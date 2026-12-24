@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { node, state, text } from "../helpers/lexical";
+
 const { getPayload, find, findByID } = vi.hoisted(() => ({
   find: vi.fn(),
   findByID: vi.fn(),
@@ -13,36 +15,16 @@ vi.mock("astro:env/server", () => ({
 }));
 vi.mock("astro:env/client", () => ({ SHOW_TEST_DATA: false }));
 
-const text = (value: string) => ({
-  detail: 0,
-  format: 0,
-  mode: "normal",
-  style: "",
-  text: value,
-  type: "text",
-  version: 1,
-});
-const node = (type: string, children: unknown[] = [], extra = {}) => ({
-  children,
-  direction: "ltr",
-  format: "",
-  indent: 0,
-  type,
-  version: 1,
-  ...extra,
-});
-const content = {
-  root: node("root", [
-    node("paragraph", [text("Kurz gesagt.")]),
-    { type: "horizontalrule", version: 1 },
-    node("heading", [text("Suche")], { tag: "h2" }),
-    node("list", [node("listitem", [text("schneller")], { value: 1 })], {
-      listType: "bullet",
-      start: 1,
-      tag: "ul",
-    }),
-  ]),
-};
+const content = state(
+  node("paragraph", [text("Kurz gesagt.")]),
+  { type: "horizontalrule", version: 1 },
+  node("heading", [text("Suche")], { tag: "h2" }),
+  node("list", [node("listitem", [text("schneller")], { value: 1 })], {
+    listType: "bullet",
+    start: 1,
+    tag: "ul",
+  }),
+);
 const doc = (version: string, extra = {}) => ({
   content,
   description: "Kleinkram.",

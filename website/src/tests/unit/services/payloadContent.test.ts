@@ -2,6 +2,8 @@ import type { Post } from "payload-app";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { node, state, text } from "../helpers/lexical";
+
 const { getPayload, find } = vi.hoisted(() => ({
   find: vi.fn(),
   getPayload: vi.fn(),
@@ -10,32 +12,8 @@ vi.mock("payload-app", () => ({ config: Promise.resolve({}), getPayload }));
 vi.mock("astro:env/server", () => ({ PAYLOAD_SERVER_URL: "https://cms.example" }));
 vi.mock("astro:env/client", () => ({ SHOW_TEST_DATA: false }));
 
-const text = (value: string, format = 0) => ({
-  detail: 0,
-  format,
-  mode: "normal",
-  style: "",
-  text: value,
-  type: "text",
-  version: 1,
-});
-const para = (...children: unknown[]) => ({
-  children,
-  direction: "ltr",
-  format: "",
-  indent: 0,
-  textFormat: 0,
-  type: "paragraph",
-  version: 1,
-});
-const quote = (...children: unknown[]) => ({
-  children,
-  direction: "ltr",
-  format: "",
-  indent: 0,
-  type: "quote",
-  version: 1,
-});
+const para = (...children: unknown[]) => node("paragraph", children, { textFormat: 0 });
+const quote = (...children: unknown[]) => node("quote", children);
 const upload = (value: unknown) => ({
   fields: null,
   format: "",
@@ -45,9 +23,7 @@ const upload = (value: unknown) => ({
   version: 3,
 });
 type PostContent = NonNullable<Post["content"]>;
-const state = (...children: PostContent["root"]["children"]): PostContent => ({
-  root: { children, direction: "ltr", format: "", indent: 0, type: "root", version: 1 },
-});
+const postContent = (...children: unknown[]) => state(...children) as PostContent;
 const img = {
   alt: "Ein Bild",
   height: 900,
@@ -67,7 +43,7 @@ describe("toPostBlocks", () => {
   it("makes one html block per node and each image a media block", async () => {
     const { toPostBlocks } = await import("@services/payload/posts.ts");
     const blocks = toPostBlocks(
-      state(para(text("eins")), upload(img), para(text("zwei")), quote(text("Zitat", 1))),
+      postContent(para(text("eins")), upload(img), para(text("zwei")), quote(text("Zitat", 1))),
     );
     expect(blocks).toEqual([
       "<p>eins</p>",
@@ -79,27 +55,28 @@ describe("toPostBlocks", () => {
 
   it("keeps consecutive nodes as separate blocks (one margin note per paragraph)", async () => {
     const { toPostBlocks } = await import("@services/payload/posts.ts");
-    expect(toPostBlocks(state(para(text("a")), para(text("b"))))).toEqual(["<p>a</p>", "<p>b</p>"]);
+    expect(toPostBlocks(postContent(para(text("a")), para(text("b"))))).toEqual([
+      "<p>a</p>",
+      "<p>b</p>",
+    ]);
   });
 
   it("drops uploads that are not populated images", async () => {
     const { toPostBlocks } = await import("@services/payload/posts.ts");
-    expect(toPostBlocks(state(upload(7), upload({ ...img, mimeType: "audio/mpeg" })))).toEqual([]);
+    expect(
+      toPostBlocks(postContent(upload(7), upload({ ...img, mimeType: "audio/mpeg" }))),
+    ).toEqual([]);
   });
 
   it("decorates links per node: affiliate label and word links (magazin SPEC F)", async () => {
     const { toPostBlocks } = await import("@services/payload/posts.ts");
-    const link = (url: string, sponsored: boolean, label: string) => ({
-      children: [text(label)],
-      direction: "ltr",
-      fields: { linkType: "custom", newTab: false, sponsored, url },
-      format: "",
-      indent: 0,
-      type: "link",
-      version: 3,
-    });
+    const link = (url: string, sponsored: boolean, label: string) =>
+      node("link", [text(label)], {
+        fields: { linkType: "custom", newTab: false, sponsored, url },
+        version: 3,
+      });
     const [block] = toPostBlocks(
-      state(para(link("https://amzn.to/1", true, "Buch"), link("/wort/kiez", false, "Kiez"))),
+      postContent(para(link("https://amzn.to/1", true, "Buch"), link("/wort/kiez", false, "Kiez"))),
     );
     expect(block).toContain(
       'rel="sponsored nofollow" target="_blank" aria-describedby="anzeige">Buch<svg',
@@ -131,7 +108,7 @@ describe("readingTime", () => {
 
 describe("fetchAllPosts", () => {
   const post = {
-    content: state(para(text("Wort ".repeat(450)))),
+    content: postContent(para(text("Wort ".repeat(450)))),
     contentModifiedAt: "2026-02-03T04:05:06.000Z",
     excerpt: "Kurz & gut",
     featuredImage: { alt: "Titel", id: 9, url: "/api/media/file/titel.png" },
@@ -193,7 +170,7 @@ describe("fetchDraftPost", () => {
       .fn()
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({
-        content: state(para(text("Hallo"))),
+        content: postContent(para(text("Hallo"))),
         id: 5,
         publishedAt: "2025-05-01T08:00:00.000Z",
         slug: "entwurf",
@@ -271,7 +248,7 @@ describe("fetchPageBySlug", () => {
     find.mockResolvedValue({
       docs: [
         {
-          content: state(para(text("Anschrift"))),
+          content: postContent(para(text("Anschrift"))),
           id: 1,
           meta: { noindex: true, title: "Impressum" },
           slug: "impressum",
@@ -293,7 +270,7 @@ describe("fetchPageBySlug", () => {
 
   it("gives the image an absolute url, and none when the media is not populated", async () => {
     const { fetchPageBySlug } = await import("@services/payload/pages.ts");
-    const page = (image: unknown) => ({ docs: [{ content: state(), id: 1, image }] });
+    const page = (image: unknown) => ({ docs: [{ content: postContent(), id: 1, image }] });
     find.mockResolvedValue(page({ id: 2, url: "/api/media/file/a.png" }));
     expect((await fetchPageBySlug("impressum"))?.image?.url).toMatch(/^https?:\/\/.+a\.png$/);
     find.mockResolvedValue(page(2));
