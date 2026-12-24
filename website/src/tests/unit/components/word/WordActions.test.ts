@@ -79,6 +79,20 @@ const openMenu = async (w: Wrapper) => {
 };
 const clipboard = (writeText: () => Promise<void>) =>
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+const denyClipboard = () =>
+  clipboard(() => Promise.reject(new DOMException("denied", "NotAllowedError")));
+const setShare = (value: unknown) =>
+  Object.defineProperty(navigator, "share", { configurable: true, value });
+const teilen = (w: Wrapper) =>
+  w
+    .findAll("button")
+    .find((b) => b.text() === "Teilen")!
+    .trigger("click");
+const openCite = async (w: Wrapper) => {
+  await openMenu(w);
+  await items(w)[2]!.trigger("click");
+  await flushPromises();
+};
 const state = (like: number, mine: "like" | "dislike" | null = null, dislike = 3) =>
   ({ mine: { reaction: mine }, totals: { dislike, like } }) as never;
 
@@ -253,7 +267,7 @@ describe("WordActions menu", () => {
   });
 
   it("selects the text and says so when the clipboard is denied", async () => {
-    clipboard(() => Promise.reject(new DOMException("denied", "NotAllowedError")));
+    denyClipboard();
     wrapper = await mountIt();
     await openMenu(wrapper);
     await items(wrapper)[0]!.trigger("click");
@@ -285,11 +299,6 @@ describe("WordActions menu", () => {
 });
 
 describe("WordActions citing", () => {
-  const openCite = async (w: Wrapper) => {
-    await openMenu(w);
-    await items(w)[2]!.trigger("click");
-    await flushPromises();
-  };
   const tabs = (w: Wrapper) => w.findAll('[role="tab"]');
   const text = (w: Wrapper) => w.get('[role="region"] code').text();
 
@@ -377,7 +386,7 @@ describe("WordActions citing", () => {
   });
 
   it("selects the citation and says so when the clipboard is denied", async () => {
-    clipboard(() => Promise.reject(new DOMException("denied", "NotAllowedError")));
+    denyClipboard();
     wrapper = await mountIt();
     await openCite(wrapper);
     const copy = wrapper.findAll("button").find((b) => b.text() === "Kopieren")!;
@@ -408,31 +417,22 @@ describe("WordActions citing", () => {
 describe("WordActions share", () => {
   it("uses navigator.share with title and url", async () => {
     const share = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "share", { configurable: true, value: share });
+    setShare(share);
     const writeText = vi.fn();
     clipboard(writeText);
     wrapper = await mountIt();
-    await wrapper
-      .findAll("button")
-      .find((b) => b.text() === "Teilen")!
-      .trigger("click");
+    await teilen(wrapper);
     await flushPromises();
     expect(share).toHaveBeenCalledWith({ title: "Testwort", url: URL_ });
     expect(writeText).not.toHaveBeenCalled();
   });
 
   it("a dismissed share sheet is silent", async () => {
-    Object.defineProperty(navigator, "share", {
-      configurable: true,
-      value: vi.fn().mockRejectedValue(new DOMException("closed", "AbortError")),
-    });
+    setShare(vi.fn().mockRejectedValue(new DOMException("closed", "AbortError")));
     const writeText = vi.fn();
     clipboard(writeText);
     wrapper = await mountIt();
-    await wrapper
-      .findAll("button")
-      .find((b) => b.text() === "Teilen")!
-      .trigger("click");
+    await teilen(wrapper);
     await flushPromises();
     expect(writeText).not.toHaveBeenCalled();
     expect(live().textContent).toBe("");
@@ -442,10 +442,7 @@ describe("WordActions share", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     clipboard(writeText);
     wrapper = await mountIt();
-    await wrapper
-      .findAll("button")
-      .find((b) => b.text() === "Teilen")!
-      .trigger("click");
+    await teilen(wrapper);
     await flushPromises();
     expect(writeText).toHaveBeenCalledWith(URL_);
     expect(live().textContent).toBe("Link kopiert");
@@ -473,12 +470,9 @@ describe("WordActions share", () => {
   });
 
   it("denied clipboard: opens the menu and really marks the link before saying so", async () => {
-    clipboard(() => Promise.reject(new DOMException("denied", "NotAllowedError")));
+    denyClipboard();
     wrapper = await mountIt();
-    await wrapper
-      .findAll("button")
-      .find((b) => b.text() === "Teilen")!
-      .trigger("click");
+    await teilen(wrapper);
     await flushPromises();
     expect(wrapper.find('[role="menu"]').exists()).toBe(true);
     expect(window.getSelection()!.toString()).toBe("berliner-schnauze.wtf/wort/testwort");
@@ -503,7 +497,7 @@ describe("WordActions share", () => {
   });
 
   it("never says Markiert when there is nothing to mark", async () => {
-    clipboard(() => Promise.reject(new DOMException("denied", "NotAllowedError")));
+    denyClipboard();
     wrapper = await mountIt();
     window.getSelection()!.removeAllRanges();
     await openMenu(wrapper);
@@ -518,10 +512,7 @@ describe("WordActions share", () => {
   it("clears the Teilen timer on unmount", async () => {
     clipboard(vi.fn().mockResolvedValue(undefined));
     wrapper = await mountIt();
-    await wrapper
-      .findAll("button")
-      .find((b) => b.text() === "Teilen")!
-      .trigger("click");
+    await teilen(wrapper);
     await flushPromises();
     wrapper.unmount();
     wrapper = undefined;
@@ -591,12 +582,6 @@ describe("WordActions lifecycle", () => {
   ) =>
     add.mock.calls.filter(([type]) => type === "keydown").length -
     remove.mock.calls.filter(([type]) => type === "keydown").length;
-
-  const openCite = async (w: Wrapper) => {
-    await openMenu(w);
-    await items(w)[2]!.trigger("click");
-    await flushPromises();
-  };
 
   it("holds the Esc listener only while the citing panel is open, across cycles and unmount", async () => {
     const add = vi.spyOn(document, "addEventListener");
@@ -675,14 +660,6 @@ describe("WordActions sidebar buttons (wortseite-v22 SPEC §9.4)", () => {
 });
 
 describe("WordActions telemetry (trending lists, Matomo)", () => {
-  const teilen = (w: Wrapper) =>
-    w
-      .findAll("button")
-      .find((b) => b.text() === "Teilen")!
-      .trigger("click");
-  const setShare = (value: unknown) =>
-    Object.defineProperty(navigator, "share", { configurable: true, value });
-
   it("a finished share reports the share pulse and the Matomo event", async () => {
     setShare(vi.fn().mockResolvedValue(undefined));
     wrapper = await mountIt();
@@ -738,7 +715,7 @@ describe("WordActions telemetry (trending lists, Matomo)", () => {
   });
 
   it("a denied clipboard reports nothing", async () => {
-    clipboard(() => Promise.reject(new DOMException("denied", "NotAllowedError")));
+    denyClipboard();
     wrapper = await mountIt();
     await openMenu(wrapper);
     await items(wrapper)[0]!.trigger("click");
@@ -763,16 +740,8 @@ describe("WordActions telemetry (trending lists, Matomo)", () => {
 });
 
 describe("WordActions coverage gaps", () => {
-  const teilen = (w: Wrapper) =>
-    w
-      .findAll("button")
-      .find((b) => b.text() === "Teilen")!
-      .trigger("click");
-  const setShare = (fn: unknown) =>
-    Object.defineProperty(navigator, "share", { configurable: true, value: fn });
-
   it("marks the word text when the clipboard is denied for Wort kopieren, without a meaning too", async () => {
-    clipboard(() => Promise.reject(new DOMException("denied", "NotAllowedError")));
+    denyClipboard();
     wrapper = await mountIt({ meaning: undefined });
     await openMenu(wrapper);
     await items(wrapper)[1]!.trigger("click");
@@ -898,7 +867,7 @@ describe("WordActions sidebar buttons (desktop)", () => {
 
   it("a disabled sidebar button does nothing", async () => {
     const share = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "share", { configurable: true, value: share });
+    setShare(share);
     wrapper = await mountIt();
     const { share: button } = sidebar();
     button.setAttribute("aria-disabled", "true");
@@ -908,7 +877,7 @@ describe("WordActions sidebar buttons (desktop)", () => {
   });
 
   it("shows a denied clipboard on the pressed button, reports it and opens no menu", async () => {
-    clipboard(() => Promise.reject(new DOMException("denied", "NotAllowedError")));
+    denyClipboard();
     wrapper = await mountIt();
     const { share } = sidebar();
     share.click();
