@@ -63,6 +63,7 @@ import * as migration_20261222_010718_company_support_page from './20261222_0107
 import * as migration_20261222_030149_page_image from './20261222_030149_page_image';
 import * as migration_20261222_132942_mcp_bulk_tools from './20261222_132942_mcp_bulk_tools';
 import * as migration_20261222_141101_anki_v1 from './20261222_141101_anki_v1';
+import * as migration_20261224_031552_mcp_text_tools from './20261224_031552_mcp_text_tools';
 import * as migration_20261224_120000_drop_donation_highlights from './20261224_120000_drop_donation_highlights';
 
 export const migrations = [
@@ -390,6 +391,11 @@ export const migrations = [
     up: migration_20261222_141101_anki_v1.up,
     down: migration_20261222_141101_anki_v1.down,
     name: '20261222_141101_anki_v1',
+  },
+  {
+    up: migration_20261224_031552_mcp_text_tools.up,
+    down: migration_20261224_031552_mcp_text_tools.down,
+    name: '20261224_031552_mcp_text_tools',
   },
   {
     up: migration_20261224_120000_drop_donation_highlights.up,

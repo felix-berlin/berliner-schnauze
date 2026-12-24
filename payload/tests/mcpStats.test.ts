@@ -102,7 +102,16 @@ describe("getStats tool", () => {
   it("answers the bon section for a range", async () => {
     const out = await run({ section: "bon", from: range.from, to: range.to });
     expect(out.range).toEqual(range);
-    expect((out.bon as { games: unknown }).games).toEqual({ finished: 2, playing: 2 });
+    expect(out.bon).toMatchObject({ games: { finished: 2, playing: 2 }, wordsTotal: 2 });
+  });
+
+  it("lists only the 50 hardest words and counts all", async () => {
+    const at = "2018-07-15T10:00:00.000Z";
+    const many = Array.from({ length: 60 }, (_, i) => cards(`Wort ${i}`, true, 10, 5)).flat();
+    await game(7, { status: "finished", finishedAt: at, createdAt: at, cards: many });
+    const out = await run({ section: "bon", from: "2018-07-01", to: "2018-07-31" });
+    const bon = out.bon as { words: unknown[]; wordsTotal: number };
+    expect([bon.words.length, bon.wordsTotal]).toEqual([50, 60]);
   });
 
   it("answers the overview with the admin stats totals", async () => {

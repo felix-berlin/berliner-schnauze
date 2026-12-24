@@ -9,6 +9,7 @@ import { mergeWordsTool } from "./lib/mcpMergeWords";
 import { addPostImagesTool } from "./lib/mcpPostImages";
 import { MCP_GLOBAL_LABELS, MCP_GLOBALS, mcpDocTools } from "./lib/mcpPublish";
 import { createRedirectsBulkTool } from "./lib/mcpRedirects";
+import { replaceTextTool } from "./lib/mcpReplaceText";
 import { shortAnswer } from "./lib/mcpResult";
 import { getStatsTool } from "./lib/mcpStats";
 import { updateWordsBulkTool } from "./lib/mcpWords";
@@ -37,14 +38,14 @@ const toolsOffByDefault = (fields: Field[]): Field[] => {
 };
 
 const draft = (what: string) =>
-  `${what}. Schreiben nur als Entwurf: immer "draft": true, nie "_status": "published"; live geht es erst mit publishDocs nach Freigabe. Bei find immer \`select\` setzen.`;
+  `${what}. Schreiben nur als Entwurf: immer "draft": true, nie "_status": "published"; live geht es erst mit publishDocs nach Freigabe. Bei find immer \`select\` setzen, und "draft": true, um offene Entwürfe zu sehen (sonst kommt die Live-Version).`;
 const read = (what: string) => `${what}. Bei find immer \`select\` setzen.`;
 
 /**
  * MCP endpoint (`/api/mcp`) so Claude can read the site's content, inbox, BON games and media, and edit content as
  * drafts. Auth is a per-user API key made in the admin; the tools run with that user's access. No delete, no users/BON
  * players, media read only (uploads stay in the admin); personal fields are hidden by `notOverMcp` field access.
- * Plugin writes stay drafts (hooks/mcpDraftOnly), and so does addPostImages; only the tools in lib/mcpPublish.ts,
+ * Plugin writes stay drafts (hooks/mcpDraftOnly), and so do addPostImages and replaceText; only the tools in lib/mcpPublish.ts,
  * lib/mcpRedirects.ts and lib/mcpMergeWords.ts and the plugin's createRedirects change what is live.
  */
 export const mcp = mcpPlugin({
@@ -60,6 +61,7 @@ export const mcp = mcpPlugin({
       ...mcpDocTools,
       getStatsTool,
       addPostImagesTool,
+      replaceTextTool,
       writeChangelogTool,
       readChangelogTool,
       createRedirectsBulkTool,
@@ -81,7 +83,7 @@ export const mcp = mcpPlugin({
       enabled: { find: true, create: true, update: true },
       overrideResponse: shortAnswer,
       description:
-        "Berliner Wörter (Entwürfe und veröffentlicht). Abgeleitete Felder (derived) berechnet das CMS beim Speichern. Wörter sind groß (Rich Text, derived): bei find immer `select` setzen, z. B. { slug: true, berlinerisch: true }.",
+        'Berliner Wörter (Entwürfe und veröffentlicht). Abgeleitete Felder (derived) berechnet das CMS beim Speichern. Wörter sind groß (Rich Text, derived): bei find immer `select` setzen, z. B. { slug: true, berlinerisch: true }, und "draft": true, um offene Entwürfe zu sehen. Schreiben nur als Entwurf: immer "draft": true, nie "_status": "published".',
     },
     suggestions: {
       // No create: the site's form makes suggestions, and every create mails the editors.
@@ -89,13 +91,15 @@ export const mcp = mcpPlugin({
       overrideResponse: shortAnswer,
       // userName/userMail of the sender never reach the model: field access in collections/Suggestions.ts.
       description:
-        "Wortvorschläge aus dem Formular. status: new | accepted | rejected; type: word | example | fact | related (bei example, fact und related ist targetWord das betroffene Wort, nie `word`: das sperrt den Vorschlag); word verweist auf das daraus entstandene Wort; sources (bei word und fact): Belege des Absenders als Liste aus { text, url } (höchstens 3, mindestens text oder url, url nur http/https), setzen oder ändern ersetzt die ganze Liste; beim Übernehmen kommen sie in das neue Wort bzw. den Fakt. lockedByWord=true heißt: Wort ist veröffentlicht, der Vorschlag lässt sich nicht ändern (erst das Wort zurück in den Entwurf setzen). Bei find `select` setzen, z. B. { word: true, status: true }.",
+        "Wortvorschläge aus dem Formular. status: new | accepted | rejected (accepted setzt nur der Admin, über MCP wird es abgelehnt); type: word | example | fact | related (bei example, fact und related ist targetWord das betroffene Wort, nie `word`: das sperrt den Vorschlag); word verweist auf das daraus entstandene Wort; sources (bei word und fact): Belege des Absenders als Liste aus { text, url } (höchstens 3, mindestens text oder url, url nur http/https), setzen oder ändern ersetzt die ganze Liste; beim Übernehmen kommen sie in das neue Wort bzw. den Fakt. lockedByWord=true heißt: Wort ist veröffentlicht, der Vorschlag lässt sich nicht ändern (erst das Wort zurück in den Entwurf setzen). Bei find `select` setzen, z. B. { word: true, status: true }.",
     },
     // Content with drafts: MCP writes only drafts (hooks/mcpDraftOnly); publishDocs makes them live after approval.
     posts: {
       enabled: { find: true, create: true, update: true },
       overrideResponse: shortAnswer,
-      description: draft("Magazin-Artikel"),
+      description: draft(
+        "Magazin-Artikel. publishedAt (Datum auf der Seite und Reihenfolge im Magazin) selbst setzen, das CMS füllt es nicht. Einzelne Textstellen ändern mit replaceText, Bilder mit addPostImages",
+      ),
     },
     // No plugin create: new entries come from writeChangelog (Markdown in, no hand-built Lexical).
     changelogs: {
@@ -119,7 +123,7 @@ export const mcp = mcpPlugin({
       enabled: { find: true, update: true },
       overrideResponse: shortAnswer,
       description: draft(
-        "Rechtliche Seiten (Impressum, Datenschutz); Änderungen besonders sorgfältig",
+        "Rechtliche Seiten (Impressum, Datenschutz); Änderungen besonders sorgfältig, einzelne Textstellen mit replaceText",
       ),
     },
     // Create only (no update, no delete). No drafts: a new redirect is live at once, so the hook refuses external targets.
@@ -132,6 +136,7 @@ export const mcp = mcpPlugin({
     // authorName/authorTag/editKeyHash are hidden from MCP (field access in collections/Comments.ts).
     comments: {
       enabled: { find: true },
+      overrideResponse: shortAnswer,
       description: read(
         "Jeschichten (Kommentare) zu Wörtern, ohne Autorendaten; status: published | pending | hidden | removed | deleted",
       ),
@@ -147,6 +152,7 @@ export const mcp = mcpPlugin({
     // Read only: the MCP cannot upload files, so media are uploaded in the admin and placed with addPostImages.
     media: {
       enabled: { find: true },
+      overrideResponse: shortAnswer,
       description: read(
         'Medien (Bilder, Audio) mit id, filename, alt, caption, mimeType, width, height. Neueste zuerst: sort "-createdAt", z. B. select { filename: true, alt: true }',
       ),
@@ -166,7 +172,7 @@ export const mcp = mcpPlugin({
       {
         enabled: { find: true, update: true },
         overrideResponse: shortAnswer,
-        description: `Texte: ${MCP_GLOBAL_LABELS[slug]}. Ändern nur als Entwurf: Felder direkt als Argumente, immer "draft": true, nie "_status": "published"; live mit publishGlobal nach Freigabe.`,
+        description: `Texte: ${MCP_GLOBAL_LABELS[slug]}. Ändern nur als Entwurf: Felder direkt als Argumente, immer "draft": true, nie "_status": "published"; live mit publishGlobal nach Freigabe. Zeigt die Live-Version; den offenen Entwurf liest readGlobalDraft.`,
       },
     ]),
   ),

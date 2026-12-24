@@ -1274,13 +1274,21 @@ export interface PayloadMcpApiKey {
      */
     publishGlobal?: boolean | null;
     /**
-     * Statistik (nur lesen): overview = Summen und Top-Listen wie /admin/stats; trending = Trends der letzten 7 Tage; feedback = Wörter mit den meisten Umfrage-Antworten (sagt man/sagt man nicht, nach Ost/West, Bezirk, Alter); bon = BON-Spiele: Anzahl, Punkte, und pro Wort Trefferquote (schwerste zuerst). from/to als YYYY-MM-DD, ohne: letzte 30 Tage (trending und feedback ignorieren den Zeitraum und geben keinen range aus; nur eine Grenze: die andere wird aus 30 Tagen bzw. heute ergänzt).
+     * Liest den neuesten Stand eines Globals mit offenem Entwurf (nur lesen): genau das, was publishGlobal veröffentlichen würde. _status "draft" = Entwurf ausstehend, "published" = keiner. Die find-Tools der Globals zeigen immer die Live-Version; deshalb vor dem Ändern einer Liste und vor publishGlobal hiermit lesen.
+     */
+    readGlobalDraft?: boolean | null;
+    /**
+     * Statistik (nur lesen): overview = Summen und Top-Listen wie /admin/stats; trending = Trends der letzten 7 Tage; feedback = Wörter mit den meisten Umfrage-Antworten (sagt man/sagt man nicht, nach Ost/West, Bezirk, Alter); bon = BON-Spiele: Anzahl, Punkte, und pro Wort Trefferquote (die 50 schwersten, wordsTotal = alle). from/to als YYYY-MM-DD, ohne: letzte 30 Tage (trending und feedback ignorieren den Zeitraum und geben keinen range aus; nur eine Grenze: die andere wird aus 30 Tagen bzw. heute ergänzt).
      */
     getStats?: boolean | null;
     /**
      * Bilder in einen Magazin-Artikel setzen, nur als Entwurf (live erst mit publishDocs nach Freigabe). featuredImage = Medien-id des Titelbilds; images = [{ mediaId, after }]: das Bild kommt als eigener Block direkt nach dem einen Block (Absatz, Liste, Überschrift, Zitat), dessen Text `after` wörtlich enthält (Groß-/Kleinschreibung zählt; genau ein Treffer, sonst Fehler, und es wird nichts geschrieben). Medien-ids mit findMedia. Der übrige Inhalt bleibt unverändert, nichts muss neu geschickt werden.
      */
     addPostImages?: boolean | null;
+    /**
+     * Einzelne Textstellen im Inhalt (content) eines Magazin-Artikels (posts) oder einer Seite (pages) ändern, nur als Entwurf (live erst mit publishDocs nach Freigabe). replacements = [{ find, replace }], höchstens 20, der Reihe nach: find ist der wörtliche Text (Groß-/Kleinschreibung zählt), der im neuesten Entwurf genau einmal vorkommen muss, sonst Fehler, und es wird nichts geschrieben. find darf nicht über eine Formatierung (fett, kursiv) oder einen Link hinweggehen. Formatierung und übriger Inhalt bleiben, nichts muss neu geschickt werden. Für neue Absätze ungeeignet.
+     */
+    replaceText?: boolean | null;
     /**
      * Nutzer-Changelog („Was ist neu?“) als Entwurf anlegen oder überarbeiten, Text als Markdown (Überschriften ##, Absätze, Listen, **fett**, Links, Trennlinien ---). Gibt es die version schon, wird ihr neuester Entwurf komplett ersetzt (alle Felder mitschicken); die Live-Fassung bleibt, bis publishDocs (collection changelogs) nach Freigabe läuft. releaseDate als JJJJ-MM-TT. Liegt die version im Papierkorb, erst restoreDocs.
      */
@@ -2146,8 +2154,10 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         trashDocs?: T;
         restoreDocs?: T;
         publishGlobal?: T;
+        readGlobalDraft?: T;
         getStats?: T;
         addPostImages?: T;
+        replaceText?: T;
         writeChangelog?: T;
         readChangelog?: T;
         createRedirectsBulk?: T;

@@ -121,7 +121,13 @@ const sections = {
       return rest;
     },
   },
-  bon: { ranged: true, run: bonStats },
+  bon: {
+    ranged: true,
+    run: async (payload, range) => {
+      const { words, ...rest } = await bonStats(payload, range);
+      return { ...rest, wordsTotal: words.length, words: words.slice(0, 50) };
+    },
+  },
   trending: {
     ranged: false,
     run: async (payload) => {
@@ -162,7 +168,7 @@ const sections = {
 export const getStatsTool = {
   name: "getStats",
   description:
-    "Statistik (nur lesen): overview = Summen und Top-Listen wie /admin/stats; trending = Trends der letzten 7 Tage; feedback = Wörter mit den meisten Umfrage-Antworten (sagt man/sagt man nicht, nach Ost/West, Bezirk, Alter); bon = BON-Spiele: Anzahl, Punkte, und pro Wort Trefferquote (schwerste zuerst). from/to als YYYY-MM-DD, ohne: letzte 30 Tage (trending und feedback ignorieren den Zeitraum und geben keinen range aus; nur eine Grenze: die andere wird aus 30 Tagen bzw. heute ergänzt).",
+    "Statistik (nur lesen): overview = Summen und Top-Listen wie /admin/stats; trending = Trends der letzten 7 Tage; feedback = Wörter mit den meisten Umfrage-Antworten (sagt man/sagt man nicht, nach Ost/West, Bezirk, Alter); bon = BON-Spiele: Anzahl, Punkte, und pro Wort Trefferquote (die 50 schwersten, wordsTotal = alle). from/to als YYYY-MM-DD, ohne: letzte 30 Tage (trending und feedback ignorieren den Zeitraum und geben keinen range aus; nur eine Grenze: die andere wird aus 30 Tagen bzw. heute ergänzt).",
   parameters: params,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) => {
     const { section: name, from, to } = z.object(params).parse(args);
