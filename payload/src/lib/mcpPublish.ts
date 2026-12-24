@@ -301,6 +301,19 @@ export const publishGlobal = async (
   }
 };
 
+/** The latest draft of a global: the plugin's find tools for globals know no `draft` and always answer with the live one. */
+const readGlobalDraft = async (req: PayloadRequest, slug: (typeof MCP_GLOBALS)[number]) => {
+  try {
+    // The MCP request itself, not a local one: fields hidden from MCP stay hidden.
+    return textResult(
+      await req.payload.findGlobal({ slug, draft: true, depth: 0, overrideAccess: false, req }),
+    );
+  } catch (error) {
+    const { message } = describeError(req, `readGlobalDraft ${slug}`, error);
+    return textResult({ global: slug, ok: false, error: message }, true);
+  }
+};
+
 /** For the tool descriptions: the same list the `collection` parameter accepts. */
 const COLLECTIONS = MCP_DOC_COLLECTIONS.join(", ");
 
@@ -338,5 +351,13 @@ export const mcpDocTools = [
       const result = await publishGlobal(req, global);
       return textResult(result, !result.ok);
     },
+  },
+  {
+    name: "readGlobalDraft",
+    description:
+      'Liest den neuesten Stand eines Globals mit offenem Entwurf (nur lesen): genau das, was publishGlobal veröffentlichen würde. _status "draft" = Entwurf ausstehend, "published" = keiner. Die find-Tools der Globals zeigen immer die Live-Version; deshalb vor dem Ändern einer Liste und vor publishGlobal hiermit lesen.',
+    parameters: globalTarget,
+    handler: (args: Record<string, unknown>, req: PayloadRequest) =>
+      readGlobalDraft(req, z.object(globalTarget).parse(args).global),
   },
 ];

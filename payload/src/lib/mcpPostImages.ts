@@ -60,6 +60,8 @@ export const insertImages = (children: unknown[], images: Image[]): unknown[] =>
 /** Sets the featured image and/or adds image blocks to the latest draft of a post; the live version stays as is. */
 export const addPostImages = (req: PayloadRequest, args: z.infer<typeof schema>) =>
   forEachDoc(req, "addPostImages", [args.id], async (local, postId) => {
+    // Stays under the MCP guards: no draft on top of a scheduled publish, which would go live unreviewed.
+    local.payloadAPI = "MCP";
     const mediaIds = [...new Set(mediaIdsOf(args))];
     const { docs } = await local.payload.find({
       collection: "media",

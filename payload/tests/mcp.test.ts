@@ -85,6 +85,8 @@ beforeAll(async () => {
         getStats: true,
         publishGlobal: true,
         addPostImages: true,
+        replaceText: true,
+        readGlobalDraft: true,
         writeChangelog: true,
         readChangelog: true,
         createRedirectsBulk: true,
@@ -97,7 +99,7 @@ beforeAll(async () => {
 
 /** Globals Claude writes as drafts (Stage 2); key fields are the camel-cased slugs. */
 const GLOBAL_WRITES = Object.fromEntries(
-  ["home", "wordPage", "anki", "company", "navigation", "affiliate"].map((name) => [
+  ["home", "wordPage", "anki", "company", "navigation", "affiliate", "supportPage"].map((name) => [
     name,
     { find: true, update: true },
   ]),
@@ -131,6 +133,7 @@ const READ_ONLY = Object.fromEntries(
     "company",
     "navigation",
     "affiliate",
+    "supportPage",
   ].map((name) => [name, { find: true }]),
 );
 
@@ -144,7 +147,6 @@ afterAll(async () => {
 });
 
 const WORD = "mcp-test-wort";
-/** The plugin reports a failed tool call as plain text, without `isError`. */
 const text = (body: { result: { content: { text: string }[] } }) => body.result.content[0]!.text;
 
 describe("mcp endpoint", () => {
@@ -179,6 +181,8 @@ describe("mcp endpoint", () => {
         "findBonGames",
         "findMedia",
         "addPostImages",
+        "replaceText",
+        "readGlobalDraft",
         "writeChangelog",
         "readChangelog",
         "createRedirectsBulk",
@@ -190,6 +194,7 @@ describe("mcp endpoint", () => {
         "findCompany",
         "findNavigation",
         "findAffiliate",
+        "findSupportPage",
         "publishDocs",
         "unpublishDocs",
         "trashDocs",
@@ -209,6 +214,7 @@ describe("mcp endpoint", () => {
         "updateCompany",
         "updateNavigation",
         "updateAffiliate",
+        "updateSupportPage",
       ].sort(),
     );
   });
@@ -742,6 +748,8 @@ describe("mcp read access", () => {
         "getStats",
         "publishGlobal",
         "addPostImages",
+        "replaceText",
+        "readGlobalDraft",
         "writeChangelog",
         "readChangelog",
         "createRedirectsBulk",
@@ -1162,7 +1170,7 @@ describe("mcp publish tools", () => {
 /** Arguments that must never let an MCP write change the live site. */
 const NON_DRAFT_ARGS = [{ draft: false }, {}, { _status: "published", draft: true }] as const;
 
-/** The plugin reports a refused write in the result text and does not set `isError`, so tests match the message. */
+/** The plugin reports a refused write in the result text ; `shortAnswer` adds `isError`, the tests match the message. */
 const refusal = async (name: string, args: object) => JSON.stringify(await toolCall(name, args));
 
 const callTool = async (name: string, args: object) =>
@@ -1416,6 +1424,36 @@ describe("mcp stage 2", () => {
       });
     });
 
+    it("reads the pending draft of a global, which the plugin's find does not show", async () => {
+      const payload = await payloadP;
+      await payload.updateGlobal({
+        slug: "home",
+        data: { intro: "Live-Text", _status: "published" } as never,
+      });
+      await toolCall("updateHome", { intro: "Entwurfstext", draft: true });
+      const draft = await callTool("readGlobalDraft", { global: "home" });
+      expect(draft).toMatchObject({ intro: "Entwurfstext", _status: "draft" });
+      expect(text(await toolCall("findHome", {}))).toContain("Live-Text");
+      await callTool("publishGlobal", { global: "home" });
+      expect(await callTool("readGlobalDraft", { global: "home" })).toMatchObject({
+        intro: "Entwurfstext",
+        _status: "published",
+      });
+    });
+
+    it("answers a failing draft read with an error without internals", async () => {
+      const payload = await payloadP;
+      const find = vi.spyOn(payload, "findGlobal").mockRejectedValue(new Error("db kaputt"));
+      try {
+        const body = await toolCall("readGlobalDraft", { global: "home" });
+        expect(body.result.isError).toBe(true);
+        expect(text(body)).toContain("interner Fehler");
+        expect(text(body)).not.toContain("db kaputt");
+      } finally {
+        find.mockRestore();
+      }
+    });
+
     it("publishing a global without a draft changes nothing", async () => {
       const payload = await payloadP;
       await payload.updateGlobal({
@@ -1565,10 +1603,116 @@ describe("mcp addPostImages", () => {
     expect(blocks(draft)).toEqual(["paragraph", "paragraph", "paragraph"]);
   });
 
+  it("refuses a post with a scheduled publish", async () => {
+    const img = await upload("mcp-plan.png");
+    const id = await livePost();
+    await withScheduledPublish("posts", id, async () => {
+      expect((await call({ id, featuredImage: img })).error).toMatch(/Geplante Veröffentlichung/);
+    });
+    expect((await read(id, true)).featuredImage ?? null).toBeNull();
+  });
+
   it("refuses a medium that is not an image", async () => {
     const audio = await upload("mcp-ton.wav", "audio/wav");
     const id = await livePost();
     expect((await call({ id, featuredImage: audio })).error).toMatch(/kein Bild/);
+  });
+});
+
+describe("mcp replaceText", () => {
+  const payloadP = getTestPayload();
+  const posts: number[] = [];
+  const node = (value: string, format = 0) => ({ type: "text", version: 1, text: value, format });
+  const content = (...children: object[]) => ({
+    root: {
+      type: "root",
+      version: 1,
+      format: "",
+      indent: 0,
+      direction: null,
+      children: [
+        { type: "paragraph", version: 1, format: "", indent: 0, direction: null, children },
+      ],
+    },
+  });
+  const livePost = async (data: object) => {
+    const doc = await (
+      await payloadP
+    ).create({
+      collection: "posts",
+      data: { title: `${WORD}-text-${posts.length}`, _status: "published", ...data } as never,
+      draft: false,
+    });
+    posts.push(doc.id);
+    return doc.id;
+  };
+  const standard = () =>
+    content(node("Ick liebe "), node("Berlin", 1), node(" sehr. Der Hecht, der Hecht."));
+  const parts = async (id: number, draft: boolean) => {
+    const doc = await (await payloadP).findByID({ collection: "posts", id, draft, depth: 0 });
+    const [block] = doc.content!.root.children as unknown as {
+      children: { text: string; format: number }[];
+    }[];
+    return block!.children.map((n) => [n.text, n.format]);
+  };
+  const call = async (args: object) =>
+    JSON.parse(text(await toolCall("replaceText", { collection: "posts", ...args }))) as {
+      ok: boolean;
+      error?: string;
+    };
+  afterAll(async () => {
+    const payload = await payloadP;
+    for (const id of posts) await payload.delete({ collection: "posts", id, trash: true } as never);
+  });
+
+  it("changes passages in the latest draft, keeps the formatting and the live post", async () => {
+    const id = await livePost({ content: content(node("Alt.")) });
+    const payload = await payloadP;
+    await payload.update({
+      collection: "posts",
+      id,
+      data: { content: standard() } as never,
+      draft: true,
+    });
+    const replacements = [
+      { find: "Berlin", replace: "Köpenick" },
+      { find: " sehr.", replace: " für $& und $1." },
+    ];
+    expect(await call({ id, replacements })).toMatchObject({ ok: true, status: "draft" });
+    expect(await parts(id, true)).toEqual([
+      ["Ick liebe ", 0],
+      ["Köpenick", 1],
+      [" für $& und $1. Der Hecht, der Hecht.", 0],
+    ]);
+    expect(await parts(id, false)).toEqual([["Alt.", 0]]);
+  });
+
+  it("writes nothing when one snippet is missing, ambiguous or crosses a formatting", async () => {
+    const id = await livePost({ content: standard() });
+    for (const [find, error] of [
+      ["gibt es nicht", /0-mal/],
+      ["Hecht", /2-mal/],
+      ["liebe Berlin", /Formatierung/],
+    ] as const) {
+      const replacements = [
+        { find: "Ick", replace: "Icke" },
+        { find, replace: "x" },
+      ];
+      const result = await call({ id, replacements });
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(error);
+    }
+    expect((await parts(id, true))[0]).toEqual(["Ick liebe ", 0]);
+  });
+
+  it("names a missing document or content and refuses a scheduled publish", async () => {
+    const replacements = [{ find: "Ick", replace: "Icke" }];
+    expect((await call({ id: 2_147_000_000, replacements })).error).toMatch(/nicht gefunden/);
+    expect((await call({ id: await livePost({}), replacements })).error).toMatch(/keinen Inhalt/);
+    const id = await livePost({ content: standard() });
+    await withScheduledPublish("posts", id, async () => {
+      expect((await call({ id, replacements })).error).toMatch(/Geplante Veröffentlichung/);
+    });
   });
 });
 
@@ -1842,6 +1986,19 @@ describe("answer size of the plugin writes", () => {
     } finally {
       await payload.delete({ collection: "posts", where: { slug: { in: slugs } } });
     }
+  });
+
+  it("marks a failed read or write as an error, a normal answer not", async () => {
+    for (const [name, args] of [
+      ["findPosts", { id: 2_147_000_000 }],
+      ["findComments", { where: "{kaputt" }],
+      ["updateHome", { intro: "x", draft: false }],
+    ] as const)
+      expect({ name, isError: (await toolCall(name, args)).result.isError }).toEqual({
+        name,
+        isError: true,
+      });
+    expect((await toolCall("findMedia", { limit: 1 })).result.isError).toBeFalsy();
   });
 
   it("keeps every error of an update by where", () => {

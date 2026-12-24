@@ -4,7 +4,10 @@ export const textResult = (body: unknown, isError = false) => ({
   ...(isError && { isError: true }),
 });
 
-type PluginResponse = { content: { text: string; type: string }[] };
+type PluginResponse = { content: { text: string; type: string }[]; isError?: boolean };
+
+/** What the plugin's tools start a failure with; they send it as a normal answer. */
+const FAILED = /^(Error\b|❌)/;
 
 /** What the plugin's create and update tools start their success text with; errors and reads never match. */
 const WRITTEN = /^(Document updated|Resource created|Global "[^"]+" updated) successfully/;
@@ -43,7 +46,7 @@ const shortenList = (text: string, docs: Record<string, unknown>[]): string | nu
 };
 
 /**
- * `overrideResponse` of the plugin tools. A long list read is shortened (above). A write answers with the whole
+ * `overrideResponse` of the plugin tools. A failure is marked as one. A long list read is shortened (above). A write answers with the whole
  * document the caller just sent (a post is ~8000 tokens), so a large one becomes a receipt. After a plugin update that rewords the text, the full answer returns.
  */
 export const shortAnswer = (
@@ -51,6 +54,7 @@ export const shortAnswer = (
   doc: Record<string, unknown>,
 ): PluginResponse => {
   const text = response.content[0]?.text ?? "";
+  if (FAILED.test(text)) return { ...response, isError: true };
   if (Array.isArray(doc.docs)) {
     const docs = doc.docs as Record<string, unknown>[];
     const short = text.startsWith(BULK_WRITTEN)
@@ -63,6 +67,11 @@ export const shortAnswer = (
   const { id, slug, version, _status, updatedAt } = doc;
   const receipt = JSON.stringify({ id, slug, version, _status, updatedAt });
   return {
-    content: [{ type: "text", text: `${heading} (gekürzt, Inhalt mit find lesen): ${receipt}` }],
+    content: [
+      {
+        type: "text",
+        text: `${heading} (gekürzt; den Entwurf lesen: find mit draft: true, bei Globals readGlobalDraft): ${receipt}`,
+      },
+    ],
   };
 };
