@@ -55,6 +55,7 @@ let dom: JSDOM;
 let document: Document;
 let location: Location;
 const scrollIntoView = vi.fn();
+let stop: (() => void) | undefined;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -63,7 +64,8 @@ beforeEach(() => {
   scrollIntoView.mockClear();
 });
 afterEach(() => {
-  dom?.window.document.dispatchEvent(new dom.window.Event("astro:before-swap"));
+  stop?.();
+  stop = undefined;
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -107,7 +109,7 @@ const mount = async (url = "/themen/schimpf") => {
     },
   );
   const { initThemaList } = await import("@components/themen/themaList.ts");
-  initThemaList();
+  stop = initThemaList() ?? undefined;
 };
 const q = <T extends Element = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const visibleWords = () =>

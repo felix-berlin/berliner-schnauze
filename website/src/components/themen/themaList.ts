@@ -1,5 +1,6 @@
-import { fold, formatCount, highlightParts, matchesPills, normalizeQuery } from "@lib/themen.ts";
+import { fold, highlightParts, matchesPills, normalizeQuery } from "@lib/themen.ts";
 import { setMatomoSearch, trackEvent } from "@utils/analytics";
+import { formatCount } from "@utils/formatCount.ts";
 
 // Behaviour of the Thema A–Z list (docs/design/themen-v1/SPEC.md D): live search and pills hide server-rendered
 // entries, the letter bar follows the scroll position, the A–Z grid opens on mobile, state lives in the URL.
@@ -45,7 +46,8 @@ const nm = (n: number) => {
 const orList = (names: string[]) =>
   names.length > 1 ? `${names.slice(0, -1).join(", ")} oder ${names.at(-1)}` : (names[0] ?? "");
 
-export const initThemaList = (): void => {
+/** Starts the list of the page (none: nothing to do) and returns its cleanup, for `onPage`. */
+export const initThemaList = (): (() => void) | void => {
   const root = document.querySelector<HTMLElement>("[data-thema-list]");
   if (!root) return;
   const ac = new AbortController();
@@ -358,17 +360,13 @@ export const initThemaList = (): void => {
   // Restoring a shared address is no visitor action: no site search event (docs/claude/website-tracking.md).
   apply({ syncUrl: false, track: false });
 
-  document.addEventListener(
-    "astro:before-swap",
-    () => {
-      ac.abort();
-      clearTimeout(timer);
-      clearTimeout(trackTimer);
-      cancelAnimationFrame(frame);
-      io.disconnect();
-      barObserver.disconnect();
-      html.style.removeProperty("--thema-bar-height");
-    },
-    { once: true },
-  );
+  return () => {
+    ac.abort();
+    clearTimeout(timer);
+    clearTimeout(trackTimer);
+    cancelAnimationFrame(frame);
+    io.disconnect();
+    barObserver.disconnect();
+    html.style.removeProperty("--thema-bar-height");
+  };
 };

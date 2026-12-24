@@ -52,15 +52,11 @@
               <span v-else class="tile" data-variant="empty" aria-hidden="true" />
               <span class="text">
                 <span class="word"
-                  ><template
-                    v-for="(p, i) in highlightParts(
-                      option.hit.entry.wordProperties.berlinerisch,
-                      model.q,
-                    )"
-                    :key="i"
-                    ><mark v-if="p.mark">{{ p.text }}</mark
-                    ><template v-else>{{ p.text }}</template></template
-                  ><small v-if="option.hit.entry.article">, {{ option.hit.entry.article }}</small
+                  ><MarkedText
+                    :parts="
+                      highlightParts(option.hit.entry.wordProperties.berlinerisch, model.q)
+                    " /><small v-if="option.hit.entry.article"
+                    >, {{ option.hit.entry.article }}</small
                   ><span
                     v-if="option.hit.entry.slug === ctx.wotd"
                     class="badge"
@@ -80,16 +76,14 @@
                     ><IconTrend aria-hidden="true" /></span
                 ></span>
                 <span class="meanings"
-                  ><template
-                    v-for="(p, i) in highlightParts(
-                      option.hit.entry.wordProperties.translations.join(', '),
-                      model.q,
-                    )"
-                    :key="i"
-                    ><mark v-if="p.mark">{{ p.text }}</mark
-                    ><template v-else>{{ p.text }}</template></template
-                  ></span
-                >
+                  ><MarkedText
+                    :parts="
+                      highlightParts(
+                        option.hit.entry.wordProperties.translations.join(', '),
+                        model.q,
+                      )
+                    "
+                /></span>
               </span>
             </template>
             <template v-else>
@@ -146,7 +140,10 @@ import type { SearchContext } from "@lib/search/run";
 
 import { isVoicePlaying, newVoiceKey, toggleVoice } from "@composables/useVoicePlayer.ts";
 import { highlightParts } from "@lib/search/highlight";
+import { TREND_BADGE_MAX } from "@lib/search/labels";
 import { defineAsyncComponent } from "vue";
+
+import MarkedText from "./MarkedText.ts";
 
 /** Groups and rows of the quick search (SPEC §22). No tab stop inside an option (SPEC §24). */
 defineProps<{
@@ -161,9 +158,6 @@ const emit = defineEmits<{
   remove: [term: string];
   clearHistory: [];
 }>();
-
-/** SPEC §6.1: the top 10 of the trend list get the badge (same as HitRow). */
-const TREND_BADGE_MAX = 10;
 
 const IconCalendar = defineAsyncComponent(() => import("virtual:icons/lucide/calendar"));
 const IconClock = defineAsyncComponent(() => import("virtual:icons/lucide/clock"));

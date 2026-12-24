@@ -24,13 +24,10 @@ describe("SearchField", () => {
     expect(w.find(".ai").exists()).toBe(false);
   });
 
-  it("points at the KI list as well when it is shown, and at a custom list id", () => {
+  it("points at the KI list as well when it is shown", () => {
     expect(mountField({ aiList: true }).get("input").attributes("aria-controls")).toBe(
       "ki-treffer treffer",
     );
-    const w = mountField({ list: "modal" });
-    expect(w.get("input").attributes("id")).toBe("modal-feld");
-    expect(w.get("input").attributes("aria-controls")).toBe("modal");
   });
 
   it("the clear button empties the model and returns focus to the field", async () => {

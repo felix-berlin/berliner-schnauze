@@ -1,7 +1,8 @@
 ---
 import type { ThemaEntry } from '@services/payload/themen.ts';
 
-import { formatCount, type LetterGroup, LETTERS, OTHER_LETTER } from '@lib/themen.ts';
+import { type LetterGroup, LETTERS, OTHER_LETTER } from '@lib/themen.ts';
+import { formatCount } from '@utils/formatCount.ts';
 import { routeToWord } from '@utils/helpers.ts';
 
 import ThemaLetters from '@components/themen/ThemaLetters.astro';
@@ -142,6 +143,7 @@ const n = formatCount(total);
 
 <script>
   import { initThemaList } from '@components/themen/themaList.ts';
+  import { onPage } from '@utils/pageLifecycle.ts';
 
-  document.addEventListener('astro:page-load', initThemaList);
+  onPage(initThemaList);
 </script>

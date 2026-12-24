@@ -2,16 +2,16 @@
   <div class="c-search-field">
     <div class="inner">
       <IconSearch class="lens" aria-hidden="true" />
-      <label :for="`${list}-feld`" class="u-sr-only">Wort oder Bedeutung suchen</label>
+      <label for="treffer-feld" class="u-sr-only">Wort oder Bedeutung suchen</label>
       <input
-        :id="`${list}-feld`"
+        id="treffer-feld"
         ref="input"
         v-model="model"
         type="search"
         name="q"
         :maxlength="MAX_QUERY"
         role="combobox"
-        :aria-controls="aiList ? `ki-treffer ${list}` : list"
+        :aria-controls="aiList ? 'ki-treffer treffer' : 'treffer'"
         aria-autocomplete="list"
         :aria-expanded="expanded ? 'true' : 'false'"
         :aria-activedescendant="activeId"
@@ -49,9 +49,8 @@ import { MAX_QUERY } from "@lib/search/url";
 import { useMediaQuery, useMounted } from "@vueuse/core";
 import { computed, defineAsyncComponent, useTemplateRef } from "vue";
 
-/** `aiList`: the KI result list is shown, ↑/↓ may point into it. `list`: id of the listbox (the header modal has its own). */
-const { list = "treffer" } = defineProps<{
-  list?: string;
+/** `aiList`: the KI result list is shown, ↑/↓ may point into it. */
+defineProps<{
   activeId?: string;
   expanded: boolean;
   ai?: boolean;

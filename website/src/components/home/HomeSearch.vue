@@ -13,7 +13,7 @@
       :aria-controls="listId"
       :aria-expanded="showList"
       :aria-activedescendant="activeId"
-      :placeholder="placeholder"
+      placeholder="Wat suchste? Berlinerisch oder Hochdeutsch"
       autocomplete="off"
       autocapitalize="none"
       spellcheck="false"
@@ -51,18 +51,8 @@
               :href="routeToWord(hit.slug)"
               @click="trackHit(hit.slug, hit.index)"
             >
-              <b
-                ><template v-for="(part, i) in lemmaParts(group.key, hit.lemma)" :key="i"
-                  ><mark v-if="part.mark">{{ part.text }}</mark
-                  ><template v-else>{{ part.text }}</template></template
-                ></b
-              >
-              <span
-                ><template v-for="(part, i) in meaningParts(group.key, hit.meaning)" :key="i"
-                  ><mark v-if="part.mark">{{ part.text }}</mark
-                  ><template v-else>{{ part.text }}</template></template
-                ></span
-              >
+              <b><MarkedText :parts="lemmaParts(group.key, hit.lemma)" /></b>
+              <span><MarkedText :parts="meaningParts(group.key, hit.meaning)" /></span>
               <kbd v-if="hit.index === active" aria-hidden="true">Enter</kbd>
             </a>
           </div>
@@ -110,6 +100,7 @@
 <script setup lang="ts">
 import type { AlternativeHit, HomeHit } from "@utils/homeSearch.ts";
 
+import MarkedText from "@components/search/MarkedText.ts";
 import { useSearchTracking } from "@composables/useSearchTracking";
 import { search } from "@orama/orama";
 import { FULL_TEXT, getWordDb } from "@services/wordSearchDb.ts";
@@ -136,10 +127,6 @@ import type { OramaSearchIndex } from "@/pages/api/search/index.json";
 const IconSearch = defineAsyncComponent(() => import("virtual:icons/lucide/search"));
 const IconArrowRight = defineAsyncComponent(() => import("virtual:icons/lucide/arrow-right"));
 const IconPlus = defineAsyncComponent(() => import("virtual:icons/lucide/plus"));
-
-const { placeholder = "Wat suchste? Berlinerisch oder Hochdeutsch" } = defineProps<{
-  placeholder?: string;
-}>();
 
 type Result = {
   alternative: AlternativeHit[];

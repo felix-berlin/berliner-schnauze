@@ -8,6 +8,9 @@ type Options<T> = readonly (readonly [T, string])[];
 const inOrder = <T extends string>(keys: readonly T[], labels: Record<T, string>): Options<T> =>
   keys.map((k) => [k, labels[k]] as const);
 
+/** SPEC §6.1: the top 10 of the trend list get the badge. */
+export const TREND_BADGE_MAX = 10;
+
 /** UI copy of the filter options in display order (docs/design/suche-v1/SPEC.md §6.3, §7.2); popover, sheet and active pills share it. */
 export const OFTEN: Options<NonNullable<SearchState["often"]>> = [
   ["oft", "Oft (ab 50 %)"],

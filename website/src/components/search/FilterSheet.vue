@@ -68,6 +68,7 @@
 
 <script setup lang="ts">
 import type { facets as facetsOf } from "@lib/search/facets";
+import type { SearchMeta } from "@lib/search/types";
 
 import {
   AccordionContent,
@@ -83,6 +84,7 @@ import {
   type FilterGroup,
   type SearchState,
 } from "@lib/search/state";
+import { formatCount } from "@utils/formatCount.ts";
 import { useResizeObserver } from "@vueuse/core";
 import { computed, defineAsyncComponent, ref, useTemplateRef } from "vue";
 
@@ -94,7 +96,7 @@ const props = defineProps<{
   facets: ReturnType<typeof facetsOf>;
   /** Hits with the current filters, for „{n} Wörter zeigen“. */
   total: number;
-  meta: InstanceType<typeof FilterGroups>["$props"]["meta"];
+  meta: SearchMeta;
 }>();
 const emit = defineEmits<{
   update: [patch: Partial<SearchState>];
@@ -132,7 +134,7 @@ const summary = (group: FilterGroup) => {
   return group === "gebrauch" ? "Egal" : "Alle";
 };
 const showText = computed(
-  () => `${props.total.toLocaleString("de")} ${props.total === 1 ? "Wort" : "Wörter"} zeigen`,
+  () => `${formatCount(props.total)} ${props.total === 1 ? "Wort" : "Wörter"} zeigen`,
 );
 
 const dialog = useTemplateRef("dialog");

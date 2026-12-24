@@ -5,7 +5,7 @@ import '@styles/objects/_themen.scss';
 import Layout from '@layouts/Layout.astro';
 import ThemaBooks from '@components/themen/ThemaBooks.astro';
 import ThemaList from '@components/themen/ThemaList.astro';
-import { formatCount } from '@lib/themen.ts';
+import { formatCount } from '@utils/formatCount.ts';
 import { fetchThemaPage } from '@services/payload/themen.ts';
 import { metaToSeo } from '@services/payload/seo.ts';
 import { canonicalUrl, breadcrumbJsonLd, jsonLd, routeToWord, seoData } from '@utils/helpers.ts';

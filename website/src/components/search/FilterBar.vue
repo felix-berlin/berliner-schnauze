@@ -50,6 +50,7 @@
 
 <script setup lang="ts">
 import type { facets as facetsOf } from "@lib/search/facets";
+import type { SearchMeta } from "@lib/search/types";
 
 import {
   groupFilterCount,
@@ -57,6 +58,7 @@ import {
   type FilterGroup,
   type SearchState,
 } from "@lib/search/state";
+import { formatCount } from "@utils/formatCount.ts";
 import { computed, defineAsyncComponent, ref, useTemplateRef } from "vue";
 
 import FilterGroups from "./FilterGroups.vue";
@@ -68,7 +70,7 @@ const props = defineProps<{
   facets: ReturnType<typeof facetsOf>;
   /** Hits with the current filters, for „{n} Wörter passen“. */
   total: number;
-  meta: InstanceType<typeof FilterGroups>["$props"]["meta"];
+  meta: SearchMeta;
 }>();
 const emit = defineEmits<{ update: [patch: Partial<SearchState>] }>();
 
@@ -87,7 +89,7 @@ const crowded = computed(
 );
 
 const countText = computed(
-  () => `${props.total.toLocaleString("de")} ${props.total === 1 ? "Wort passt" : "Wörter passen"}`,
+  () => `${formatCount(props.total)} ${props.total === 1 ? "Wort passt" : "Wörter passen"}`,
 );
 
 const open = ref<FilterGroup>();

@@ -3,7 +3,7 @@ import '@styles/plugins/astro-breadcrumbs.scss';
 import '@styles/objects/_themen.scss';
 
 import Layout from '@layouts/Layout.astro';
-import { formatCount } from '@lib/themen.ts';
+import { formatCount } from '@utils/formatCount.ts';
 import { fetchThemenOverview } from '@services/payload/themen.ts';
 import { defaultOgImage } from '@utils/defaultOgImage';
 import { canonicalUrl, breadcrumbJsonLd, jsonLd, seoData } from '@utils/helpers.ts';
