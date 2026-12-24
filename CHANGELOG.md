@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.9.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.8.4...v7.9.0) (2026-12-24)
+
+### Bug Fixes
+
+* **bon:** keep a newer status message when the copy timer ends ([d7ff3ed](https://github.com/felix-berlin/berliner-schnauze/commit/d7ff3ed8d9eb7fba5fda252e843470db47b1586f))
+* **cms:** keep the errors of an MCP update by where ([d795edb](https://github.com/felix-berlin/berliner-schnauze/commit/d795edb5f9145c0718b330d960bf3a2f37e4bee0))
+* **dev:** drop the e2e database with the worktree and lint SCSS edits in website ([c220c09](https://github.com/felix-berlin/berliner-schnauze/commit/c220c0955fe3467faad79aea7255f8c7522bfbe5))
+* give the settings pages their meta description ([2b369a9](https://github.com/felix-berlin/berliner-schnauze/commit/2b369a9f4ae4b7493bdbeeee74c3790cd979a41b))
+* **pwa:** PWA_DEBUG=false no longer switches the dev service worker on ([2d1cc2a](https://github.com/felix-berlin/berliner-schnauze/commit/2d1cc2acc7a0981a7cc081a4bb2ccb9728413fff))
+* **word:** count a played example for its word ([c2a28e7](https://github.com/felix-berlin/berliner-schnauze/commit/c2a28e787addb0e03486d5f97b4912f68b4d12ba))
+* **word:** keep the morse loop running while the duration is unknown ([5a0e7e9](https://github.com/felix-berlin/berliner-schnauze/commit/5a0e7e9774dfc43f3a0cb4989165a53143f2155f))
+* **word:** load the styles of the visitor's own open suggestions ([b41f8e8](https://github.com/felix-berlin/berliner-schnauze/commit/b41f8e80143d18297db9118bd915ef983842ec2c))
+
+### Features
+
+* **cms:** add MCP tools to edit passages and read global drafts ([8b40cb3](https://github.com/felix-berlin/berliner-schnauze/commit/8b40cb32b56f73bb70e955a13f36bfb991656ebd))
+
+### Performance Improvements
+
+* **cms:** drop long fields from MCP lists read without select ([6aae22b](https://github.com/felix-berlin/berliner-schnauze/commit/6aae22bb5d315a1b352769822e090736da38c57e))
+
 ## [7.8.4](https://github.com/felix-berlin/berliner-schnauze/compare/v7.8.3...v7.8.4) (2026-12-24)
 
 ### Bug Fixes
