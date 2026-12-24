@@ -143,6 +143,17 @@ export default getViteConfig(
           access: "secret",
           default: "not-a-real-secret",
         }),
+        // Required by the schema in astro.config.mjs: `astro:env/client` fails to load without them.
+        MATOMO_HOST: envField.string({
+          context: "client",
+          access: "public",
+          default: "matomo.example.com",
+        }),
+        MATOMO_SITE_ID: envField.number({
+          context: "client",
+          access: "public",
+          default: 1,
+        }),
       },
     },
   },
