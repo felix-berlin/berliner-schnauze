@@ -206,7 +206,6 @@ const active = ref(-1);
    anything of it is imported, so other browsers load no KI chunk and render no KI component. */
 const ki = useTemplateRef<InstanceType<typeof QuickSearchKiType>>("ki");
 const { ai, detect } = useAiAvailability({
-  guard: true,
   // A „download?“ confirm from before a bfcache restore or another tab's download is stale once the model is there.
   onAvailable: () => ki.value?.mode === "laden" && ki.value.cancel(),
 });
