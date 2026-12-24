@@ -1,3 +1,6 @@
+import ArticleShare from "@components/magazin/ArticleShare.vue";
+import { createToastNotify } from "@stores/toastNotify.ts";
+import { trackEvent } from "@utils/analytics";
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -19,16 +22,12 @@ describe("ArticleShare.vue", () => {
     writeText.mockResolvedValue(undefined);
   });
 
-  it("is a button labelled „Link kopieren“", async () => {
-    const ArticleShare = (await import("@components/magazin/ArticleShare.vue")).default;
+  it("is a button labelled „Link kopieren“", () => {
     const wrapper = mount(ArticleShare, { props });
     expect(wrapper.get("button").text()).toBe("Link kopieren");
   });
 
   it("copies the full URL and shows the toast „Link kopiert“", async () => {
-    const { createToastNotify } = await import("@stores/toastNotify.ts");
-    const { trackEvent } = await import("@utils/analytics");
-    const ArticleShare = (await import("@components/magazin/ArticleShare.vue")).default;
     await mount(ArticleShare, { props }).get("button").trigger("click");
     await Promise.resolve();
 
@@ -39,9 +38,6 @@ describe("ArticleShare.vue", () => {
 
   it("reports a failed copy instead of „Link kopiert“", async () => {
     writeText.mockRejectedValue(new Error("denied"));
-    const { createToastNotify } = await import("@stores/toastNotify.ts");
-    const { trackEvent } = await import("@utils/analytics");
-    const ArticleShare = (await import("@components/magazin/ArticleShare.vue")).default;
     await mount(ArticleShare, { props }).get("button").trigger("click");
     await Promise.resolve();
 
