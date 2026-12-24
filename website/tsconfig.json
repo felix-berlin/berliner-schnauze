@@ -23,7 +23,6 @@
       "@lib/*": ["./src/lib/*"],
       "@utils/*": ["./src/utils/*"],
       "@stores/*": ["./src/stores/*"],
-      "@features/*": ["./src/features/*"],
       "@services/*": ["./src/services/*"],
       "@assets/*": ["./src/assets/*"],
       "@styles/*": ["./src/styles/*"],
@@ -35,8 +34,7 @@
       "unplugin-icons/types/astro",
       "unplugin-icons/types/vue",
       "vite-plugin-pwa/client",
-      "vite-plugin-pwa/info",
-      "vite-plugin-pwa/pwa-assets"
+      "vite-plugin-pwa/info"
     ],
     // de-compromise ships broken .d.ts files; don't fail typechecking on third-party declarations
     "skipLibCheck": true

@@ -20,15 +20,6 @@
     "builtin": true,
     "browser": true
   },
-  "globals": {
-    "AudioWorkletGlobalScope": "readonly",
-    "AudioWorkletProcessor": "readonly",
-    "currentFrame": "readonly",
-    "currentTime": "readonly",
-    "registerProcessor": "readonly",
-    "sampleRate": "readonly",
-    "WorkletGlobalScope": "readonly"
-  },
   "ignorePatterns": [
     "src/components/accordion/index.ts",
     "src/components/kalle/BerlinerBaer.vue",
@@ -37,7 +28,6 @@
     "**/dev-dist/",
     "**/node_modules/",
     "**/__snapshots__/",
-    "src/types/generated/",
     "**/*.config.{mjs,cjs,ts,js}"
   ],
   "rules": {
@@ -133,27 +123,9 @@
       }
     },
     {
-      "files": ["scripts/**/*.ts"],
-      "rules": {
-        "no-await-in-loop": "off"
-      }
-    },
-    {
       "files": ["src/env.d.ts"],
       "rules": {
         "typescript/no-redundant-type-constituents": "off"
-      }
-    },
-    {
-      "files": ["**/*.astro/*.js", "*.astro/*.js", "**/*.astro/*.ts", "*.astro/*.ts"],
-      "globals": {
-        "AudioWorkletGlobalScope": "readonly",
-        "AudioWorkletProcessor": "readonly",
-        "currentFrame": "readonly",
-        "currentTime": "readonly",
-        "registerProcessor": "readonly",
-        "sampleRate": "readonly",
-        "WorkletGlobalScope": "readonly"
       }
     }
   ]
