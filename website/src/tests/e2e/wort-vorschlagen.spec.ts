@@ -34,6 +34,38 @@ test.describe("Wort vorschlagen (/wort-vorschlagen)", () => {
     ).toEqual([]);
   });
 
+  // The send empties the required fields, but the browser still counts the form as submitted (:user-invalid).
+  test("nach dem Senden sind die leeren Felder nicht als Fehler markiert", async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as unknown as { turnstile: object }).turnstile = {
+        render: (_el: string, o: { callback: (t: string) => void }) => {
+          setTimeout(() => o.callback("test-token"), 0);
+          return "w1";
+        },
+        reset: () => {},
+      };
+    });
+    await page.route("**/api/suggest-word", (route) => route.fulfill({ json: {} }));
+    await page.goto("/wort-vorschlagen");
+    const word = page.getByLabel("Berliner Wort oder Redewendung");
+    const meaning = page.getByLabel("Bedeutung auf Hochdeutsch");
+    const borderOf = () => meaning.evaluate((el) => getComputedStyle(el).borderTopColor);
+    const untouched = await borderOf();
+
+    // The island must be hydrated, or the typed text is lost.
+    await expect(page.locator("astro-island:has(form.c-vorschlag-form)")).not.toHaveAttribute(
+      "ssr",
+    );
+    await word.fill("Kiezkrawall");
+    await meaning.fill("Lärm im Viertel");
+    await page.getByRole("button", { name: "Vorschlag senden" }).click();
+
+    // .first(): the toast text is repeated in a live region.
+    await expect(page.getByText("Vorschlag is raus").first()).toBeVisible();
+    await expect(meaning).toHaveValue("");
+    await expect.poll(borderOf).toBe(untouched);
+  });
+
   // The link under the word list: header, menu and footer go to the page, links in the content open the modal.
   test("ein Link zur Seite öffnet das Modal, Esc schließt es und der Entwurf bleibt", async ({
     page,
