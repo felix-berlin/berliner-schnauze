@@ -1,6 +1,8 @@
 // Rules of a source entry (`{ text?, url? }`) shared by the collections and the site's forms (`bs-shared/sources`):
 // no payload/next/config imports.
 
+// Named import: the linter takes `z.catch` for `Promise.catch`.
+import { catch as fallback } from "zod/mini";
 import * as z from "zod/mini";
 
 import { SOURCE_TEXT_MAX, SOURCE_URL_MAX, SOURCES_MAX, TOO_LONG } from "./submissionLimits";
@@ -26,7 +28,7 @@ const oneOfBoth = z.superRefine<{ text?: string; url?: string }>(({ text, url },
 });
 
 /** Anything that is not a string counts as blank. */
-const half = z.catch(z.string().check(z.trim()), "");
+const half = fallback(z.string().check(z.trim()), "");
 const entrySchema = z.object({ text: half, url: half }).check(oneOfBoth);
 
 /** The refusal for one entry, or null when it is fine. */

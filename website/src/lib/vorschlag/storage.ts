@@ -1,4 +1,6 @@
 import { safeGetJson, safeSet } from "@utils/safeStorage.ts";
+// Named import: the linter takes `z.catch` for `Promise.catch`.
+import { catch as fallback } from "zod/mini";
 import * as z from "zod/mini";
 
 import { emptyForm, normalizeWord, type VorschlagForm, type VorschlagProfile } from "./form.ts";
@@ -16,8 +18,8 @@ const guard = <T>(fn: () => T, fallback: T): T => {
 };
 
 // Each field on its own: a broken one is dropped, the rest of the draft stays.
-const str = z.catch(z.string(), "");
-const strings = z.catch(z.array(z.string()), () => []);
+const str = fallback(z.string(), "");
+const strings = fallback(z.array(z.string()), () => []);
 const storedDraft = z.object({
   article: str,
   example: str,
@@ -26,7 +28,7 @@ const storedDraft = z.object({
   meanings: strings,
   origin: str,
   plural: str,
-  sources: z.catch(
+  sources: fallback(
     z.array(z.object({ id: z.number(), text: z.string(), url: z.string() })),
     () => [],
   ),

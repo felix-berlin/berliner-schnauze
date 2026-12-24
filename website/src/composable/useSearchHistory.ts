@@ -1,4 +1,6 @@
 import { computed, readonly, ref } from "vue";
+// Named import: the linter takes `z.catch` for `Promise.catch`.
+import { catch as fallback } from "zod/mini";
 import * as z from "zod/mini";
 
 const KEY = "schnellsuche-verlauf";
@@ -8,7 +10,7 @@ export const HISTORY_MAX = 10;
 
 const same = (a: string, b: string) => a.toLocaleLowerCase("de") === b.toLocaleLowerCase("de");
 
-const storedList = z.catch(z.array(z.unknown()), []);
+const storedList = fallback(z.array(z.unknown()), []);
 const term = z.string();
 
 function read(): string[] {

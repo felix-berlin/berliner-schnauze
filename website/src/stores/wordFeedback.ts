@@ -18,6 +18,8 @@ import {
   type Origin,
   type Usage,
 } from "payload-app/word-feedback";
+// Named import: the linter takes `z.catch` for `Promise.catch`.
+import { catch as fallback } from "zod/mini";
 import * as z from "zod/mini";
 
 // A key present with null means "skipped", absent means "not asked yet".
@@ -44,7 +46,7 @@ const FIELDS = {
 /** Areas outside Berlin: no localities, and the East/West half is not asked (nor kept). */
 const OUTSIDE_BERLIN = new Set<string>(["brandenburg", "elsewhere"]);
 
-const storedProfile = z.catch(z.record(z.string(), z.unknown()), {});
+const storedProfile = fallback(z.record(z.string(), z.unknown()), {});
 
 export const parseProfile = (raw: unknown): Profile => {
   const stored = storedProfile.parse(raw);
