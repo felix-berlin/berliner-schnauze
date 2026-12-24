@@ -1,3 +1,4 @@
+import type { Payload } from "payload-app";
 import type { Home } from "payload-app";
 
 import { ttlBy } from "@services/cache.ts";
@@ -9,6 +10,7 @@ import { fetchAllWords, type SiteWord, translationTexts } from "@services/payloa
 import { BERLIN, berlinDayKey } from "@utils/berlinTime.ts";
 import { reportAndFallback, reportError } from "@utils/reportError.ts";
 import { pickWordOfTheDay } from "@utils/wordOfTheDay.ts";
+import { idOf } from "payload-app/comments";
 import { htmlToText } from "payload-app/html-text";
 import { lexicalToHtml } from "payload-app/lexical-html";
 import { hasLexicalText } from "payload-app/routes";
@@ -181,7 +183,7 @@ const toMagazine = (posts: SitePost[]): HomeMagazine | null => {
   return null;
 };
 
-const countVotes = (payload: Awaited<ReturnType<typeof getPayloadClient>>, wordId?: number) =>
+const countVotes = (payload: Payload, wordId?: number) =>
   payload
     .count({
       collection: "word-feedback",
@@ -223,7 +225,7 @@ const load = async (): Promise<HomeData> => {
     : null;
 
   const byId = new Map(words.map((w) => [w.id, w]));
-  const pickedIds = (global.tryWords ?? []).map((w) => (typeof w === "object" ? w.id : w));
+  const pickedIds = (global.tryWords ?? []).map((w) => idOf(w));
   const dropped = pickedIds.filter((id) => !byId.has(id));
   if (dropped.length > 0) {
     console.warn(`[home] try-words dropped (unpublished or deleted), ids: ${dropped.join(", ")}`);

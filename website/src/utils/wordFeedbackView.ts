@@ -1,11 +1,7 @@
-import { NOT_BERLIN, profileRules } from "payload-app/word-feedback";
-
-// Pure display maths of the word feedback card (WordPoll.vue): step segments, choices, profile patch.
+// Pure display maths of the word feedback card (WordPoll.vue): step segments, choices.
 
 export const plural = (n: number) =>
   `${n.toLocaleString("de-DE")} ${n === 1 ? "Stimme" : "Stimmen"}`;
-
-export { largestRemainder } from "@lib/largestRemainder.ts";
 
 /** Always one segment per step in `all`, so the bar does not jump when optional steps come or go. */
 export const progressSegments = (
@@ -59,13 +55,3 @@ export const CHOICES: Record<
 };
 /** Always six segments, so the bar does not jump when the optional steps come or go. */
 export const ALL_STEPS = ["usage", "area", "locality", "origin", "half", "age"];
-
-/** Areas outside Berlin: no half question. */
-export { NOT_BERLIN };
-
-/** The PATCH body for one profile answer: the rules live in `profileRules.patch` (`payload-app/word-feedback`). */
-export const profilePatch = (
-  key: ProfileStep,
-  value: string | null,
-  ctx: { area: string | null | undefined; hadLocality: unknown },
-): Record<string, string | null | undefined> => profileRules.patch(key, value, ctx);

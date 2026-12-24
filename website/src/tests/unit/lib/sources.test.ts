@@ -1,4 +1,4 @@
-import { newSourceRow, rowError, sourcesError, sourcesPayload } from "@lib/sources.ts";
+import { newSourceRow, rowError, sourcesPayload } from "@lib/sources.ts";
 import { describe, expect, it } from "vitest";
 
 const row = (text: string, url: string) => ({ ...newSourceRow(), text, url });
@@ -20,18 +20,17 @@ describe("sourcesPayload", () => {
   });
 });
 
-describe("rowError and sourcesError", () => {
+describe("rowError", () => {
   it("accepts blank rows, text only, a link only and both", () => {
-    expect(
-      sourcesError([row("", ""), row("Book", ""), row("", "https://example.test")]),
-    ).toBeNull();
+    for (const r of [row("", ""), row("Book", ""), row("", "https://example.test")])
+      expect(rowError(r)).toBeNull();
   });
 
   it.each(["javascript:alert(1)", "example.test", "ftp://example.test"])(
     "refuses the link %s",
     (url) => {
       expect(rowError(row("Book", url))).toContain("http");
-      expect(sourcesError([row("", ""), row("", url)])).toContain("http");
+      expect(rowError(row("", url))).toContain("http");
     },
   );
 

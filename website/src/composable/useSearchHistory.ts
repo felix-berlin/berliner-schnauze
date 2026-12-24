@@ -1,3 +1,4 @@
+import { safeGetJson, safeSet } from "@utils/safeStorage.ts";
 import { computed, readonly, ref } from "vue";
 // Named import: the linter takes `z.catch` for `Promise.catch`.
 import { catch as fallback } from "zod/mini";
@@ -13,23 +14,11 @@ const same = (a: string, b: string) => a.toLocaleLowerCase("de") === b.toLocaleL
 const storedList = fallback(z.array(z.unknown()), []);
 const term = z.string();
 
-function read(): string[] {
-  try {
-    const list = storedList.parse(JSON.parse(localStorage.getItem(KEY) ?? "[]"));
-    return list.filter((t): t is string => term.safeParse(t).success);
-  } catch {
-    return []; // private mode, blocked storage or junk: start empty
-  }
-}
+// Blocked storage or junk: start empty, the history then lives in memory for this page only.
+const read = () =>
+  storedList.parse(safeGetJson(KEY)).filter((t): t is string => term.safeParse(t).success);
 
-function write(list: string[]) {
-  try {
-    if (list.length) localStorage.setItem(KEY, JSON.stringify(list));
-    else localStorage.removeItem(KEY);
-  } catch {
-    // private mode or full storage: the history lives in memory for this page only
-  }
-}
+const write = (list: string[]) => safeSet(KEY, list.length ? JSON.stringify(list) : null);
 
 // One list per page: the quick search in the persisted header must not write back what /settings just cleared.
 const all = ref<string[]>([]);

@@ -17,6 +17,7 @@ import { finishSchema } from "@utils/bonSchema.ts";
 import { logRouteError } from "@utils/logError.ts";
 import { ANONYM, NAME_REPORT_LIMIT } from "payload-app/bon-names";
 import { plausibleTiming, verifyRun } from "payload-app/bon-rules";
+import { idOf } from "payload-app/comments";
 
 const INVALID = { error: "Ungültiges Spiel" };
 const DONE = { error: "Dett Spiel is schon jewertet." };
@@ -59,12 +60,7 @@ export const POST: APIRoute = async ({ cookies, request }) => {
         const payload = await getPayloadClient();
         const game = await findGame(payload, token, bonVisitor(cookie));
         if (!game) return reply({ error: "Spiel nich jefunden." }, 404);
-        const playerId =
-          game.player == null
-            ? undefined
-            : typeof game.player === "object"
-              ? game.player.id
-              : game.player;
+        const playerId = idOf(game.player) ?? undefined;
         // A repeat (the first reply was lost) gets the stored result again and changes nothing.
         if (game.status === "finished") {
           const { bestStreak, correctAnswers, score, totalAnswered } = game;

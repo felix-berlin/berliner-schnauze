@@ -11,6 +11,7 @@ import {
   ORIGINS,
   LOCALITIES,
   LOCALITY_AREA,
+  NOT_BERLIN,
   type Age,
   type Area,
   type Half,
@@ -43,9 +44,6 @@ const FIELDS = {
   origin: ORIGINS,
 } as const;
 
-/** Areas outside Berlin: no localities, and the East/West half is not asked (nor kept). */
-const OUTSIDE_BERLIN = new Set<string>(["brandenburg", "elsewhere"]);
-
 const storedProfile = fallback(z.record(z.string(), z.unknown()), {});
 
 export const parseProfile = (raw: unknown): Profile => {
@@ -60,7 +58,7 @@ export const parseProfile = (raw: unknown): Profile => {
   if (out.locality && LOCALITY_AREA[out.locality as Locality] !== out.area) delete out.locality;
   // The API rejects a half without origin grewUp; a stale one would fail every vote. nextStep never asks
   // for one outside Berlin, so a stale half there is dropped too.
-  if (out.half && (out.origin !== "grewUp" || OUTSIDE_BERLIN.has(out.area ?? ""))) delete out.half;
+  if (out.half && (out.origin !== "grewUp" || NOT_BERLIN.has(out.area ?? ""))) delete out.half;
   return out as Profile;
 };
 
@@ -100,7 +98,7 @@ export const nextStep = (
     return "locality";
   if (!("origin" in profile)) return "origin";
   // Woanders (outside Berlin) is not asked for the East/West half.
-  const woanders = OUTSIDE_BERLIN.has(profile.area ?? "");
+  const woanders = NOT_BERLIN.has(profile.area ?? "");
   if (profile.origin === "grewUp" && !woanders && !("half" in profile)) return "half";
   if (!("age" in profile)) return "age";
   return "done";

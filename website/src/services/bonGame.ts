@@ -1,15 +1,14 @@
 import type { DealtCard } from "@utils/bonDeck.ts";
 import type { Where } from "payload";
+import type { Payload } from "payload-app";
 
-import { getPayloadClient } from "@services/payload.ts";
 import { sha256 } from "@services/payload/comments.ts";
+import { idOf } from "payload-app/comments";
 
 type Batch = { issuedAt: number; start: number };
 
 // 20 × 20 = 400 cards, one answer each: stays below the /api/bon/answer rate limit (450 per 10 min, utils/rateLimit.ts).
 export const MAX_BATCHES = 20;
-
-type Client = Awaited<ReturnType<typeof getPayloadClient>>;
 
 // `next` and `answer` both rewrite `cards` from a read copy; serialize them per token or one erases the other's write.
 // shortcut: in memory, one process; a second web container would need a DB-level conditional update.
@@ -34,7 +33,7 @@ export const withGameLock = async (
 export const bonIdentityOf = (
   player: number | { id: number } | null | undefined,
   visitor?: string,
-) => (player == null ? `v:${visitor}` : `p:${typeof player === "object" ? player.id : player}`);
+) => (player == null ? `v:${visitor}` : `p:${idOf(player)}`);
 
 /** The games the ranking counts as this identity's: a player's, or a visitor's not yet claimed by a player. */
 export const gamesOf = ({
@@ -55,7 +54,7 @@ export const wrongAnswers = (cards: DealtCard[]) =>
 export const bonVisitor = (cookie: string) => sha256(`bon-game:${cookie}`);
 
 /** The game for a token (and the visitor, when given), any status; `bon-games` is login-only, so default overrideAccess. */
-export const findGame = async (payload: Client, token: string, visitor?: string) => {
+export const findGame = async (payload: Payload, token: string, visitor?: string) => {
   const game = (
     await payload.find({
       collection: "bon-games",

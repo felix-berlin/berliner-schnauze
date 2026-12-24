@@ -1,3 +1,5 @@
+import { shuffle } from "@utils/helpers.ts";
+
 export type DealtCard = {
   id: string;
   word: string;
@@ -13,19 +15,6 @@ export type DealtCard = {
 export const BATCH_SIZE = 20;
 const MIN_REAL = 10;
 const MAX_REAL = 15;
-
-/** Fisher–Yates on a copy. */
-const shuffle = (items: DealtCard[], random: () => number): DealtCard[] => {
-  const a = [...items];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    const left = a[i];
-    const right = a[j];
-    if (!left || !right) throw new RangeError("shuffle index out of bounds");
-    [a[i], a[j]] = [right, left];
-  }
-  return a;
-};
 
 /** One batch: 10-15 real cards, the rest fake, shuffled, none already in `used`. */
 export function dealBatch(

@@ -96,12 +96,12 @@ import type { Usage } from "payload-app/word-feedback";
 
 import UsageDots from "@components/UsageDots.vue";
 import { USAGE_OPTIONS } from "@components/word-feedback/usageOptions";
-import { dotsFromShares } from "@lib/largestRemainder.ts";
+import { dotsFromShares, largestRemainder } from "@lib/largestRemainder.ts";
 import { useStore } from "@nanostores/vue";
 import { $feedback, $sendError, answerUsage, loadFeedback } from "@stores/wordFeedback.ts";
 import { trackEvent } from "@utils/analytics";
 import { routeToWord } from "@utils/helpers.ts";
-import { largestRemainder, plural } from "@utils/wordFeedbackView";
+import { plural } from "@utils/wordFeedbackView";
 import { computed, defineAsyncComponent, nextTick, onMounted, ref, useTemplateRef } from "vue";
 
 const IconArrowRight = defineAsyncComponent(() => import("virtual:icons/lucide/arrow-right"));

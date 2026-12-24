@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import type { Payload } from "payload-app";
 
 import { bonVisitor, gamesOf } from "@services/bonGame.ts";
 import {
@@ -19,10 +20,7 @@ import { generateCode } from "payload-app/bon-player";
 import { bonTag } from "payload-app/bon-ranking";
 
 /** A new player with a fresh code; undefined on a code-hash collision. */
-const createPlayer = async (
-  payload: Awaited<ReturnType<typeof getPayloadClient>>,
-  name: string | undefined,
-) => {
+const createPlayer = async (payload: Payload, name: string | undefined) => {
   const code = generateCode();
   try {
     const row = await payload.create({

@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import type { Payload } from "payload-app";
 
 import { buildPollResult } from "@lib/pollResult.ts";
 import { getPayloadClient, siteRead } from "@services/payload.ts";
@@ -40,8 +41,7 @@ const NO_COMPARE: FeedbackCompare = {
 const toMine = (doc: Partial<Record<(typeof KEYS)[number], string | null>>) =>
   Object.fromEntries(KEYS.map((k) => [k, doc[k] ?? null])) as MyFeedback;
 
-type Client = Awaited<ReturnType<typeof getPayloadClient>>;
-const findMine = async (payload: Client, word: number, cookie: string | undefined) =>
+const findMine = async (payload: Payload, word: number, cookie: string | undefined) =>
   cookie
     ? (
         await payload.find({
