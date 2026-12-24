@@ -9,26 +9,17 @@ import { describe, expect, it, beforeEach, vi } from "vitest";
 beforeEach(() => localStorage.clear());
 
 describe("bonStats — persistence callbacks", () => {
-  it("exports $bonStats", async () => {
-    const { $bonStats } = await import("@stores/bonStats");
-    expect($bonStats).toBeDefined();
-  });
-
-  it("decode parses stored JSON number back to number", async () => {
-    const { $bonStats } = await import("@stores/bonStats");
-    // Write a value to localStorage in the format nanostores uses (key = 'bonStats:highScore')
+  it("decode parses a stored number back to a number", async () => {
+    vi.resetModules();
     localStorage.setItem("bonStats:highScore", "99");
-    // nanostores/persistent reads from localStorage on .get() for individual keys
-    // The decode callback is called with the raw string from localStorage
-    // We verify the store can round-trip a value
-    $bonStats.setKey("highScore", 42);
-    expect($bonStats.get().highScore).toBe(42);
+    const { $bonStats } = await import("@stores/bonStats");
+    expect($bonStats.get().highScore).toBe(99);
   });
 
-  it("encode stores value as JSON string", async () => {
+  it("encode writes the value to localStorage as a JSON string", async () => {
     const { $bonStats } = await import("@stores/bonStats");
     $bonStats.setKey("totalGamesPlayed", 7);
-    expect($bonStats.get().totalGamesPlayed).toBe(7);
+    expect(localStorage.getItem("bonStats:totalGamesPlayed")).toBe("7");
   });
 
   it("decode returns raw value when localStorage contains non-JSON", async () => {
