@@ -1911,3 +1911,52 @@ describe("mcp changelog tools", () => {
     expect(await call("readChangelog", { version: "999.9.9" })).toMatchObject({ ok: false });
   });
 });
+
+describe("answer size of the plugin writes", () => {
+  const tool = async (name: string, args: object) =>
+    (await rpc("tools/call", `Bearer ${KEY}`, { name, arguments: args })).result.content[0]
+      .text as string;
+  const slug = `${WORD}-receipt`;
+  const long = "Ick liebe dir. ".repeat(300);
+
+  afterAll(async () => {
+    const payload = await getTestPayload();
+    await payload.delete({ collection: "posts", where: { slug: { equals: slug } } });
+  });
+
+  it("answers a large create and update with a receipt, a small or read one in full", async () => {
+    const created = await tool("createPosts", {
+      title: "Quittung",
+      slug,
+      content: content(long),
+      draft: true,
+    });
+    const id = Number(/"id":(\d+)/.exec(created)?.[1]);
+    expect(created).toMatch(/^Resource created successfully/);
+    expect(created).not.toContain("Ick liebe dir");
+    expect(created.length).toBeLessThan(300);
+
+    const updated = await tool("updatePosts", { id, title: "Quittung zwei", draft: true });
+    expect(updated).toMatch(/^Document updated successfully/);
+    expect(updated).toContain(`"id":${id},"slug":"${slug}","_status":"draft"`);
+    expect(updated.length).toBeLessThan(300);
+
+    const small = await tool("updatePosts", {
+      id,
+      title: "Quittung drei",
+      draft: true,
+      select: { title: true },
+    });
+    expect(small).toContain('"title":"Quittung drei"');
+    expect(await tool("findPosts", { id, draft: true })).toContain(long.trim());
+  });
+
+  it("shortens a large global update too", async () => {
+    const payload = await getTestPayload();
+    const before = await payload.findGlobal({ slug: "home", draft: true, depth: 0 });
+    const answer = await tool("updateHome", { intro: long, draft: true });
+    await payload.updateGlobal({ slug: "home", draft: true, data: { intro: before.intro } });
+    expect(answer).toMatch(/^Global "home" updated successfully/);
+    expect(answer).not.toContain("Ick liebe dir");
+  });
+});

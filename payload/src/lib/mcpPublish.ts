@@ -331,7 +331,7 @@ export const mcpDocTools = [
   {
     name: "publishGlobal",
     description:
-      "Veröffentlicht den gespeicherten neuesten Entwurf eines Globals unverändert (Startseite, Wortseite, Anki, Plattformen, Navigation, Buchempfehlungen). Nur nach ausdrücklicher Freigabe durch den Owner.",
+      "Veröffentlicht den gespeicherten neuesten Entwurf eines Globals unverändert (Startseite, Wortseite, Anki, Plattformen, Navigation, Buchempfehlungen, Spendenseite). Nur nach ausdrücklicher Freigabe durch den Owner.",
     parameters: globalTarget,
     handler: async (args: Record<string, unknown>, req: PayloadRequest) => {
       const { global } = z.object(globalTarget).parse(args);
