@@ -95,7 +95,7 @@
     "typescript": "7.1.2",
     "typescript6": "npm:typescript@6.0.3",
     "unplugin-icons": "24.0.1",
-    "vite": "8.4.4",
+    "vite": "8.4.5",
     "vitest": "5.1.2"
   },
   "engines": {
