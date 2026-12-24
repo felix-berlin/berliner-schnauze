@@ -29,8 +29,6 @@ const card = ttlBy(86_400_000, 200, async (version: string) => {
   const title = (await fetchAllChangelogs()).find((e) => e.version === version)?.title ?? "";
   return renderOgImage({
     bgGradient: [[252, 247, 239]], // the Magazin plate cream (--color-plate-surface)
-    border: { color: [207, 87, 54], side: "inline-start", width: 16 },
-    cacheDir: false,
     description: title,
     font: {
       description: {
@@ -42,8 +40,6 @@ const card = ttlBy(86_400_000, 200, async (version: string) => {
       },
       title: { color: [196, 80, 46], families: ["Berlin"], lineHeight: 1.2, size: 40 },
     },
-    fonts: ["./src/assets/fonts/Berlin-Bold.woff2"],
-    padding: 72,
     title: `Version ${version}`,
   });
 });

@@ -9,6 +9,14 @@ type Pending = {
   resolve: (image: Uint8Array<ArrayBuffer>) => void;
 };
 
+/** What all share cards have in common; `cacheDir`: the routes keep the images themselves. */
+const CARD = {
+  border: { color: [207, 87, 54], side: "inline-start", width: 16 },
+  cacheDir: false,
+  fonts: ["./src/assets/fonts/Berlin-Bold.woff2"],
+  padding: 72,
+} satisfies Partial<OgOptions>;
+
 /** The worker exits after this long without a render, and canvaskit's memory goes with it. */
 const IDLE_MS = 30_000;
 
@@ -61,6 +69,6 @@ export const renderOgImage = (options: OgOptions): Promise<Uint8Array<ArrayBuffe
   const target = worker;
   return new Promise((resolve, reject) => {
     pending.set(id, { reject, resolve });
-    target.postMessage({ id, options });
+    target.postMessage({ id, options: { ...CARD, ...options } });
   });
 };

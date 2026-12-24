@@ -64,7 +64,7 @@ describe("og/[wordSlug] route", () => {
     expect(res.headers.get("Content-Type")).toBe("image/png");
     expect(res.headers.get("Cache-Control")).toBe("public, max-age=86400");
     expect(renderOgImage).toHaveBeenCalledWith(
-      expect.objectContaining({ cacheDir: false, description: "was, etwas", title: "Wat" }),
+      expect.objectContaining({ description: "was, etwas", title: "Wat" }),
     );
     expect(readFileSync(join(cache.dir, "wat.png"))).toEqual(PNG);
   });
