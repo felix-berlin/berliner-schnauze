@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { readFileSync } from "node:fs";
 import stylelint from "stylelint";
 import { describe, expect, it } from "vitest";

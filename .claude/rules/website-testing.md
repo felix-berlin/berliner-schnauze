@@ -7,7 +7,7 @@ paths:
 
 # Testing (website/)
 
-- Unit tests live in `src/tests/unit/` (Vitest + `@vue/test-utils`). Two projects (`vitest.config.ts`): `node` for the pure-logic folders `utils`, `services`, `server`, `pages`, `lib`, `jsdom` for the rest. A DOM test in a node folder needs a `// @vitest-environment jsdom` docblock.
+- Unit tests live in `src/tests/unit/` (Vitest + `@vue/test-utils`). Two projects (`vitest.config.ts`): `node` for the pure-logic folders `utils`, `services`, `server`, `pages`, `lib`, `scripts`, `shared`, `styles`, `jsdom` for the rest. A DOM test in a node folder needs a `// @vitest-environment jsdom` docblock.
 - Run one file in `website/`: `pnpm vitest run src/tests/unit/path/to/file.test.ts`.
 
 **Shared helpers** (`src/tests/unit/helpers/`):

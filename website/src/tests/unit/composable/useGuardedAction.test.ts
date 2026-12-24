@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { useGuardedAction } from "@composables/useGuardedAction.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

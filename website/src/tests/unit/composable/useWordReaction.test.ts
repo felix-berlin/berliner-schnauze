@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import type { WordFeedbackState } from "@utils/wordFeedbackSchema.ts";
 
 import { useWordReaction } from "@composables/useWordReaction.ts";

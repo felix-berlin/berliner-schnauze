@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { compileString } from "sass";
 
 import { sassAliasImporter } from "../../../../sass-aliases.mjs";

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { useBon, computeMultiplier } from "@composables/useBon";
 import * as api from "@services/bonGameApi";
 import { $bonStats } from "@stores/bonStats";

@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { readFileSync } from "node:fs";
 
 // The palette values live in tokens/*.json (docs/design/startseite-v20/SPEC.md §4.1-4.3); this only guards the wiring.

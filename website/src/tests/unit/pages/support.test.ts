@@ -1,5 +1,4 @@
 import { toSupportContent } from "@services/payload/supportPage.ts";
-// @vitest-environment node
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createAstroRender } from "../helpers";

@@ -1,4 +1,3 @@
-// @vitest-environment node
 import type { HomeAbout, HomeMagazine, HomeSoundRule } from "@services/payload/home.ts";
 
 import { JSDOM } from "jsdom";

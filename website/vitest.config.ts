@@ -40,7 +40,7 @@ const iconAlias = [
 
 const TEST_FILES = "*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}";
 const UNIT_TESTS = `src/tests/unit/**/${TEST_FILES}`;
-const NODE_TESTS = `src/tests/unit/{utils,services,server,pages,lib}/**/${TEST_FILES}`;
+const NODE_TESTS = `src/tests/unit/{utils,services,server,pages,lib,scripts,shared,styles}/**/${TEST_FILES}`;
 
 export default getViteConfig(
   {

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { useHeldSubmit, useTurnstile } from "@composables/useTurnstile.ts";
 import { describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
