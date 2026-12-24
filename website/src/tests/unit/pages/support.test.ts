@@ -21,7 +21,10 @@ vi.mock("@utils/helpers.ts", async (importOriginal) => {
 vi.mock("@services/payload.ts", () => ({
   getPayloadClient: vi.fn(),
   mediaFileUrl: (name: string) => `https://cms.example/${name}`,
-  mediaUrl: (media?: { url?: string }) => media?.url,
+  sizedImage: (media?: { height?: number; url?: string; width?: number } | null) =>
+    media?.url && media.width && media.height
+      ? { height: media.height, url: media.url, width: media.width }
+      : undefined,
 }));
 vi.mock("astro:assets", () => ({
   getImage: async ({ src }: { src: string }) => ({

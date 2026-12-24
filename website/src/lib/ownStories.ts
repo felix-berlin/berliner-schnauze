@@ -22,7 +22,8 @@ const valid = (s: unknown, now: number): s is OwnStory => {
   return parsed.success && now - parsed.data.at <= EDIT_WINDOW_MS;
 };
 
-const write = (list: OwnStory[]): void => safeSet(KEY, list.length ? JSON.stringify(list) : null);
+const write = (list: OwnStory[]): void =>
+  void safeSet(KEY, list.length ? JSON.stringify(list) : null);
 
 export const ownStories = (now = Date.now()): OwnStory[] => {
   const parsed = safeGetJson(KEY);

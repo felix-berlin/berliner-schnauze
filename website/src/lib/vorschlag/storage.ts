@@ -8,15 +8,6 @@ import { emptyForm, normalizeWord, type VorschlagForm, type VorschlagProfile } f
 const DRAFT_KEY = "vorschlag:draft";
 const PROFILE_KEY = "vorschlag:profile";
 
-// Blocked storage (private mode, policy) throws: the form then just works without a draft or remembered details.
-const guard = <T>(fn: () => T, fallback: T): T => {
-  try {
-    return fn();
-  } catch {
-    return fallback;
-  }
-};
-
 // Each field on its own: a broken one is dropped, the rest of the draft stays.
 const str = fallback(z.string(), "");
 const strings = fallback(z.array(z.string()), () => []);
@@ -48,22 +39,15 @@ const isBlank = (form: VorschlagForm): boolean =>
  * Returns false when the browser refuses to store it (blocked storage).
  */
 export const saveDraft = (form: VorschlagForm): boolean =>
-  guard(() => {
-    if (isBlank(form)) sessionStorage.removeItem(DRAFT_KEY);
-    else sessionStorage.setItem(DRAFT_KEY, JSON.stringify(form));
-    return true;
-  }, false);
+  safeSet(DRAFT_KEY, isBlank(form) ? null : JSON.stringify(form), "session");
 
-export const loadDraft = (): VorschlagForm | null =>
-  guard(() => {
-    const raw = sessionStorage.getItem(DRAFT_KEY);
-    if (!raw) return null;
-    const parsed = storedDraft.safeParse(JSON.parse(raw));
-    // Spread over the empty form: `isBlank` compares the keys in its order.
-    return parsed.success ? { ...emptyForm(), ...parsed.data } : null;
-  }, null);
+export const loadDraft = (): VorschlagForm | null => {
+  const parsed = storedDraft.safeParse(safeGetJson(DRAFT_KEY, "session"));
+  // Spread over the empty form: `isBlank` compares the keys in its order.
+  return parsed.success ? { ...emptyForm(), ...parsed.data } : null;
+};
 
-export const clearDraft = (): void => guard(() => sessionStorage.removeItem(DRAFT_KEY), undefined);
+export const clearDraft = (): void => void safeSet(DRAFT_KEY, null, "session");
 
 export type Start = {
   /** "draft": the saved draft is open, "other": it belongs to another word and is offered, "none": a clean start. */
@@ -87,9 +71,9 @@ export const loadProfile = (): VorschlagProfile | null => {
 };
 
 export const saveProfile = (profile: VorschlagProfile): void =>
-  safeSet(
+  void safeSet(
     PROFILE_KEY,
     profile.name.trim() || profile.email.trim() ? JSON.stringify(profile) : null,
   );
 
-export const forgetProfile = (): void => safeSet(PROFILE_KEY, null);
+export const forgetProfile = (): void => void safeSet(PROFILE_KEY, null);

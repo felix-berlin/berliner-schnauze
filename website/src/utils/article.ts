@@ -2,6 +2,7 @@ import type { ArticleBlock } from "@services/payload/posts.ts";
 
 import { PAYLOAD_SERVER_URL } from "astro:env/server";
 import { decodeEntities, htmlToText } from "payload-app/html-text";
+import { slugifyHeading } from "payload-app/lexical-html";
 // `?raw` yields the SVG string; the unplugin-icons astro types declare every ~icons import a component.
 import externalLinkSvg from "~icons/lucide/external-link?raw";
 
@@ -66,20 +67,6 @@ export const stripTags = (html: string): string => {
   } while (text !== previous);
   return text.replace(/[<>]/g, "").trim();
 };
-
-/**
- * Slug for heading anchors. German-aware (umlauts → ae/oe/ue, ß → ss)
- * so the fragment ids stay ASCII and readable.
- */
-export const slugify = (value: string): string =>
-  value
-    .toLowerCase()
-    .replace(/ä/g, "ae")
-    .replace(/ö/g, "oe")
-    .replace(/ü/g, "ue")
-    .replace(/ß/g, "ss")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
 
 // SPEC F: the „extern“ symbol after an affiliate link (sized in _magazin.scss)
 const EXTERNAL_ICON = (externalLinkSvg as unknown as string).replace(
@@ -234,7 +221,7 @@ export const processArticleBlocks = (blocks: ArticleBlock[]): ProcessedArticle =
       inQuellen = /^quellen\b/i.test(text);
       if (inQuellen) continue;
       // lexicalToHtml already sets an id, but not unique against the other headings and the page's own ids.
-      const id = uniqueSlug(slugify(text));
+      const id = uniqueSlug(slugifyHeading(text));
       toc.push({ id, text });
       html = `<h2${attrs.replace(/\s+id="[^"]*"/, "")} id="${id}">${inner}</h2>`;
       parts.push({ block: html, notes: [] });

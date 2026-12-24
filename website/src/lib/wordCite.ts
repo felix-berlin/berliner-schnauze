@@ -1,4 +1,5 @@
-import { BERLIN, berlinDayKey, berlinNumbers } from "@utils/berlinTime.ts";
+import { BERLIN, berlinNumbers } from "@utils/berlinTime.ts";
+import { berlinDay } from "payload-app/berlin-time";
 
 export type CitationFormat = "short" | "apa" | "wikipedia";
 
@@ -28,5 +29,5 @@ export function formatCitation(
     const t = long(today);
     return `Berliner Schnauze. (${u.year}, ${u.day}. ${u.month}). ${word}. Abgerufen am ${t.day}. ${t.month} ${t.year}, von ${url}`;
   }
-  return `{{Internetquelle |url=${url} |titel=${wikiEscape(word)} |werk=Berliner Schnauze |datum=${berlinDayKey(updatedAt)} |abruf=${berlinDayKey(today)}}}`;
+  return `{{Internetquelle |url=${url} |titel=${wikiEscape(word)} |werk=Berliner Schnauze |datum=${berlinDay(updatedAt)} |abruf=${berlinDay(today)}}}`;
 }

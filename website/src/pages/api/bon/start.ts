@@ -8,10 +8,9 @@ import { visitorId } from "@services/payload/comments.ts";
 import { reply } from "@utils/apiReply.ts";
 import { dealBatch, toPublic } from "@utils/bonDeck.ts";
 import { logRouteError } from "@utils/logError.ts";
+import { DAY_MS } from "@utils/rateLimit.ts";
 import { randomBytes } from "node:crypto";
 import { bonTag } from "payload-app/bon-ranking";
-
-const DAY = 24 * 60 * 60_000;
 
 export const POST: APIRoute = async ({ cookies }) => {
   try {
@@ -26,7 +25,7 @@ export const POST: APIRoute = async ({ cookies }) => {
         collection: "bon-games",
         depth: 0,
         where: {
-          createdAt: { less_than: new Date(Date.now() - DAY).toISOString() },
+          createdAt: { less_than: new Date(Date.now() - DAY_MS).toISOString() },
           status: { equals: "playing" },
         },
       })

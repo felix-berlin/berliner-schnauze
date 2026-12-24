@@ -1,6 +1,6 @@
 @use "@styles/mixins" as mx;
 
-// A list of single rows the visitor adds and removes (further meanings, further examples; at most LIST_MAX).
+// A list of single rows the visitor adds and removes (further meanings, further examples; at most `rows`).
 // The fields and links are c- roots: they take the form's --input-* and --textlink-* properties.
 // Public: --field-label-weight. Parts: .legend, .row.
 @include mx.component("vorschlag-rows") {

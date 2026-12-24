@@ -344,12 +344,16 @@ export const cleanName = (name: string): string => (isOffensiveName(name) ? ANON
 
 export { visibleName };
 
+type Moderated = { nameHidden?: boolean | null; nameReports?: number | null };
+
+/** Hidden by an editor or reported often enough. */
+export const isNameHidden = ({ nameHidden, nameReports }: Moderated): boolean =>
+  Boolean(nameHidden) || (nameReports ?? 0) >= NAME_REPORT_LIMIT;
+
+/** What two spellings of the same name share: a case-only rename stays the same name for reports. */
+export const nameKey = (name: string | null | undefined): string =>
+  (name ?? "").trim().toLowerCase();
+
 /** The name to show: hidden or reported often enough counts as no name; a stored name is cleaned again on the way out (rows from before a filter change). */
-export const displayName = (game: {
-  playerName?: string | null;
-  nameHidden?: boolean | null;
-  nameReports?: number | null;
-}): string =>
-  game.nameHidden || (game.nameReports ?? 0) >= NAME_REPORT_LIMIT
-    ? ANONYM
-    : cleanName(visibleName(game.playerName ?? "") || ANONYM);
+export const displayName = (game: Moderated & { playerName?: string | null }): string =>
+  isNameHidden(game) ? ANONYM : cleanName(visibleName(game.playerName ?? "") || ANONYM);

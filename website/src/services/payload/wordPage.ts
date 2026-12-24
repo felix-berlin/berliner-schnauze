@@ -19,11 +19,11 @@ import {
   type SiteWord,
 } from "@services/payload/words.ts";
 import { getWordTrend } from "@services/payload/wordTrend.ts";
-import { berlinDayKey } from "@utils/berlinTime.ts";
 import { logRouteError } from "@utils/logError.ts";
 import { alphabeticNeighbors, similarSoundingWords, similarWords } from "@utils/wordHelper.ts";
 import { pickWordOfTheDay } from "@utils/wordOfTheDay.ts";
 import { resolvePos } from "@utils/wordPos.ts";
+import { berlinDay } from "payload-app/berlin-time";
 import { storyPrompt } from "payload-app/story-prompt";
 import { hypher } from "payload-app/word-derived";
 
@@ -200,7 +200,7 @@ export const fetchWordPage = async (
       .slice(0, WRITTEN_LIMIT)
       .map((w) => link(w.word)),
     ...(pickWordOfTheDay(words, now)?.slug === slug && {
-      wotd: { date: berlinDayKey(now) },
+      wotd: { date: berlinDay(now) },
     }),
     word,
   };

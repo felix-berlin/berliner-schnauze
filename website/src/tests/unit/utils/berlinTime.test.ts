@@ -1,5 +1,6 @@
 import { formatCitation } from "@lib/wordCite.ts";
-import { berlinDayKey, berlinNumbers, berlinParts } from "@utils/berlinTime.ts";
+import { berlinNumbers, berlinParts } from "@utils/berlinTime.ts";
+import { berlinDay } from "payload-app/berlin-time";
 import { describe, expect, it } from "vitest";
 
 const MONTHS = [
@@ -19,9 +20,9 @@ const MONTHS = [
 
 describe("berlinTime", () => {
   it("flips the day at Berlin midnight", () => {
-    expect(berlinDayKey(new Date("2026-06-30T21:59:59Z"))).toBe("2026-06-30");
-    expect(berlinDayKey(new Date("2026-06-30T22:00:00Z"))).toBe("2026-07-01");
-    expect(berlinDayKey(new Date("2026-12-31T23:30:00Z"))).toBe("2027-01-01");
+    expect(berlinDay(new Date("2026-06-30T21:59:59Z"))).toBe("2026-06-30");
+    expect(berlinDay(new Date("2026-06-30T22:00:00Z"))).toBe("2026-07-01");
+    expect(berlinDay(new Date("2026-12-31T23:30:00Z"))).toBe("2027-01-01");
   });
   it("pads parts and converts numbers", () => {
     const d = new Date("2026-01-05T08:07:09Z");

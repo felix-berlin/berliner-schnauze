@@ -63,12 +63,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   // The e2e server is exempt inside `rateLimited` itself.
   const rule = rateLimitRule(context.url.pathname + context.url.search, context.request.method);
-  const wait = rule
-    ? rateLimited(
-        clientIp(context.request.headers.get("x-forwarded-for"), context.clientAddress),
-        rule,
-      )
-    : 0;
+  const wait = rule ? rateLimited(clientIp(context.request, context.clientAddress), rule) : 0;
   if (wait)
     return setPageCache(
       new Response("Zu viele Anfragen, versuch's gleich nochmal", {

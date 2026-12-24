@@ -38,3 +38,11 @@ export const mediaUrl = (media: Media | number | null | undefined): string | und
   typeof media === "object" && media?.url
     ? new URL(media.url, PAYLOAD_SERVER_URL).toString()
     : undefined;
+
+/** A populated image with what `<img>` needs; `undefined` without a URL or dimensions. */
+export const sizedImage = (media: Media | number | null | undefined) => {
+  const url = mediaUrl(media);
+  return url && typeof media === "object" && media?.width && media.height
+    ? { height: media.height, url, width: media.width }
+    : undefined;
+};

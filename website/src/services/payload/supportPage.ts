@@ -1,6 +1,6 @@
-import type { Media, SupportPage } from "payload-app";
+import type { SupportPage } from "payload-app";
 
-import { mediaUrl } from "@services/payload.ts";
+import { sizedImage } from "@services/payload.ts";
 import { global } from "@services/payload/site.ts";
 import {
   PROJECT_START,
@@ -29,13 +29,6 @@ export interface SupportContent {
   texts: Record<SupportTextKey, string>;
 }
 
-const image = (media: Media | number | null | undefined): SupportImage | undefined => {
-  const url = mediaUrl(media);
-  return url && typeof media === "object" && media?.width && media.height
-    ? { height: media.height, url, width: media.width }
-    : undefined;
-};
-
 /** The global with the SPEC default for every empty field; costs and images stay empty when not maintained. */
 export const toSupportContent = (data: Partial<SupportPage>): SupportContent => ({
   amounts: data.amounts?.length
@@ -50,8 +43,8 @@ export const toSupportContent = (data: Partial<SupportPage>): SupportContent => 
   faqs: data.faqs?.length
     ? data.faqs.map(({ answer, question }) => ({ answer, question }))
     : SUPPORT_FAQS,
-  landscape: image(data.imageLandscape),
-  portrait: image(data.imagePortrait),
+  landscape: sizedImage(data.imageLandscape),
+  portrait: sizedImage(data.imagePortrait),
   projectStart: data.projectStart ?? PROJECT_START,
   texts: Object.fromEntries(
     (Object.keys(SUPPORT_TEXTS) as SupportTextKey[]).map((key) => [

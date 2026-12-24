@@ -4,7 +4,7 @@ import { getPayloadClient } from "@services/payload.ts";
 import { visitorId, voterKey } from "@services/payload/comments.ts";
 import { isUniqueViolation, orNull, parseSubmission, reply } from "@utils/apiReply.ts";
 import { logRouteError } from "@utils/logError.ts";
-import { clientIp, rateLimitedBy, refundHit } from "@utils/rateLimit.ts";
+import { DAY_MS, clientIp, rateLimitedBy, refundHit } from "@utils/rateLimit.ts";
 import { commentReportSchema } from "bs-shared/stories";
 
 /**
@@ -25,12 +25,12 @@ export const POST: APIRoute = async ({ clientAddress, cookies, request }) => {
     );
     if (comment?.status !== "published") return reply({ error: "Kommentar nicht gefunden" }, 404);
 
-    const ip = clientIp(request.headers.get("x-forwarded-for"), clientAddress);
+    const ip = clientIp(request, clientAddress);
     const perComment = `comment-report ${commentId}`;
-    const again = rateLimitedBy(ip, perComment, 1, 24 * 60 * 60_000);
+    const again = rateLimitedBy(ip, perComment, 1, DAY_MS);
     if (again > 0) return reply({ reported: true }, 200);
     // One client can not sweep many comments out of sight with a handful of IPs.
-    if (rateLimitedBy(ip, "comment-report-all", 10, 24 * 60 * 60_000) > 0)
+    if (rateLimitedBy(ip, "comment-report-all", 10, DAY_MS) > 0)
       return reply({ error: "Jenug jemeldet für heute." }, 429);
 
     try {

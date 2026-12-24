@@ -89,7 +89,11 @@ import { captchaWaitToast } from "@utils/captchaToast.ts";
 import { reportError } from "@utils/reportError.ts";
 import { TURNSTILE_SITE_KEY } from "astro:env/client";
 import { commentReportSchema, replyCreateSchema } from "bs-shared/stories";
-import { STORY_TEXT_MAX, SUBMISSION_NAME_MAX } from "bs-shared/submissionLimits";
+import {
+  COMMENT_REPORT_REASON_MAX,
+  STORY_TEXT_MAX,
+  SUBMISSION_NAME_MAX,
+} from "bs-shared/submissionLimits";
 import Check from "virtual:icons/lucide/check";
 import CircleAlert from "virtual:icons/lucide/circle-alert";
 import Hourglass from "virtual:icons/lucide/hourglass";
@@ -107,7 +111,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{ cancel: []; done: [result: StoryFormResult] }>();
 
-const REPORT_MAX = 300;
 // TODO(v23): G6 the reply limit (500) is a proposal.
 const CONFIG = {
   reply: {
@@ -123,7 +126,7 @@ const CONFIG = {
     endpoint: "/api/comment-reports",
     foot: "Ick kiek mir jede Meldung an. Bei mehreren Meldungen wird die Jeschichte erstmal ausjeblendet.",
     label: "Grund",
-    max: REPORT_MAX,
+    max: COMMENT_REPORT_REASON_MAX,
     placeholder: "Wat stimmt nich? Zum Beispiel beleidigend, Werbung oder persönliche Daten.",
     send: "Melden",
     title: "Jeschichte melden",

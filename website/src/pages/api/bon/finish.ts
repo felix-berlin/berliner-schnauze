@@ -15,7 +15,7 @@ import { visitorId } from "@services/payload/comments.ts";
 import { reply } from "@utils/apiReply.ts";
 import { finishSchema } from "@utils/bonSchema.ts";
 import { logRouteError } from "@utils/logError.ts";
-import { ANONYM, NAME_REPORT_LIMIT } from "payload-app/bon-names";
+import { ANONYM, isNameHidden, nameKey } from "payload-app/bon-names";
 import { plausibleTiming, verifyRun } from "payload-app/bon-rules";
 import { idOf } from "payload-app/comments";
 
@@ -98,7 +98,6 @@ export const POST: APIRoute = async ({ cookies, request }) => {
         let playerName = storedName ?? sentName;
         // A name hidden after reports on an earlier game must not come back with fresh reports (as in the rename).
         if (playerName && playerName !== ANONYM) {
-          const norm = (v: string | null | undefined) => (v ?? "").trim().toLowerCase();
           const { docs: earlier } = await payload.find({
             collection: "bon-games",
             depth: 0,
@@ -111,13 +110,7 @@ export const POST: APIRoute = async ({ cookies, request }) => {
               ],
             },
           });
-          if (
-            earlier.some(
-              (g) =>
-                (g.nameHidden || (g.nameReports ?? 0) >= NAME_REPORT_LIMIT) &&
-                norm(g.playerName) === norm(playerName),
-            )
-          )
+          if (earlier.some((g) => isNameHidden(g) && nameKey(g.playerName) === nameKey(playerName)))
             playerName = ANONYM;
         }
 

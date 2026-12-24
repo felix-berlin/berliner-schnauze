@@ -2,12 +2,13 @@ import type { APIRoute } from "astro";
 import type { Payload } from "payload-app";
 
 import { buildPollResult } from "@lib/pollResult.ts";
-import { getPayloadClient, siteRead } from "@services/payload.ts";
+import { getPayloadClient } from "@services/payload.ts";
 import { sha256, visitorId } from "@services/payload/comments.ts";
 import { sharedPollRows } from "@services/payload/pollRows.ts";
-import { isUniqueViolation, orNull, positiveInt, reply } from "@utils/apiReply.ts";
+import { publishedWord } from "@services/payload/wordId.ts";
+import { isUniqueViolation, positiveInt, reply } from "@utils/apiReply.ts";
 import { logRouteError } from "@utils/logError.ts";
-import { clientIp, rateLimitedBy } from "@utils/rateLimit.ts";
+import { DAY_MS, clientIp, rateLimitedBy } from "@utils/rateLimit.ts";
 import {
   feedbackPatchSchema,
   type MyFeedback,
@@ -20,7 +21,6 @@ import {
   type FeedbackCompare,
 } from "payload-app/word-feedback";
 
-const DAY = 24 * 60 * 60_000;
 const KEYS = ["reaction", "usage", "area", "locality", "origin", "half", "age"] as const;
 
 // Rows carry a hash of cookie and word, not the cookie: two rows of one visitor share no value, so a profile (age,
@@ -99,9 +99,7 @@ export const PATCH: APIRoute = async ({ clientAddress, cookies, request }) => {
 
   try {
     const payload = await getPayloadClient();
-    const found = await orNull(
-      payload.findByID({ collection: "words", depth: 0, id: word, ...siteRead() }),
-    );
+    const found = await publishedWord(payload, word);
     if (!found) return reply({ error: "Wort nicht gefunden" }, 404);
 
     const cookie = visitorId(cookies, true);
@@ -111,10 +109,10 @@ export const PATCH: APIRoute = async ({ clientAddress, cookies, request }) => {
 
     // The visitor cookie is free to drop, so cap writes per IP. Updating the own row adds no vote, so only a
     // new row counts against the per-word cap (a card run is up to 7 updates, shared IPs would hit it at once).
-    const ip = clientIp(request.headers.get("x-forwarded-for"), clientAddress);
+    const ip = clientIp(request, clientAddress);
     if (
-      rateLimitedBy(ip, "word-feedback-all", 500, DAY) > 0 ||
-      (!existing && rateLimitedBy(ip, `word-feedback ${word}`, 30, DAY) > 0)
+      rateLimitedBy(ip, "word-feedback-all", 500, DAY_MS) > 0 ||
+      (!existing && rateLimitedBy(ip, `word-feedback ${word}`, 30, DAY_MS) > 0)
     )
       return reply({ error: "Jenug jestimmt für heute." }, 429);
 
@@ -187,15 +185,13 @@ export const DELETE: APIRoute = async ({ clientAddress, cookies, request, url })
   if (rawWord !== null && !word) return reply({ error: "Ungültige Eingabe" }, 400);
   const cookie = visitorId(cookies, false);
   if (!cookie) return reply({ deleted: true }, 200);
-  const ip = clientIp(request.headers.get("x-forwarded-for"), clientAddress);
-  if (rateLimitedBy(ip, "word-feedback-delete", 20, DAY) > 0)
+  const ip = clientIp(request, clientAddress);
+  if (rateLimitedBy(ip, "word-feedback-delete", 20, DAY_MS) > 0)
     return reply({ error: "Jenug jestimmt für heute." }, 429);
   try {
     const payload = await getPayloadClient();
     if (word) {
-      const found = await orNull(
-        payload.findByID({ collection: "words", depth: 0, id: word, ...siteRead() }),
-      );
+      const found = await publishedWord(payload, word);
       if (!found) return reply({ error: "Wort nicht gefunden" }, 404);
       const { errors } = await payload.delete({
         collection: "word-feedback",

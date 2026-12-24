@@ -31,17 +31,23 @@
         <IconTrash aria-hidden="true" width="18" height="18" />
       </button>
     </div>
-    <button v-if="model.length < LIST_MAX" type="button" class="c-textlink" @click="model.push('')">
+    <button v-if="model.length < rows" type="button" class="c-textlink" @click="model.push('')">
       <IconPlus aria-hidden="true" width="16" height="16" />{{ addLabel }}
     </button>
   </fieldset>
 </template>
 
 <script setup lang="ts">
-import { LIST_MAX } from "@lib/vorschlag/form.ts";
 import { defineAsyncComponent, useId } from "vue";
 
-defineProps<{ addLabel: string; legend: string; max: number; multiline?: boolean }>();
+/** `max` counts the characters of one row, `rows` the rows. */
+defineProps<{
+  addLabel: string;
+  legend: string;
+  max: number;
+  multiline?: boolean;
+  rows: number;
+}>();
 const model = defineModel<string[]>({ required: true });
 const uid = useId();
 

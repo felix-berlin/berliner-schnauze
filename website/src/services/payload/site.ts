@@ -1,7 +1,7 @@
 import type { Affiliate, Config } from "payload-app";
 
 import { ttl } from "@services/cache.ts";
-import { getPayloadClient, mediaUrl } from "@services/payload.ts";
+import { getPayloadClient, sizedImage } from "@services/payload.ts";
 import {
   ANKI_AUDIENCES,
   ANKI_FAQS,
@@ -142,11 +142,7 @@ export const fetchAnkiContent = async (values: {
   const rows = <T>(stored: T[] | null | undefined, fallback: T[]) =>
     stored?.length ? stored : fallback;
   const media = data.image;
-  const url = mediaUrl(media);
-  const image =
-    url && typeof media === "object" && media?.width && media.height
-      ? { height: media.height, url, width: media.width }
-      : undefined;
+  const image = sizedImage(media);
   if (media && !image) console.warn("[anki] image set but unusable (no URL or dimensions)");
   const features = (list: { text: string }[]) =>
     list.filter(({ text }) => !lacksPrice(text)).map(({ text }) => fill(text));

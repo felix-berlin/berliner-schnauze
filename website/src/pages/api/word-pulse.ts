@@ -1,13 +1,12 @@
 import type { APIRoute } from "astro";
 
-import { getPayloadClient, siteRead } from "@services/payload.ts";
-import { orNull, reply } from "@utils/apiReply.ts";
+import { getPayloadClient } from "@services/payload.ts";
+import { publishedWord } from "@services/payload/wordId.ts";
+import { reply } from "@utils/apiReply.ts";
 import { logRouteError } from "@utils/logError.ts";
-import { clientIp, rateLimitedBy } from "@utils/rateLimit.ts";
+import { DAY_MS, clientIp, rateLimitedBy } from "@utils/rateLimit.ts";
 import { wordPulseSchema } from "@utils/wordPulseSchema.ts";
 import { berlinDay, bumpWordStat } from "payload-app/word-stats";
-
-const DAY = 24 * 60 * 60_000;
 
 // Own set instead of rateLimitedBy: its 24 h entries would pile up in the shared rate-limit map.
 const seen = new Set<string>();
@@ -24,19 +23,17 @@ export const POST: APIRoute = async ({ clientAddress, request }) => {
 
   try {
     const payload = await getPayloadClient();
-    const found = await orNull(
-      payload.findByID({ collection: "words", depth: 0, id: word, ...siteRead() }),
-    );
+    const found = await publishedWord(payload, word);
     if (!found) return reply({ error: "Wort nicht gefunden" }, 404);
 
-    const ip = clientIp(request.headers.get("x-forwarded-for"), clientAddress);
+    const ip = clientIp(request, clientAddress);
     const day = berlinDay();
     // Also bounded by size (a bot rotating IPs): dropping the keys only allows a few repeat counts.
     if (day !== seenDay || seen.size > 50_000) {
       seen.clear();
       seenDay = day;
     }
-    if (rateLimitedBy(ip, "word-pulse-all", 2000, DAY) > 0) {
+    if (rateLimitedBy(ip, "word-pulse-all", 2000, DAY_MS) > 0) {
       console.warn("[word-pulse] daily cap reached");
       return reply({ error: "Jenug jemeldet für heute." }, 429);
     }

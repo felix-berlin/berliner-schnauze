@@ -20,6 +20,21 @@ describe("safeStorage", () => {
     safeSet("k", '{"a":1}');
     expect(safeGetJson("k")).toEqual({ a: 1 });
   });
+  it("keeps the session area apart and reports whether a write worked", () => {
+    sessionStorage.clear();
+    expect(safeSet("k", '{"a":1}', "session")).toBe(true);
+    expect(safeGet("k")).toBeNull();
+    expect(safeGetJson("k", "session")).toEqual({ a: 1 });
+    expect(safeSet("k", null, "session")).toBe(true);
+    expect(safeGet("k", "session")).toBeNull();
+  });
+  it("falls back when reading window.sessionStorage itself throws", () => {
+    vi.spyOn(window, "sessionStorage", "get").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    expect(safeGet("k", "session")).toBeNull();
+    expect(safeSet("k", "v", "session")).toBe(false);
+  });
   it("stays silent when storage throws", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("blocked");
@@ -29,6 +44,6 @@ describe("safeStorage", () => {
     });
     expect(safeGet("k")).toBeNull();
     expect(safeGetJson("k")).toBeUndefined();
-    expect(() => safeSet("k", "v")).not.toThrow();
+    expect(safeSet("k", "v")).toBe(false);
   });
 });

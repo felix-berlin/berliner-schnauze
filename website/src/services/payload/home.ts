@@ -7,9 +7,10 @@ import { fetchAllPosts, type SitePost } from "@services/payload/posts.ts";
 import { fetchHomeGlobal } from "@services/payload/site.ts";
 import { fetchAllThemen } from "@services/payload/themen.ts";
 import { fetchAllWords, type SiteWord, translationTexts } from "@services/payload/words.ts";
-import { BERLIN, berlinDayKey } from "@utils/berlinTime.ts";
+import { BERLIN } from "@utils/berlinTime.ts";
 import { reportAndFallback, reportError } from "@utils/reportError.ts";
 import { pickWordOfTheDay } from "@utils/wordOfTheDay.ts";
+import { berlinDay } from "payload-app/berlin-time";
 import { idOf } from "payload-app/comments";
 import { htmlToText } from "payload-app/html-text";
 import { lexicalToHtml } from "payload-app/lexical-html";
@@ -325,4 +326,4 @@ const load = async (): Promise<HomeData> => {
 // kept, so old days do not pile up.
 const byDay = ttlBy(60_000, 2, (_day: string) => load());
 
-export const fetchHome = (): Promise<HomeData> => byDay(berlinDayKey(new Date()));
+export const fetchHome = (): Promise<HomeData> => byDay(berlinDay(new Date()));

@@ -1,7 +1,8 @@
+import { createToastNotify, dismissToast } from "@stores/toastNotify";
 // Registers the beforeinstallprompt listener before any island hydrates.
 import "@stores/installApp";
-import { createToastNotify, dismissToast } from "@stores/toastNotify";
 import { trackEvent } from "@utils/analytics";
+import { safeGet, safeSet } from "@utils/safeStorage.ts";
 import { registerSW } from "virtual:pwa-register";
 
 import { version } from "../../package.json";
@@ -11,19 +12,9 @@ const UPDATE_CHECK_MS = 60 * 60 * 1000;
 // If the waiting worker never takes control (it went redundant), navigate anyway.
 const SWITCH_TIMEOUT_MS = 3000;
 
-// Blocked storage (privacy settings) throws: without the guard the worker below would never register.
-const takeUpdatedVersion = (): string | null => {
-  try {
-    const value = sessionStorage.getItem(PWA_UPDATED_KEY);
-    if (value) sessionStorage.removeItem(PWA_UPDATED_KEY);
-    return value;
-  } catch {
-    return null;
-  }
-};
-
-const updatedVersion = takeUpdatedVersion();
+const updatedVersion = safeGet(PWA_UPDATED_KEY, "session");
 if (updatedVersion) {
+  safeSet(PWA_UPDATED_KEY, null, "session");
   const shown = createToastNotify({
     status: "success",
     text: `Du nutzt jetzt Version ${updatedVersion}.`,
@@ -145,11 +136,8 @@ const updateSW = registerSW({
 });
 
 function switchNow(then: () => void) {
-  try {
-    sessionStorage.setItem(PWA_UPDATED_KEY, version);
-  } catch {
-    // No success toast after the reload, the update still goes through.
-  }
+  // Blocked storage: no success toast after the reload, the update still goes through.
+  safeSet(PWA_UPDATED_KEY, version, "session");
   // Another tab already switched: no worker is waiting any more, this page only needs the reload.
   if (switched) return then();
   afterSwitch = then;

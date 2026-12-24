@@ -12,7 +12,10 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@services/payload.ts", () => ({
   getPayloadClient: vi.fn(),
-  mediaUrl: (media: { url?: string } | null | undefined) => media?.url,
+  sizedImage: (media?: { height?: number; url?: string; width?: number } | null) =>
+    media?.url && media.width && media.height
+      ? { height: media.height, url: media.url, width: media.width }
+      : undefined,
 }));
 
 const paypal = { link: "https://paypal.me/x", name: "PayPal" };
