@@ -1,6 +1,6 @@
 {
   "name": "bs-shared",
-  "version": "7.8.2",
+  "version": "7.8.4",
   "private": true,
   "type": "module",
   "exports": {

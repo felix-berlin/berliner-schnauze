@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.8.4](https://github.com/felix-berlin/berliner-schnauze/compare/v7.8.3...v7.8.4) (2026-12-24)
+
+### Bug Fixes
+
+* import zod's catch by name so the linter accepts it ([c92815d](https://github.com/felix-berlin/berliner-schnauze/commit/c92815d53818d705a4d8d2240bc72678d9628185))
+* pass URL.canParse as a function so the shared lint passes ([4cd09da](https://github.com/felix-berlin/berliner-schnauze/commit/4cd09da01756e787171c2d054cc63e90e4580b16))
+* pass URL.canParse as a function so the shared lint passes ([9adb3bf](https://github.com/felix-berlin/berliner-schnauze/commit/9adb3bf6a486ac4a29ce578c847466a1311d52b6))
+* **search:** let the newest model probe win on /wort too ([a2a580b](https://github.com/felix-berlin/berliner-schnauze/commit/a2a580bdbd88ebb839986a7ae82b39abda7502f2))
+* **word:** refuse ids that do not fit the database column ([33baa2b](https://github.com/felix-berlin/berliner-schnauze/commit/33baa2bfc7633dba6def29897fc31a0337db56b6))
+
+### Performance Improvements
+
+* **bon:** forget the cached rankings instead of registering new caches ([5e1e207](https://github.com/felix-berlin/berliner-schnauze/commit/5e1e2071a73b8a4f750bff9617c4c7411304bc7b))
+* **cms:** answer large MCP writes with a receipt ([b363152](https://github.com/felix-berlin/berliner-schnauze/commit/b36315262d0a459a1eb9b0b4acb34ff886bdbc87))
+* **cms:** filter trending words in SQL and share the raw query helper ([fc987d6](https://github.com/felix-berlin/berliner-schnauze/commit/fc987d69816aa8abd5a1296d531848d4eb0b5cee))
+* **word:** count votes from one read instead of up to 15 queries ([fb5b0ec](https://github.com/felix-berlin/berliner-schnauze/commit/fb5b0ec8b2e4e1bb3bbb65bbcf7bd16d7cdde1c5))
+* **word:** load only the weekly rank, not the unused daily bars ([2373b26](https://github.com/felix-berlin/berliner-schnauze/commit/2373b26cced0d3f80f0a7c039d51540586f1ccbf))
+* **word:** share one weekly ranking between word page and search ([e38ee1d](https://github.com/felix-berlin/berliner-schnauze/commit/e38ee1d7751fec93973fedf1988d9e5ee1ebcfbf))
+
 ## [7.8.3](https://github.com/felix-berlin/berliner-schnauze/compare/v7.8.2...v7.8.3) (2026-12-24)
 
 ### Bug Fixes
