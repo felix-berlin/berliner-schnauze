@@ -68,7 +68,6 @@ describe("fetchFundingData", () => {
 
   it("passes platforms and wallets through without the row ids", async () => {
     findGlobal.mockResolvedValue({
-      donationHighlights: ["Keene Werbung"],
       platforms: [{ id: "a", link: "https://ko-fi.com/x", name: "Ko-fi" }],
       wallets: [{ address: "0xA", chains: ["Ethereum", "Base"], id: "b" }],
     });

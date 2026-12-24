@@ -2335,10 +2335,6 @@ export interface Company {
         id?: string | null;
       }[]
     | null;
-  /**
-   * Ungenutzt seit /unterstuetzen; wird in einem späteren Release gelöscht.
-   */
-  donationHighlights?: string[] | null;
   socialMedia?:
     | {
         label: string;
@@ -2789,7 +2785,6 @@ export interface CompanySelect<T extends boolean = true> {
         chains?: T;
         id?: T;
       };
-  donationHighlights?: T;
   socialMedia?:
     | T
     | {

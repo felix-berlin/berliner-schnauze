@@ -45,14 +45,6 @@ export const Company: GlobalConfig = {
       ],
     },
     {
-      name: "donationHighlights",
-      type: "text",
-      hasMany: true,
-      admin: {
-        description: "Ungenutzt seit /unterstuetzen; wird in einem späteren Release gelöscht.",
-      },
-    },
-    {
       name: "socialMedia",
       type: "array",
       fields: [

@@ -12,14 +12,27 @@ import {
 } from "payload-app/anki-page";
 
 /** A global, cached for a minute. `depth: 1` where uploads are needed as documents. */
-export const global = <S extends keyof Config["globals"]>(slug: S, depth = 0) =>
-  ttl(60_000, async () => (await getPayloadClient()).findGlobal({ depth, slug }));
+export const global = <S extends keyof Config["globals"]>(
+  slug: S,
+  depth = 0,
+  select?: Config["globalsSelect"][S],
+) =>
+  ttl(
+    60_000,
+    async () =>
+      (await getPayloadClient()).findGlobal({
+        depth,
+        slug,
+        ...(select && { select: select as never }),
+      }) as Promise<Config["globals"][S]>,
+  );
 
 const navigation = global("navigation");
 const affiliate = global("affiliate");
 const company = global("company");
-const home = global("home");
-const anki = global("anki", 1);
+// `facts` and `steps` are unused: not reading them lets the next release drop their tables.
+const home = global("home", 0, { facts: false });
+const anki = global("anki", 1, { steps: false });
 const wordPage = global("word-page");
 
 export interface MenuItem {

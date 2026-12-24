@@ -26,7 +26,7 @@ Moved verbatim from `payload/CLAUDE.md`. The summaries there keep the rules that
 
 ### Pending contract
 
-- **Pending contract (due: the start page v20 shipped in 4.14.0)**: the `home` global still declares `facts` (`src/globals/Home.ts`, table `home_facts`). The website stopped reading it in v20 (`fetchHomeFacts` is gone), but the previous production `web` still does, and during a rolling release the old `web` runs against the new schema. Once v20 is live everywhere: remove the `facts` field from `Home.ts`, regenerate types, `pnpm cms:migrate:create drop_home_facts` with `DROP TABLE IF EXISTS "home_facts" CASCADE` (and `"_home_v_version_facts"`, the drafts version table) and an idempotent `down`, and delete this bullet plus the "leftover" note in **Editable site texts**. Do not drop it earlier.
+- **Pending contract (next release)**: `home.facts` (`src/globals/Home.ts`) and `anki.steps` (`src/globals/Anki.ts`) are unused, and since December 2026 the site no longer reads them (`select` in `website/src/services/payload/site.ts`). Once a release with that `select` is live everywhere: remove both fields and the two `select`s, regenerate types, `pnpm cms:migrate:create drop_unused_global_fields` (drops `home_facts`, `_home_v_version_facts`, `anki_steps`, `_anki_v_version_steps`; idempotent `down`), and delete this bullet, the one in `payload/CLAUDE.md` and the notes in **Editable site texts**. Not earlier: an older `web` fails without the tables.
 
 ### Start page seeds
 
