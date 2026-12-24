@@ -1,8 +1,10 @@
 import type { BonSharePayload } from "@utils/bonShare";
 
 import BonShareView from "@components/games/BonShareView.vue";
+import { decodeShareHash } from "@utils/bonShare";
 import { mount } from "@vue/test-utils";
-import { describe, expect, it, vi } from "vitest";
+import { useUrlSearchParams } from "@vueuse/core";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const samplePayload: BonSharePayload = {
   bestStreak: 5,
@@ -29,59 +31,48 @@ vi.mock("@utils/bonShare", async (importOriginal) => ({
   }),
 }));
 
+const mountShare = (over?: Partial<BonSharePayload>) => {
+  if (over) vi.mocked(decodeShareHash).mockReturnValueOnce({ ...samplePayload, ...over });
+  return mount(BonShareView);
+};
+
 describe("BonShareView.vue", () => {
+  beforeEach(() => {
+    vi.mocked(decodeShareHash).mockClear();
+    vi.mocked(useUrlSearchParams).mockReturnValue({ r: "valid" });
+  });
+
   it("shows error state when no r param", () => {
-    const wrapper = mount(BonShareView);
+    vi.mocked(useUrlSearchParams).mockReturnValueOnce({});
+    const wrapper = mountShare();
     expect(wrapper.find('[role="alert"]').exists()).toBe(true);
     expect(wrapper.find("h1").text()).toBe("Dit Ergebnis is weg");
     expect(wrapper.text()).toContain("Der Link ist unvollständig oder wurde verändert.");
   });
 
-  it("shows the error state without decoding when r has no values", async () => {
-    const { useUrlSearchParams } = await import("@vueuse/core");
-    const { decodeShareHash } = await import("@utils/bonShare");
+  it("shows the error state without decoding when r has no values", () => {
     vi.mocked(useUrlSearchParams).mockReturnValueOnce({ r: [] });
-    vi.mocked(decodeShareHash).mockClear();
 
-    const wrapper = mount(BonShareView);
+    const wrapper = mountShare();
 
     expect(wrapper.find('[role="alert"]').exists()).toBe(true);
     expect(decodeShareHash).not.toHaveBeenCalled();
   });
 
-  it("shows player result when valid hash is present", async () => {
-    const { useUrlSearchParams } = await import("@vueuse/core");
-    vi.mocked(useUrlSearchParams).mockReturnValue({ r: "valid" } as ReturnType<
-      typeof useUrlSearchParams
-    >);
-
-    const wrapper = mount(BonShareView);
+  it("shows player result when valid hash is present", () => {
+    const wrapper = mountShare();
     expect(wrapper.find(".card").exists()).toBe(true);
     expect(wrapper.text()).toContain("120");
     expect(wrapper.text()).toContain("Berta");
   });
 
-  it("says Jemand when the link has no name", async () => {
-    const { useUrlSearchParams } = await import("@vueuse/core");
-    const { decodeShareHash } = await import("@utils/bonShare");
-    vi.mocked(useUrlSearchParams).mockReturnValue({ r: "valid" } as ReturnType<
-      typeof useUrlSearchParams
-    >);
-    vi.mocked(decodeShareHash).mockReturnValueOnce({ ...samplePayload, playerName: undefined });
-
-    const wrapper = mount(BonShareView);
+  it("says Jemand when the link has no name", () => {
+    const wrapper = mountShare({ playerName: undefined });
     expect(wrapper.find("h1").text()).toBe("Jemand fordert dich raus");
   });
 
-  it("shows no offensive name from the link", async () => {
-    const { useUrlSearchParams } = await import("@vueuse/core");
-    const { decodeShareHash } = await import("@utils/bonShare");
-    vi.mocked(useUrlSearchParams).mockReturnValue({ r: "valid" } as ReturnType<
-      typeof useUrlSearchParams
-    >);
-    vi.mocked(decodeShareHash).mockReturnValueOnce({ ...samplePayload, playerName: "H1tler" });
-
-    const wrapper = mount(BonShareView);
+  it("shows no offensive name from the link", () => {
+    const wrapper = mountShare({ playerName: "H1tler" });
     expect(wrapper.find("h1").text()).toBe("Jemand fordert dich raus");
     expect(wrapper.text()).not.toContain("H1tler");
   });
@@ -89,15 +80,8 @@ describe("BonShareView.vue", () => {
   // The app strips format characters on rename and finish, so a name that still holds them is hand-made.
   it.each(["‮izaN", "⁧izaN⁩", "‮DfA"])(
     "shows no name with bidi controls from the link (%j)",
-    async (playerName) => {
-      const { useUrlSearchParams } = await import("@vueuse/core");
-      const { decodeShareHash } = await import("@utils/bonShare");
-      vi.mocked(useUrlSearchParams).mockReturnValue({ r: "valid" } as ReturnType<
-        typeof useUrlSearchParams
-      >);
-      vi.mocked(decodeShareHash).mockReturnValueOnce({ ...samplePayload, playerName });
-
-      const wrapper = mount(BonShareView);
+    (playerName) => {
+      const wrapper = mountShare({ playerName });
       expect(wrapper.find("h1").text()).toBe("Jemand fordert dich raus");
       expect(wrapper.text()).not.toContain("izaN");
       expect(wrapper.text()).not.toContain("DfA");
@@ -105,26 +89,14 @@ describe("BonShareView.vue", () => {
     },
   );
 
-  it("keeps a name with an emoji ZWJ sequence", async () => {
-    const { useUrlSearchParams } = await import("@vueuse/core");
-    const { decodeShareHash } = await import("@utils/bonShare");
-    vi.mocked(useUrlSearchParams).mockReturnValue({ r: "valid" } as ReturnType<
-      typeof useUrlSearchParams
-    >);
+  it("keeps a name with an emoji ZWJ sequence", () => {
     const playerName = "👨‍👩‍👧 Kalle";
-    vi.mocked(decodeShareHash).mockReturnValueOnce({ ...samplePayload, playerName });
-
-    const wrapper = mount(BonShareView);
+    const wrapper = mountShare({ playerName });
     expect(wrapper.find("h1").text()).toBe(`${playerName} fordert dich raus`);
   });
 
-  it("shows right answers, streak and the two ways on, without the name in the tracking", async () => {
-    const { useUrlSearchParams } = await import("@vueuse/core");
-    vi.mocked(useUrlSearchParams).mockReturnValue({ r: "valid" } as ReturnType<
-      typeof useUrlSearchParams
-    >);
-
-    const wrapper = mount(BonShareView);
+  it("shows right answers, streak and the two ways on, without the name in the tracking", () => {
+    const wrapper = mountShare();
     expect(wrapper.find(".card").text()).toContain("8 von 10 richtig, beste Serie 5");
     expect(wrapper.find("a.c-button").attributes("href")).toBe("/games/berliner-oder-nicht#los");
     expect(wrapper.find("a.c-textlink").attributes("href")).toBe(
@@ -133,38 +105,20 @@ describe("BonShareView.vue", () => {
     expect(wrapper.attributes("data-content-piece")).not.toContain("Berta");
   });
 
-  it("renders formatted date", async () => {
-    const { useUrlSearchParams } = await import("@vueuse/core");
-    vi.mocked(useUrlSearchParams).mockReturnValue({ r: "valid" } as ReturnType<
-      typeof useUrlSearchParams
-    >);
-
-    const wrapper = mount(BonShareView);
+  it("renders formatted date", () => {
+    const wrapper = mountShare();
     expect(wrapper.find(".c-bon-share-view .date").text()).toBeTruthy();
   });
 
-  it("leaves the date out when the link has none", async () => {
-    const { useUrlSearchParams } = await import("@vueuse/core");
-    const { decodeShareHash } = await import("@utils/bonShare");
-    vi.mocked(useUrlSearchParams).mockReturnValue({ r: "valid" } as ReturnType<
-      typeof useUrlSearchParams
-    >);
-    vi.mocked(decodeShareHash).mockReturnValueOnce({
-      ...samplePayload,
-      date: undefined as unknown as string,
-    });
-
-    const wrapper = mount(BonShareView);
+  it("leaves the date out when the link has none", () => {
+    const wrapper = mountShare({ date: undefined });
     expect(wrapper.find(".c-bon-share-view .date").exists()).toBe(false);
   });
 
-  it("handles array r param by taking first value", async () => {
-    const { useUrlSearchParams } = await import("@vueuse/core");
-    vi.mocked(useUrlSearchParams).mockReturnValue({
-      r: ["valid", "other"],
-    } as unknown as ReturnType<typeof useUrlSearchParams>);
+  it("handles array r param by taking first value", () => {
+    vi.mocked(useUrlSearchParams).mockReturnValueOnce({ r: ["valid", "other"] });
 
-    const wrapper = mount(BonShareView);
+    const wrapper = mountShare();
     expect(wrapper.find(".card").exists()).toBe(true);
   });
 });
