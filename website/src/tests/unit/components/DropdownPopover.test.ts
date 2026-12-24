@@ -2,7 +2,7 @@ import type { DropdownPopoverProps } from "@components/DropdownPopover.vue";
 import type { ComponentMountingOptions } from "@vue/test-utils";
 
 import DropdownPopover from "@components/DropdownPopover.vue";
-import { mount } from "@vue/test-utils";
+import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h, nextTick } from "vue";
 
@@ -17,6 +17,8 @@ afterEach(() => {
   vi.clearAllMocks();
   vi.useRealTimers();
 });
+// Registered last, so it runs first.
+enableAutoUnmount(afterEach);
 
 // Helper: dispatch a ToggleEvent on the panel element
 const openToggle = (wrapper: ReturnType<typeof mount>) =>
@@ -163,7 +165,6 @@ describe("DropdownPopover.vue", () => {
     (wrapper.vm as InstanceType<typeof DropdownPopover>).close();
     expect(mockHidePopover).toHaveBeenCalledOnce();
     expect(focusSpy).toHaveBeenCalledOnce();
-    wrapper.unmount();
   });
 
   // --- lazy panel content ---
@@ -233,7 +234,6 @@ describe("DropdownPopover.vue", () => {
     await nextTick();
     expect(document.activeElement).toBe(external);
     external.remove();
-    wrapper.unmount();
   });
 
   it("onToggle close leaves focus on <body> after a click outside (no scroll jump)", async () => {
@@ -245,7 +245,6 @@ describe("DropdownPopover.vue", () => {
     closeToggle(wrapper);
     await nextTick();
     expect(focusSpy).not.toHaveBeenCalled();
-    wrapper.unmount();
   });
 
   // --- close() fallback (line 190) ---
@@ -260,7 +259,6 @@ describe("DropdownPopover.vue", () => {
     (wrapper.vm as InstanceType<typeof DropdownPopover>).close();
     expect(mockHidePopover).toHaveBeenCalledOnce();
     expect(focusSpy).toHaveBeenCalledOnce();
-    wrapper.unmount();
   });
 
   // --- programmatic open and the toggle emit ---

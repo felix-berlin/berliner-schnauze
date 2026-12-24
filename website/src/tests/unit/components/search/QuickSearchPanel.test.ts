@@ -1,7 +1,7 @@
 import QuickSearchPanel from "@components/search/QuickSearchPanel.vue";
 import { resetQuickContext } from "@lib/search/quickContext";
 import { reportError } from "@utils/reportError.ts";
-import { flushPromises, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { entry, hit, result } from "./fixtures";
@@ -69,15 +69,11 @@ function stubFetch({ fail = false } = {}) {
   );
 }
 
-const mounted: { unmount: () => void }[] = [];
-const mountPanel = (props: { open?: boolean; wide?: boolean } = {}) => {
-  const w = mount(QuickSearchPanel, {
+const mountPanel = (props: { open?: boolean; wide?: boolean } = {}) =>
+  mount(QuickSearchPanel, {
     attachTo: document.body,
     props: { open: true, wide: true, ...props },
   });
-  mounted.push(w); // unmounted in afterEach: a left-over panel would still listen to pageshow
-  return w;
-};
 type W = ReturnType<typeof mountPanel>;
 const field = (w: W) => w.get('input[role="combobox"]');
 const options = (w: W) => w.findAll('[role="option"]');
@@ -106,12 +102,13 @@ beforeEach(() => {
   mocks.semanticCandidates.mockResolvedValue(ENTRIES);
 });
 afterEach(() => {
-  mounted.splice(0).forEach((w) => w.unmount());
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
   document.body.innerHTML = "";
 });
+// Registered last, so it runs first: a left-over panel would still listen to pageshow.
+enableAutoUnmount(afterEach);
 
 const deferred = <T>() => Promise.withResolvers<T>();
 /** A page restored from the bfcache has `persisted` set. */

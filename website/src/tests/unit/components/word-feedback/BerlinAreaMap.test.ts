@@ -1,9 +1,11 @@
 import BerlinAreaMap from "@components/word-feedback/BerlinAreaMap.vue";
-import { mount } from "@vue/test-utils";
-import { describe, expect, it } from "vitest";
+import { enableAutoUnmount, mount } from "@vue/test-utils";
+import { afterEach, describe, expect, it } from "vitest";
 
 const mountMap = (modelValue: string | null = null) =>
   mount(BerlinAreaMap, { attachTo: document.body, props: { modelValue: modelValue as never } });
+
+enableAutoUnmount(afterEach);
 
 describe("BerlinAreaMap", () => {
   it("renders the 12 Bezirke, Brandenburg and a Woanders button in one radiogroup", () => {
@@ -15,28 +17,24 @@ describe("BerlinAreaMap", () => {
     expect(w.find('[aria-label="Friedrichshain-Kreuzberg"]').exists()).toBe(true);
     expect(w.find('[aria-label="Wedding/Tiergarten"]').exists()).toBe(false);
     expect(w.find("button").text()).toBe("Woanders");
-    w.unmount();
   });
 
   it("emits the key when an area is clicked", async () => {
     const w = mountMap();
     await w.find('[aria-label="Friedrichshain-Kreuzberg"]').trigger("click");
     expect(w.emitted("update:modelValue")![0]).toEqual(["friedrichshain-kreuzberg"]);
-    w.unmount();
   });
 
   it("emits elsewhere from the Woanders button", async () => {
     const w = mountMap();
     await w.find("button").trigger("click");
     expect(w.emitted("update:modelValue")![0]).toEqual(["elsewhere"]);
-    w.unmount();
   });
 
   it("marks the selected area as checked", () => {
     const w = mountMap("pankow");
     expect(w.find('[aria-label="Pankow"]').attributes("aria-checked")).toBe("true");
     expect(w.findAll('[aria-checked="true"]')).toHaveLength(1);
-    w.unmount();
   });
 
   it("moves focus with ArrowRight and selects with Enter", async () => {
@@ -48,7 +46,6 @@ describe("BerlinAreaMap", () => {
     expect(document.activeElement).toBe(radios[i + 1]?.element);
     await radios[i + 1]!.trigger("keydown", { key: "Enter" });
     expect(w.emitted("update:modelValue")![0]).toEqual([radios[i + 1]?.attributes("data-area")]);
-    w.unmount();
   });
 
   it("wraps ArrowRight from the last radio to the first and ArrowLeft back", async () => {
@@ -60,7 +57,6 @@ describe("BerlinAreaMap", () => {
     expect(document.activeElement).toBe(radios[0]?.element);
     await radios[0]!.trigger("keydown", { key: "ArrowLeft" });
     expect(document.activeElement).toBe(radios[last]?.element);
-    w.unmount();
   });
 
   it("moves with ArrowDown and ArrowUp like Right and Left", async () => {
@@ -71,7 +67,6 @@ describe("BerlinAreaMap", () => {
     expect(document.activeElement).toBe(radios[3]?.element);
     await radios[3]!.trigger("keydown", { key: "ArrowUp" });
     expect(document.activeElement).toBe(radios[2]?.element);
-    w.unmount();
   });
 
   it("leaves other keys alone: Tab is not prevented and selects nothing", async () => {
@@ -81,26 +76,22 @@ describe("BerlinAreaMap", () => {
     radio.element.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(false);
     expect(w.emitted("update:modelValue")).toBeUndefined();
-    w.unmount();
   });
 
   it.each([null, "pankow", "elsewhere"])("has exactly one tab stop for modelValue %s", (value) => {
     const w = mountMap(value);
     expect(w.findAll('[role="radio"][tabindex="0"]')).toHaveLength(1);
-    w.unmount();
   });
 
   it("selects with Space and emits once per key press", async () => {
     const w = mountMap();
     await w.find('[aria-label="Spandau"]').trigger("keydown", { key: " " });
     expect(w.emitted("update:modelValue")).toEqual([["spandau"]]);
-    w.unmount();
   });
 
   it("marks the Brandenburg label selected with the frame", () => {
     const w = mountMap("brandenburg");
     expect(w.find('.label[data-area="brandenburg"]').attributes("data-state")).toBe("selected");
-    w.unmount();
   });
 
   it("emits the area from the list buttons", async () => {
@@ -125,13 +116,11 @@ describe("BerlinAreaMap", () => {
     const lines = w.findAll("text.label tspan").map((t) => t.text());
     expect(lines).toContain("Reinickendorf");
     expect(lines).toEqual(expect.arrayContaining(["Charlottenburg-", "Wilmersdorf"]));
-    w.unmount();
   });
 
   it("starts map first without a measured width", () => {
     const w = mountMap();
     expect((w.find(".map").element as HTMLDetailsElement).open).toBe(true);
     expect((w.find(".list").element as HTMLDetailsElement).open).toBe(false);
-    w.unmount();
   });
 });

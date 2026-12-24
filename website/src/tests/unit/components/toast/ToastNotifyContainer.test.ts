@@ -2,7 +2,7 @@ import type { ToastOptions } from "@stores/toastNotify.ts";
 
 import ToastNotifyContainer from "@components/toast/ToastNotifyContainer.vue";
 import { $toastNotify, createToastNotify } from "@stores/toastNotify.ts";
-import { mount } from "@vue/test-utils";
+import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { cleanStores } from "nanostores";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSSRApp, nextTick, ref } from "vue";
@@ -34,6 +34,8 @@ afterEach(() => {
   delete (HTMLElement.prototype as { popover?: unknown }).popover;
   vi.restoreAllMocks();
 });
+// Registered last, so it runs first.
+enableAutoUnmount(afterEach);
 
 const add = (title: string, over: Partial<ToastOptions> = {}) =>
   createToastNotify({ status: "info", title, ...over });
@@ -61,7 +63,6 @@ describe("ToastNotifyContainer.vue: live regions (SPEC F)", () => {
     expect(section.attributes("popover")).toBe("manual");
     expect(wrapper.get('[aria-live="polite"]').element.children).toHaveLength(0);
     expect(wrapper.get('[aria-live="assertive"]').element.children).toHaveLength(0);
-    wrapper.unmount();
   });
 
   it("opens its popover on mount and never takes the focus", async () => {
@@ -71,7 +72,6 @@ describe("ToastNotifyContainer.vue: live regions (SPEC F)", () => {
     add("Hinweis");
     await nextTick();
     expect(document.activeElement).toBe(before);
-    wrapper.unmount();
   });
 
   it("writes errors into the assertive region and the rest into the polite one", async () => {
@@ -85,7 +85,6 @@ describe("ToastNotifyContainer.vue: live regions (SPEC F)", () => {
     expect(polite).toContain("Warnung");
     expect(polite).toContain("Erledigt");
     expect(polite).not.toContain("Fehler");
-    wrapper.unmount();
   });
 });
 
@@ -96,7 +95,6 @@ describe("ToastNotifyContainer.vue: stack (SPEC D)", () => {
     add("Hinweis");
     await nextTick();
     expect(titles(wrapper)).toEqual(["Fehler", "Hinweis"]);
-    wrapper.unmount();
   });
 
   it("keeps the place of a toast whose replacement changes its status", async () => {
@@ -106,7 +104,6 @@ describe("ToastNotifyContainer.vue: stack (SPEC D)", () => {
     add("Nich jesendet", { id: "send", status: "error" });
     await nextTick();
     expect(titles(wrapper)).toEqual(["Nich jesendet", "Hinweis"]);
-    wrapper.unmount();
   });
 
   it("desktop: shows the newest three, the rest behind '+ n weitere Meldungen'", async () => {
@@ -118,7 +115,6 @@ describe("ToastNotifyContainer.vue: stack (SPEC D)", () => {
     const button = more(wrapper);
     expect(button.text()).toBe("+ 2 weitere Meldungen");
     expect(button.attributes("aria-expanded")).toBe("false");
-    wrapper.unmount();
   });
 
   it("uses the singular for one hidden toast", async () => {
@@ -126,7 +122,6 @@ describe("ToastNotifyContainer.vue: stack (SPEC D)", () => {
     for (const t of ["A", "B", "C", "D"]) add(t);
     await nextTick();
     expect(more(wrapper).text()).toBe("+ 1 weitere Meldung");
-    wrapper.unmount();
   });
 
   it("shows no '+ n' button up to three toasts", async () => {
@@ -134,7 +129,6 @@ describe("ToastNotifyContainer.vue: stack (SPEC D)", () => {
     for (const t of ["A", "B", "C"]) add(t);
     await nextTick();
     expect(wrapper.findAll("button").some((b) => b.text().startsWith("+"))).toBe(false);
-    wrapper.unmount();
   });
 
   it("mobile: shows only the newest, the button opens the older ones (aria-expanded)", async () => {
@@ -153,7 +147,6 @@ describe("ToastNotifyContainer.vue: stack (SPEC D)", () => {
 
     await button.trigger("click");
     expect(titles(wrapper)).toEqual(["C"]);
-    wrapper.unmount();
   });
 
   it("drops a success toast pushed behind '+ n' (it would never time out there)", async () => {
@@ -163,7 +156,6 @@ describe("ToastNotifyContainer.vue: stack (SPEC D)", () => {
     add("Hinweis");
     await nextTick();
     expect($toastNotify.get().map((t) => t.title)).toEqual(["Hinweis"]);
-    wrapper.unmount();
   });
 
   it("keeps hidden success toasts while the list is open", async () => {
@@ -177,7 +169,6 @@ describe("ToastNotifyContainer.vue: stack (SPEC D)", () => {
     add("C");
     await nextTick();
     expect($toastNotify.get().map((t) => t.title)).toEqual(["A", "B", "Erledigt", "C"]);
-    wrapper.unmount();
   });
 
   it("marks the opened list as expanded (it scrolls inside the viewport)", async () => {
@@ -188,7 +179,6 @@ describe("ToastNotifyContainer.vue: stack (SPEC D)", () => {
     await nextTick();
     await more(wrapper).trigger("click");
     expect(wrapper.get("section").attributes("data-state")).toBe("expanded");
-    wrapper.unmount();
   });
 
   it("replaces a toast in place by id", async () => {
@@ -199,7 +189,6 @@ describe("ToastNotifyContainer.vue: stack (SPEC D)", () => {
     add("Wieder online", { id: "connection", status: "success" });
     await nextTick();
     expect(titles(wrapper)).toEqual(["Wieder online", "Other"]);
-    wrapper.unmount();
   });
 });
 
@@ -218,7 +207,6 @@ describe("ToastNotifyContainer.vue: keyboard (SPEC E)", () => {
     await nextTick();
     expect($toastNotify.get().map((t) => t.title)).toEqual(["Older"]);
     expect(document.activeElement).toBe(wrapper.find('button[aria-label="Schließen"]').element);
-    wrapper.unmount();
   });
 
   it("Escape outside a toast (on the '+ n' button) closes nothing", async () => {
@@ -227,7 +215,6 @@ describe("ToastNotifyContainer.vue: keyboard (SPEC E)", () => {
     await nextTick();
     await more(wrapper).trigger("keydown", { key: "Escape" });
     expect($toastNotify.get()).toHaveLength(4);
-    wrapper.unmount();
   });
 
   it("closing an unfocused toast leaves the focus alone", async () => {
@@ -238,7 +225,6 @@ describe("ToastNotifyContainer.vue: keyboard (SPEC E)", () => {
     await nextTick();
     expect($toastNotify.get()).toHaveLength(0);
     expect(document.activeElement).toBe(document.body);
-    wrapper.unmount();
   });
   it("Escape on the last toast closes it with nothing left to focus", async () => {
     const wrapper = await mountStack();
@@ -251,7 +237,6 @@ describe("ToastNotifyContainer.vue: keyboard (SPEC E)", () => {
     await nextTick();
     await nextTick();
     expect($toastNotify.get()).toHaveLength(0);
-    wrapper.unmount();
   });
 });
 
@@ -267,7 +252,6 @@ describe("ToastNotifyContainer.vue: robustness", () => {
       expect.any(Error),
     );
     error.mockRestore();
-    wrapper.unmount();
   });
 
   it("pins a leaving toast in place so the others can move up", async () => {
@@ -284,7 +268,6 @@ describe("ToastNotifyContainer.vue: robustness", () => {
     await nextTick();
     expect(leaving.style.width).toBe("0px");
     expect(leaving.style.top).toBe("0px");
-    wrapper.unmount();
   });
 });
 
