@@ -32,3 +32,15 @@ export const mockLanguageModel = () => {
   };
   w.LanguageModel = { availability: async () => "available", create: async () => session };
 };
+
+/** Turnstile without Cloudflare: the widget hands out a token right away. */
+export const stubTurnstile = (page: Page) =>
+  page.addInitScript(() => {
+    (window as unknown as { turnstile: object }).turnstile = {
+      render: (_el: string, o: { callback: (t: string) => void }) => {
+        setTimeout(() => o.callback("test-token"), 0);
+        return "w1";
+      },
+      reset: () => {},
+    };
+  });

@@ -6,6 +6,7 @@ import { test, expect, type Page, type Route } from "@playwright/test";
 // through the real /api/word-feedback (a fresh browser context is a fresh visitor). Turnstile is stubbed and the
 // POSTs of the contribute forms are answered by the test (no real Turnstile, no rows written); their bodies are asserted.
 test.use({ serviceWorkers: "block" });
+import { stubTurnstile } from "./helpers";
 
 const WORD = "/wort/anmachen";
 // The ⋮ menu sits at the page end below the desktop only (wortseite-v22 SPEC §8); its tests run on the tablet.
@@ -14,17 +15,6 @@ const TABLET = 834;
 // drop-in) makes Playwright call scrollIntoView({ block: "end" }); for an anchored element Chromium then scrolls the
 // page, the menu follows a frame later, the click lands on the page beside it and light-dismisses the menu.
 const IN_MENU = { scroll: "none" } as const;
-
-const stubTurnstile = (page: Page) =>
-  page.addInitScript(() => {
-    (window as unknown as { turnstile: object }).turnstile = {
-      render: (_el: string, o: { callback: (t: string) => void }) => {
-        setTimeout(() => o.callback("test-token"), 0);
-        return "w1";
-      },
-      reset: () => {},
-    };
-  });
 
 /** Answers a POST with 200 and collects its JSON body. */
 const mockPost = async (page: Page, url: string, reply: object) => {

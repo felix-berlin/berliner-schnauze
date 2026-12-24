@@ -13,14 +13,13 @@ vi.mock("@composables/useCacheStorage", async (original) => ({
 }));
 
 const buckets = ref<CacheBucket[]>([]);
-const offline = ref<OfflineState>({
+const NOTHING: OfflineState = {
   pages: 0,
   pagesOutdated: false,
-  search: false,
-  searchOutdated: false,
-  word: false,
-  wordOutdated: false,
-});
+  search: "missing",
+  word: "missing",
+};
+const offline = ref<OfflineState>(NOTHING);
 const isLoading = ref(false);
 const isReloading = ref(false);
 const hasError = ref(false);
@@ -73,14 +72,7 @@ const squash = (text: string) => text.replace(/\s+/g, " ");
 beforeEach(() => {
   vi.clearAllMocks();
   buckets.value = FULL;
-  offline.value = {
-    pages: 0,
-    pagesOutdated: false,
-    search: false,
-    searchOutdated: false,
-    word: false,
-    wordOutdated: false,
-  };
+  offline.value = NOTHING;
   isLoading.value = isReloading.value = hasError.value = false;
   isOnline.value = true;
   storageQuota.value = null;
@@ -94,14 +86,7 @@ afterEach(() => wrapper.unmount());
 
 describe("PwaCacheOverview.vue", () => {
   it("says what works offline, for screen readers too", async () => {
-    offline.value = {
-      pages: 1,
-      pagesOutdated: false,
-      search: true,
-      searchOutdated: false,
-      word: false,
-      wordOutdated: false,
-    };
+    offline.value = { ...NOTHING, pages: 1, search: "ready" };
     await render();
     const points = wrapper.findAll(".points li").map((li) => squash(li.text()));
     expect(points[0]).toMatch(/^Geht: ?Schnell nach Wörtern suchen ?Die ganze Wortliste ist da\.$/);
@@ -110,28 +95,14 @@ describe("PwaCacheOverview.vue", () => {
   });
 
   it("says when the stored word of the day is today's", async () => {
-    offline.value = {
-      pages: 0,
-      pagesOutdated: false,
-      search: false,
-      searchOutdated: false,
-      word: true,
-      wordOutdated: false,
-    };
+    offline.value = { ...NOTHING, word: "ready" };
     await render();
     const point = squash(wrapper.findAll(".points li")[2]!.text());
     expect(point).toMatch(/^Geht: ?Wort des Tages ?Stand von heute$/);
   });
 
   it("does not call a stored but outdated word of the day missing", async () => {
-    offline.value = {
-      pages: 0,
-      pagesOutdated: false,
-      search: false,
-      searchOutdated: false,
-      word: false,
-      wordOutdated: true,
-    };
+    offline.value = { ...NOTHING, word: "outdated" };
     await render();
     const point = squash(wrapper.findAll(".points li")[2]!.text());
     expect(point).toMatch(
@@ -140,14 +111,7 @@ describe("PwaCacheOverview.vue", () => {
   });
 
   it("does not call stored but expired pages and word list missing", async () => {
-    offline.value = {
-      pages: 0,
-      pagesOutdated: true,
-      search: false,
-      searchOutdated: true,
-      word: false,
-      wordOutdated: false,
-    };
+    offline.value = { ...NOTHING, pagesOutdated: true, search: "outdated" };
     await render();
     const points = wrapper.findAll(".points li").map((li) => squash(li.text()));
     expect(points[0]).toContain("Die gespeicherte Wortliste ist nicht mehr aktuell.");

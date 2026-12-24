@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
 
+import { stubTurnstile } from "./helpers";
+
 test.describe("Wort vorschlagen (/wort-vorschlagen)", () => {
   test("Seite zeigt Formular, Seitenspalte und nur zwei Pflichtfelder", async ({ page }) => {
     await page.goto("/wort-vorschlagen");
@@ -39,15 +41,7 @@ test.describe("Wort vorschlagen (/wort-vorschlagen)", () => {
 
   // The send empties the required fields, but the browser still counts the form as submitted (:user-invalid).
   test("nach dem Senden sind die leeren Felder nicht als Fehler markiert", async ({ page }) => {
-    await page.addInitScript(() => {
-      (window as unknown as { turnstile: object }).turnstile = {
-        render: (_el: string, o: { callback: (t: string) => void }) => {
-          setTimeout(() => o.callback("test-token"), 0);
-          return "w1";
-        },
-        reset: () => {},
-      };
-    });
+    await stubTurnstile(page);
     await page.route("**/api/suggest-word", (route) => route.fulfill({ json: {} }));
     await page.goto("/wort-vorschlagen");
     const word = page.getByLabel("Berliner Wort oder Redewendung");

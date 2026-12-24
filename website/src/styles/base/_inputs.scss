@@ -79,9 +79,8 @@
       outline-offset: 1px;
     }
 
-    // Not in novalidate forms: they get no browser-driven error colour and must set aria-invalid themselves. The
-    // browser keeps its own flag after a submit, so the fields a send has emptied turned red.
-    &:user-invalid:where(:not(form[novalidate] *)),
+    // Only aria-invalid, not :user-invalid: forms validate themselves, and the browser keeps its own flag after a
+    // submit, so fields that a send has emptied would turn red.
     &[aria-invalid="true"] {
       --color-border: var(--color-status-danger);
       --color-border-active: var(--color-status-danger);

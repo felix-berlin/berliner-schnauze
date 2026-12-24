@@ -168,10 +168,8 @@ describe("useCacheStorage", () => {
     expect(api.offline.value).toEqual({
       pages: 0,
       pagesOutdated: false,
-      search: false,
-      searchOutdated: false,
-      word: false,
-      wordOutdated: false,
+      search: "missing",
+      word: "missing",
     });
   });
 
