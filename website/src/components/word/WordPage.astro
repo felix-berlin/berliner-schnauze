@@ -66,8 +66,7 @@ const themes = model.word.themen;
 
 <!--
   Shell of the word page (wortseite-v22 SPEC §2): the table of contents and the main column with the anchors in page
-  order. Each section is a named slot; its default content is the matching section (the head for `bedeutung`).
-  The wrappers own the anchor ids (and the scroll margin): a section placed in a slot must not repeat the id.
+  order. The wrappers own the anchor ids (and the scroll margin): a section must not repeat the id.
   "Sagste det noch?" and Jeschichten share the community surface (SPEC §6).
 -->
 <article class='o-word-v18'>
@@ -80,45 +79,41 @@ const themes = model.word.themen;
 
   <div class='main'>
     <div class='anchor' id='bedeutung'>
-      <slot name='bedeutung'>
-        {images.length > 0 ? (
-          <WordHead model={model}>
-            <WordImages slot='images' images={images} />
-          </WordHead>
-        ) : (
-          <WordHead model={model} />
-        )}
-      </slot>
+      {images.length > 0 ? (
+        <WordHead model={model}>
+          <WordImages slot='images' images={images} />
+        </WordHead>
+      ) : (
+        <WordHead model={model} />
+      )}
     </div>
 
-    <div class='anchor' id='beispiele'><slot name='beispiele'><WordExamplesCard word={model.word.berlinerisch} slug={model.word.slug} examples={model.word.examples} wordId={draft ? undefined : model.word.id} /></slot></div>
+    <div class='anchor' id='beispiele'><WordExamplesCard word={model.word.berlinerisch} slug={model.word.slug} examples={model.word.examples} wordId={draft ? undefined : model.word.id} /></div>
     {/* A draft preview has no poll and no Jeschichten: both would vote and post against the live word. */}
     {!draft && (
       <div class='community'>
         <p class='community-label'>Aus der Community</p>
         <div class='surface'>
-          <div class='anchor' id='sagste'><slot name='sagste'><WordPoll client:visible initial={model.poll} label={model.word.berlinerisch} slug={model.word.slug} wordId={model.word.id} /></slot></div>
-          <div class='anchor' id='jeschichten'><slot name='jeschichten'>
+          <div class='anchor' id='sagste'><WordPoll client:visible initial={model.poll} label={model.word.berlinerisch} slug={model.word.slug} wordId={model.word.id} /></div>
+          <div class='anchor' id='jeschichten'>
             <SectionCard id='jeschichten' title='Jeschichten' meta={model.stories.total > 0 ? `${model.stories.total} Jeschichten` : 'Noch keene'}>
               <WordStories client:visible label={model.word.berlinerisch} prompt={model.storyPrompt} word={model.word.slug} initial={{ featured: model.featured ?? null, items: model.stories.items, total: model.stories.total }} />
             </SectionCard>
-          </slot></div>
+          </div>
         </div>
       </div>
     )}
-    <div class='anchor' id='wissenswertes'><slot name='wissenswertes'><WordFactsCard word={model.word.berlinerisch} slug={model.word.slug} facts={model.facts} sources={model.sources} book={model.book} /></slot></div>
-    <div class='anchor' id='verwandt'><slot name='verwandt'><WordNetworkCard model={model} /></slot></div>
+    <div class='anchor' id='wissenswertes'><WordFactsCard word={model.word.berlinerisch} slug={model.word.slug} facts={model.facts} sources={model.sources} book={model.book} /></div>
+    <div class='anchor' id='verwandt'><WordNetworkCard model={model} /></div>
 
     {hasFormKlang(model) && (
-      <div class='anchor' id='analyse'><slot name='analyse'><WordAnalysisCard id='analyse' title='Form und Klang' rows={formKlang} /></slot></div>
+      <div class='anchor' id='analyse'><WordAnalysisCard id='analyse' title='Form und Klang' rows={formKlang} /></div>
     )}
-    <div class='anchor' id='zahlen'><slot name='zahlen'><WordNumbers model={model} /></slot></div>
+    <div class='anchor' id='zahlen'><WordNumbers model={model} /></div>
     {/* Page end (SPEC §8): "War ditt hilfreich?" (Teilen and ⋮ only below the desktop), then the topics. */}
     <div class='end' style={`--word-actions-menu-anchor: --word-toc-${model.word.slug}`}>
-      <div class='actions' data-slot>
-        <slot name='actions'>
-          <WordActions client:idle learnMore={model.word.learnMore || undefined} meaning={translationTexts(model.word)[0]} slug={model.word.slug} updatedAt={model.updatedAt} url={url} word={model.word.berlinerisch} wordId={draft ? undefined : model.word.id} />
-        </slot>
+      <div class='actions'>
+        <WordActions client:idle learnMore={model.word.learnMore || undefined} meaning={translationTexts(model.word)[0]} slug={model.word.slug} updatedAt={model.updatedAt} url={url} word={model.word.berlinerisch} wordId={draft ? undefined : model.word.id} />
       </div>
       {themes.length > 0 && (
         <p class='topics'>
@@ -127,8 +122,8 @@ const themes = model.word.themen;
         </p>
       )}
     </div>
-    <div class='anchor' id='fehler'><slot name='fehler'><WordReportLine word={model.word.berlinerisch} slug={model.word.slug} /></slot></div>
-    <slot name='weiter'><WordLinks words={words} excludeSlug={model.word.slug} /></slot>
+    <div class='anchor' id='fehler'><WordReportLine word={model.word.berlinerisch} slug={model.word.slug} /></div>
+    <WordLinks words={words} excludeSlug={model.word.slug} />
   </div>
 </article>
 {/* Only the lightbox needs JS: the buttons are server-rendered and open the dialog once this hydrates. */}

@@ -348,6 +348,11 @@ describe("WordActions citing", () => {
     expect(text(wrapper)).toContain("„Testwort“. In: Berliner Schnauze");
     await key(list[0]!.element, "ArrowLeft");
     expect(list[2]!.attributes("aria-selected")).toBe("true");
+    await key(list[2]!.element, "Home");
+    expect(list[0]!.attributes("aria-selected")).toBe("true");
+    await key(list[0]!.element, "End");
+    expect(list[2]!.attributes("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(list[2]!.element);
     await list[1]!.trigger("click");
     expect(text(wrapper)).toBe(apa);
     expect(wrapper.get('[role="tabpanel"]').attributes("aria-labelledby")).toBe(

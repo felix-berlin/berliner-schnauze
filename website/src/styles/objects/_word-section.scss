@@ -3,7 +3,7 @@
 // Section of the word page (SectionCard.astro, wortseite-v22 SPEC §3.1, §5): no card, a 1px rule on top, the header
 // (h2, count, "+ Ergänzen") as the rail. Mobile: one column, the header one row above the content. Tablet: rail 150px
 // next to the content. Desktop: rail 200px, sticky. It is page layout per viewport, hence an object with breakpoints.
-// Parts: .rail (.title, .count, .add), .extra, .gap (.gap-box, .text), .body, .footer.
+// Parts: .rail (.title, .count, .add), .extra, .gap (.gap-box, .text), .body.
 // Public (set by the page shell, e.g. the community surface): --word-section-padding, --word-section-rule.
 @layer objects {
   .o-word-section {
@@ -160,13 +160,6 @@
 
   .o-word-section > .body {
     overflow-wrap: break-word;
-  }
-
-  .o-word-section > .footer {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
-    padding-block-start: var(--space-3);
   }
 
   // Without JS the contribute buttons would do nothing: hidden until WordPage sets html[data-js].

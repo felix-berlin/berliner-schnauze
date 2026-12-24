@@ -133,7 +133,6 @@
 
         <BerlinAreaMap
           v-if="step === 'area'"
-          variant="answer"
           :model-value="(answers.area as Area | null | undefined) ?? null"
           @update:model-value="answer('area', $event)"
         />
@@ -319,6 +318,7 @@ import {
   ALL_STEPS,
   CHOICES,
   QUESTIONS,
+  plural,
   progressSegments,
   type ProfileStep,
 } from "@utils/wordFeedbackView";
@@ -534,7 +534,6 @@ const answer = async (key: ProfileStep, value: string | null) => {
   if (answers.value[key] === value) return advance(key);
   pending.value = true;
   try {
-    const dropsHalf = key === "area" && NOT_BERLIN.has(value ?? "");
     const hadLocality = answers.value.locality || $profile.get().locality;
     const patch = profileRules.patch(key, value, {
       area: answers.value.area,
@@ -672,8 +671,6 @@ const remove = async () => {
   void focusSoon(() => notice.value);
   void refresh();
 };
-
-const plural = (n: number) => `${n.toLocaleString("de-DE")} ${n === 1 ? "Stimme" : "Stimmen"}`;
 </script>
 
 <style lang="scss">

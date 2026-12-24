@@ -11,7 +11,6 @@ import {
   deleteFeedback,
   loadFeedback,
   refreshFeedback,
-  nextStep,
   parseProfile,
   sendFeedback,
 } from "@stores/wordFeedback.ts";
@@ -116,24 +115,6 @@ describe("parseProfile", () => {
     expect(localStorage.getItem("bs-word-feedback-profile")).toBeNull();
     expect(localStorage.getItem("bs-word-feedback-remember")).toBeNull();
   });
-});
-
-describe("nextStep", () => {
-  it.each([
-    [{}, "area"],
-    [{ area: null }, "origin"],
-    [{ area: "pankow" }, "locality"],
-    [{ area: "pankow", locality: null }, "origin"],
-    [{ area: "pankow", locality: "prenzlauer-berg" }, "origin"],
-    [{ area: "brandenburg" }, "origin"],
-    [{ area: "elsewhere" }, "origin"],
-    [{ area: "pankow", locality: null, origin: "grewUp" }, "half"],
-    [{ area: null, origin: "movedOver10" }, "age"],
-    // Woanders: no half question, even for someone who grew up there.
-    [{ area: "elsewhere", origin: "grewUp" }, "age"],
-    [{ area: "brandenburg", origin: "grewUp" }, "age"],
-    [{ age: null, area: null, origin: null }, "done"],
-  ] as const)("%j -> %s", (p, step) => expect(nextStep(p)).toBe(step));
 });
 
 describe("loadFeedback", () => {

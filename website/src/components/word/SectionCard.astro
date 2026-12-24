@@ -21,7 +21,6 @@ interface Props {
 const { contribute, gap, id, meta, slug, title } = Astro.props;
 // Slots passed as `cond && …` still count as present, so test the rendered output.
 const body = (await Astro.slots.render('default'))?.trim();
-const footer = (await Astro.slots.render('footer'))?.trim();
 const headingId = `heading-${id}`;
 ---
 
@@ -56,5 +55,4 @@ const headingId = `heading-${id}`;
     </div>
   )}
   {body && <div class='body' data-slot set:html={body} />}
-  {footer && <footer class='footer t-small' data-slot set:html={footer} />}
 </section>

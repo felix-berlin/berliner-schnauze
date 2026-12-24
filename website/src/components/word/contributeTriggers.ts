@@ -28,18 +28,20 @@ const publicText = (section: Element | null): { all: string; blocks: string[] } 
 const renderOwn = (root: ParentNode): void => {
   for (const el of root.querySelectorAll<HTMLElement>("[data-own]")) {
     const { own, word } = el.dataset;
+    const mine = ownSubmissions(word ?? "").filter((s) => s.type === own);
     // Own submissions live only in this browser and know nothing of the review. Once the preview text stands in the
     // card it is public and the chip would lie. A heuristic on the truncated preview (an editor who reworded the text
     // leaves the chip until it expires). The old chip list is cleared first so it does not count as card text.
     el.replaceChildren();
+    if (!mine.length) continue; // the usual case: no need to read the card
     const card = publicText(el.closest("section"));
-    const list = ownSubmissions(word ?? "").filter((s) => {
+    const list = mine.filter((s) => {
       const preview = squash(s.preview);
       const published =
         preview !== "" &&
         (card.blocks.includes(preview) ||
           (preview.length >= MIN_INSIDE && card.all.includes(preview)));
-      return s.type === own && !published;
+      return !published;
     });
     const ul = document.createElement("ul");
     ul.className = "c-word-own";
