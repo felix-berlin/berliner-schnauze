@@ -25,37 +25,24 @@ describe("notificationPermission store", () => {
     expect($notificationPermission.get()).toBe("default");
   });
 
-  it("requestNotificationPermission calls browser API and updates atom", async () => {
-    mockRequestPermission.mockResolvedValue("granted");
-    const { requestNotificationPermission, $notificationPermission } =
-      await import("@stores/notificationPermission.ts");
-    await requestNotificationPermission();
-    expect(mockRequestPermission).toHaveBeenCalledOnce();
-    expect($notificationPermission.get()).toBe("granted");
-  });
+  it.each(["granted", "denied"])(
+    "requestNotificationPermission asks the browser and stores %s",
+    async (permission) => {
+      mockRequestPermission.mockResolvedValue(permission);
+      const { requestNotificationPermission, $notificationPermission } =
+        await import("@stores/notificationPermission.ts");
+      await requestNotificationPermission();
+      expect(mockRequestPermission).toHaveBeenCalledOnce();
+      expect($notificationPermission.get()).toBe(permission);
+    },
+  );
 
-  it("tracks the permission result via analytics", async () => {
-    mockRequestPermission.mockResolvedValue("granted");
+  it.each(["granted", "denied"])("tracks the %s result via analytics", async (permission) => {
+    mockRequestPermission.mockResolvedValue(permission);
     const { requestNotificationPermission } = await import("@stores/notificationPermission.ts");
     const { trackEvent } = await import("@utils/analytics");
     await requestNotificationPermission();
-    expect(trackEvent).toHaveBeenCalledWith("App", "Notification permission granted", "PWA");
-  });
-
-  it("tracks denied result via analytics", async () => {
-    mockRequestPermission.mockResolvedValue("denied");
-    const { requestNotificationPermission } = await import("@stores/notificationPermission.ts");
-    const { trackEvent } = await import("@utils/analytics");
-    await requestNotificationPermission();
-    expect(trackEvent).toHaveBeenCalledWith("App", "Notification permission denied", "PWA");
-  });
-
-  it("handles denied permission", async () => {
-    mockRequestPermission.mockResolvedValue("denied");
-    const { requestNotificationPermission, $notificationPermission } =
-      await import("@stores/notificationPermission.ts");
-    await requestNotificationPermission();
-    expect($notificationPermission.get()).toBe("denied");
+    expect(trackEvent).toHaveBeenCalledWith("App", `Notification permission ${permission}`, "PWA");
   });
 
   it("is a no-op when already granted", async () => {
