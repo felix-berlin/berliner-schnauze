@@ -187,7 +187,6 @@
       <TurnStile
         v-if="captchaOn"
         ref="turnstile"
-        appearance="interaction-only"
         wrapper-id="vorschlag-turnstile"
         :site-key="TURNSTILE_SITE_KEY"
         @token="onToken"

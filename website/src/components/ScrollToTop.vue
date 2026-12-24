@@ -2,19 +2,14 @@
   <Transition name="fade">
     <button
       v-show="isScrolled"
-      v-tooltip="{
-        content: tooltip,
-        disabled: (tooltip?.length ? false : true) || hideTooltip,
-        offset: 12,
-      }"
       type="button"
       class="o-scroll-to-top c-button"
       data-variant="center-icon"
       :data-state="isFooterVisible ? 'near-end' : undefined"
-      :aria-label="buttonAriaLabel"
+      aria-label="nach oben scrollen"
       @click="scrollToTop"
     >
-      <ChevronUp :width="24" :height="24" class="c-to-top__icon u-ignore-click" />
+      <ChevronUp :width="24" :height="24" />
     </button>
   </Transition>
 </template>
@@ -24,20 +19,6 @@ import { trackEvent } from "@utils/analytics";
 import { useIntersectionObserver } from "@vueuse/core";
 import ChevronUp from "virtual:icons/lucide/chevron-up";
 import { onMounted, ref } from "vue";
-
-interface ScrollToTopProps {
-  buttonAriaLabel?: string;
-  hideTooltip?: boolean;
-  showAtPosition?: number;
-  tooltip?: string;
-}
-
-const {
-  buttonAriaLabel = "nach oben scrollen",
-  hideTooltip = false,
-  showAtPosition = 500,
-  tooltip = "",
-} = defineProps<ScrollToTopProps>();
 
 const isScrolled = ref(false);
 const isFooterVisible = ref(false);
@@ -66,7 +47,7 @@ useIntersectionObserver(
   (entries) => {
     isScrolled.value = !entries.at(-1)?.isIntersecting;
   },
-  { rootMargin: `${showAtPosition}px 0px 0px 0px` },
+  { rootMargin: "500px 0px 0px 0px" },
 );
 
 // Only styled away below the md breakpoint, where the button would sit on top of the footer.

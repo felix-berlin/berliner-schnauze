@@ -43,7 +43,6 @@
 
       <TurnStile
         ref="turnstile"
-        appearance="interaction-only"
         :site-key="TURNSTILE_SITE_KEY"
         :wrapper-id="`turnstile-${uid}`"
         @error="onError"

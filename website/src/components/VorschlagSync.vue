@@ -2,7 +2,6 @@
   <TurnStile
     v-if="waiting"
     ref="turnstile"
-    appearance="interaction-only"
     wrapper-id="vorschlag-sync-turnstile"
     :site-key="TURNSTILE_SITE_KEY"
     @token="onToken"
