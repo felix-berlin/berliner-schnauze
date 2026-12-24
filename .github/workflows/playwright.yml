@@ -237,12 +237,12 @@ jobs:
         # word-v3.spec.ts signs a draft preview token with the same secret as the server.
         env:
           PAYLOAD_SECRET: e2e-secret
-          # Playwright cuts the test list into contiguous blocks by test count, but a Mobile Safari test takes
-          # about 4.5 s and a Chromium one 1.3 s, so equal blocks left shards 3 and 6 about twice as slow.
-          # These are relative block sizes, one per shard (the count must match the shard total), tuned on
-          # run 50712825220 to about 7 min of test time per shard. Re-tune when tests or projects are added.
+          # Playwright cuts the test list into contiguous blocks by test count, but tests take very different times
+          # (WebKit and the word page longest), so equal blocks leave some shards about twice as slow.
+          # These are relative block sizes, one per shard (the count must match the shard total), computed from the
+          # test times of run 51490831187 for about equal test time per shard. Re-tune when tests or projects are added.
           # PWTEST_ is Playwright's internal prefix: if an upgrade rejects it, drop the line.
-          PWTEST_SHARD_WEIGHTS: "289:194:131:264:94:93"
+          PWTEST_SHARD_WEIGHTS: "272:266:269:222:354:227"
         run: pnpm exec playwright test --shard=${{ matrix.shard }}/6
 
       # Traces/screenshots/console logs can contain secrets — this repo is public,
