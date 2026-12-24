@@ -1,7 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { dismissToasts } from "./helpers";
+import { axeViolations, dismissToasts } from "./helpers";
 
 // Footer v21 (docs/superpowers/specs/2026-11-22-footer-v21-design.md, handoff SPEC §14). Runs against the e2e seed
 // (invented words: wa, anmachen, aasen, …), so the word sign always has several words to cycle through.
@@ -225,10 +224,7 @@ test.describe("Footer v21", () => {
         } else {
           await reachFooter(page, path);
         }
-        const { violations } = await new AxeBuilder({ page }).include("footer").analyze();
-        expect(
-          violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`),
-        ).toEqual([]);
+        expect(await axeViolations(page, "footer")).toEqual([]);
       });
     }
   }

@@ -1,7 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { dismissToasts } from "./helpers";
+import { axeViolations, dismissToasts, skipMobileAxe } from "./helpers";
 
 const html = (page: Page) => page.locator("html");
 const looks = (page: Page) => page.getByRole("group", { name: "Aussehen wählen" });
@@ -23,11 +22,6 @@ const remember = (page: Page) =>
     );
     localStorage.setItem("bs-word-feedback-remember", "yes");
   });
-
-const violations = async (page: Page) =>
-  (await new AxeBuilder({ page }).include("main").analyze()).violations.map(
-    (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
-  );
 
 test.describe("Einstellungen (/settings)", () => {
   for (const path of ["/settings", "/settings/cache", "/anki/danke"]) {
@@ -155,7 +149,7 @@ test.describe("Einstellungen (/settings)", () => {
     await expect(page.locator("main").getByRole("alert")).toContainText(
       "Die E-Mail-Adresse sieht nicht vollständig aus.",
     );
-    expect(await violations(page)).toEqual([]);
+    expect(await axeViolations(page, "main")).toEqual([]);
     await page.locator("#settings-email").fill("kim@example.org");
     await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: "Name und E-Mail ändern" })).toBeFocused();
@@ -169,7 +163,8 @@ test.describe("Einstellungen (/settings)", () => {
 
   for (const colorScheme of ["light", "dark"] as const) {
     for (const path of ["/settings", "/settings/cache"]) {
-      test(`${path} passes axe and fits 320px (${colorScheme})`, async ({ page }) => {
+      test(`${path} passes axe and fits 320px (${colorScheme})`, async ({ page }, testInfo) => {
+        skipMobileAxe(testInfo);
         await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
         await page.setViewportSize({ height: 800, width: 320 });
         await remember(page);
@@ -190,7 +185,7 @@ test.describe("Einstellungen (/settings)", () => {
           ).toBeVisible();
         } else await expect(page.getByText("jieper, molle, kieken")).toBeVisible();
         await dismissToasts(page);
-        expect(await violations(page)).toEqual([]);
+        expect(await axeViolations(page, "main")).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
           320,
         );

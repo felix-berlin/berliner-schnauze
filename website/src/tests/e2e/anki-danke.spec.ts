@@ -1,5 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+
+import { axeViolations } from "./helpers";
 
 // /anki/danke (docs/design/anki-danke-v1). The purchase count is read from the Matomo queue: analytics is off in E2E.
 
@@ -139,7 +140,6 @@ for (const colorScheme of ["light", "dark"] as const) {
   test(`passes axe (${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     await page.goto("/anki/danke");
-    const { violations } = await new AxeBuilder({ page }).include(".c-anki-thanks").analyze();
-    expect(violations).toEqual([]);
+    expect(await axeViolations(page, ".c-anki-thanks")).toEqual([]);
   });
 }

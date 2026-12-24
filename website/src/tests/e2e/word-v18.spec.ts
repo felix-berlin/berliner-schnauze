@@ -1,4 +1,3 @@
-import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page, type Route } from "@playwright/test";
 
 // Word page v18 (SPEC §22 and §15, §17). Runs against the e2e seed (`anmachen`: examples, facts, five Jeschichten;
@@ -6,7 +5,7 @@ import { test, expect, type Page, type Route } from "@playwright/test";
 // through the real /api/word-feedback (a fresh browser context is a fresh visitor). Turnstile is stubbed and the
 // POSTs of the contribute forms are answered by the test (no real Turnstile, no rows written); their bodies are asserted.
 test.use({ serviceWorkers: "block" });
-import { stubTurnstile } from "./helpers";
+import { axeViolations, hydrateIslands, skipMobileAxe, stubTurnstile } from "./helpers";
 
 const WORD = "/wort/anmachen";
 // The ⋮ menu sits at the page end below the desktop only (wortseite-v22 SPEC §8); its tests run on the tablet.
@@ -27,29 +26,11 @@ const mockPost = async (page: Page, url: string, reply: object) => {
   return bodies;
 };
 
-/** Scrolls through the page once so every client:visible island hydrates, then back to the top. */
+/** Opens the page and hydrates every client:visible island. */
 const open = async (page: Page, path = WORD, width = 1280) => {
   await page.setViewportSize({ height: 900, width });
   await page.goto(path);
-  await page.evaluate(async () => {
-    const step = window.innerHeight / 2;
-    for (let y = 0; y <= document.documentElement.scrollHeight; y += step) {
-      window.scrollTo({ behavior: "instant", top: y });
-      await new Promise((r) => setTimeout(r, 80));
-    }
-  });
-  // WebKit can miss the visibility callback of a short island: visit what is left one by one. Scroll the island's
-  // child: the astro-island itself is display: contents and has no box to scroll to.
-  await page.evaluate(async () => {
-    for (const island of document.querySelectorAll("astro-island[ssr]")) {
-      (island.firstElementChild ?? island).scrollIntoView({ behavior: "instant", block: "center" });
-      // Stay until it hydrated: an observer callback that arrives after scrolling on never fires again.
-      for (let i = 0; i < 60 && island.hasAttribute("ssr"); i++)
-        await new Promise((r) => setTimeout(r, 50));
-    }
-  });
-  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
-  await page.evaluate(() => window.scrollTo({ behavior: "instant", top: 0 }));
+  await hydrateIslands(page);
 };
 
 // Every poll test votes as a fresh visitor; DELETE removes all rows of that cookie, so the e2e database stays clean.
@@ -384,7 +365,8 @@ test.describe("keyboard", () => {
     const card = poll(page);
     await voteSay(page);
     const radios = card.getByRole("radiogroup", { name: "Wo wohnste?" }).getByRole("radio");
-    expect(await radios.count()).toBeGreaterThan(12);
+    // The map is loaded on demand.
+    await expect.poll(() => radios.count()).toBeGreaterThan(12);
     await radios.first().focus();
     await page.keyboard.press("ArrowRight");
     await expect(radios.nth(1)).toBeFocused();
@@ -527,35 +509,27 @@ test.describe("images", () => {
 test.describe("axe", () => {
   for (const path of [WORD, "/wort/akademiebusen"])
     for (const width of [390, 834, 1280]) {
-      for (const dark of [false, true]) {
-        test(`${path} has no violations at ${width}px ${dark ? "dark" : "light"}`, async ({
-          page,
-        }, testInfo) => {
-          test.skip(
-            testInfo.project.name.startsWith("Mobile"),
-            "axe sets its own viewport: the desktop project of the same engine covers it",
-          );
-          // Axe measures colour, not motion: without the entry animations (footer sign, columns) a loaded runner
-          // cannot catch an element at half opacity.
-          await page.emulateMedia({ reducedMotion: "reduce" });
-          await open(page, path, width);
-          await setDark(page, dark);
-          // The footer fades in with the scroll: at the top it is half transparent and its title fails the contrast check.
-          await page.evaluate(() =>
-            window.scrollTo({ behavior: "instant", top: document.documentElement.scrollHeight }),
-          );
-          // The footer callouts fade in over a moment (WebKit has no scroll-driven reveal): poll until axe sees the
-          // final colours. A real violation stays and fails after the timeout.
-          await expect
-            .poll(async () => {
-              const { violations } = await new AxeBuilder({ page }).analyze();
-              return violations.map(
-                (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
-              );
-            })
-            .toEqual([]);
-        });
-      }
+      test(`${path} has no violations at ${width}px, light and dark`, async ({
+        page,
+      }, testInfo) => {
+        skipMobileAxe(testInfo);
+        // Axe measures colour, not motion: without the entry animations (footer sign, columns) a loaded runner
+        // cannot catch an element at half opacity.
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await open(page, path, width);
+        for (const dark of [false, true]) {
+          await test.step(dark ? "dark" : "light", async () => {
+            await setDark(page, dark);
+            // The footer fades in with the scroll: at the top it is half transparent and its title fails the contrast check.
+            await page.evaluate(() =>
+              window.scrollTo({ behavior: "instant", top: document.documentElement.scrollHeight }),
+            );
+            // The footer callouts fade in over a moment (WebKit has no scroll-driven reveal): poll until axe sees the
+            // final colours. A real violation stays and fails after the timeout.
+            await expect.poll(() => axeViolations(page)).toEqual([]);
+          });
+        }
+      });
     }
 });
 

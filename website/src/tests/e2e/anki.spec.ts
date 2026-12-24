@@ -1,5 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+
+import { axeViolations } from "./helpers";
 
 // /anki (docs/design/anki-v1). The Lite link comes from the GitHub releases API: tests that need it skip without one.
 
@@ -200,10 +201,9 @@ for (const colorScheme of ["light", "dark"] as const) {
   test(`passes axe (${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     await open(page);
-    const scan = () =>
-      new AxeBuilder({ page }).include(".c-anki-page").include(".c-footer-callout").analyze();
-    expect((await scan()).violations).toEqual([]);
+    const scan = () => axeViolations(page, ".c-anki-page", ".c-footer-callout");
+    expect(await scan()).toEqual([]);
     await flipButton(page).click();
-    expect((await scan()).violations).toEqual([]);
+    expect(await scan()).toEqual([]);
   });
 }
