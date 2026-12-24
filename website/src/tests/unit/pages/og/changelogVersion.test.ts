@@ -1,5 +1,6 @@
 import type { APIContext } from "astro";
 
+import { clearAllMemos } from "@services/cache.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { renderOgImage } = vi.hoisted(() => ({ renderOgImage: vi.fn() }));
@@ -20,6 +21,7 @@ const { GET } = await import("@/pages/og/changelog/[version].ts");
 const call = (version: string | undefined) => GET({ params: { version } } as unknown as APIContext);
 
 beforeEach(() => {
+  clearAllMemos();
   renderOgImage.mockReset().mockResolvedValue(new Uint8Array([0x89, 0x50]));
 });
 
@@ -36,8 +38,7 @@ describe("/og/changelog/<version>.png", () => {
   it("renders a version once and serves the memo after that", async () => {
     await call("5.2.1.png");
     await call("5.2.1.png");
-    // At most one render for both calls (none when an earlier test already filled the memo).
-    expect(renderOgImage.mock.calls.length).toBeLessThanOrEqual(1);
+    expect(renderOgImage).toHaveBeenCalledOnce();
   });
 
   it("answers 404 for an unknown version or a path without .png", async () => {
