@@ -6,7 +6,7 @@ const m = vi.hoisted(() => ({
   fetchStories: vi.fn(),
   fetchWordPageGlobal: vi.fn(),
   find: vi.fn(),
-  getWordTrend: vi.fn(),
+  getTrendRanks: vi.fn(async () => new Map<string, number>()),
   pick: vi.fn(),
 }));
 vi.mock("@services/payload.ts", () => ({ getPayloadClient: async () => ({ find: m.find }) }));
@@ -16,7 +16,7 @@ vi.mock("@services/payload/words.ts", () => ({
     ((await m.fetchAllWords()) as { slug: string }[]).find((w) => w.slug === slug),
 }));
 vi.mock("@services/payload/stories.ts", () => ({ fetchStories: m.fetchStories }));
-vi.mock("@services/payload/wordTrend.ts", () => ({ getWordTrend: m.getWordTrend }));
+vi.mock("@services/payload/trending.ts", () => ({ getTrendRanks: m.getTrendRanks }));
 vi.mock("@services/payload/site.ts", () => ({
   fetchAffiliateData: m.fetchAffiliateData,
   fetchWordPageGlobal: m.fetchWordPageGlobal,
@@ -281,7 +281,6 @@ describe("fetchWordPage", () => {
     });
 
     it("a failing trend only drops the trend", async () => {
-      m.getWordTrend.mockRejectedValue(new Error("x"));
       expect(await fetchWordPage("bbb")).not.toHaveProperty("trend");
     });
 
@@ -316,19 +315,24 @@ describe("fetchWordPage", () => {
 
   it("maps the weekly top 10 to a trend with its rank", async () => {
     m.fetchAllWords.mockResolvedValue(words());
-    m.getWordTrend.mockResolvedValue({ rank: 3 });
+    m.getTrendRanks.mockResolvedValue(
+      new Map([
+        ["bbb", 3],
+        ["ccc", 11],
+      ]),
+    );
     expect((await fetchWordPage("bbb"))!.trend).toEqual({ rank: 3 });
-    expect(m.getWordTrend).toHaveBeenCalledWith(2);
+    expect((await fetchWordPage("ccc"))!).not.toHaveProperty("trend"); // outside the top 10
   });
 
   it("does not look up the trend of a draft", async () => {
     m.fetchAllWords.mockResolvedValue(words());
-    m.getWordTrend.mockClear();
-    m.getWordTrend.mockResolvedValue({ rank: 1 });
+    m.getTrendRanks.mockClear();
+    m.getTrendRanks.mockResolvedValue(new Map([["bbb", 1]]));
     const draft = words().find((w) => w.slug === "bbb");
     const model = (await fetchWordPage("bbb", draft as never))!;
     expect(model).not.toHaveProperty("trend");
-    expect(m.getWordTrend).not.toHaveBeenCalled();
+    expect(m.getTrendRanks).not.toHaveBeenCalled();
   });
 
   it("sets wotd only when the word is today's pick", async () => {

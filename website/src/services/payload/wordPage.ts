@@ -11,6 +11,7 @@ import { coverUrl, disclosureFor, type MoreBook, pickBook, pickMoreBooks } from 
 import { sharedPollRows } from "@services/payload/pollRows.ts";
 import { fetchAffiliateData, fetchWordPageGlobal } from "@services/payload/site.ts";
 import { fetchStories } from "@services/payload/stories.ts";
+import { getTrendRanks } from "@services/payload/trending.ts";
 import { fetchWordRefs, toWordRef } from "@services/payload/wordRefs.ts";
 import {
   fetchAllWords,
@@ -18,7 +19,6 @@ import {
   type RelatedWord,
   type SiteWord,
 } from "@services/payload/words.ts";
-import { getWordTrend } from "@services/payload/wordTrend.ts";
 import { logRouteError } from "@utils/logError.ts";
 import { alphabeticNeighbors, similarSoundingWords, similarWords } from "@utils/wordHelper.ts";
 import { pickWordOfTheDay } from "@utils/wordOfTheDay.ts";
@@ -32,6 +32,9 @@ const WRITTEN_SIMILARITY = 0.85;
 
 type Link = { label: string; url: string };
 type Contributor = { name?: string; suggestionId: string };
+
+/** The page shows the trend badge for these top places of the week (Spec §16.1). */
+const TREND_TOP = 10;
 
 export type WordPageModel = {
   word: SiteWord;
@@ -111,10 +114,10 @@ export const fetchWordPage = async (
   const ref = toWordRef(word);
   const refs = await fetchWordRefs(); // memoized per words array: wordHelper and slugIndex key their indexes on it
   const { after, before } = alphabeticNeighbors(refs, ref, 1);
-  const [stories, trend, promptTemplate, affiliate, poll] = await Promise.all([
+  const [stories, rank, promptTemplate, affiliate, poll] = await Promise.all([
     soft("stories", NO_STORIES, () => fetchStories(word.id, 1)),
     // A draft has no public numbers.
-    draft ? undefined : soft("trend", undefined, () => getWordTrend(word.id)),
+    draft ? undefined : getTrendRanks().then((ranks) => ranks.get(word.slug)),
     soft("global", null, async () => (await fetchWordPageGlobal()).storyPrompt),
     soft("affiliate", { books: [], disclaimers: [] }, fetchAffiliateData),
     // The card refetches the numbers in the browser, so an empty result is a safe stand-in.
@@ -193,7 +196,7 @@ export const fetchWordPage = async (
     stories: { items: stories.items, total: stories.total },
     storyPrompt: storyPrompt(promptTemplate, word.berlinerisch),
     syllables: hypher.hyphenate(word.berlinerisch),
-    ...(trend && { trend }),
+    ...(rank && rank <= TREND_TOP && { trend: { rank } }),
     updatedAt: word.updatedAt,
     written: similarWords(refs, ref, WRITTEN_SIMILARITY)
       .toSorted((a, b) => b.isSimilar - a.isSimilar)
