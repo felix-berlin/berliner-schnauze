@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.8.3](https://github.com/felix-berlin/berliner-schnauze/compare/v7.8.2...v7.8.3) (2026-12-24)
+
+### Bug Fixes
+
+* address the review of the form and offline data fixes ([2cb8419](https://github.com/felix-berlin/berliner-schnauze/commit/2cb8419133aa90391230b2bd2d31a16fc29d8543))
+* **pwa:** do not call an outdated word of the day missing ([2d581b0](https://github.com/felix-berlin/berliner-schnauze/commit/2d581b0b76e4fb79fab24d0a89d73f99ea4cf9c5))
+* **word:** keep emptied fields neutral after sending a suggestion ([d6cff5b](https://github.com/felix-berlin/berliner-schnauze/commit/d6cff5ba7105060da1b562afa058a4ce9355ca47))
+
 ## [7.8.2](https://github.com/felix-berlin/berliner-schnauze/compare/v7.8.1...v7.8.2) (2026-12-23)
 
 ### Bug Fixes
