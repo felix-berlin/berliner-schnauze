@@ -122,7 +122,13 @@ export const totalLabel = (groups: readonly CacheGroup[]): string => {
   return formatBytes(total) + (hidden.length ? `, ohne ${hidden.join(" und ")}` : "");
 };
 
-export type OfflineState = { pages: number; search: boolean; word: boolean };
+export type OfflineState = {
+  pages: number;
+  search: boolean;
+  word: boolean;
+  /** A word of the day is stored, but it is expired or from another day. */
+  wordOutdated: boolean;
+};
 
 /** What works without a connection right now (SPEC G1): stored and still handed out by the service worker. */
 export const offlineState = (
@@ -130,7 +136,7 @@ export const offlineState = (
   workerActive: boolean,
   now = new Date(),
 ): OfflineState => {
-  if (!workerActive) return { pages: 0, search: false, word: false };
+  if (!workerActive) return { pages: 0, search: false, word: false, wordOutdated: false };
   // Same rule as workbox-expiration: the Date header decides, an entry without one is never too old.
   const valid = (name: keyof typeof CACHE_MAX_AGE) =>
     buckets
@@ -138,12 +144,15 @@ export const offlineState = (
       .flatMap((b) => b.entries)
       .filter((e) => !e.date || e.date.getTime() >= now.getTime() - CACHE_MAX_AGE[name] * 1000);
   const hasApp = buckets.some((b) => isAppCache(b.name) && b.entries.length > 0);
+  const word = valid("api-word-of-the-day").some(
+    (e) => e.date && berlinDayKey(e.date) === berlinDayKey(now),
+  );
   return {
     pages: valid("pages").length,
     search: hasApp && valid("api-search-index").length > 0,
-    word: valid("api-word-of-the-day").some(
-      (e) => e.date && berlinDayKey(e.date) === berlinDayKey(now),
-    ),
+    word,
+    wordOutdated:
+      !word && buckets.some((b) => b.name === "api-word-of-the-day" && b.entries.length > 0),
   };
 };
 

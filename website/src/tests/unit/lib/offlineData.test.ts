@@ -97,9 +97,20 @@ describe("offlineState", () => {
     expect(offlineState([bucket("api-word-of-the-day", old)], true, night).word).toBe(false);
   });
 
+  it("tells an outdated word of the day apart from a missing one", () => {
+    expect(state(bucket("api-word-of-the-day", hoursAgo(4))).wordOutdated).toBe(true);
+    expect(state(bucket("api-word-of-the-day", hoursAgo(1))).wordOutdated).toBe(false);
+    expect(state().wordOutdated).toBe(false);
+  });
+
   it("promises nothing without an active service worker", () => {
     const all = [bucket(PRECACHE, entry()), bucket("pages", entry())];
-    expect(offlineState(all, false, now)).toEqual({ pages: 0, search: false, word: false });
+    expect(offlineState(all, false, now)).toEqual({
+      pages: 0,
+      search: false,
+      word: false,
+      wordOutdated: false,
+    });
   });
 });
 

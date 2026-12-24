@@ -51,7 +51,11 @@ const points = computed(() => [
     works: state.pages > 0,
   },
   {
-    text: state.word ? "Stand von heute" : "Noch nicht geladen.",
+    text: state.word
+      ? "Stand von heute"
+      : state.wordOutdated
+        ? "Der gespeicherte Stand ist nicht mehr aktuell."
+        : "Noch nicht geladen.",
     title: "Wort des Tages",
     works: state.word,
   },
