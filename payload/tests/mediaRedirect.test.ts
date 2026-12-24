@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { findMediaRedirect } from "../src/lib/findMediaRedirect";
 import { wpUploadPath } from "../src/lib/wpUploadPath";
+import { PNG } from "../src/seed/fixtures";
 import { getTestPayload } from "./helpers/payload";
 
 describe("wpUploadPath", () => {
@@ -21,10 +22,6 @@ describe("wpUploadPath", () => {
   });
 });
 
-const png = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
-  "base64",
-);
 let id: number | string;
 
 beforeAll(async () => {
@@ -33,7 +30,7 @@ beforeAll(async () => {
   const doc = await payload.create({
     collection: "media",
     data: { wpPath: "Küche.jpg" },
-    file: { data: png, name: "redirect-kueche.png", mimetype: "image/png", size: png.length },
+    file: { data: PNG, name: "redirect-kueche.png", mimetype: "image/png", size: PNG.length },
   });
   id = doc.id;
 });

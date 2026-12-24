@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { mediaRead, usersCreate } from "../src/access";
+import { PNG } from "../src/seed/fixtures";
 import { getTestPayload } from "./helpers/payload";
 
 // Add every new collection/global here.
@@ -33,11 +34,6 @@ const lockedGlobals = [
   "cache-stamp",
 ] as const;
 
-const png = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
-  "base64",
-);
-
 let userId: number | string;
 let mediaId: number | string;
 
@@ -63,7 +59,7 @@ beforeAll(async () => {
   const media = await payload.create({
     collection: "media",
     data: { alt: "pixel", wpPath: "access-test/pixel.png" },
-    file: { data: png, name: "access-pixel.png", mimetype: "image/png", size: png.length },
+    file: { data: PNG, name: "access-pixel.png", mimetype: "image/png", size: PNG.length },
   });
   expect(media.alt).toBe("pixel");
   mediaId = media.id;
@@ -166,7 +162,7 @@ it("an authenticated user can list media", async () => {
 });
 
 describe("media writes", () => {
-  const file = () => ({ data: png, name: "access-w.png", mimetype: "image/png", size: png.length });
+  const file = () => ({ data: PNG, name: "access-w.png", mimetype: "image/png", size: PNG.length });
   const denied = /not allowed|forbidden/i;
 
   it("anonymous create is Forbidden", async () => {

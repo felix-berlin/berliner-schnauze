@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { textToLexical } from "../src/lib/suggestionEntry";
 import { getTestPayload } from "./helpers/payload";
 
 describe("globals round-trip", () => {
@@ -34,35 +35,7 @@ describe("globals round-trip", () => {
         _status: "published",
       },
     });
-    const rich = {
-      root: {
-        type: "root",
-        version: 1,
-        direction: null,
-        format: "" as const,
-        indent: 0,
-        children: [
-          {
-            type: "paragraph",
-            version: 1,
-            direction: null,
-            format: "",
-            indent: 0,
-            children: [
-              {
-                type: "text",
-                version: 1,
-                text: "x",
-                format: 0,
-                mode: "normal",
-                style: "",
-                detail: 0,
-              },
-            ],
-          },
-        ],
-      },
-    };
+    const rich = textToLexical("x");
     const facts = [{ headline: "Fakt", text: rich }];
     await payload.updateGlobal({
       slug: "home",

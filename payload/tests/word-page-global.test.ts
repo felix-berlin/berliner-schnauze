@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 
 import { STORY_PROMPT_DEFAULT, storyPrompt } from "../src/lib/storyPrompt";
+import { textToLexical } from "../src/lib/suggestionEntry";
 import { getTestPayload } from "./helpers/payload";
 
 describe("storyPrompt", () => {
@@ -21,29 +22,28 @@ describe("storyPrompt", () => {
   });
 });
 
-/** A one-paragraph Lexical state. */
-const rich = (text: string): never =>
-  ({
-    root: {
-      type: "root",
-      children: [
-        {
-          type: "paragraph",
-          children: [
-            { type: "text", detail: 0, format: 0, mode: "normal", style: "", text, version: 1 },
-          ],
-          direction: "ltr",
-          format: "",
-          indent: 0,
-          version: 1,
-        },
-      ],
-      direction: "ltr",
-      format: "",
-      indent: 0,
-      version: 1,
-    },
-  }) as never;
+// textToLexical drops blank blocks, so an editor holding only spaces is spelled out.
+const BLANK: never = {
+  root: {
+    type: "root",
+    children: [
+      {
+        type: "paragraph",
+        children: [
+          { type: "text", detail: 0, format: 0, mode: "normal", style: "", text: "  ", version: 1 },
+        ],
+        direction: "ltr",
+        format: "",
+        indent: 0,
+        version: 1,
+      },
+    ],
+    direction: "ltr",
+    format: "",
+    indent: 0,
+    version: 1,
+  },
+} as never;
 
 describe("word-page global and v18 fields", () => {
   const wordIds: number[] = [];
@@ -83,7 +83,7 @@ describe("word-page global and v18 fields", () => {
         facts: [
           {
             kind: "herkunft",
-            text: rich("Aus dem Niederdeutschen"),
+            text: textToLexical("Aus dem Niederdeutschen") as never,
             contributorName: "Anna",
           },
         ],
@@ -136,9 +136,9 @@ describe("word-page global and v18 fields", () => {
         data: { berlinerisch: "Zeilentest", slug, _status: "published", ...extra } as never,
       });
     await expect(make({ facts: [{ kind: "herkunft" }] })).rejects.toThrow();
-    await expect(make({ facts: [{ text: rich("ohne Art") }] })).rejects.toThrow();
+    await expect(make({ facts: [{ text: textToLexical("ohne Art") as never }] })).rejects.toThrow();
     // An empty editor (one empty paragraph) is not a text.
-    await expect(make({ facts: [{ kind: "herkunft", text: rich("  ") }] })).rejects.toThrow();
+    await expect(make({ facts: [{ kind: "herkunft", text: BLANK }] })).rejects.toThrow();
     await expect(make({ related: [{ relation: "gleich" }] })).rejects.toThrow();
     const ok = await make({ related: [{ label: "Bolle", relation: "gleich" }] });
     wordIds.push(ok.id);

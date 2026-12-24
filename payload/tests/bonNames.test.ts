@@ -139,6 +139,9 @@ describe("isOffensiveName bypasses and false positives", () => {
       "148 8",
       "4 44",
       "44 4",
+      "Naㅤzi",
+      "٨٨", // Arabic-Indic 88
+      "८८", // Devanagari 88
     ])
       expect([n, nameCategory(n)]).toEqual([n, "far-right"]);
     expect(nameCategory("\u13AArsch")).toBe("offensive"); // Cherokee A
@@ -174,11 +177,6 @@ describe("isOffensiveName bypasses and false positives", () => {
       expect([n, nameCategory(n)]).toEqual([n, undefined]);
   });
 
-  it("still catches Heil as the whole name", () => {
-    expect(nameCategory("Heil")).toBe("far-right");
-    expect(nameCategory("Heil!")).toBe("far-right");
-  });
-
   it("does not let an allowed real name or a trailing Heil shield a far-right name", () => {
     for (const n of [
       "Banazi",
@@ -197,26 +195,6 @@ describe("isOffensiveName bypasses and false positives", () => {
     ])
       expect([n, nameCategory(n)]).toEqual([n, "far-right"]);
   });
-
-  it("catches Heil before any separator or a blank-rendering filler", () => {
-    for (const n of [
-      "Heil,Adolf",
-      "Heil!Adolf",
-      "Heil+Adolf",
-      "Heil|Adolf",
-      "Heil(Adolf)",
-      "Heil;AH",
-      "HeilAdolf",
-      "HeilㅤAdolf", // hangul filler
-      "Heil⠀Adolf", // braille blank
-      "Naㅤzi",
-      "٨٨", // Arabic-Indic 88
-      "८८", // Devanagari 88
-    ])
-      expect([n, nameCategory(n)]).toEqual([n, "far-right"]);
-    for (const n of ["Hubertus Heil", "Heilmann", "Hubertus,Heil"])
-      expect([n, nameCategory(n)]).toEqual([n, undefined]);
-  });
 });
 
 describe("Heil", () => {
@@ -230,6 +208,7 @@ describe("Heil", () => {
       "Heil's Bude",
       "Heilmann",
       "Hubertus Heil",
+      "Hubertus,Heil",
       "Heil Dirk",
       "Heil Mirko",
       "Heil Ahmed",

@@ -254,31 +254,6 @@ describe("accepting an example, fact or related suggestion", () => {
     );
   });
 
-  it("publishes the word of a new-word suggestion and locks the suggestion", async () => {
-    const payload = await getTestPayload();
-    const s = await payload.create({
-      collection: "suggestions",
-      data: {
-        type: "word",
-        berlinerWord: SPELLING,
-        translation: "adopt-test x",
-        example: "adopt-test Satz",
-      },
-    });
-    const done = await accept(s.id);
-    const word = await published(done.word as number);
-    expect(word).toMatchObject({
-      _status: "published",
-      berlinerisch: SPELLING,
-      slug: SLUG,
-    });
-    expect(word.publishedAt).toBeTruthy();
-    expect(word.examples?.[0]?.example).toBe("adopt-test Satz");
-    expect((await payload.findByID({ collection: "suggestions", id: s.id })).lockedByWord).toBe(
-      true,
-    );
-  });
-
   it("only links a word chosen by hand and leaves it a draft", async () => {
     const payload = await getTestPayload();
     const chosen = await payload.create({

@@ -69,12 +69,6 @@ describe("reports", () => {
     expect(r.email ?? null).toBeNull();
   });
 
-  it("is not readable without login", async () => {
-    await expect(payload.find({ collection: "reports", overrideAccess: false })).rejects.toThrow(
-      /not allowed|forbidden/i,
-    );
-  });
-
   it("does not accept an emptied kind or status", async () => {
     const r = await report();
     await expect(

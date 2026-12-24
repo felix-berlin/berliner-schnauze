@@ -42,6 +42,28 @@ const votes = (wordId: number, count: number, data: Record<string, unknown>) =>
     ),
   );
 
+const cards = (word: string, count: number, right: number, extra: object = {}) =>
+  Array.from({ length: count }, (_, i) => ({
+    id: i,
+    word,
+    isReal: false,
+    answer: i < right,
+    ...extra,
+  }));
+
+const game = (id: string, cards: object[], finishedAt = new Date()) =>
+  payload.create({
+    collection: "bon-games",
+    data: {
+      visitor: `hs-${id}`,
+      token: `hs-t-${id}`,
+      status: "finished",
+      finishedAt: finishedAt.toISOString(),
+      cards,
+      batches: [],
+    } as never,
+  });
+
 const wipe = async () => {
   await payload.db.deleteMany({ collection: "word-feedback", where: {} });
   await payload.db.deleteMany({ collection: "bon-games", where: {} });
@@ -89,33 +111,10 @@ beforeAll(async () => {
   await votes(draft, 15, { usage: "say", age: "u20" });
   await votes(draft, 15, { usage: "never", age: "80plus" });
 
-  const now = new Date().toISOString();
-  const cards = [
-    ...Array.from({ length: 9 }, (_, i) => ({
-      id: i,
-      word: "Quatschwort",
-      isReal: false,
-      answer: true,
-    })),
-    ...Array.from({ length: 3 }, (_, i) => ({
-      id: 9 + i,
-      word: "Quatschwort",
-      isReal: false,
-      answer: false,
-    })),
+  await game("g1", [
+    ...cards("Quatschwort", 12, 9),
     { id: 12, word: "Selten", isReal: true, answer: false },
-  ];
-  await payload.create({
-    collection: "bon-games",
-    data: {
-      visitor: "hs-g1",
-      token: "hs-t1",
-      status: "finished",
-      finishedAt: now,
-      cards,
-      batches: [],
-    } as never,
-  });
+  ]);
   await payload.create({
     collection: "bon-games",
     data: { visitor: "hs-g2", token: "hs-t2", cards: [], batches: [] } as never,
@@ -246,26 +245,9 @@ describe("home stats", () => {
       data: { translations: [{ translation: "Erfundene Bedeutung" }, { translation: "zweite" }] },
     });
     // 11 wrong of 12: beats Quatschwort's 9 wrong answers.
-    const cards = Array.from({ length: 12 }, (_, i) => ({
-      id: i,
-      word: "Echtwort",
-      isReal: true,
-      slug,
-      answer: i === 0,
-    }));
-    const game = await payload.create({
-      collection: "bon-games",
-      data: {
-        visitor: "hs-g3",
-        token: "hs-t3",
-        status: "finished",
-        finishedAt: new Date().toISOString(),
-        cards,
-        batches: [],
-      } as never,
-    });
+    const played = await game("g3", cards("Echtwort", 12, 1, { isReal: true, slug }));
     const { bon } = await loadHourlyStats(payload);
-    await payload.delete({ collection: "bon-games", id: game.id });
+    await payload.delete({ collection: "bon-games", id: played.id });
     expect(bon.card).toEqual({
       word: "Echtwort",
       wrongShare: 92,
@@ -292,26 +274,9 @@ describe("home stats", () => {
     expect(after.districts.find((d) => d.area === "treptow-koepenick")?.value).toBeNull();
     expect(after.ageLists.growing.map((w) => w.word.slug)).not.toContain(slug);
 
-    const cards = Array.from({ length: 12 }, (_, i) => ({
-      id: i,
-      word: "Muellwort",
-      isReal: true,
-      slug,
-      answer: i === 0,
-    }));
-    const game = await payload.create({
-      collection: "bon-games",
-      data: {
-        visitor: "hs-g4",
-        token: "hs-t4",
-        status: "finished",
-        finishedAt: new Date().toISOString(),
-        cards,
-        batches: [],
-      } as never,
-    });
+    const played = await game("g4", cards("Muellwort", 12, 1, { isReal: true, slug }));
     const { bon } = await loadHourlyStats(payload);
-    await payload.delete({ collection: "bon-games", id: game.id });
+    await payload.delete({ collection: "bon-games", id: played.id });
     expect(bon.card).toEqual({ word: "Muellwort", wrongShare: 92, isReal: true });
   });
 
@@ -338,27 +303,9 @@ describe("home stats", () => {
   });
 
   describe("trial card fallbacks", () => {
-    const oldGame = (word: string) =>
-      payload.create({
-        collection: "bon-games",
-        data: {
-          visitor: "hs-old",
-          token: "hs-t-old",
-          status: "finished",
-          finishedAt: new Date(Date.now() - 10 * 86_400_000).toISOString(),
-          cards: Array.from({ length: 12 }, (_, i) => ({
-            id: i,
-            word,
-            isReal: false,
-            answer: i < 6,
-          })),
-          batches: [],
-        } as never,
-      });
-
     it("falls back to the hardest card of all time when the week has none", async () => {
       await payload.db.deleteMany({ collection: "bon-games", where: {} });
-      await oldGame("Altwort");
+      await game("old", cards("Altwort", 12, 6), new Date(Date.now() - 10 * 86_400_000));
       const { bon } = await loadHourlyStats(payload);
       expect(bon.card).toEqual({ word: "Altwort", wrongShare: 50, isReal: false });
     });
