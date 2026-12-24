@@ -5,9 +5,11 @@ import {
   useCacheStorage,
 } from "@composables/useCacheStorage";
 import { createToastNotify } from "@stores/toastNotify.ts";
-import { flushPromises, mount } from "@vue/test-utils";
+import { flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
+
+import { withSetup } from "../helpers";
 
 const reloadEverything = vi.hoisted(() => vi.fn());
 vi.mock("@stores/toastNotify.ts", () => ({ createToastNotify: vi.fn() }));
@@ -79,13 +81,7 @@ const response = (size: number) => new Response(new Uint8Array(size), { headers:
 const opaque = () => Object.defineProperty(new Response(null), "type", { value: "opaque" });
 
 const setup = async () => {
-  let api!: ReturnType<typeof useCacheStorage>;
-  const wrapper = mount({
-    setup: () => {
-      api = useCacheStorage();
-      return () => null;
-    },
-  });
+  const { api, wrapper } = withSetup(useCacheStorage);
   await api.loadCaches();
   await flushPromises();
   return { api, wrapper };

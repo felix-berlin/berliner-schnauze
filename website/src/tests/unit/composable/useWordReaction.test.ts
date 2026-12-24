@@ -3,10 +3,12 @@ import type { WordFeedbackState } from "@utils/wordFeedbackSchema.ts";
 
 import { useWordReaction } from "@composables/useWordReaction.ts";
 import { $feedback, deleteFeedback } from "@stores/wordFeedback.ts";
-import { flushPromises, mount } from "@vue/test-utils";
+import { flushPromises } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createSSRApp, defineComponent, h } from "vue";
 import { renderToString } from "vue/server-renderer";
+
+import { withSetup } from "../helpers";
 
 vi.mock("@utils/analytics", () => ({ trackEvent: vi.fn() }));
 
@@ -26,15 +28,7 @@ const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
 });
 
 const mountIt = async () => {
-  let api!: ReturnType<typeof useWordReaction>;
-  mount(
-    defineComponent({
-      setup() {
-        api = useWordReaction(() => 7);
-        return () => null;
-      },
-    }),
-  );
+  const { api } = withSetup(() => useWordReaction(() => 7));
   await flushPromises();
   return api;
 };

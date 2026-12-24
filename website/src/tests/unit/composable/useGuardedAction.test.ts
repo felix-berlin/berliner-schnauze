@@ -1,21 +1,10 @@
 // @vitest-environment jsdom
 import { useGuardedAction } from "@composables/useGuardedAction.ts";
-import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { defineComponent } from "vue";
 
-const setup = () => {
-  let api!: ReturnType<typeof useGuardedAction>;
-  mount(
-    defineComponent({
-      setup() {
-        api = useGuardedAction();
-        return () => null;
-      },
-    }),
-  );
-  return api;
-};
+import { withSetup } from "../helpers";
+
+const setup = () => withSetup(useGuardedAction).api;
 
 describe("useGuardedAction", () => {
   afterEach(() => vi.restoreAllMocks());

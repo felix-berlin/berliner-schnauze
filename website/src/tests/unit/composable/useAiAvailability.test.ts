@@ -1,8 +1,9 @@
 import { useAiAvailability } from "@composables/useAiAvailability";
 import { reportError } from "@utils/reportError.ts";
-import { flushPromises, mount } from "@vue/test-utils";
+import { flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defineComponent } from "vue";
+
+import { withSetup } from "../helpers";
 
 const mocks = vi.hoisted(() => ({ detectAvailability: vi.fn() }));
 
@@ -12,16 +13,8 @@ vi.mock("@utils/reportError.ts", () => ({ reportError: vi.fn() }));
 const mounted: { unmount: () => void }[] = [];
 /** Mounts a host, so `onMounted` and the pageshow listener are live; unmounted in afterEach. */
 function setup(options?: Parameters<typeof useAiAvailability>[0]) {
-  let api!: ReturnType<typeof useAiAvailability>;
-  const w = mount(
-    defineComponent({
-      setup() {
-        api = useAiAvailability(options);
-        return () => null;
-      },
-    }),
-  );
-  mounted.push(w);
+  const { api, wrapper } = withSetup(() => useAiAvailability(options));
+  mounted.push(wrapper);
   return api;
 }
 const pageshow = (persisted: boolean) =>
