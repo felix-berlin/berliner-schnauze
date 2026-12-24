@@ -3,7 +3,6 @@ import type {
   CollectionBeforeDeleteHook,
   CollectionConfig,
   Field,
-  PayloadRequest,
 } from "payload";
 
 import { SUBMISSION_NAME_MAX } from "bs-shared/submissionLimits";
@@ -23,8 +22,9 @@ import { setDerivedWordFields } from "../hooks/deriveWordFields";
 import { mcpDraftOnly, mcpKeepCredits, mcpUpdateDraftOnly } from "../hooks/mcpDraftOnly";
 import { previewUrl } from "../lib/preview";
 import {
+  alternativeKind,
+  isStoredRow,
   requiredSelect,
-  requiredSelectForNewRow,
   requiredRichText,
   type AnyValidate,
 } from "../lib/requiredField";
@@ -134,7 +134,7 @@ export const Words: CollectionConfig = {
             { label: "Wortfamilie", value: "family" },
           ],
           // Nullable in the database (rolling release, rows from before v23 stay null): required for a new row only.
-          validate: requiredSelectForNewRow("alternativeWords"),
+          validate: alternativeKind,
           admin: {
             description:
               "Schreibweise, Kurzform oder Wortfamilie. Steuert, wie die Suche den Treffer benennt.",
@@ -198,19 +198,9 @@ export const Words: CollectionConfig = {
           // `word_id` (FK on delete set null): such an existing row stays saveable, only a new row is checked.
           validate: (async (value, options) => {
             const stock = text as AnyValidate; // keeps maxLength
-            const { siblingData, operation, id, req } = options as {
-              siblingData: { id?: string; word?: unknown };
-              operation?: string;
-              id?: number | string;
-              req: PayloadRequest;
-            };
+            const { siblingData } = options as { siblingData?: { word?: unknown } };
             if (value || siblingData?.word) return stock(value, options);
-            if (operation === "update" && id != null && siblingData?.id) {
-              const original = await req.payload
-                .findByID({ collection: "words", id, depth: 0, draft: true, req })
-                .catch(() => null);
-              if (original?.related?.some((r) => r.id === siblingData.id)) return true;
-            }
+            if (await isStoredRow("related", options)) return true;
             return "Wort verknüpfen oder Bezeichnung eintragen.";
           }) as AnyValidate,
           admin: { description: "Wird genutzt, wenn kein Wort verknüpft ist." },
