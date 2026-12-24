@@ -6,8 +6,7 @@ import { Words } from "../src/collections/Words";
 import {
   AREAS,
   AREA_LOCALITIES,
-  feedbackCompare,
-  feedbackTotals,
+  feedbackRows,
   LOCALITIES,
   LOCALITY_AREA,
   compareFromRows,
@@ -24,16 +23,7 @@ const row = (data: Record<string, unknown>) =>
     collection: "word-feedback",
     data: { word: wordId, visitor: `v${n++}`, ...data } as never,
   });
-const storedRows = async () =>
-  (
-    await payload.find({
-      collection: "word-feedback",
-      depth: 0,
-      limit: 0,
-      pagination: false,
-      where: { word: { equals: wordId } },
-    })
-  ).docs;
+const storedRows = () => feedbackRows(payload, wordId);
 const rows = (count: number, data: Record<string, unknown>) =>
   Promise.all(Array.from({ length: count }, () => row(data)));
 
@@ -171,18 +161,7 @@ describe("word sidebar counts", () => {
   });
 });
 
-describe("in-memory counts and profile rules", () => {
-  it("count like the queries do", async () => {
-    await rows(6, { area: "pankow", half: "east", reaction: "like", usage: "say" });
-    await rows(5, { origin: "movedOver10", usage: "know" });
-    await row({ reaction: "dislike" });
-    const docs = await storedRows();
-    expect(totalsFromRows(docs)).toEqual(await feedbackTotals(payload, wordId));
-    expect(compareFromRows(docs, "pankow", null)).toEqual(
-      await feedbackCompare(payload, wordId, "pankow", null),
-    );
-  });
-
+describe("profile rules", () => {
   it("cascades: a non-grewUp origin drops the half, a new area drops another area's locality", () => {
     expect(profileRules.cascade({ origin: "movedOver10" })).toEqual({
       half: null,

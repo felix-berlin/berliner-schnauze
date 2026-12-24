@@ -1,19 +1,21 @@
 import type { UIFieldServerProps } from "payload";
 
-import { feedbackTotals } from "../lib/wordFeedback";
+import { feedbackRows, totalsFromRows } from "../lib/wordFeedback";
 
 /** Sidebar block on a word: feedback totals and a link to the filtered list. Computed per render, stored nowhere. */
 export default async function WordFeedbackCounts({ payload, id }: UIFieldServerProps) {
   const wordId = Number(id);
   if (!Number.isInteger(wordId) || wordId <= 0) return null;
   // A failing count must not take the whole word edit view down.
-  const t = await feedbackTotals(payload, wordId).catch((error: unknown) => {
-    payload.logger.error({
-      err: error,
-      msg: `[word-feedback] admin counts for word ${wordId} failed`,
+  const t = await feedbackRows(payload, wordId)
+    .then(totalsFromRows)
+    .catch((error: unknown) => {
+      payload.logger.error({
+        err: error,
+        msg: `[word-feedback] admin counts for word ${wordId} failed`,
+      });
+      return null;
     });
-    return null;
-  });
   if (!t)
     return (
       <div className="field-type">

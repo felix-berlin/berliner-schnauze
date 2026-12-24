@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { count, create, del, find, findByID, update } = vi.hoisted(() => ({
-  count: vi.fn(),
+const { create, del, find, findByID, update } = vi.hoisted(() => ({
   create: vi.fn(),
   del: vi.fn(),
   find: vi.fn(),
@@ -10,7 +9,7 @@ const { count, create, del, find, findByID, update } = vi.hoisted(() => ({
 }));
 vi.mock("@services/payload.ts", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  getPayloadClient: async () => ({ count, create, delete: del, find, findByID, update }),
+  getPayloadClient: async () => ({ create, delete: del, find, findByID, update }),
 }));
 
 import type { APIContext } from "astro";
@@ -47,7 +46,6 @@ const uniqueViolation = Object.assign(new Error("The following field is invalid"
 beforeEach(() => {
   [7, 8].forEach((w) => sharedPollRows.forget(w));
   set.mockReset();
-  count.mockReset().mockResolvedValue({ totalDocs: 0 });
   create.mockReset().mockImplementation(async ({ data }) => ({ id: 1, ...data }));
   update.mockReset().mockImplementation(async ({ data }) => ({ id: 1, ...data }));
   find.mockReset().mockResolvedValue({ docs: [] });
@@ -234,7 +232,6 @@ describe("PATCH /api/word-feedback", () => {
 
   it("says the vote is stored when only the count afterwards fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    count.mockRejectedValue(new Error("count down"));
     find.mockImplementation(async (a: { select?: unknown }) => {
       if (a.select) throw new Error("rows down");
       return { docs: [] };
@@ -249,7 +246,6 @@ describe("PATCH /api/word-feedback", () => {
   });
 
   it("computes the comparison only once there is an own vote", async () => {
-    count.mockResolvedValue({ totalDocs: 10 });
     find.mockImplementation(async (a: { select?: unknown }) => ({
       docs: a.select ? Array.from({ length: 10 }, () => ({ half: "east", usage: "say" })) : [],
     }));
@@ -277,7 +273,6 @@ describe("GET /api/word-feedback", () => {
     const body = await res.json();
     expect(body.mine).toBeNull();
     expect(body.totals).toEqual({ dislike: 1, know: 1, like: 2, never: 1, say: 1 });
-    expect(count).not.toHaveBeenCalled();
     expect(set).not.toHaveBeenCalled();
   });
 
@@ -290,7 +285,6 @@ describe("GET /api/word-feedback", () => {
     find.mockResolvedValue({ docs: [{ id: 3, usage: "say" }] });
     const voted = await (await GET(ctx({ cookie: "v-1", method: "GET", url }))).json();
     expect(voted.mine.usage).toBe("say");
-    expect(count).not.toHaveBeenCalled();
   });
 
   it("caches only the shared rows: a second visitor gets his own state, not the first one's", async () => {
@@ -473,6 +467,8 @@ describe("GET result and DELETE ?word", () => {
   it("DELETE ?word removes this device's row for that word only", async () => {
     const a = await hashOf(7, "v-1");
     const b = await hashOf(8, "v-1");
+    // `hashOf` votes, which fills the shared rows; the table below is set behind the route's back.
+    [7, 8].forEach((w) => sharedPollRows.forget(w));
     const rows = useTable([
       { age: "18-29", area: "pankow", id: 1, usage: "say", visitor: a, word: 7 },
       { id: 2, usage: "say", visitor: "other", word: 7 },

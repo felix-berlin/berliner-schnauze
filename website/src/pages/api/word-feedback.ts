@@ -14,8 +14,6 @@ import {
 } from "@utils/wordFeedbackSchema.ts";
 import {
   compareFromRows,
-  feedbackCompare,
-  feedbackTotals,
   profileRules,
   totalsFromRows,
   type FeedbackCompare,
@@ -30,7 +28,7 @@ const feedbackVisitor = (cookie: string, word: number) => sha256(`word-feedback:
 // Rows written before the per-word hash carry this one: found, moved to the new hash on the next write, deleted with "all".
 const legacyVisitor = (cookie: string) => sha256(`word-feedback:${cookie}`);
 
-// The comparison is only shown after the own vote, so it is not computed before (10 queries per page view).
+// The comparison is only shown after the own vote and not sent before.
 const NO_COMPARE: FeedbackCompare = {
   area: null,
   east: null,
@@ -59,14 +57,15 @@ const findMine = async (payload: Client, word: number, cookie: string | undefine
       ).docs[0]
     : undefined;
 
-const state = async (payload: Client, word: number, mine: MyFeedback | null) => {
-  const [compare, totals] = await Promise.all([
-    mine?.usage
-      ? feedbackCompare(payload, word, mine.area ?? null, mine.locality ?? null)
+const state = async (word: number, mine: MyFeedback | null) => {
+  const rows = await sharedPollRows(word);
+  return {
+    compare: mine?.usage
+      ? compareFromRows(rows, mine.area ?? null, mine.locality ?? null)
       : NO_COMPARE,
-    feedbackTotals(payload, word),
-  ]);
-  return { compare, mine, totals } satisfies WordFeedbackState;
+    mine,
+    totals: totalsFromRows(rows),
+  } satisfies WordFeedbackState;
 };
 
 export const GET: APIRoute = async ({ cookies, url }) => {
@@ -78,18 +77,8 @@ export const GET: APIRoute = async ({ cookies, url }) => {
     const mine = doc ? toMine(doc) : null;
     // The shared rows are cached for 60 s (`sharedPollRows`, no visitor data); mine (the own row, read above) is
     // never cached and applied on top, so the answer stays per visitor and `no-store`.
-    const rows = await sharedPollRows(word);
-    return reply(
-      {
-        compare: mine?.usage
-          ? compareFromRows(rows, mine.area ?? null, mine.locality ?? null)
-          : NO_COMPARE,
-        mine,
-        result: buildPollResult(rows, mine?.usage ?? undefined),
-        totals: totalsFromRows(rows),
-      } satisfies WordFeedbackState,
-      200,
-    );
+    const result = buildPollResult(await sharedPollRows(word), mine?.usage ?? undefined);
+    return reply({ ...(await state(word, mine)), result } satisfies WordFeedbackState, 200);
   } catch (error) {
     logRouteError("word-feedback read", error);
     return reply({ error: "Die Zahlen wollten leider nich laden." }, 502);
@@ -166,13 +155,13 @@ export const PATCH: APIRoute = async ({ clientAddress, cookies, request }) => {
         doc = await change(raced);
       }
     }
-    // The shared rows are stale now: the voter's next read must count the vote.
+    // The shared rows are stale now: `state` below and the voter's next read must count the vote.
     sharedPollRows.forget(word);
     // The vote is stored by now: a failing count must not read as "not counted". 200 with `stored` and the own
     // row but no totals; the client keeps its numbers and shows the message.
     const mine = toMine(doc);
     try {
-      return reply(await state(payload, word, mine), 200);
+      return reply(await state(word, mine), 200);
     } catch (error) {
       logRouteError("word-feedback state", error);
       return reply(
