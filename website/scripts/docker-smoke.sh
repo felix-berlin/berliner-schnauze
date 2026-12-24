@@ -62,7 +62,7 @@ check "og image 200" "$(status /og/aasen.png)" 200
 check "og image type" "$(header /og/aasen.png content-type)" image/png
 check "word of the day 200" "$(status /api/word-of-the-day)" 200
 check "search index 200" "$(status /api/search/index.json)" 200
-# Index and listing pages (formerly a.html next to an a/ folder, see the @astrojs/node patch).
+# Index and listing pages.
 for page in /wort /magazin /themen /changelog /settings /anki /games/berliner-oder-nicht; do
   check "page $page 200" "$(status "$page")" 200
 done
