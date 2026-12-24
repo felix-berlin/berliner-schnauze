@@ -83,9 +83,8 @@
 
 <script setup lang="ts">
 import TurnStile from "@components/TurnStile.vue";
-import { useTurnstile } from "@composables/useTurnstile.ts";
+import { useHeldSubmit } from "@composables/useTurnstile.ts";
 import { trackEvent } from "@utils/analytics";
-import { captchaWaitToast } from "@utils/captchaToast.ts";
 import { reportError } from "@utils/reportError.ts";
 import { TURNSTILE_SITE_KEY } from "astro:env/client";
 import { commentReportSchema, replyCreateSchema } from "bs-shared/stories";
@@ -99,9 +98,6 @@ import CircleAlert from "virtual:icons/lucide/circle-alert";
 import Hourglass from "virtual:icons/lucide/hourglass";
 import { computed, onMounted, ref, useId, useTemplateRef } from "vue";
 
-/** What the server answered to a sent reply (`editKey` opens the 5-minute edit window); empty for a report. */
-export type StoryFormResult = { editKey?: string; id?: number; text: string };
-
 const props = defineProps<{
   /** "report" posts to /api/comment-reports, "reply" to /api/comments. */
   mode: "reply" | "report";
@@ -109,7 +105,7 @@ const props = defineProps<{
   storyId: string;
 }>();
 
-const emit = defineEmits<{ cancel: []; done: [result: StoryFormResult] }>();
+const emit = defineEmits<{ cancel: []; done: [] }>();
 
 // TODO(v23): G6 the reply limit (500) is a proposal.
 const CONFIG = {
@@ -141,23 +137,9 @@ const name = ref("");
 const done = ref(false);
 const failed = ref(false);
 const reason = ref("");
-const waiting = ref("");
 const sending = ref(false);
 
-let sendWhenReady = false;
-const {
-  failed: captchaFailed,
-  onError,
-  onToken,
-  spend,
-  token,
-} = useTurnstile(() => {
-  waiting.value = "";
-  if (sendWhenReady) {
-    sendWhenReady = false;
-    void send();
-  }
-});
+const { hold, onError, onToken, spend, token, waiting } = useHeldSubmit(() => void send());
 
 onMounted(() => field.value?.focus());
 
@@ -181,11 +163,7 @@ const onSubmit = async (): Promise<void> => {
     reason.value = refusal;
     return;
   }
-  if (!token.value) {
-    waiting.value = captchaWaitToast(captchaFailed.value).text;
-    sendWhenReady = !captchaFailed.value; // the click is not lost: it sends as soon as the token arrives
-    return;
-  }
+  if (!token.value) return hold(); // the click is not lost: it sends as soon as the token arrives
   await send();
 };
 
@@ -200,21 +178,19 @@ const send = async (): Promise<void> => {
       headers: { "Content-Type": "application/json" },
       method: "POST",
     });
-    const data = (await res.json().catch(() => null)) as null | {
-      editKey?: string;
-      error?: string;
-      id?: number;
-      message?: string;
-    };
     if (res.ok) {
       done.value = true;
-      emit("done", { editKey: data?.editKey, id: data?.id, text: text.value.trim() });
+      emit("done");
       // Last: tracking must never turn an accepted send into the error state of the catch below.
       trackEvent("Word", props.mode === "reply" ? "Story reply sent" : "Story reported", "");
       return;
     }
     // The server's German text (field message, captcha refusal, rate limit) for a refusal; a server fault keeps the
     // offline text and goes to the log (status only, never the input).
+    const data = (await res.json().catch(() => null)) as null | {
+      error?: string;
+      message?: string;
+    };
     if (res.status >= 500) reportError(new Error(`[story-form] ${props.mode} -> ${res.status}`));
     else reason.value = data?.message ?? data?.error ?? "Dit wurde abjelehnt.";
     failed.value = true;

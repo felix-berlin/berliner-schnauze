@@ -1,3 +1,4 @@
+import { captchaWaitToast } from "@utils/captchaToast.ts";
 import { ref, useTemplateRef } from "vue";
 
 /**
@@ -30,4 +31,32 @@ export const useTurnstile = (onReady?: (token: string) => void) => {
   };
 
   return { clear, failed, onError, onToken, spend, token };
+};
+
+/**
+ * `useTurnstile` for a form that keeps a click made before the token is there: `hold()` shows why nothing was sent
+ * yet (`waiting`) and `send` runs as soon as the token arrives.
+ */
+export const useHeldSubmit = (send: () => void) => {
+  const waiting = ref("");
+  let held = false;
+  const turnstile = useTurnstile(() => {
+    waiting.value = "";
+    if (!held) return;
+    held = false;
+    send();
+  });
+
+  const hold = (): void => {
+    waiting.value = captchaWaitToast(turnstile.failed.value).text;
+    held = !turnstile.failed.value; // a failed check never brings a token
+  };
+  /** Forget the held click and the token: the widget goes away (form closed) and the next one must not send it. */
+  const drop = (): void => {
+    held = false;
+    turnstile.clear();
+    waiting.value = "";
+  };
+
+  return { ...turnstile, drop, hold, waiting };
 };
