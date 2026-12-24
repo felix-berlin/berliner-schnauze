@@ -1804,6 +1804,33 @@ describe("answer size of the plugin writes", () => {
     expect(await answerOf("findPosts", { id, draft: true })).toContain(long.trim());
   });
 
+  it("drops the long fields of a list read without select, never with select or for one document", async () => {
+    const payload = await getTestPayload();
+    const slugs = [`${slug}-a`, `${slug}-b`];
+    for (const s of slugs)
+      await payload.create({
+        collection: "posts",
+        data: { title: `Liste ${s}`, slug: s, content: textToLexical(long.repeat(2)) as never },
+        draft: true,
+      });
+    const list = { where: JSON.stringify({ slug: { in: slugs } }), draft: true };
+    try {
+      const short = await answerOf("findPosts", list);
+      expect(short).toMatch(/^Collection: "posts"\nTotal: 2 documents\nPage: 1 of 1\n/);
+      for (const s of slugs) expect(short).toContain(`"slug":"${s}"`);
+      expect(short).toMatch(/"content":"\[gekürzt, \d+ Zeichen\]"/);
+      expect(short).not.toContain("Ick liebe dir");
+      expect(short.length).toBeLessThan(3000);
+
+      const selected = await answerOf("findPosts", { ...list, select: { content: true } });
+      expect(selected.split(long.trim()).length - 1).toBeGreaterThanOrEqual(2);
+      const single = { ...list, where: JSON.stringify({ slug: { equals: slugs[0] } }) };
+      expect(await answerOf("findPosts", single)).toContain(long.trim());
+    } finally {
+      await payload.delete({ collection: "posts", where: { slug: { in: slugs } } });
+    }
+  });
+
   it("shortens a large global update too", async () => {
     const payload = await getTestPayload();
     const before = await payload.findGlobal({ slug: "home", draft: true, depth: 0 });

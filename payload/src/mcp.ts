@@ -9,7 +9,7 @@ import { mergeWordsTool } from "./lib/mcpMergeWords";
 import { addPostImagesTool } from "./lib/mcpPostImages";
 import { MCP_GLOBAL_LABELS, MCP_GLOBALS, mcpDocTools } from "./lib/mcpPublish";
 import { createRedirectsBulkTool } from "./lib/mcpRedirects";
-import { writeReceipt } from "./lib/mcpResult";
+import { shortAnswer } from "./lib/mcpResult";
 import { getStatsTool } from "./lib/mcpStats";
 import { updateWordsBulkTool } from "./lib/mcpWords";
 
@@ -79,14 +79,14 @@ export const mcp = mcpPlugin({
   collections: {
     words: {
       enabled: { find: true, create: true, update: true },
-      overrideResponse: writeReceipt,
+      overrideResponse: shortAnswer,
       description:
         "Berliner Wörter (Entwürfe und veröffentlicht). Abgeleitete Felder (derived) berechnet das CMS beim Speichern. Wörter sind groß (Rich Text, derived): bei find immer `select` setzen, z. B. { slug: true, berlinerisch: true }.",
     },
     suggestions: {
       // No create: the site's form makes suggestions, and every create mails the editors.
       enabled: { find: true, update: true },
-      overrideResponse: writeReceipt,
+      overrideResponse: shortAnswer,
       // userName/userMail of the sender never reach the model: field access in collections/Suggestions.ts.
       description:
         "Wortvorschläge aus dem Formular. status: new | accepted | rejected; type: word | example | fact | related (bei example, fact und related ist targetWord das betroffene Wort, nie `word`: das sperrt den Vorschlag); word verweist auf das daraus entstandene Wort; sources (bei word und fact): Belege des Absenders als Liste aus { text, url } (höchstens 3, mindestens text oder url, url nur http/https), setzen oder ändern ersetzt die ganze Liste; beim Übernehmen kommen sie in das neue Wort bzw. den Fakt. lockedByWord=true heißt: Wort ist veröffentlicht, der Vorschlag lässt sich nicht ändern (erst das Wort zurück in den Entwurf setzen). Bei find `select` setzen, z. B. { word: true, status: true }.",
@@ -94,30 +94,30 @@ export const mcp = mcpPlugin({
     // Content with drafts: MCP writes only drafts (hooks/mcpDraftOnly); publishDocs makes them live after approval.
     posts: {
       enabled: { find: true, create: true, update: true },
-      overrideResponse: writeReceipt,
+      overrideResponse: shortAnswer,
       description: draft("Magazin-Artikel"),
     },
     // No plugin create: new entries come from writeChangelog (Markdown in, no hand-built Lexical).
     changelogs: {
       enabled: { find: true, update: true },
-      overrideResponse: writeReceipt,
+      overrideResponse: shortAnswer,
       description: draft(
         "Nutzer-Changelogs „Was ist neu?“ (version x.y.z, releaseDate, title, description, content). Anlegen und Text ändern mit writeChangelog, lesen als Markdown mit readChangelog",
       ),
     },
     themen: {
       enabled: { find: true, create: true, update: true },
-      overrideResponse: writeReceipt,
+      overrideResponse: shortAnswer,
       description: draft("Themen (Wortgruppen mit Sprüchen)"),
     },
     "word-types": {
       enabled: { find: true, update: true },
-      overrideResponse: writeReceipt,
+      overrideResponse: shortAnswer,
       description: draft("Wortarten"),
     },
     pages: {
       enabled: { find: true, update: true },
-      overrideResponse: writeReceipt,
+      overrideResponse: shortAnswer,
       description: draft(
         "Rechtliche Seiten (Impressum, Datenschutz); Änderungen besonders sorgfältig",
       ),
@@ -125,7 +125,7 @@ export const mcp = mcpPlugin({
     // Create only (no update, no delete). No drafts: a new redirect is live at once, so the hook refuses external targets.
     redirects: {
       enabled: { find: true, create: true },
-      overrideResponse: writeReceipt,
+      overrideResponse: shortAnswer,
       description:
         '301-Weiterleitungen alter Pfade. Ab zwei Weiterleitungen createRedirectsBulk nehmen (eine Freigabe für alle). Anlegen geht sofort live (kein Entwurf): from = alter Pfad mit führendem "/" (z. B. /themen/alt), to = {"type":"reference","reference":{"relationTo":"themen|words|posts|pages","value":<id>}} oder {"type":"custom","url":"/interner/pfad"}; type "301". Greift nur bei einem 404; bei einem Dokument-Ziel nur, wenn es veröffentlicht ist. Vorher mit find prüfen, ob from schon existiert. Bei find immer `select` setzen.',
     },
@@ -139,7 +139,7 @@ export const mcp = mcpPlugin({
     // Only status is writable over MCP; the reporter's email is hidden (collections/Reports.ts).
     reports: {
       enabled: { find: true, update: true },
-      overrideResponse: writeReceipt,
+      overrideResponse: shortAnswer,
       description: read(
         "Fehlermeldungen zu Wörtern (Fehler melden). Über MCP lässt sich nur status ändern: open | closed (closed löscht die Mail)",
       ),
@@ -154,6 +154,7 @@ export const mcp = mcpPlugin({
     // Who played is hidden (visitor, token, player, playerName in collections/BonGames.ts).
     "bon-games": {
       enabled: { find: true },
+      overrideResponse: shortAnswer,
       description: read(
         "BON-Spiele (Berlinerisch oder nicht): ausgeteilte Karten, Antworten, Punkte. Für Auswertungen besser getStats",
       ),
@@ -164,7 +165,7 @@ export const mcp = mcpPlugin({
       slug,
       {
         enabled: { find: true, update: true },
-        overrideResponse: writeReceipt,
+        overrideResponse: shortAnswer,
         description: `Texte: ${MCP_GLOBAL_LABELS[slug]}. Ändern nur als Entwurf: Felder direkt als Argumente, immer "draft": true, nie "_status": "published"; live mit publishGlobal nach Freigabe.`,
       },
     ]),
