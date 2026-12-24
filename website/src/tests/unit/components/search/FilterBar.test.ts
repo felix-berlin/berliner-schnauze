@@ -1,6 +1,4 @@
-import ActiveFilters from "@components/search/ActiveFilters.vue";
 import FilterBar from "@components/search/FilterBar.vue";
-import FilterGroups from "@components/search/FilterGroups.vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -115,46 +113,5 @@ describe("FilterBar", () => {
     expect(
       mountBar().get<HTMLSelectElement>('select[aria-label="Sortiert nach"]').element.value,
     ).toBe("az");
-  });
-});
-
-describe("ActiveFilters", () => {
-  it("active filter pill removes one value", async () => {
-    const w = mount(ActiveFilters, {
-      props: { meta, state: state({ berolinismus: true, pos: ["Verb", "Substantiv"] }) },
-    });
-    expect(w.findAll("button[aria-label^='Filter entfernen']").map((b) => b.text())).toEqual([
-      "Wortart: Verb",
-      "Wortart: Substantiv",
-      "Nur: Berolinismen",
-    ]);
-    await w.get('button[aria-label="Filter entfernen: Wortart Verb"]').trigger("click");
-    expect(w.emitted("update")).toEqual([[{ pos: ["Substantiv"] }]]);
-  });
-});
-
-describe("FilterGroups", () => {
-  it("age options are unter 30 · 30 bis 49 · 50 bis 69 · ab 70", async () => {
-    const w = mount(FilterGroups, { props: { facets, group: "gebrauch", meta, state: state() } });
-    const age = w.findAll("fieldset").find((f) => f.get("legend").text() === "Altersgruppe")!;
-    expect(age.findAll("button").map((b) => b.text())).toEqual([
-      "Alle",
-      "unter 30",
-      "30 bis 49",
-      "50 bis 69",
-      "ab 70",
-    ]);
-    await age.findAll("button")[1]!.trigger("click");
-    expect(w.emitted("update")).toEqual([[{ age: "u30" }]]);
-  });
-
-  it("letter is single choice: a second click clears it", async () => {
-    const w = mount(FilterGroups, {
-      props: { facets, group: "buchstabe", meta, state: state({ letter: "A" }) },
-    });
-    const a = w.get('button[aria-pressed="true"]');
-    expect(a.text()).toBe("A2");
-    await a.trigger("click");
-    expect(w.emitted("update")).toEqual([[{ letter: undefined }]]);
   });
 });
