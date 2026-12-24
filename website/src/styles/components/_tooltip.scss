@@ -11,7 +11,7 @@
 @include mx.component("tooltip") {
   :scope {
     // drop-shadow unifies panel + arrow into one silhouette (no double shadow where the arrow overlaps).
-    // shadow.paper-lift as a filter (a token cannot hold drop-shadow()); same in _dropdown-popover.scss
+    // shadow.paper-lift as a filter (a token cannot hold drop-shadow())
     --_lift: drop-shadow(0 0.5px 0.6px var(--color-shadow-soft))
       drop-shadow(0 4px 5px var(--color-shadow-strong));
     --_offset: var(--tooltip-offset, 8px);

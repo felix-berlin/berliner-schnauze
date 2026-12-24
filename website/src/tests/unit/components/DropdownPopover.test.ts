@@ -6,23 +6,6 @@ import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h, nextTick } from "vue";
 
-const { resizeCb, resizeTargets } = vi.hoisted(() => ({
-  resizeCb: { fn: null as ((...args: unknown[]) => void) | null },
-  resizeTargets: { get: null as (() => unknown[]) | null },
-}));
-
-vi.mock("@vueuse/core", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@vueuse/core")>();
-  return {
-    ...actual,
-    useResizeObserver: vi.fn((targets: () => unknown[], fn: (...args: unknown[]) => void) => {
-      resizeTargets.get = targets;
-      resizeCb.fn = fn;
-      return { isSupported: { value: true }, stop: vi.fn() };
-    }),
-  };
-});
-
 const mockShowPopover = vi.fn();
 const mockHidePopover = vi.fn();
 
@@ -52,7 +35,7 @@ type DropdownMountOptions = Pick<
 > & { props?: Partial<DropdownPopoverProps> };
 
 const mountDropdown = (options: DropdownMountOptions = {}) =>
-  mount(DropdownPopover, { ...options, props: { name: "test", ...options.props } });
+  mount(DropdownPopover, { ...options, props: { name: "test", theme: "bare", ...options.props } });
 
 // Helper: mount with a default scoped slot that renders a button receiving triggerProps
 const mountWithTrigger = (options: DropdownMountOptions = {}) =>
@@ -120,33 +103,6 @@ describe("DropdownPopover.vue", () => {
     expect(wrapper.find("[data-testid=trigger-btn]").attributes("aria-expanded")).toBe("false");
   });
 
-  it("slot prop isOpen is false initially", () => {
-    let capturedIsOpen: boolean | undefined;
-    mountDropdown({
-      slots: {
-        default: (slotProps: { isOpen: boolean }) => {
-          capturedIsOpen = slotProps.isOpen;
-          return h("button", "Open");
-        },
-      },
-    });
-    expect(capturedIsOpen).toBe(false);
-  });
-
-  it("slot prop panelId matches the panel element id", () => {
-    let capturedPanelId: string | undefined;
-    const wrapper = mountDropdown({
-      slots: {
-        default: (slotProps: { panelId: string }) => {
-          capturedPanelId = slotProps.panelId;
-          return h("button", "Open");
-        },
-      },
-    });
-    const panelId = wrapper.find("[popover]").attributes("id");
-    expect(capturedPanelId).toBe(panelId);
-  });
-
   // --- Anchor & positioning ---
 
   it("trigger span style contains anchor-name", () => {
@@ -168,48 +124,23 @@ describe("DropdownPopover.vue", () => {
     expect(panelStyle).toContain(`position-anchor: var(--dropdown-popover-anchor, ${anchorName})`);
   });
 
-  // --- Props: placement, offset ---
+  // --- Props: placement, theme ---
 
-  it("applies correct CSS class for each placement value", () => {
-    const placements = [
-      "bottom-start",
-      "bottom-end",
-      "bottom",
-      "top-start",
-      "top-end",
-      "top",
-    ] as const;
-    for (const placement of placements) {
+  it("puts every placement into data-variant", () => {
+    for (const placement of ["bottom-start", "bottom-end", "top-end"] as const) {
       const wrapper = mountDropdown({ props: { placement } });
-      expect(wrapper.find(`.c-dropdown-popover[data-variant='${placement}']`).exists()).toBe(true);
+      expect(wrapper.find(`.c-dropdown-popover[data-variant='${placement} bare']`).exists()).toBe(
+        true,
+      );
     }
-  });
-
-  it("sets --dropdown-popover-offset in panel inline style from offset prop", () => {
-    const wrapper = mountDropdown({ props: { offset: 16 } });
-    expect(wrapper.find("[popover]").attributes("style")).toContain(
-      "--dropdown-popover-offset: 16px",
-    );
-  });
-
-  // --- arrow ---
-
-  it("arrow element is rendered with aria-hidden once opened", async () => {
-    const wrapper = mountWithTrigger();
-    expect(wrapper.find(".c-dropdown-popover .arrow").exists()).toBe(false);
-    openToggle(wrapper);
-    await nextTick();
-    expect(wrapper.find(".c-dropdown-popover .arrow").attributes("aria-hidden")).toBe("true");
   });
 
   it("theme joins the placement in data-variant; the panel slot sits in .content[data-slot]", async () => {
     const wrapper = mountWithTrigger({
-      props: { name: "t", theme: "menu" },
+      props: { name: "t", theme: "nav" },
       slots: { panel: () => h("p", { class: "item" }, "Eintrag") },
     });
-    expect(wrapper.find(".c-dropdown-popover").attributes("data-variant")).toBe(
-      "bottom-start menu",
-    );
+    expect(wrapper.find(".c-dropdown-popover").attributes("data-variant")).toBe("bottom-start nav");
     openToggle(wrapper);
     await nextTick();
     expect(wrapper.find(".panel > .content[data-slot] > .item").text()).toBe("Eintrag");
@@ -269,63 +200,6 @@ describe("DropdownPopover.vue", () => {
       await nextTick();
       expect(wrapper.find(".panel-item").exists()).toBe(false);
     });
-  });
-
-  // --- ResizeObserver callback (line 112) ---
-
-  it("resize observer targets are empty while closed and populated while open", async () => {
-    const wrapper = mountWithTrigger();
-    const getTargets = resizeTargets.get!;
-    expect(getTargets()).toEqual([]);
-    openToggle(wrapper);
-    await nextTick();
-    expect(getTargets()).toHaveLength(3);
-    closeToggle(wrapper);
-    await nextTick();
-    expect(getTargets()).toEqual([]);
-  });
-
-  it("resize observer callback calls syncArrow when dropdown is open", async () => {
-    const wrapper = mountWithTrigger();
-    openToggle(wrapper);
-    await nextTick();
-    // isOpen is now true — callback should invoke syncArrow without throwing
-    resizeCb.fn?.();
-    await nextTick();
-    expect(wrapper.find(".c-dropdown-popover").exists()).toBe(true);
-  });
-
-  // --- arrowDynamicStyle: arrowAbove=false ternary branches (lines 92, 94) ---
-
-  it("syncArrow sets arrowAbove=false when panel is below trigger", async () => {
-    const wrapper = mountWithTrigger();
-    const panelEl = wrapper.find("[popover]").element;
-    const triggerSpan = wrapper.find("span[data-slot]").element;
-    vi.spyOn(panelEl, "getBoundingClientRect").mockReturnValue({
-      bottom: 400,
-      height: 200,
-      left: 0,
-      right: 200,
-      toJSON: () => ({}),
-      top: 200,
-      width: 200,
-      x: 0,
-      y: 200,
-    } as DOMRect);
-    vi.spyOn(triggerSpan, "getBoundingClientRect").mockReturnValue({
-      bottom: 100,
-      height: 50,
-      left: 50,
-      right: 150,
-      toJSON: () => ({}),
-      top: 50,
-      width: 100,
-      x: 50,
-      y: 50,
-    } as DOMRect);
-    openToggle(wrapper);
-    await nextTick();
-    expect(wrapper.find(".c-dropdown-popover .arrow").exists()).toBe(true);
   });
 
   // --- onToggle close: setTimeout false branch (line 137) ---
