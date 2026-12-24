@@ -167,7 +167,9 @@ describe("useCacheStorage", () => {
     expect(api.swInfo.value?.status).toBe("not-supported");
     expect(api.offline.value).toEqual({
       pages: 0,
+      pagesOutdated: false,
       search: false,
+      searchOutdated: false,
       word: false,
       wordOutdated: false,
     });

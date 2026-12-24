@@ -57,8 +57,10 @@ export const MESSAGES = {
   word: "Gib das Berliner Wort ein.",
 } as const;
 
-// Same shape check as the browser's type="email"; the server (z.email) is the strict one.
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// The server's rule (zod's z.email, copied so zod stays out of the bundle; a test holds them together): an address it
+// refuses must be marked in the form.
+const EMAIL =
+  /^(?!\.)(?!.*\.\.)([A-Za-z0-9_'+\-.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/;
 
 /** Required fields, link and e-mail format. Runs on submit (`novalidate`), then live per field. */
 export const validate = (form: VorschlagForm, profile: VorschlagProfile): Errors => {

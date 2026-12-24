@@ -37,14 +37,20 @@ const IconOnline = defineAsyncComponent(() => import("virtual:icons/lucide/wifi"
 
 const points = computed(() => [
   {
-    text: state.search ? "Die ganze Wortliste ist da." : "Die Wortliste ist noch nicht geladen.",
+    text: state.search
+      ? "Die ganze Wortliste ist da."
+      : state.searchOutdated
+        ? "Die gespeicherte Wortliste ist nicht mehr aktuell."
+        : "Die Wortliste ist noch nicht geladen.",
     title: "Schnell nach Wörtern suchen",
     works: state.search,
   },
   {
     text: state.pages
       ? "Alles, was du in den letzten 24 Stunden geöffnet hast."
-      : "Noch keine Seite gespeichert.",
+      : state.pagesOutdated
+        ? "Die gespeicherten Seiten sind zu alt."
+        : "Noch keine Seite gespeichert.",
     title: state.pages
       ? `${state.pages} ${state.pages === 1 ? "Seite" : "Seiten"} lesen`
       : "Seiten lesen",

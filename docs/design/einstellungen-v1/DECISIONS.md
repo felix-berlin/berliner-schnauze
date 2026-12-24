@@ -17,6 +17,7 @@ Felix, 22. Dezember 2026. Ergänzt `SPEC.md`; bei Widerspruch gilt diese Datei.
 
 - **„Alles neu laden“ bei Netzabbruch:** Bricht die Verbindung mittendrin ab, bleiben auch die übrigen Speicher stehen, die Seite lädt nicht neu, es kommt der Fehler-Toast. Antwortet der Server nur bei einer einzelnen Datei mit einem Fehler (404), bleibt deren alte Fassung und der Ablauf geht weiter.
 - **Wort des Tages, „Stand von heute“:** gilt nur, wenn der Eintrag noch gültig **und** von heute (Berliner Zeit) ist. Sonst „Noch nicht geladen.“, oder, wenn ein veralteter Eintrag gespeichert ist (die Zeile unten zeigt ihn dann), „Der gespeicherte Stand ist nicht mehr aktuell.“
+- **Seiten und Wortliste, veraltet:** sind Einträge gespeichert, aber alle abgelaufen, steht „Die gespeicherten Seiten sind zu alt.“ bzw. „Die gespeicherte Wortliste ist nicht mehr aktuell.“ statt „noch nicht gespeichert/geladen“. Alle drei Veraltet-Texte gibt es nur mit aktivem Service Worker.
 
 ## Dateien außerhalb von SPEC Abschnitt M
 

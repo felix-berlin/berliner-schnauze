@@ -126,8 +126,11 @@ export type OfflineState = {
   pages: number;
   search: boolean;
   word: boolean;
-  /** A word of the day is stored, but it is expired or from another day. */
+  /** A word of the day is stored but cannot count as today's: expired, from another day or undated. */
   wordOutdated: boolean;
+  /** Pages or a word list are stored, but all too old to be handed out. */
+  pagesOutdated: boolean;
+  searchOutdated: boolean;
 };
 
 /** What works without a connection right now (SPEC G1): stored and still handed out by the service worker. */
@@ -136,23 +139,35 @@ export const offlineState = (
   workerActive: boolean,
   now = new Date(),
 ): OfflineState => {
-  if (!workerActive) return { pages: 0, search: false, word: false, wordOutdated: false };
+  if (!workerActive)
+    return {
+      pages: 0,
+      pagesOutdated: false,
+      search: false,
+      searchOutdated: false,
+      word: false,
+      wordOutdated: false,
+    };
+  const stored = (name: keyof typeof CACHE_MAX_AGE) =>
+    buckets.filter((b) => b.name === name).flatMap((b) => b.entries);
   // Same rule as workbox-expiration: the Date header decides, an entry without one is never too old.
   const valid = (name: keyof typeof CACHE_MAX_AGE) =>
-    buckets
-      .filter((b) => b.name === name)
-      .flatMap((b) => b.entries)
-      .filter((e) => !e.date || e.date.getTime() >= now.getTime() - CACHE_MAX_AGE[name] * 1000);
+    stored(name).filter(
+      (e) => !e.date || e.date.getTime() >= now.getTime() - CACHE_MAX_AGE[name] * 1000,
+    );
+  const outdated = (name: keyof typeof CACHE_MAX_AGE) =>
+    stored(name).length > 0 && valid(name).length === 0;
   const hasApp = buckets.some((b) => isAppCache(b.name) && b.entries.length > 0);
   const word = valid("api-word-of-the-day").some(
     (e) => e.date && berlinDayKey(e.date) === berlinDayKey(now),
   );
   return {
     pages: valid("pages").length,
+    pagesOutdated: outdated("pages"),
     search: hasApp && valid("api-search-index").length > 0,
+    searchOutdated: outdated("api-search-index"),
     word,
-    wordOutdated:
-      !word && buckets.some((b) => b.name === "api-word-of-the-day" && b.entries.length > 0),
+    wordOutdated: !word && stored("api-word-of-the-day").length > 0,
   };
 };
 

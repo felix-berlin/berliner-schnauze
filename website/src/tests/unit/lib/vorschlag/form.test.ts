@@ -11,6 +11,7 @@ import {
 } from "@lib/vorschlag/form.ts";
 import { ALTERNATIVE_SPELLING_MAX, ALTERNATIVE_SPELLINGS_MAX } from "payload-app/submission-limits";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 
 const profile = { email: "", name: "" };
 const filled = () => ({ ...emptyForm(), meaning: "Beispielbedeutung", word: "Beispielwort" });
@@ -31,6 +32,24 @@ describe("validate", () => {
   it("checks the e-mail only when one is given", () => {
     expect(validate(filled(), { ...profile, email: "kein-at" }).email).toBe(MESSAGES.email);
     expect(validate(filled(), { ...profile, email: "a@example.org" }).email).toBeUndefined();
+  });
+
+  // The server is the strict one: an address it refuses must already be marked in the form.
+  it.each([
+    "a@example.org",
+    "vor.nach+x@sub.example.de",
+    "o'neil@example.ie",
+    "müller@web.de",
+    "a,b@x.de",
+    "a..b@x.de",
+    ".a@x.de",
+    "a.@x.de",
+    "a@x",
+    "a@x_y.de",
+    "a@x.d",
+  ])("judges the e-mail %s like the server", (email) => {
+    const refused = validate(filled(), { ...profile, email }).email !== undefined;
+    expect(refused).toBe(!z.email().safeParse(email).success);
   });
 
   it("refuses a link that is not http(s), but not a source with text only", () => {

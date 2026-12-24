@@ -25,9 +25,12 @@ test.describe("Wort vorschlagen (/wort-vorschlagen)", () => {
     const requests: string[] = [];
     page.on("request", (r) => r.method() === "POST" && requests.push(r.url()));
     await page.goto("/wort-vorschlagen");
+    const meaning = page.getByLabel("Bedeutung auf Hochdeutsch");
+    const untouched = await meaning.evaluate((el) => getComputedStyle(el).borderTopColor);
 
     await page.getByRole("button", { name: "Vorschlag senden" }).click();
 
+    await expect(meaning).not.toHaveCSS("border-top-color", untouched);
     await expect(page.getByRole("alert")).toContainText("Zwei Angaben fehlen noch.");
     expect(
       requests.filter((u) => !/analytics|matomo|sentry|challenges\.cloudflare\.com/i.test(u)),
@@ -51,6 +54,8 @@ test.describe("Wort vorschlagen (/wort-vorschlagen)", () => {
     const meaning = page.getByLabel("Bedeutung auf Hochdeutsch");
     const borderOf = () => meaning.evaluate((el) => getComputedStyle(el).borderTopColor);
     const untouched = await borderOf();
+    // The border colour fades: without the transition a sample cannot catch the old colour.
+    await page.addStyleTag({ content: "input { transition: none !important; }" });
 
     // The island must be hydrated, or the typed text is lost.
     await expect(page.locator("astro-island:has(form.c-vorschlag-form)")).not.toHaveAttribute(
@@ -61,8 +66,11 @@ test.describe("Wort vorschlagen (/wort-vorschlagen)", () => {
     await page.getByRole("button", { name: "Vorschlag senden" }).click();
 
     // .first(): the toast text is repeated in a live region.
-    await expect(page.getByText("Vorschlag is raus").first()).toBeVisible();
+    // WebKit on the shared runner needs more than 5s for first-loaded chunks.
+    await expect(page.getByText("Vorschlag is raus").first()).toBeVisible({ timeout: 15_000 });
     await expect(meaning).toHaveValue("");
+    // Hover would paint the border too.
+    await page.mouse.move(0, 0);
     await expect.poll(borderOf).toBe(untouched);
   });
 
