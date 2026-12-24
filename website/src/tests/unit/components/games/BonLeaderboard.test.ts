@@ -3,7 +3,7 @@ import type { LeaderboardReply, PublicEntry } from "@services/bonLeaderboardApi"
 import BonLeaderboard from "@components/games/BonLeaderboard.vue";
 import { fetchLeaderboard, reportName } from "@services/bonLeaderboardApi";
 import { fetchPlayerName } from "@services/bonPlayerApi.ts";
-import { flushPromises, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 
@@ -77,20 +77,21 @@ const fetchMock = vi.mocked(fetchLeaderboard);
 const button = (w: ReturnType<typeof mount>, label: string) =>
   w.findAll("button").find((b) => b.text() === label)!;
 const chips = (w: ReturnType<typeof mount>) => w.findAll('[aria-label="Zeitraum"] button');
-const mounted: { unmount: () => void }[] = [];
 const mountBoard = async (data: LeaderboardReply = reply()) => {
   fetchMock.mockResolvedValue(data);
   const wrapper = mount(BonLeaderboard, {
     attachTo: document.body,
     slots: { crumbs: "<nav>Brotkrumen</nav>" },
   });
-  mounted.push(wrapper);
   await flushPromises();
   return wrapper;
 };
 
+const openReport = (w: ReturnType<typeof mount>) => button(w, "Namen melden").trigger("click");
+
+enableAutoUnmount(afterEach);
+
 describe("BonLeaderboard", () => {
-  afterEach(() => mounted.splice(0).forEach((w) => w.unmount()));
   beforeEach(() => {
     vi.mocked(fetchPlayerName).mockReset().mockResolvedValue(undefined);
     vi.clearAllMocks();
@@ -202,10 +203,7 @@ describe("BonLeaderboard", () => {
     desktop.value = false;
     const w = await mountBoard(withMe(40));
     vi.mocked(fetchLeaderboard).mockResolvedValue(withMe(3));
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Insgesamt")!
-      .trigger("click");
+    await button(w, "Insgesamt").trigger("click");
     await flushPromises();
     await w.get('[aria-label="Dein Platz in Kürze"] button').trigger("click");
     expect(document.activeElement?.getAttribute("aria-current")).toBe("true");
@@ -281,10 +279,7 @@ describe("BonLeaderboard", () => {
   it("Mehr anzeigen appends the next 25", async () => {
     const w = await mountBoard();
     fetchMock.mockResolvedValue(reply({ entries: rows(26, 50) }));
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Mehr anzeigen")!
-      .trigger("click");
+    await button(w, "Mehr anzeigen").trigger("click");
     await flushPromises();
     expect(fetchMock).toHaveBeenLastCalledWith("week", 25, 25);
     expect(w.findAll(".board ol > li")).toHaveLength(50);
@@ -306,10 +301,7 @@ describe("BonLeaderboard", () => {
   it("mobile: Mehr anzeigen first shows the loaded rows, then fetches", async () => {
     desktop.value = false;
     const w = await mountBoard();
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Mehr anzeigen")!
-      .trigger("click");
+    await button(w, "Mehr anzeigen").trigger("click");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(w.findAll(".board ol > li")).toHaveLength(25);
   });
@@ -318,10 +310,7 @@ describe("BonLeaderboard", () => {
     vi.mocked(reportName).mockResolvedValue();
     const w = await mountBoard(withMe(2));
     expect(w.findAll(".board ol button[aria-label]")).toHaveLength(0);
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Namen melden")!
-      .trigger("click");
+    await openReport(w);
     const buttons = w.findAll(".board ol button[aria-label]");
     expect(buttons).toHaveLength(24);
     await buttons[0]!.trigger("click");
@@ -335,36 +324,15 @@ describe("BonLeaderboard", () => {
   it("remembers reported names across mounts", async () => {
     localStorage.setItem("bs-reported-bon-names", "[3]");
     const w = await mountBoard();
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Namen melden")!
-      .trigger("click");
+    await openReport(w);
     expect(w.findAll(".board ol > li")[2]!.text()).toContain("Gemeldet, danke!");
-  });
-
-  it("a failed report shows an alert and keeps the button", async () => {
-    vi.mocked(reportName).mockRejectedValue(
-      new Error("Die Meldung konnte leider nich jesendet werden."),
-    );
-    const w = await mountBoard();
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Namen melden")!
-      .trigger("click");
-    await w.findAll(".board ol button[aria-label]")[0]!.trigger("click");
-    await flushPromises();
-    expect(w.find("[role='alert']").text()).toContain("Meldung konnte leider nich");
-    expect(w.findAll(".board ol button[aria-label]")).toHaveLength(25);
   });
 
   it("names each Melden button after its row, with the tag for Anonym", async () => {
     const w = await mountBoard(
       reply({ entries: [entry(1), entry(2, { name: "Anonym", tag: "K7QX" })] }),
     );
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Namen melden")!
-      .trigger("click");
+    await openReport(w);
     expect(
       w.findAll(".board ol button[aria-label]").map((b) => b.attributes("aria-label")),
     ).toEqual(["Spieler 1 melden", "Anonym #K7QX melden"]);
@@ -375,38 +343,38 @@ describe("BonLeaderboard", () => {
       Object.assign(new Error("Spiel nich jefunden."), { status: 404 }),
     );
     const w = await mountBoard();
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Namen melden")!
-      .trigger("click");
+    await openReport(w);
     await w.findAll(".board ol button[aria-label]")[0]!.trigger("click");
     await flushPromises();
     expect(w.find("[role='alert']").exists()).toBe(false);
     expect(w.find(".board ol > li").text()).toContain("Gemeldet, danke!");
   });
 
-  it("shows the server's text for a 429 and keeps the button", async () => {
-    vi.mocked(reportName).mockRejectedValue(
+  it.each([
+    [
+      "a plain failure",
+      new Error("Die Meldung konnte leider nich jesendet werden."),
+      "Die Meldung konnte leider nich jesendet werden.",
+    ],
+    [
+      "a 429",
       Object.assign(new Error("Zu viele Meldungen."), { status: 429 }),
-    );
+      "Zu viele Meldungen.",
+    ],
+  ])("a failed report (%s) shows its text and keeps the button", async (_case, error, text) => {
+    vi.mocked(reportName).mockRejectedValue(error);
     const w = await mountBoard();
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Namen melden")!
-      .trigger("click");
+    await openReport(w);
     await w.findAll(".board ol button[aria-label]")[0]!.trigger("click");
     await flushPromises();
-    expect(w.find("[role='alert']").text()).toBe("Zu viele Meldungen.");
+    expect(w.find("[role='alert']").text()).toBe(text);
     expect(w.findAll(".board ol button[aria-label]")).toHaveLength(25);
   });
 
   it("hides Mehr anzeigen when a page comes back empty", async () => {
     const w = await mountBoard();
     fetchMock.mockResolvedValue(reply({ entries: [] }));
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Mehr anzeigen")!
-      .trigger("click");
+    await button(w, "Mehr anzeigen").trigger("click");
     await flushPromises();
     expect(w.findAll("button").some((b) => b.text() === "Mehr anzeigen")).toBe(false);
   });
@@ -450,10 +418,7 @@ describe("BonLeaderboard", () => {
       "Die Rangliste ist gerade nicht zu erreichen.",
     );
     fetchMock.mockResolvedValue(reply());
-    await w
-      .findAll("button")
-      .find((b) => b.text() === "Nochmal versuchen")!
-      .trigger("click");
+    await button(w, "Nochmal versuchen").trigger("click");
     await flushPromises();
     expect(w.find("[role='alert']").exists()).toBe(false);
     expect(w.findAll(".board ol > li")).toHaveLength(25);
