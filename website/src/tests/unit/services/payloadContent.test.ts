@@ -1,11 +1,21 @@
 import type { Post } from "payload-app";
 
+import { clearAllMemos } from "@services/cache.ts";
+import { fetchPageBySlug } from "@services/payload/pages.ts";
+import {
+  fetchAllPosts,
+  fetchDraftPost,
+  readingTime,
+  toPostBlocks,
+} from "@services/payload/posts.ts";
+import { fetchAllThemen } from "@services/payload/themen.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { node, state, text } from "../helpers/lexical";
 
-const { getPayload, find } = vi.hoisted(() => ({
+const { getPayload, find, findByID } = vi.hoisted(() => ({
   find: vi.fn(),
+  findByID: vi.fn(),
   getPayload: vi.fn(),
 }));
 vi.mock("payload-app", () => ({ config: Promise.resolve({}), getPayload }));
@@ -34,14 +44,14 @@ const img = {
 };
 
 beforeEach(() => {
-  vi.resetModules();
+  clearAllMemos();
   find.mockReset();
-  getPayload.mockReset().mockResolvedValue({ find });
+  findByID.mockReset();
+  getPayload.mockReset().mockResolvedValue({ find, findByID });
 });
 
 describe("toPostBlocks", () => {
   it("makes one html block per node and each image a media block", async () => {
-    const { toPostBlocks } = await import("@services/payload/posts.ts");
     const blocks = toPostBlocks(
       postContent(para(text("eins")), upload(img), para(text("zwei")), quote(text("Zitat", 1))),
     );
@@ -54,7 +64,6 @@ describe("toPostBlocks", () => {
   });
 
   it("keeps consecutive nodes as separate blocks (one margin note per paragraph)", async () => {
-    const { toPostBlocks } = await import("@services/payload/posts.ts");
     expect(toPostBlocks(postContent(para(text("a")), para(text("b"))))).toEqual([
       "<p>a</p>",
       "<p>b</p>",
@@ -62,14 +71,12 @@ describe("toPostBlocks", () => {
   });
 
   it("drops uploads that are not populated images", async () => {
-    const { toPostBlocks } = await import("@services/payload/posts.ts");
     expect(
       toPostBlocks(postContent(upload(7), upload({ ...img, mimeType: "audio/mpeg" }))),
     ).toEqual([]);
   });
 
   it("decorates links per node: affiliate label and word links (magazin SPEC F)", async () => {
-    const { toPostBlocks } = await import("@services/payload/posts.ts");
     const link = (url: string, sponsored: boolean, label: string) =>
       node("link", [text(label)], {
         fields: { linkType: "custom", newTab: false, sponsored, url },
@@ -86,14 +93,12 @@ describe("toPostBlocks", () => {
   });
 
   it.each([[null], [undefined]])("returns no blocks for %s", async (value) => {
-    const { toPostBlocks } = await import("@services/payload/posts.ts");
     expect(toPostBlocks(value)).toEqual([]);
   });
 });
 
 describe("readingTime", () => {
   it("counts 200 words a minute, rounded up, ignoring tags and images", async () => {
-    const { readingTime } = await import("@services/payload/posts.ts");
     expect(readingTime([`<p>${"wort ".repeat(200)}</p>`])).toBe(1);
     expect(readingTime([`<p>${"wort ".repeat(201)}</p>`, { ...img, descriptionHtml: null }])).toBe(
       2,
@@ -101,7 +106,6 @@ describe("readingTime", () => {
   });
 
   it("is at least one minute", async () => {
-    const { readingTime } = await import("@services/payload/posts.ts");
     expect(readingTime([])).toBe(1);
   });
 });
@@ -121,7 +125,6 @@ describe("fetchAllPosts", () => {
 
   it("maps a post to the Payload fields the magazine pages read", async () => {
     find.mockResolvedValue({ docs: [post] });
-    const { fetchAllPosts } = await import("@services/payload/posts.ts");
     const [node] = await fetchAllPosts();
     expect(node).toMatchObject({
       contentModifiedAt: "2026-02-03T04:05:06.000Z",
@@ -138,13 +141,11 @@ describe("fetchAllPosts", () => {
 
   it("has no featured image when the media is not populated", async () => {
     find.mockResolvedValue({ docs: [{ ...post, featuredImage: 9 }] });
-    const { fetchAllPosts } = await import("@services/payload/posts.ts");
     expect((await fetchAllPosts())[0]!.featuredImage).toBeNull();
   });
 
   it("asks for published posts, newest first, and does not cache a failure", async () => {
     find.mockRejectedValueOnce(new Error("db down")).mockResolvedValue({ docs: [post] });
-    const { fetchAllPosts } = await import("@services/payload/posts.ts");
     await expect(fetchAllPosts()).rejects.toThrow("db down");
     await fetchAllPosts();
     expect(find).toHaveBeenLastCalledWith(
@@ -159,25 +160,19 @@ describe("fetchAllPosts", () => {
 
   it("drops posts without a slug", async () => {
     find.mockResolvedValue({ docs: [post, { ...post, id: 6, slug: null }] });
-    const { fetchAllPosts } = await import("@services/payload/posts.ts");
     expect((await fetchAllPosts()).map((p) => p.slug)).toEqual(["kiezdeutsch"]);
   });
 });
 
 describe("fetchDraftPost", () => {
   it("is undefined for a missing doc and maps a found draft", async () => {
-    const findByID = vi
-      .fn()
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({
-        content: postContent(para(text("Hallo"))),
-        id: 5,
-        publishedAt: "2025-05-01T08:00:00.000Z",
-        slug: "entwurf",
-        title: "Entwurf",
-      });
-    getPayload.mockResolvedValue({ find, findByID });
-    const { fetchDraftPost } = await import("@services/payload/posts.ts");
+    findByID.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      content: postContent(para(text("Hallo"))),
+      id: 5,
+      publishedAt: "2025-05-01T08:00:00.000Z",
+      slug: "entwurf",
+      title: "Entwurf",
+    });
     expect(await fetchDraftPost(5)).toBeUndefined();
     expect((await fetchDraftPost(5))?.slug).toBe("entwurf");
     expect(findByID).toHaveBeenCalledWith(expect.objectContaining({ draft: true, id: 5 }));
@@ -221,7 +216,6 @@ describe("fetchAllThemen", () => {
           : { docs: [word(1, [2, 3]), word(2, [2]), word(3, null)] },
       ),
     );
-    const { fetchAllThemen } = await import("@services/payload/themen.ts");
     expect(await fetchAllThemen()).toMatchObject([
       {
         count: 2,
@@ -256,7 +250,6 @@ describe("fetchPageBySlug", () => {
         },
       ],
     });
-    const { fetchPageBySlug } = await import("@services/payload/pages.ts");
     expect(await fetchPageBySlug("impressum")).toMatchObject({
       contentHtml: "<p>Anschrift</p>",
       meta: { noindex: true, title: "Impressum" },
@@ -269,7 +262,6 @@ describe("fetchPageBySlug", () => {
   });
 
   it("gives the image an absolute url, and none when the media is not populated", async () => {
-    const { fetchPageBySlug } = await import("@services/payload/pages.ts");
     const page = (image: unknown) => ({ docs: [{ content: postContent(), id: 1, image }] });
     find.mockResolvedValue(page({ id: 2, url: "/api/media/file/a.png" }));
     expect((await fetchPageBySlug("impressum"))?.image?.url).toMatch(/^https?:\/\/.+a\.png$/);

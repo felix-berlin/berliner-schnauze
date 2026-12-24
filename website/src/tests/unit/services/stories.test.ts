@@ -1,12 +1,12 @@
+import { clearAllMemos } from "@services/cache.ts";
+import { fetchStories } from "@services/payload/stories.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { find } = vi.hoisted(() => ({ find: vi.fn() }));
 vi.mock("@services/payload.ts", () => ({ getPayloadClient: async () => ({ find }) }));
 
-const load = () => import("@services/payload/stories.ts");
-
 beforeEach(() => {
-  vi.resetModules(); // a fresh ttl cache per test
+  clearAllMemos();
   vi.resetAllMocks();
   find.mockResolvedValue({ docs: [], hasNextPage: false, totalDocs: 0 });
 });
@@ -17,7 +17,6 @@ const comment = (collection: string) =>
 
 describe("fetchStories", () => {
   it("reads once per word and page within the TTL, again for another word or page", async () => {
-    const { fetchStories } = await load();
     await fetchStories(1, 1);
     await fetchStories(1, 1);
     expect(find).toHaveBeenCalledTimes(2); // featured + page
@@ -29,7 +28,6 @@ describe("fetchStories", () => {
 
   it("reads a page within the range once, again only for a new page", async () => {
     find.mockResolvedValue({ docs: [], hasNextPage: true, totalDocs: 45 });
-    const { fetchStories } = await load();
     await fetchStories(1, 3);
     await fetchStories(1, 3);
     expect(find).toHaveBeenCalledTimes(4); // page 1 (featured + list), page 3 (featured + list)
@@ -39,7 +37,6 @@ describe("fetchStories", () => {
   });
 
   it("returns an empty page for a word without Jeschichten", async () => {
-    const { fetchStories } = await load();
     expect(await fetchStories(1, 1)).toEqual({
       featured: null,
       hasMore: false,
@@ -55,7 +52,6 @@ describe("fetchStories", () => {
         ? { docs: [doc(7)] }
         : { docs: [doc(9), doc(8)], hasNextPage: true, totalDocs: 40 },
     );
-    const { fetchStories } = await load();
     const body = await fetchStories(1, 2);
     const [featuredQuery] = comment("comments");
     const pageQuery = comment("comments").find((q) => q.limit === 20);
@@ -65,7 +61,7 @@ describe("fetchStories", () => {
     expect(body.items.map((i) => i.id)).toEqual(["9", "8"]);
     expect(body.featured).toBeNull(); // only page 1 carries it
     expect(featuredQuery.where.featured).toEqual({ equals: true });
-    expect((await (await load()).fetchStories(1, 1)).featured?.id).toBe("7");
+    expect((await fetchStories(1, 1)).featured?.id).toBe("7");
   });
 });
 
@@ -91,7 +87,6 @@ describe("fetchStories replies", () => {
       }
       return { docs: [doc(9), doc(8)], hasNextPage: false, totalDocs: 2 };
     });
-    const { fetchStories } = await load();
     const body = await fetchStories(1, 1);
     const replies = comment("comments").find((q) => q.where.parent?.in);
     expect(replies.where).toMatchObject({
@@ -112,14 +107,12 @@ describe("fetchStories replies", () => {
       if (where.parent?.in) throw new Error("replies down");
       return { docs: [doc(9)], hasNextPage: false, totalDocs: 1 };
     });
-    const { fetchStories } = await load();
     const body = await fetchStories(1, 1);
     expect(body.items.map((s) => s.id)).toEqual(["9"]);
     expect(body.items[0]!.replies).toEqual([]);
   });
 
   it("gives a story without replies an empty list and skips the query without stories", async () => {
-    const { fetchStories } = await load();
     await fetchStories(1, 1);
     expect(comment("comments").some((q) => q.where.parent?.in)).toBe(false);
   });
@@ -144,7 +137,6 @@ describe("fetchStories against a fake table", () => {
 
   it("without a featured story: the 20 newest, 45 in total", async () => {
     fake();
-    const { fetchStories } = await load();
     const body = await fetchStories(1, 1);
     expect(body).toMatchObject({ featured: null, hasMore: true, page: 1, total: 45 });
     expect(ids(body)).toEqual(Array.from({ length: 20 }, (_, i) => String(45 - i)));
@@ -152,7 +144,6 @@ describe("fetchStories against a fake table", () => {
 
   it("with a featured story on the first page: it leaves the list, the page stays full", async () => {
     fake(44);
-    const { fetchStories } = await load();
     const body = await fetchStories(1, 1);
     expect(body).toMatchObject({ hasMore: true, page: 1, total: 45 });
     expect(body.featured?.id).toBe("44");
@@ -161,7 +152,6 @@ describe("fetchStories against a fake table", () => {
 
   it("with a featured story deeper in the list: page 1 is the 20 newest, page 2 skips it", async () => {
     fake(10);
-    const { fetchStories } = await load();
     const first = await fetchStories(1, 1);
     expect(first.featured?.id).toBe("10");
     expect(ids(first)).toEqual(Array.from({ length: 20 }, (_, i) => String(45 - i)));
@@ -177,7 +167,6 @@ describe("fetchStories against a fake table", () => {
       const hit = rows.filter((r) => !where.featured || r.featured);
       return { docs: hit.slice(0, limit), hasNextPage: false, totalDocs: hit.length };
     });
-    const { fetchStories } = await load();
     const body = await fetchStories(1, 1);
     expect(body).toMatchObject({ hasMore: false, total: 21 });
     expect(body.items).toHaveLength(20);
