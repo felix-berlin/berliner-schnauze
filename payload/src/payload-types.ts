@@ -1270,7 +1270,7 @@ export interface PayloadMcpApiKey {
      */
     restoreDocs?: boolean | null;
     /**
-     * Veröffentlicht den gespeicherten neuesten Entwurf eines Globals unverändert (Startseite, Wortseite, Anki, Plattformen, Navigation, Buchempfehlungen). Nur nach ausdrücklicher Freigabe durch den Owner.
+     * Veröffentlicht den gespeicherten neuesten Entwurf eines Globals unverändert (Startseite, Wortseite, Anki, Plattformen, Navigation, Buchempfehlungen, Spendenseite). Nur nach ausdrücklicher Freigabe durch den Owner.
      */
     publishGlobal?: boolean | null;
     /**
