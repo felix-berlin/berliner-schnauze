@@ -52,7 +52,6 @@ jobs:
               - "pnpm-workspace.yaml"
               - "package.json"
               - "patches/**"
-              - ".npmrc"
               - ".nvmrc"
               - "scripts/migration-upgrade-test.sh"
               - ".github/workflows/unit-test.yml"
