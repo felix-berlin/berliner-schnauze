@@ -23,18 +23,24 @@ function makeSub(ok = true): PushSubscription {
   } as unknown as PushSubscription;
 }
 
+const VAPID_KEY =
+  "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U";
+
+function stubServiceWorker(ready: Promise<unknown>) {
+  Object.defineProperty(global.navigator, "serviceWorker", {
+    configurable: true,
+    value: { ready },
+    writable: true,
+  });
+}
+
 // ---- setup ----------------------------------------------------------------
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.resetModules();
 
-  // provide navigator.serviceWorker
-  Object.defineProperty(global.navigator, "serviceWorker", {
-    configurable: true,
-    value: { ready: Promise.resolve(makeRegistration()) },
-    writable: true,
-  });
+  stubServiceWorker(Promise.resolve(makeRegistration()));
 
   // provide window.PushManager so isPushSupported() returns true
   Object.defineProperty(global.window, "PushManager", {
@@ -53,10 +59,7 @@ afterEach(() => {
 describe("urlBase64ToUint8Array", () => {
   it("decodes a valid URL-safe base64 VAPID key", async () => {
     const { urlBase64ToUint8Array } = await import("@stores/pushSubscription.ts");
-    // known VAPID public key (88 chars URL-safe base64)
-    const key =
-      "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U";
-    const result = urlBase64ToUint8Array(key);
+    const result = urlBase64ToUint8Array(VAPID_KEY);
     expect(result).toBeInstanceOf(Uint8Array);
     expect(result.length).toBe(65);
   });
@@ -73,11 +76,7 @@ describe("loadPushState", () => {
   it("sets subscribed + stores subscription when SW has one", async () => {
     const sub = makeSub();
     const reg = makeRegistration(sub);
-    Object.defineProperty(global.navigator, "serviceWorker", {
-      configurable: true,
-      value: { ready: Promise.resolve(reg) },
-      writable: true,
-    });
+    stubServiceWorker(Promise.resolve(reg));
     const { loadPushState, $pushState, $pushSubscription } =
       await import("@stores/pushSubscription.ts");
     await loadPushState();
@@ -87,11 +86,7 @@ describe("loadPushState", () => {
 
   it("sets unsubscribed when SW returns null subscription", async () => {
     const reg = makeRegistration(null);
-    Object.defineProperty(global.navigator, "serviceWorker", {
-      configurable: true,
-      value: { ready: Promise.resolve(reg) },
-      writable: true,
-    });
+    stubServiceWorker(Promise.resolve(reg));
     const { loadPushState, $pushState, $pushSubscription } =
       await import("@stores/pushSubscription.ts");
     await loadPushState();
@@ -100,11 +95,7 @@ describe("loadPushState", () => {
   });
 
   it("sets error + shows toast when SW.ready rejects", async () => {
-    Object.defineProperty(global.navigator, "serviceWorker", {
-      configurable: true,
-      value: { ready: Promise.reject(new Error("SW unavailable")) },
-      writable: true,
-    });
+    stubServiceWorker(Promise.reject(new Error("SW unavailable")));
     const { loadPushState, $pushState } = await import("@stores/pushSubscription.ts");
     const { createToastNotify } = await import("@stores/toastNotify.ts");
     await loadPushState();
@@ -113,22 +104,14 @@ describe("loadPushState", () => {
   });
 
   it("can be retried after an error", async () => {
-    Object.defineProperty(global.navigator, "serviceWorker", {
-      configurable: true,
-      value: { ready: Promise.reject(new Error("SW unavailable")) },
-      writable: true,
-    });
+    stubServiceWorker(Promise.reject(new Error("SW unavailable")));
     const { loadPushState, $pushState } = await import("@stores/pushSubscription.ts");
     await loadPushState();
     expect($pushState.get()).toBe("error");
 
     const sub = makeSub();
     const reg = makeRegistration(sub);
-    Object.defineProperty(global.navigator, "serviceWorker", {
-      configurable: true,
-      value: { ready: Promise.resolve(reg) },
-      writable: true,
-    });
+    stubServiceWorker(Promise.resolve(reg));
     await loadPushState();
     expect($pushState.get()).toBe("subscribed");
   });
@@ -139,11 +122,7 @@ describe("loadPushState", () => {
     const readyPromise = new Promise((r) => {
       resolveReady = r;
     });
-    Object.defineProperty(global.navigator, "serviceWorker", {
-      configurable: true,
-      value: { ready: readyPromise },
-      writable: true,
-    });
+    stubServiceWorker(readyPromise);
     const { loadPushState } = await import("@stores/pushSubscription.ts");
     const p1 = loadPushState();
     const p2 = loadPushState(); // second call while first is in flight
@@ -158,15 +137,8 @@ describe("loadPushState", () => {
 describe("subscribePush", () => {
   it("does nothing when state is already subscribed", async () => {
     const reg = makeRegistration(null);
-    Object.defineProperty(global.navigator, "serviceWorker", {
-      configurable: true,
-      value: { ready: Promise.resolve(reg) },
-      writable: true,
-    });
-    vi.stubEnv(
-      "PUBLIC_VAPID_PUBLIC_KEY",
-      "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U",
-    );
+    stubServiceWorker(Promise.resolve(reg));
+    vi.stubEnv("PUBLIC_VAPID_PUBLIC_KEY", VAPID_KEY);
     const { subscribePush, $pushState } = await import("@stores/pushSubscription.ts");
     $pushState.set("subscribed");
     await subscribePush();
@@ -186,15 +158,8 @@ describe("subscribePush", () => {
     const reg = {
       pushManager: { getSubscription: vi.fn(), subscribe: vi.fn().mockResolvedValue(sub) },
     };
-    Object.defineProperty(global.navigator, "serviceWorker", {
-      configurable: true,
-      value: { ready: Promise.resolve(reg) },
-      writable: true,
-    });
-    vi.stubEnv(
-      "PUBLIC_VAPID_PUBLIC_KEY",
-      "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U",
-    );
+    stubServiceWorker(Promise.resolve(reg));
+    vi.stubEnv("PUBLIC_VAPID_PUBLIC_KEY", VAPID_KEY);
     const { subscribePush, $pushState, $pushSubscription } =
       await import("@stores/pushSubscription.ts");
     $pushState.set("unsubscribed");
@@ -210,15 +175,8 @@ describe("subscribePush", () => {
         subscribe: vi.fn().mockRejectedValue(new Error("fail")),
       },
     };
-    Object.defineProperty(global.navigator, "serviceWorker", {
-      configurable: true,
-      value: { ready: Promise.resolve(reg) },
-      writable: true,
-    });
-    vi.stubEnv(
-      "PUBLIC_VAPID_PUBLIC_KEY",
-      "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U",
-    );
+    stubServiceWorker(Promise.resolve(reg));
+    vi.stubEnv("PUBLIC_VAPID_PUBLIC_KEY", VAPID_KEY);
     const { subscribePush, $pushState } = await import("@stores/pushSubscription.ts");
     const { createToastNotify } = await import("@stores/toastNotify.ts");
     $pushState.set("unsubscribed");
@@ -242,15 +200,8 @@ describe("subscribePush", () => {
     const reg = {
       pushManager: { getSubscription: vi.fn(), subscribe: vi.fn().mockRejectedValue(denied) },
     };
-    Object.defineProperty(global.navigator, "serviceWorker", {
-      configurable: true,
-      value: { ready: Promise.resolve(reg) },
-      writable: true,
-    });
-    vi.stubEnv(
-      "PUBLIC_VAPID_PUBLIC_KEY",
-      "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U",
-    );
+    stubServiceWorker(Promise.resolve(reg));
+    vi.stubEnv("PUBLIC_VAPID_PUBLIC_KEY", VAPID_KEY);
     const { subscribePush, $pushState } = await import("@stores/pushSubscription.ts");
     const { createToastNotify } = await import("@stores/toastNotify.ts");
     $pushState.set("unsubscribed");
