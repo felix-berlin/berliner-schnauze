@@ -225,14 +225,9 @@ describe("v18 word cards", () => {
     });
     expect(hostile).not.toContain("javascript:");
   });
-});
 
-describe("WordFactsCard sources of the word", () => {
   it("shows the word's own sources as text and links, and drops the gap invitation", async () => {
-    const render = await createAstroRender(
-      (await import("@components/word/WordFactsCard.astro")).default,
-    );
-    const html = await render({
+    const html = await facts({
       facts: [],
       sources: [{ text: "Testbuch" }, { url: "https://example.test/seite" }],
       word: "Testwort",

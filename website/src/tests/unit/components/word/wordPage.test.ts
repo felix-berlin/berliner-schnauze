@@ -32,12 +32,12 @@ const model = {
   written: [],
 } as unknown as WordPageModel;
 
-describe("WordPage mobile bar", () => {
-  let render: (props: Record<string, unknown>) => Promise<string>;
-  beforeAll(async () => {
-    render = await createAstroRender((await import("@components/word/WordPage.astro")).default);
-  }, 60_000);
+let render: (props: Record<string, unknown>) => Promise<string>;
+beforeAll(async () => {
+  render = await createAstroRender((await import("@components/word/WordPage.astro")).default);
+}, 60_000);
 
+describe("WordPage mobile bar", () => {
   it("renders the bar with the poll anchor and the model's word id for the pulse", async () => {
     const html = await render({ model });
     expect(html).toContain("c-word-mobile-bar");
@@ -159,11 +159,6 @@ describe("WordPage mobile bar", () => {
 });
 
 describe("WordPage images", () => {
-  let render: (props: Record<string, unknown>) => Promise<string>;
-  beforeAll(async () => {
-    render = await createAstroRender((await import("@components/word/WordPage.astro")).default);
-  }, 60_000);
-
   const withImages = {
     ...model,
     word: {
