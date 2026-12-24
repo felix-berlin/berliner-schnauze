@@ -89,7 +89,7 @@ Ein Fund lohnt sich, wenn er eine doppelte Regel auf eine Stelle bringt, spürba
 
 Jeder Fund wird am Code nachgeprüft, Falsches fliegt raus, Doppeltes wird zusammengelegt. Das Ergebnis ist `docs/audit-2026-12-24.md`, im Aufbau wie `docs/audit-2026-11-13.md`: Funde nach Nutzen und Risiko sortiert und je einem PR zugeordnet, dazu die Fehlerliste und die drei Schema-Einträge.
 
-**Haltepunkt:** Der Umbau beginnt erst nach Felix' Antwort, Schweigen gilt nicht als Freigabe. Ein „passt“ gibt alle Funde frei, außer den Schema-Einträgen und den Fehlern; die braucht er einzeln zu nennen.
+**Kein Haltepunkt:** Felix hat am 24.12. die eigenständige Umsetzung freigegeben. Claude entscheidet nach den Kriterien oben, welche Funde umgesetzt werden, und hält die Entscheidung in der Liste fest. Schema-Einträge und Fehler werden nur gemeldet, bis Felix sie einzeln freigibt.
 
 ### 3. Umbauen in drei PRs
 
