@@ -106,6 +106,28 @@ describe("2 code shown", () => {
     expect(w.get("[data-test=status]").text()).toContain("Code kopiert");
   });
 
+  it("keeps the second copy message for its full time", async () => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: vi.fn().mockResolvedValue(undefined) },
+    });
+    const w = await showCode();
+    vi.useFakeTimers();
+    try {
+      await w.get("[data-test=copy-code]").trigger("click");
+      await vi.advanceTimersByTimeAsync(1500);
+      await w.get("[data-test=copy-link]").trigger("click");
+      await vi.advanceTimersByTimeAsync(1000); // 2.5 s after the first copy, 1 s after the second
+      expect(w.get("[data-test=status]").text()).toContain("Link kopiert");
+      expect(w.get("[data-test=copy-link]").text()).toBe("Link kopiert");
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(w.get("[data-test=status]").text()).toBe("");
+      expect(w.get("[data-test=copy-link]").text()).toBe("Link kopieren");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("copies the link, flips the label and announces it", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
