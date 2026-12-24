@@ -165,7 +165,12 @@ describe("useCacheStorage", () => {
     const { api } = await setup();
     expect(api.storageQuota.value).toBeNull();
     expect(api.swInfo.value?.status).toBe("not-supported");
-    expect(api.offline.value).toEqual({ pages: 0, search: false, word: false });
+    expect(api.offline.value).toEqual({
+      pages: 0,
+      pagesOutdated: false,
+      search: "missing",
+      word: "missing",
+    });
   });
 
   it("reports a read that failed and never logs an address", async () => {

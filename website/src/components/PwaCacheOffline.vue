@@ -24,7 +24,7 @@
 </template>
 
 <script setup lang="ts">
-import type { OfflineState } from "@lib/offlineData.ts";
+import type { CacheStatus, OfflineState } from "@lib/offlineData.ts";
 
 import { computed, defineAsyncComponent } from "vue";
 
@@ -35,25 +35,37 @@ const IconMinus = defineAsyncComponent(() => import("virtual:icons/lucide/minus"
 const IconOffline = defineAsyncComponent(() => import("virtual:icons/lucide/wifi-off"));
 const IconOnline = defineAsyncComponent(() => import("virtual:icons/lucide/wifi"));
 
+const SEARCH_TEXT: Record<CacheStatus, string> = {
+  missing: "Die Wortliste ist noch nicht geladen.",
+  outdated: "Die gespeicherte Wortliste ist nicht mehr aktuell.",
+  ready: "Die ganze Wortliste ist da.",
+};
+const WORD_TEXT: Record<CacheStatus, string> = {
+  missing: "Noch nicht geladen.",
+  outdated: "Der gespeicherte Stand ist nicht mehr aktuell.",
+  ready: "Stand von heute",
+};
+
+const pagesText = (): string => {
+  if (state.pages) return "Alles, was du in den letzten 24 Stunden geöffnet hast.";
+  return state.pagesOutdated
+    ? "Die gespeicherten Seiten sind zu alt."
+    : "Noch keine Seite gespeichert.";
+};
+
 const points = computed(() => [
   {
-    text: state.search ? "Die ganze Wortliste ist da." : "Die Wortliste ist noch nicht geladen.",
+    text: SEARCH_TEXT[state.search],
     title: "Schnell nach Wörtern suchen",
-    works: state.search,
+    works: state.search === "ready",
   },
   {
-    text: state.pages
-      ? "Alles, was du in den letzten 24 Stunden geöffnet hast."
-      : "Noch keine Seite gespeichert.",
+    text: pagesText(),
     title: state.pages
       ? `${state.pages} ${state.pages === 1 ? "Seite" : "Seiten"} lesen`
       : "Seiten lesen",
     works: state.pages > 0,
   },
-  {
-    text: state.word ? "Stand von heute" : "Noch nicht geladen.",
-    title: "Wort des Tages",
-    works: state.word,
-  },
+  { text: WORD_TEXT[state.word], title: "Wort des Tages", works: state.word === "ready" },
 ]);
 </script>

@@ -83,23 +83,50 @@ describe("offlineState", () => {
 
   it("keeps the word list for 7 days, but only with the app files", () => {
     const app = bucket(PRECACHE, entry());
-    expect(state(app, bucket("api-search-index", hoursAgo(24 * 6))).search).toBe(true);
-    expect(state(app, bucket("api-search-index", hoursAgo(24 * 8))).search).toBe(false);
-    expect(state(bucket("api-search-index", hoursAgo(1))).search).toBe(false);
+    expect(state(app, bucket("api-search-index", hoursAgo(24 * 6))).search).toBe("ready");
+    expect(state(app, bucket("api-search-index", hoursAgo(24 * 8))).search).toBe("outdated");
+    expect(state(bucket("api-search-index", hoursAgo(1))).search).toBe("missing");
   });
 
   it("shows the word of the day only when it is valid and from today in Berlin", () => {
-    expect(state(bucket("api-word-of-the-day", hoursAgo(1))).word).toBe(true);
-    expect(state(bucket("api-word-of-the-day", hoursAgo(4))).word).toBe(false);
+    expect(state(bucket("api-word-of-the-day", hoursAgo(1))).word).toBe("ready");
+    expect(state(bucket("api-word-of-the-day", hoursAgo(4))).word).toBe("outdated");
     // 00:30 in Berlin: one hour old is still valid, but it is yesterday's word.
     const night = new Date("2026-12-22T23:30:00Z");
     const old = entry({ date: new Date("2026-12-22T22:30:00Z") });
-    expect(offlineState([bucket("api-word-of-the-day", old)], true, night).word).toBe(false);
+    expect(offlineState([bucket("api-word-of-the-day", old)], true, night).word).toBe("outdated");
+  });
+
+  it("tells an outdated word of the day apart from a missing one", () => {
+    expect(state(bucket("api-word-of-the-day", hoursAgo(4))).word).toBe("outdated");
+    expect(state().word).toBe("missing");
+    expect(state(bucket("api-word-of-the-day")).word).toBe("missing");
+  });
+
+  it("tells expired pages and an expired word list apart from missing ones", () => {
+    const app = bucket(PRECACHE, entry());
+    const expired = state(
+      app,
+      bucket("pages", hoursAgo(25)),
+      bucket("api-search-index", hoursAgo(24 * 8)),
+    );
+    expect(expired).toMatchObject({ pagesOutdated: true, search: "outdated" });
+    const fresh = state(
+      app,
+      bucket("pages", hoursAgo(1), hoursAgo(25)),
+      bucket("api-search-index", hoursAgo(1)),
+    );
+    expect(fresh).toMatchObject({ pagesOutdated: false, search: "ready" });
+    expect(state()).toMatchObject({ pagesOutdated: false, search: "missing" });
   });
 
   it("promises nothing without an active service worker", () => {
-    const all = [bucket(PRECACHE, entry()), bucket("pages", entry())];
-    expect(offlineState(all, false, now)).toEqual({ pages: 0, search: false, word: false });
+    const all = [
+      bucket(PRECACHE, entry()),
+      bucket("pages", entry()),
+      bucket("api-word-of-the-day", hoursAgo(4)),
+    ];
+    expect(offlineState(all, false, now)).toEqual(offlineState([], true, now));
   });
 });
 

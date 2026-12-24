@@ -122,7 +122,16 @@ export const totalLabel = (groups: readonly CacheGroup[]): string => {
   return formatBytes(total) + (hidden.length ? `, ohne ${hidden.join(" und ")}` : "");
 };
 
-export type OfflineState = { pages: number; search: boolean; word: boolean };
+/** ready: handed out offline; outdated: stored, but no longer counts; missing: not there (or not usable). */
+export type CacheStatus = "missing" | "outdated" | "ready";
+
+export type OfflineState = {
+  pages: number;
+  /** Pages are stored, but all too old to be handed out. */
+  pagesOutdated: boolean;
+  search: CacheStatus;
+  word: CacheStatus;
+};
 
 /** What works without a connection right now (SPEC G1): stored and still handed out by the service worker. */
 export const offlineState = (
@@ -130,20 +139,32 @@ export const offlineState = (
   workerActive: boolean,
   now = new Date(),
 ): OfflineState => {
-  if (!workerActive) return { pages: 0, search: false, word: false };
-  // Same rule as workbox-expiration: the Date header decides, an entry without one is never too old.
+  // Without a worker nothing stored is handed out.
+  const usable = workerActive ? buckets : [];
+  const stored = (name: keyof typeof CACHE_MAX_AGE) =>
+    usable.filter((b) => b.name === name).flatMap((b) => b.entries);
+  // Same rule as workbox-expiration: the Date header decides, an entry without one is never too old. The word of the
+  // day must also be dated today in Berlin.
   const valid = (name: keyof typeof CACHE_MAX_AGE) =>
-    buckets
-      .filter((b) => b.name === name)
-      .flatMap((b) => b.entries)
-      .filter((e) => !e.date || e.date.getTime() >= now.getTime() - CACHE_MAX_AGE[name] * 1000);
-  const hasApp = buckets.some((b) => isAppCache(b.name) && b.entries.length > 0);
+    stored(name).filter(
+      (e) =>
+        (!e.date || e.date.getTime() >= now.getTime() - CACHE_MAX_AGE[name] * 1000) &&
+        (name !== "api-word-of-the-day" ||
+          (e.date !== null && berlinDayKey(e.date) === berlinDayKey(now))),
+    );
+  const status = (name: keyof typeof CACHE_MAX_AGE): CacheStatus => {
+    if (valid(name).length) return "ready";
+    return stored(name).length ? "outdated" : "missing";
+  };
+  const hasApp = usable.some((b) => isAppCache(b.name) && b.entries.length > 0);
+  const pages = valid("pages").length;
+  const search = status("api-search-index");
   return {
-    pages: valid("pages").length,
-    search: hasApp && valid("api-search-index").length > 0,
-    word: valid("api-word-of-the-day").some(
-      (e) => e.date && berlinDayKey(e.date) === berlinDayKey(now),
-    ),
+    pages,
+    pagesOutdated: !pages && stored("pages").length > 0,
+    // The word list is no use without the app files.
+    search: search === "ready" && !hasApp ? "missing" : search,
+    word: status("api-word-of-the-day"),
   };
 };
 

@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
 
+import { stubTurnstile } from "./helpers";
+
 test.describe("Wort vorschlagen (/wort-vorschlagen)", () => {
   test("Seite zeigt Formular, Seitenspalte und nur zwei Pflichtfelder", async ({ page }) => {
     await page.goto("/wort-vorschlagen");
@@ -25,13 +27,45 @@ test.describe("Wort vorschlagen (/wort-vorschlagen)", () => {
     const requests: string[] = [];
     page.on("request", (r) => r.method() === "POST" && requests.push(r.url()));
     await page.goto("/wort-vorschlagen");
+    const meaning = page.getByLabel("Bedeutung auf Hochdeutsch");
+    const untouched = await meaning.evaluate((el) => getComputedStyle(el).borderTopColor);
 
     await page.getByRole("button", { name: "Vorschlag senden" }).click();
 
+    await expect(meaning).not.toHaveCSS("border-top-color", untouched);
     await expect(page.getByRole("alert")).toContainText("Zwei Angaben fehlen noch.");
     expect(
       requests.filter((u) => !/analytics|matomo|sentry|challenges\.cloudflare\.com/i.test(u)),
     ).toEqual([]);
+  });
+
+  // The send empties the required fields, but the browser still counts the form as submitted (:user-invalid).
+  test("nach dem Senden sind die leeren Felder nicht als Fehler markiert", async ({ page }) => {
+    await stubTurnstile(page);
+    await page.route("**/api/suggest-word", (route) => route.fulfill({ json: {} }));
+    await page.goto("/wort-vorschlagen");
+    const word = page.getByLabel("Berliner Wort oder Redewendung");
+    const meaning = page.getByLabel("Bedeutung auf Hochdeutsch");
+    const borderOf = () => meaning.evaluate((el) => getComputedStyle(el).borderTopColor);
+    const untouched = await borderOf();
+    // The border colour fades: without the transition a sample cannot catch the old colour.
+    await page.addStyleTag({ content: "input { transition: none !important; }" });
+
+    // The island must be hydrated, or the typed text is lost.
+    await expect(page.locator("astro-island:has(form.c-vorschlag-form)")).not.toHaveAttribute(
+      "ssr",
+    );
+    await word.fill("Kiezkrawall");
+    await meaning.fill("Lärm im Viertel");
+    await page.getByRole("button", { name: "Vorschlag senden" }).click();
+
+    // .first(): the toast text is repeated in a live region.
+    // WebKit on the shared runner needs more than 5s for first-loaded chunks.
+    await expect(page.getByText("Vorschlag is raus").first()).toBeVisible({ timeout: 15_000 });
+    await expect(meaning).toHaveValue("");
+    // Hover would paint the border too.
+    await page.mouse.move(0, 0);
+    await expect.poll(borderOf).toBe(untouched);
   });
 
   // The link under the word list: header, menu and footer go to the page, links in the content open the modal.

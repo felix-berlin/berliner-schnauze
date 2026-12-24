@@ -1,5 +1,6 @@
 import { newSourceRow, sourcesError, sourcesPayload, type SourceDraft } from "@lib/sources.ts";
 import { ALTERNATIVE_SPELLING_MAX, ALTERNATIVE_SPELLINGS_MAX } from "payload-app/submission-limits";
+import { regexes } from "zod/v4/core";
 
 /** Rows of every list in "Mehr zum Wort" (further meanings, further examples). */
 export const LIST_MAX = 5;
@@ -57,16 +58,14 @@ export const MESSAGES = {
   word: "Gib das Berliner Wort ein.",
 } as const;
 
-// Same shape check as the browser's type="email"; the server (z.email) is the strict one.
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 /** Required fields, link and e-mail format. Runs on submit (`novalidate`), then live per field. */
 export const validate = (form: VorschlagForm, profile: VorschlagProfile): Errors => {
   const errors: Errors = {};
   if (!form.word.trim()) errors.word = MESSAGES.word;
   if (!form.meaning.trim()) errors.meaning = MESSAGES.meaning;
   const email = profile.email.trim();
-  if (email && !EMAIL.test(email)) errors.email = MESSAGES.email;
+  // The server's rule (z.email): an address it refuses must be marked in the form.
+  if (email && !regexes.email.test(email)) errors.email = MESSAGES.email;
   const sources = sourcesError(form.sources);
   if (sources) errors.sources = sources;
   return errors;

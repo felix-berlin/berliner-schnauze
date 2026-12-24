@@ -79,7 +79,8 @@
       outline-offset: 1px;
     }
 
-    &:user-invalid,
+    // Only aria-invalid, not :user-invalid: forms validate themselves, and the browser keeps its own flag after a
+    // submit, so fields that a send has emptied would turn red.
     &[aria-invalid="true"] {
       --color-border: var(--color-status-danger);
       --color-border-active: var(--color-status-danger);

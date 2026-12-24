@@ -33,6 +33,11 @@ describe("validate", () => {
     expect(validate(filled(), { ...profile, email: "a@example.org" }).email).toBeUndefined();
   });
 
+  // The server is the strict one: an address it refuses must already be marked in the form.
+  it.each(["müller@web.de", "a,b@x.de", "a@x"])("refuses the e-mail %s", (email) => {
+    expect(validate(filled(), { ...profile, email }).email).toBe(MESSAGES.email);
+  });
+
   it("refuses a link that is not http(s), but not a source with text only", () => {
     const row = (text: string, url: string) => ({ id: 1, text, url });
     expect(
