@@ -1,4 +1,5 @@
 import { safeGetJson, safeSet } from "@utils/safeStorage.ts";
+import * as z from "zod/mini";
 
 import { emptyForm, normalizeWord, type VorschlagForm, type VorschlagProfile } from "./form.ts";
 
@@ -13,6 +14,28 @@ const guard = <T>(fn: () => T, fallback: T): T => {
     return fallback;
   }
 };
+
+// Each field on its own: a broken one is dropped, the rest of the draft stays.
+const str = z.catch(z.string(), "");
+const strings = z.catch(z.array(z.string()), () => []);
+const storedDraft = z.object({
+  article: str,
+  example: str,
+  examples: strings,
+  meaning: str,
+  meanings: strings,
+  origin: str,
+  plural: str,
+  sources: z.catch(
+    z.array(z.object({ id: z.number(), text: z.string(), url: z.string() })),
+    () => [],
+  ),
+  spellings: str,
+  themen: strings,
+  word: str,
+  wordType: str,
+});
+const storedProfile = z.object({ email: str, name: str });
 
 const isBlank = (form: VorschlagForm): boolean =>
   JSON.stringify({ ...form, sources: [] }) === JSON.stringify(emptyForm()) &&
@@ -33,10 +56,9 @@ export const loadDraft = (): VorschlagForm | null =>
   guard(() => {
     const raw = sessionStorage.getItem(DRAFT_KEY);
     if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    return typeof parsed === "object" && parsed !== null
-      ? { ...emptyForm(), ...(parsed as Partial<VorschlagForm>) }
-      : null;
+    const parsed = storedDraft.safeParse(JSON.parse(raw));
+    // Spread over the empty form: `isBlank` compares the keys in its order.
+    return parsed.success ? { ...emptyForm(), ...parsed.data } : null;
   }, null);
 
 export const clearDraft = (): void => guard(() => sessionStorage.removeItem(DRAFT_KEY), undefined);
@@ -58,10 +80,8 @@ export const decideStart = (prefill: string, draft: VorschlagForm | null): Start
 
 /** Remembered name and e-mail: localStorage, only after the visitor agreed ("In diesem Browser merken"). */
 export const loadProfile = (): VorschlagProfile | null => {
-  const parsed = safeGetJson(PROFILE_KEY) as Partial<VorschlagProfile> | undefined;
-  return parsed && (parsed.name || parsed.email)
-    ? { email: parsed.email ?? "", name: parsed.name ?? "" }
-    : null;
+  const parsed = storedProfile.safeParse(safeGetJson(PROFILE_KEY)).data;
+  return parsed && (parsed.name || parsed.email) ? parsed : null;
 };
 
 export const saveProfile = (profile: VorschlagProfile): void =>

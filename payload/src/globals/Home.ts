@@ -1,5 +1,7 @@
 import type { GlobalConfig } from "payload";
 
+import { check, pathOrHttpsLink } from "bs-shared/cmsFields";
+
 import { authenticatedGlobal } from "../access";
 
 export const Home: GlobalConfig = {
@@ -48,10 +50,7 @@ export const Home: GlobalConfig = {
           type: "text",
           required: true,
           admin: { description: "Interner Pfad (/wort/ick) oder https://-Adresse." },
-          validate: (value: string | null | undefined) =>
-            !value || /^(\/(?!\/)|https:\/\/)/.test(value)
-              ? true
-              : "Der Link muss mit / oder https:// beginnen.",
+          validate: (value: string | null | undefined) => check(pathOrHttpsLink, value),
         },
         {
           name: "icon",

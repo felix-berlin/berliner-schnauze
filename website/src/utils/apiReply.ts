@@ -1,5 +1,6 @@
 import { verifyTurnstile } from "@services/turnstile.ts";
 import { requestIp } from "@utils/rateLimit.ts";
+import * as z from "zod/mini";
 import { type $ZodType, type output, safeParse } from "zod/v4/core";
 
 export const reply = (body: unknown, status: number) =>
@@ -32,9 +33,11 @@ export const submitFailure = (error: unknown, message: string) => {
     : reply({ error: message }, 502);
 };
 
+const digits = z.pipe(z.string().check(z.regex(/^[1-9]\d{0,8}$/)), z.transform(Number));
+
 /** Positive integer from a string (≤ 9 digits), else undefined; `null` yields `fallback`. */
 export const positiveInt = (v: string | null | undefined, fallback?: number) =>
-  v == null ? fallback : /^[1-9]\d{0,8}$/.test(v) ? Number(v) : undefined;
+  v == null ? fallback : digits.safeParse(v).data;
 
 /** Verifies the body's `turnstileToken`; returns the refusal to send, or null when the visitor passed. */
 const captchaGate = async (body: unknown, ip?: string): Promise<Response | null> => {

@@ -1,5 +1,6 @@
 import type { CollectionConfig } from "payload";
 
+import { changelogVersion, check, VERSION_HINT } from "bs-shared/cmsFields";
 import { APIError } from "payload";
 
 import { draftsAccess } from "../access";
@@ -7,9 +8,7 @@ import { mcpDraftOnly, mcpUpdateDraftOnly } from "../hooks/mcpDraftOnly";
 import { previewUrl } from "../lib/preview";
 
 /** `x.y.z`, the release it describes; the site's URL is `/changelog/<version>`. */
-export const CHANGELOG_VERSION = /^\d+\.\d+\.\d+$/;
-export const VERSION_HINT = "Version im Format x.y.z ohne v, z. B. 6.10.0";
-const isVersion = (value: unknown) => typeof value === "string" && CHANGELOG_VERSION.test(value);
+const isVersion = (value: unknown) => changelogVersion.safeParse(value).success;
 
 /** User-facing release notes („Was ist neu?“); written by the user-changelog skill over MCP (lib/mcpChangelog.ts). */
 export const Changelogs: CollectionConfig = {
@@ -37,7 +36,7 @@ export const Changelogs: CollectionConfig = {
       unique: true,
       index: true,
       admin: { description: "Versionsnummer ohne v, z. B. 6.10.0" },
-      validate: (value: unknown) => isVersion(value) || VERSION_HINT,
+      validate: (value: unknown) => check(changelogVersion, value),
       hooks: {
         // Payload skips `validate` on draft saves (admin drafts, MCP updates): the URL and sitemap need the format always.
         beforeChange: [

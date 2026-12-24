@@ -1,7 +1,8 @@
+import { VERSION_HINT } from "bs-shared/cmsFields";
 import { createLocalReq } from "payload";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { Changelogs, VERSION_HINT } from "../src/collections/Changelogs";
+import { Changelogs } from "../src/collections/Changelogs";
 import { writeChangelogTool } from "../src/lib/mcpChangelog";
 import { MCP_GLOBALS } from "../src/lib/mcpPublish";
 import { PNG, WAV } from "../src/seed/fixtures";

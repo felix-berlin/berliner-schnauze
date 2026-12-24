@@ -1,5 +1,6 @@
 import { safeGetJson, safeSet } from "@utils/safeStorage.ts";
 import { EDIT_WINDOW_MS } from "payload-app/comments";
+import * as z from "zod/mini";
 
 /**
  * Jeschichten this device sent in the last 5 minutes, with the edit key the server handed out (in this browser only:
@@ -9,14 +10,17 @@ export type OwnStory = { at: number; editKey: string; id: string; text: string }
 
 const KEY = "bs-own-stories";
 
-const valid = (s: unknown, now: number): s is OwnStory =>
-  typeof s === "object" &&
-  s !== null &&
-  typeof (s as OwnStory).at === "number" &&
-  typeof (s as OwnStory).editKey === "string" &&
-  typeof (s as OwnStory).id === "string" &&
-  typeof (s as OwnStory).text === "string" &&
-  now - (s as OwnStory).at <= EDIT_WINDOW_MS;
+const entry = z.looseObject({
+  at: z.number(),
+  editKey: z.string(),
+  id: z.string(),
+  text: z.string(),
+});
+
+const valid = (s: unknown, now: number): s is OwnStory => {
+  const parsed = entry.safeParse(s);
+  return parsed.success && now - parsed.data.at <= EDIT_WINDOW_MS;
+};
 
 const write = (list: OwnStory[]): void => safeSet(KEY, list.length ? JSON.stringify(list) : null);
 

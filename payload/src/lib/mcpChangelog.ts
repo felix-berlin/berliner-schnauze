@@ -6,12 +6,12 @@ import {
   convertMarkdownToLexical,
   editorConfigFactory,
 } from "@payloadcms/richtext-lexical";
+import { CHANGELOG_VERSION, VERSION_HINT } from "bs-shared/cmsFields";
 import { APIError, createLocalReq } from "payload";
 import { z } from "zod";
 
 import type { Changelog } from "../payload-types";
 
-import { CHANGELOG_VERSION, VERSION_HINT } from "../collections/Changelogs";
 import { describeError } from "./mcpPublish";
 import { textResult } from "./mcpResult";
 import { hasSchedule } from "./schedule";

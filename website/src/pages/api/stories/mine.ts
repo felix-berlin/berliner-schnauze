@@ -5,6 +5,7 @@ import { authorTagOf, visitorId, voterKey } from "@services/payload/comments.ts"
 import { cachedWordIdBySlug } from "@services/payload/wordId.ts";
 import { reply } from "@utils/apiReply.ts";
 import { logRouteError } from "@utils/logError.ts";
+import { wordSlugField } from "bs-shared/submission";
 
 /**
  * The visitor's own state on the Jeschichten of a word: `reactions` on the published ones, `{ [commentId]: 1 | -1 }`,
@@ -12,7 +13,7 @@ import { logRouteError } from "@utils/logError.ts";
  * POST (the visitor cookie, hashed with `voterKey` / `authorTagOf`); never cached (`reply`).
  */
 export const GET: APIRoute = async ({ cookies, url }) => {
-  const slug = url.searchParams.get("word");
+  const { data: slug } = wordSlugField.safeParse(url.searchParams.get("word"));
   if (!slug) return reply({ error: "Ungültige Anfrage" }, 400);
 
   // Without the cookie there is nothing of theirs to show: no query at all.
