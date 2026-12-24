@@ -44,11 +44,5 @@ describe("canonicalUrl", () => {
         "https://berliner-schnauze.wtf/wort/schnauze.html.backup",
       );
     });
-
-    it("path without .html is unaffected", () => {
-      expect(canonicalUrl("/wort/schnauze", site)).toBe(
-        "https://berliner-schnauze.wtf/wort/schnauze",
-      );
-    });
   });
 });

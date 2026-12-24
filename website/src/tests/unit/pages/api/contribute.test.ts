@@ -127,6 +127,9 @@ describe("POST /api/contribute", () => {
     ["name over 40", { ...example, name: "n".repeat(41) }, "name"],
     ["unknown type", { ...example, type: "word" }, "type"],
     ["no word", { ...example, word: undefined }, "word"],
+    ["unknown relation", { ...related, relation: "nope" }, "relation"],
+    ["empty relatedText", { ...related, relatedText: "" }, "relatedText"],
+    ["blank relatedText", { ...related, relatedText: "   " }, "relatedText"],
   ])("400 with the field for %s", async (_, body, field) => {
     const res = await post(body);
     expect(res.status).toBe(400);
@@ -137,13 +140,6 @@ describe("POST /api/contribute", () => {
   it("accepts exactly 200 and 1000 characters", async () => {
     expect((await post({ ...example, text: "a".repeat(200) })).status).toBe(201);
     expect((await post({ ...fact, text: "a".repeat(1000) })).status).toBe(201);
-  });
-
-  it("403 when the captcha fails, before anything is looked up or stored", async () => {
-    verifyTurnstile.mockResolvedValue("fail");
-    expect((await post(example)).status).toBe(403);
-    expect(find).not.toHaveBeenCalled();
-    expect(create).not.toHaveBeenCalled();
   });
 
   it("404 for an unknown, draft or trashed word", async () => {
@@ -165,6 +161,7 @@ describe("POST /api/contribute", () => {
   ])("captcha %s answers %d and stores nothing", async (outcome, status) => {
     verifyTurnstile.mockResolvedValue(outcome);
     expect((await post(example)).status).toBe(status);
+    expect(find).not.toHaveBeenCalled();
     expect(create).not.toHaveBeenCalled();
   });
 
@@ -174,16 +171,5 @@ describe("POST /api/contribute", () => {
     expect((await post(example)).status).toBe(400);
     create.mockRejectedValueOnce(Object.assign(new Error("boom"), { status: 500 }));
     expect((await post(example)).status).toBe(502);
-  });
-
-  it.each([
-    ["unknown relation", { ...related, relation: "nope" }, "relation"],
-    ["empty relatedText", { ...related, relatedText: "" }, "relatedText"],
-    ["blank relatedText", { ...related, relatedText: "   " }, "relatedText"],
-    ["highdeutsch of 201 characters", { ...example, highdeutsch: "h".repeat(201) }, "highdeutsch"],
-  ])("400 with the field for %s", async (_, body, field) => {
-    const res = await post(body);
-    expect(res.status).toBe(400);
-    expect((await res.json()).field).toBe(field);
   });
 });

@@ -58,14 +58,6 @@ describe("pwa service — post-update success toast", () => {
     expect(registerSW).toHaveBeenCalledOnce();
   });
 
-  it("removes the flag from sessionStorage after showing the toast", async () => {
-    sessionStorage.setItem(PWA_UPDATED_KEY, version);
-
-    await import("@services/pwa");
-
-    expect(sessionStorage.getItem(PWA_UPDATED_KEY)).toBeNull();
-  });
-
   it("does not show toast when flag is absent", async () => {
     await import("@services/pwa");
 

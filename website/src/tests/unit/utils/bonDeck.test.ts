@@ -54,14 +54,7 @@ describe("dealBatch", () => {
 });
 
 describe("toPublic", () => {
-  it("exposes only the position as id and the word", () => {
-    const card = pool.real[0]!;
-    expect(toPublic(card, 7)).toEqual({ id: "7", word: card.word });
-  });
-});
-
-describe("toPublic with solution fields", () => {
-  it("still gives only id and word", () => {
+  it("exposes only the position as id and the word, no solution fields", () => {
     const card = {
       ...pool.real[0],
       answer: true,

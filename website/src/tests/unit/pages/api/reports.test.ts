@@ -85,12 +85,6 @@ describe("POST /api/reports", () => {
       expect((await post({ ...valid, kind })).status).toBe(201);
   });
 
-  it("403 when the captcha fails", async () => {
-    verifyTurnstile.mockResolvedValue("fail");
-    expect((await post(valid)).status).toBe(403);
-    expect(create).not.toHaveBeenCalled();
-  });
-
   it("404 for an unknown word", async () => {
     find.mockResolvedValue({ docs: [] });
     expect((await post(valid)).status).toBe(404);

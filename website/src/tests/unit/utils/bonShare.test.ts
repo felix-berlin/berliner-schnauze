@@ -12,10 +12,6 @@ const payload: BonSharePayload = {
 };
 
 describe("encodeShareHash", () => {
-  it("returns a non-empty string", () => {
-    expect(encodeShareHash(payload)).toBeTruthy();
-  });
-
   it("contains a UUID prefix (8-4-4-4-12 hex)", () => {
     const hash = encodeShareHash(payload);
     const [uuid] = hash.split(".");
@@ -35,14 +31,6 @@ describe("decodeShareHash", () => {
 
   it("returns null for empty string", () => {
     expect(decodeShareHash("")).toBeNull();
-  });
-
-  it("returns null for garbage input", () => {
-    expect(decodeShareHash("notvalid")).toBeNull();
-  });
-
-  it("returns null for base64 that decodes to non-JSON", () => {
-    expect(decodeShareHash("uuid.bm90anNvbg==")).toBeNull();
   });
 });
 

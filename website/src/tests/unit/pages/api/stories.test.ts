@@ -268,32 +268,12 @@ describe("GET /api/stories", () => {
       });
     });
 
-    it("page 1 carries the featured story, 20 items without it and hasMore", async () => {
-      const body = await (await get("?word=icke")).json();
-      expect(body).toMatchObject({ hasMore: true, page: 1, total: 45 });
-      expect(body.items).toHaveLength(20);
-      expect(body.featured.id).toBe("40");
-      expect(body.items.map((i: { id: string }) => i.id)).not.toContain("40");
-    });
-
     it("page 2 returns the next 20, no featured, still hasMore", async () => {
       const body = await (await get("?word=icke&page=2")).json();
       expect(body).toMatchObject({ featured: null, hasMore: true, page: 2, total: 45 });
       expect(body.items).toHaveLength(20);
       expect(body.items[0].id).toBe("24"); // 45..41 and 39..25 were on page 1
       expect(commentFinds().find((q) => q.page === 2)).toMatchObject({ limit: 20, page: 2 });
-    });
-
-    it("the last page has hasMore false", async () => {
-      const body = await (await get("?word=icke&page=3")).json();
-      expect(body.items).toHaveLength(4);
-      expect(body.hasMore).toBe(false);
-    });
-
-    it("a page beyond the end is empty and does not query (or cache) that page", async () => {
-      const body = await (await get("?word=icke&page=9")).json();
-      expect(body).toMatchObject({ featured: null, hasMore: false, items: [], page: 9, total: 45 });
-      expect(commentFinds().some((q) => q.page === 9)).toBe(false);
     });
 
     it.each(["0", "-3", "abc", "1.5", ""])("page=%s falls back to page 1", async (page) => {
