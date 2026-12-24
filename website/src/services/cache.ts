@@ -4,7 +4,6 @@ if (NO_CACHE && process.env.NODE_ENV === "production") {
   console.warn("[cache] NO_TTL_CACHE=1 in production: every request hits the CMS and the database");
 }
 
-// shortcut: instances created per day (services/payload/home.ts) stay registered until restart; upgrade only if that ever grows.
 const resets = new Set<() => void>();
 
 /** Drops every value held by `ttl`/`ttlBy` in this process; the next call of each loads fresh and waits for it. */

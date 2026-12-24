@@ -147,7 +147,11 @@ vi.mock("@services/bonRanking.ts", async (importOriginal) => {
 });
 vi.mock("@services/bonPool.ts", () => ({ loadPool: pool.loadPool }));
 // The ranking's 60 s cache would carry rows from one test into the next.
-vi.mock("@services/cache.ts", () => ({ ttl: (_ms: number, load: () => unknown) => load }));
+vi.mock("@services/cache.ts", () => ({
+  ttl: (_ms: number, load: () => unknown) => load,
+  ttlBy: (_ms: number, _max: number, load: (key: unknown) => unknown) =>
+    Object.assign((key: unknown) => load(key), { forget: () => {} }),
+}));
 
 import type { DealtCard } from "@utils/bonDeck.ts";
 import type { APIContext } from "astro";
