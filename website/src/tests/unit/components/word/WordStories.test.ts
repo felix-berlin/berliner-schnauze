@@ -106,7 +106,7 @@ describe("WordStories list", () => {
   });
 
   it("shows two stories and expands in place, loading page 2 without repeating the featured story", async () => {
-    route = routed((url) => {
+    route = routed(() => {
       return { body: { hasMore: false, items: [story(50), story(51), story(99)], page: 2 } };
     });
     const w = await mountIt({ featured: story(99), items: items(20), total: 24 });
@@ -167,7 +167,7 @@ describe("WordStories list", () => {
 
   it("keeps the button for a retry when a further page fails, and loads it on the second try", async () => {
     let fail = true;
-    route = routed((url) => {
+    route = routed(() => {
       return fail ? { ok: false } : { body: { hasMore: false, items: [story(50)], page: 2 } };
     });
     const w = await mountIt({ items: items(20), total: 21 });
@@ -762,7 +762,7 @@ describe("WordStories hash link (v23 SPEC §F)", () => {
 
   it("does not call the story gone when a page fails on the way to it", async () => {
     history.replaceState(null, "", "#story-45");
-    route = routed((url) => {
+    route = routed(() => {
       return { body: {}, ok: false, status: 502 };
     });
     const w = await mountIt({ items: items(20, 1), total: 45 });

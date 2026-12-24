@@ -67,7 +67,7 @@ describe("ToastNotifyContainer.vue: live regions (SPEC F)", () => {
 
   it("opens its popover on mount and never takes the focus", async () => {
     const before = document.activeElement;
-    const wrapper = await mountStack();
+    await mountStack();
     expect(HTMLElement.prototype.showPopover).toHaveBeenCalledOnce();
     add("Hinweis");
     await nextTick();
@@ -151,7 +151,7 @@ describe("ToastNotifyContainer.vue: stack (SPEC D)", () => {
 
   it("drops a success toast pushed behind '+ n' (it would never time out there)", async () => {
     wide.value = false;
-    const wrapper = await mountStack();
+    await mountStack();
     add("Erledigt", { status: "success" });
     add("Hinweis");
     await nextTick();
@@ -246,7 +246,7 @@ describe("ToastNotifyContainer.vue: robustness", () => {
       throw new Error("not supported");
     });
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const wrapper = await mountStack();
+    await mountStack();
     expect(error).toHaveBeenCalledWith(
       "[ToastNotifyContainer] showPopover() failed:",
       expect.any(Error),
