@@ -100,8 +100,6 @@ through the public properties, set on its own element (they inherit):
 | `--accordion-label-display`                | `block` (`flex` to lay out label and `extra` side by side)                    |
 | `--accordion-extra-margin-inline-start`    | `var(--space-2)` (`auto` moves it to the end of a flex label)                 |
 | `--accordion-icon-display`                 | `flex` (`none` for no icon)                                                   |
-| `--accordion-icon-align-self`              | `auto`                                                                        |
-| `--accordion-icon-padding`                 | `0`                                                                           |
 | `--accordion-icon-color`                   | `inherit`                                                                     |
 | `--accordion-icon-open-rotate`             | `180deg`                                                                      |
 | `--accordion-content-duration`             | `var(--duration-base)` (open and close animation)                             |
@@ -109,8 +107,6 @@ through the public properties, set on its own element (they inherit):
 | `--accordion-content-padding-block-end`    | `var(--space-3)`                                                              |
 | `--accordion-content-padding-inline-start` | `0`                                                                           |
 | `--accordion-content-padding-inline-end`   | `0`                                                                           |
-| `--accordion-content-font-size`            | `inherit`                                                                     |
-| `--accordion-content-line-height`          | `inherit`                                                                     |
 | `--accordion-content-text-wrap`            | `wrap`                                                                        |
 
 **Scope boundary:** an element with a `c-` class between `BaseAccordion` and its parts ends the

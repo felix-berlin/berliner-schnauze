@@ -4,10 +4,8 @@
 // Text link (v18 handoff SPEC): link look on <a> or <button>, 44px hit area.
 // Variant inline (data-variant="inline"): in running text, no hit-area padding, inherits size
 // and colour. Variant tap (data-variant="inline tap"): that look as a 44px inline-flex row (link
-// lists). Variant hit-area: a 44px target around a small link without changing the layout (flex
-// rows, where the inline-link exception of WCAG 2.5.8 does not apply).
-// Public (the old :where() let parents override these): --textlink-gap, --textlink-mark-color (an
-// aria-hidden mark inside the link, e.g. an arrow), --textlink-display, --textlink-min-block-size, --textlink-padding-inline, --textlink-font-size, --textlink-font-weight, --textlink-color, --textlink-padding-start, --textlink-place-self
+// lists).
+// Public (the old :where() let parents override these): --textlink-gap, --textlink-display, --textlink-min-block-size, --textlink-padding-inline, --textlink-font-size, --textlink-font-weight, --textlink-color, --textlink-place-self
 // (a stretching flex/grid parent keeps the link at its own width with start), --textlink-decoration-style (dashed),
 // --textlink-decoration-color, --textlink-decoration-thickness, --textlink-underline-offset (analysis rows: solid orange line).
 @include mx.component("textlink") {
@@ -19,7 +17,7 @@
     align-items: center;
     min-block-size: var(--textlink-min-block-size, var(--size-tap-target));
     padding-block: 0;
-    padding-inline: var(--textlink-padding-start, var(--textlink-padding-inline, var(--space-1)))
+    padding-inline: var(--textlink-padding-inline, var(--space-1))
       var(--textlink-padding-inline, var(--space-1));
     border: 0;
     background: none;
@@ -54,39 +52,18 @@
     }
   }
 
-  [aria-hidden="true"] {
-    color: var(--textlink-mark-color, inherit);
-  }
-
   :scope[data-variant~="inline"] {
     --_color: currentcolor;
 
     display: var(--textlink-display, inline);
     min-block-size: var(--textlink-min-block-size, 0);
-    padding-inline: var(--textlink-padding-start, var(--textlink-padding-inline, 0))
-      var(--textlink-padding-inline, 0);
+    padding-inline: var(--textlink-padding-inline, 0) var(--textlink-padding-inline, 0);
     font-size: var(--textlink-font-size, inherit);
   }
 
   :scope[data-variant~="tap"] {
     display: var(--textlink-display, inline-flex);
     min-block-size: var(--textlink-min-block-size, var(--size-tap-target));
-  }
-
-  :scope[data-variant~="hit-area"] {
-    --_middle: 50%; // centres the target on the link
-
-    position: relative;
-
-    &::after {
-      content: "";
-      position: absolute;
-      inset-block-start: var(--_middle);
-      inset-inline-start: 0;
-      block-size: var(--size-tap-target);
-      inline-size: max(100%, var(--size-tap-target));
-      translate: 0 -50%;
-    }
   }
 
   // „Berliner oder nich?“ (docs/design/bon-v2): solid card line under an ink link.

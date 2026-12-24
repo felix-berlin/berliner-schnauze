@@ -6,7 +6,6 @@
 // Variants (space-separated): pill = SPEC §4.3 "Reaktion" (word page: thumbs, Teilen, the ⋮ button, story votes),
 // 36px look on the desktop (--word-control-block, set by the page shell) and 44px elsewhere, the hit band always
 // reaches 44px; vote (with pill) = the 13px story vote, a pill only once pressed.
-// Public: --reaction-padding-inline, --reaction-disabled-cursor.
 @include mx.component("reaction") {
   :scope {
     display: inline-flex;
@@ -14,7 +13,7 @@
     gap: var(--space-1);
     min-inline-size: var(--size-tap-target);
     min-block-size: var(--size-tap-target);
-    padding: 0 var(--reaction-padding-inline, var(--space-2));
+    padding: 0 var(--space-2);
     border: 1px dashed transparent;
     border-radius: var(--radius-sm);
     background: transparent;
@@ -41,7 +40,7 @@
 
     &[aria-disabled="true"] {
       opacity: 0.55;
-      cursor: var(--reaction-disabled-cursor, not-allowed);
+      cursor: not-allowed;
     }
   }
 

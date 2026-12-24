@@ -7,16 +7,7 @@
   }
 
   .fade-enter-from,
-  .fade-leave-to,
-  .fade-fast-enter-from,
-  .fade-fast-leave-to {
+  .fade-leave-to {
     opacity: 0;
-  }
-
-  .fade-fast-enter-active,
-  .fade-fast-leave-active {
-    --_fade-duration: 0.2s; // no token between --duration-fast and --duration-base
-
-    transition: opacity var(--_fade-duration) ease-in;
   }
 }

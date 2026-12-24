@@ -3,7 +3,7 @@
 
 // Skeleton (v18 handoff SPEC §9): shown by WordPageLoading after 300 ms, never for cached pages.
 // Shimmer moves background-position (keyframes c-shimmer in utilities/_animations.scss); with reduced
-// motion the bars stand still. Variants: line, title, badge (a hero badge), audio (an audio row).
+// motion the bars stand still. Variant: title.
 @include mx.component("skeleton") {
   :scope {
     --_shine: var(--color-surface-tint-warm); // colour inventory R42, merged into R41
@@ -24,25 +24,8 @@
     }
   }
 
-  :scope[data-variant~="line"] {
-    --_line: 0.9em; // em: one text line of the surrounding font
-    --_line-gap: 0.35em; // em: half the leading of that line
-
-    block-size: var(--_line);
-    margin-block: var(--_line-gap);
-  }
-
   :scope[data-variant~="title"] {
     block-size: 2.25rem;
     inline-size: 60%;
-  }
-
-  :scope[data-variant~="badge"] {
-    block-size: 1.5rem;
-    inline-size: 5rem;
-  }
-
-  :scope[data-variant~="audio"] {
-    block-size: var(--size-tap-target);
   }
 }

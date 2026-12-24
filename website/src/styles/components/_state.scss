@@ -3,7 +3,6 @@
 // Page states (v18 handoff SPEC §8/§9). Stripe + icon carry the colour, text never does.
 // Variants: offline, error, success, done. Part .body: bold line over the text; inside it .detail
 // (a muted extra line, e.g. the server's reason) and .actions (a row of buttons).
-// Public: --state-actions-margin-block-start.
 @include mx.component("state") {
   :scope {
     --_stripe: var(--color-text-muted);
@@ -37,10 +36,8 @@
 
   :scope:is([data-variant~="success"], [data-variant~="done"]) {
     --_stripe: var(--color-status-success);
-  }
 
-  // Mock .w18__thx / .w18__gone (poll): one flowing line, the thanks on a green wash, the deletion note without stripe.
-  :scope:is([data-variant~="success"], [data-variant~="done"]) {
+    // One flowing line, the thanks on a green wash, the deletion note without stripe (mock .w18__thx / .w18__gone).
     line-height: var(--font-leading-normal);
 
     .body {
@@ -87,6 +84,6 @@
     flex-wrap: wrap;
     gap: var(--space-2);
     align-items: center;
-    margin-block-start: var(--state-actions-margin-block-start, var(--space-1));
+    margin-block-start: var(--space-1);
   }
 }

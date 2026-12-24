@@ -5,7 +5,7 @@
 // aligned to the trigger's start and flipped where it does not fit; position-anchor is set inline per instance.
 // The card holds only what the consumer renders into it (data-slot). Without Anchor Positioning it sits centred in
 // the viewport, like the dropdown and the tooltip.
-// Public: --hovercard-bg, --hovercard-width, --hovercard-padding, --hovercard-offset (gap to the trigger).
+// Public: --hovercard-bg, --hovercard-padding, --hovercard-offset (gap to the trigger).
 @include mx.component("hovercard") {
   :scope {
     --_offset: var(--hovercard-offset, var(--space-2));
@@ -26,7 +26,7 @@
       flip-inline,
       flip-block flip-inline;
     margin-block-start: var(--_offset);
-    inline-size: var(--hovercard-width, var(--_width));
+    inline-size: var(--_width);
     max-inline-size: calc(100vw - 2 * var(--space-4));
     padding: var(--hovercard-padding, var(--space-4));
     border-radius: var(--radius-sm);

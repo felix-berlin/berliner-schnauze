@@ -8,16 +8,13 @@
 // no background, a hit band reaches 44px.
 // Variant chip (SPEC §4.3 "Chip (Auswahl)"): 36px pill on the card surface with a 44px hit band; pressed = ink rim and
 // text in the card colour on an ink ground (mock + state boards; not the orange fill).
-// Variant segment: one chip of a small connected control (36px look, 44px hit band; neighbours
-// overlap by their border).
-// Public (a parent's layout knobs, the old :where() let parents override these): --choice-display,
-// --choice-justify, --choice-min-block-size, --choice-padding-block, --choice-padding-inline,
+// Public (a parent's layout knobs, the old :where() let parents override these): --choice-justify, --choice-min-block-size, --choice-padding-block, --choice-padding-inline,
 // --choice-font-size, --choice-background (chip), --choice-text-align (wrapping labels).
 @include mx.component("choice") {
   :scope {
     --_text-gap: 0.125rem; // between 0 and space-1, no step within 0.1rem
 
-    display: var(--choice-display, inline-flex);
+    display: inline-flex;
     align-items: center;
     justify-content: var(--choice-justify, normal);
     text-align: var(--choice-text-align, center);
@@ -243,29 +240,6 @@
       border-color: var(--color-text-strong);
       background: var(--color-text-strong);
       color: var(--color-surface-sheet);
-    }
-  }
-
-  :scope[data-variant~="segment"] {
-    --_border: 1px;
-    --_reach: calc(var(--space-1) + var(--_border));
-
-    position: relative;
-    min-block-size: var(--choice-min-block-size, 2.25rem); // one-off: mock 36px
-    padding-inline: var(--choice-padding-inline, var(--space-2));
-    font-size: var(--choice-font-size, var(--font-size-xs));
-
-    &:not(:first-child) {
-      margin-inline-start: calc(-1 * var(--_border));
-    }
-
-    // Looks 36px, hits 44px: the invisible band reaches 4px beyond the border box above and below
-    // (36 + 2 x 4 = 44; positioned from the padding box, hence the extra border width).
-    @include mx.hit-band("block");
-
-    // The ring sits 2px outside the chip; a later neighbour (positioned) must not paint over it.
-    &:focus-visible {
-      z-index: var(--z-raised);
     }
   }
 
