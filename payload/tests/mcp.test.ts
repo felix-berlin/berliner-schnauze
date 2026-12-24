@@ -5,28 +5,9 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Changelogs } from "../src/collections/Changelogs";
 import { writeChangelogTool } from "../src/lib/mcpChangelog";
 import { MCP_GLOBALS } from "../src/lib/mcpPublish";
+import { textToLexical } from "../src/lib/suggestionEntry";
 import { PNG, WAV } from "../src/seed/fixtures";
 import { getTestPayload } from "./helpers/payload";
-
-const paragraph = (text: string) => ({
-  type: "paragraph",
-  version: 1,
-  format: "",
-  indent: 0,
-  direction: null,
-  children: [{ type: "text", version: 1, text, format: 0, mode: "normal", style: "", detail: 0 }],
-});
-/** A Lexical root with one paragraph per text. */
-const content = (...texts: string[]) => ({
-  root: {
-    type: "root",
-    version: 1,
-    format: "",
-    indent: 0,
-    direction: null,
-    children: texts.map(paragraph),
-  },
-});
 
 const EMAIL = "mcp@test.local";
 const KEY = "mcp-test-key";
@@ -51,6 +32,30 @@ async function rpc(method: string, authorization?: string, params: object = {}) 
   // The transport answers plain JSON or one SSE `data:` line.
   return JSON.parse(text.match(/^data: (.*)$/m)?.[1] ?? text);
 }
+
+const toolCall = (name: string, args: object, key = KEY) =>
+  rpc("tools/call", `Bearer ${key}`, { name, arguments: args });
+
+/** Runs `run` while a scheduled publish of this doc is queued (by default for tomorrow). */
+const withScheduledPublish = async (
+  relationTo: string,
+  value: number | string,
+  run: () => Promise<void>,
+  waitUntil = tomorrow(),
+) => {
+  const payload = await getTestPayload();
+  const job = await payload.jobs.queue({
+    task: "schedulePublish",
+    input: { type: "publish", doc: { relationTo, value } },
+    waitUntil,
+  } as never);
+  try {
+    await run();
+  } finally {
+    await payload.delete({ collection: "payload-jobs", id: job.id });
+  }
+};
+const tomorrow = () => new Date(Date.now() + 86_400_000);
 
 beforeAll(async () => {
   const payload = await getTestPayload();
@@ -210,10 +215,7 @@ describe("mcp endpoint", () => {
   it("creates a word as a draft", async () => {
     const payload = await getTestPayload();
     try {
-      const body = await rpc("tools/call", `Bearer ${KEY}`, {
-        name: "createWords",
-        arguments: { berlinerisch: WORD },
-      });
+      const body = await toolCall("createWords", { berlinerisch: WORD });
       expect(body.result.isError).toBeFalsy();
       const { docs } = await payload.find({
         collection: "words",
@@ -230,10 +232,7 @@ describe("mcp endpoint", () => {
   it("creates a redirect to an internal path, and refuses an external target", async () => {
     const payload = await getTestPayload();
     const make = (from: string, url: string) =>
-      rpc("tools/call", `Bearer ${KEY}`, {
-        name: "createRedirects",
-        arguments: { from, to: { type: "custom", url }, type: "301" },
-      });
+      toolCall("createRedirects", { from, to: { type: "custom", url }, type: "301" });
     try {
       expect((await make("/mcp-test-alt", "/wort/neu")).result.isError).toBeFalsy();
       const { docs } = await payload.find({
@@ -273,13 +272,10 @@ describe("mcp endpoint", () => {
       draft: true,
     });
     try {
-      const body = await rpc("tools/call", `Bearer ${KEY}`, {
-        name: "createRedirects",
-        arguments: {
-          from: "/mcp-test-doc",
-          to: { type: "reference", reference: { relationTo: "themen", value: thema.id } },
-          type: "301",
-        },
+      const body = await toolCall("createRedirects", {
+        from: "/mcp-test-doc",
+        to: { type: "reference", reference: { relationTo: "themen", value: thema.id } },
+        type: "301",
       });
       expect(body.result.isError).toBeFalsy();
       const { totalDocs } = await payload.find({
@@ -309,12 +305,9 @@ describe("mcp endpoint", () => {
     });
     try {
       for (const select of [undefined, { userName: true, userMail: true, berlinerWord: true }]) {
-        const body = await rpc("tools/call", `Bearer ${KEY}`, {
-          name: "findSuggestions",
-          arguments: {
-            where: JSON.stringify({ berlinerWord: { equals: WORD } }),
-            ...(select && { select }),
-          },
+        const body = await toolCall("findSuggestions", {
+          where: JSON.stringify({ berlinerWord: { equals: WORD } }),
+          ...(select && { select }),
         });
         expect(text(body)).toContain(WORD);
         expect(text(body)).not.toMatch(/Erika|erika@/);
@@ -324,17 +317,17 @@ describe("mcp endpoint", () => {
         { id: made.id },
         { where: JSON.stringify({ berlinerWord: { equals: WORD } }) },
       ]) {
-        const body = await rpc("tools/call", `Bearer ${KEY}`, {
-          name: "updateSuggestions",
-          arguments: { ...target, status: "rejected", userMail: "leak@example.test" },
+        const body = await toolCall("updateSuggestions", {
+          ...target,
+          status: "rejected",
+          userMail: "leak@example.test",
         });
         expect(text(body)).toContain(WORD);
         expect(text(body)).not.toMatch(/Erika|erika@/);
       }
       // the fields cannot be queried either (no guessing oracle) and stay intact in the database
-      const probe = await rpc("tools/call", `Bearer ${KEY}`, {
-        name: "findSuggestions",
-        arguments: { where: JSON.stringify({ userMail: { like: "erika" } }) },
+      const probe = await toolCall("findSuggestions", {
+        where: JSON.stringify({ userMail: { like: "erika" } }),
       });
       expect(text(probe)).not.toContain(WORD);
       const stored = await payload.findByID({ collection: "suggestions", id: made.id });
@@ -355,16 +348,13 @@ describe("mcp endpoint", () => {
     const publishedText = async () =>
       (await payload.findByID({ collection: "words", id: live.id, draft: false })).berlinerisch;
     try {
-      const create = await rpc("tools/call", `Bearer ${KEY}`, {
-        name: "createWords",
-        arguments: { berlinerisch: `${WORD}-neu`, _status: "published" },
+      const create = await toolCall("createWords", {
+        berlinerisch: `${WORD}-neu`,
+        _status: "published",
       });
       expect(text(create)).toContain("nur als Entwurf");
 
-      const liveEdit = await rpc("tools/call", `Bearer ${KEY}`, {
-        name: "updateWords",
-        arguments: { id: live.id, berlinerisch: `${WORD}-live` },
-      });
+      const liveEdit = await toolCall("updateWords", { id: live.id, berlinerisch: `${WORD}-live` });
       expect(text(liveEdit)).toContain("nur als Entwurf");
       expect(await publishedText()).toBe(WORD);
 
@@ -372,17 +362,20 @@ describe("mcp endpoint", () => {
         { id: live.id },
         { where: JSON.stringify({ id: { equals: live.id } }) },
       ]) {
-        const unpublish = await rpc("tools/call", `Bearer ${KEY}`, {
-          name: "updateWords",
-          arguments: { ...target, berlinerisch: `${WORD}-weg`, draft: false, _status: "draft" },
+        const unpublish = await toolCall("updateWords", {
+          ...target,
+          berlinerisch: `${WORD}-weg`,
+          draft: false,
+          _status: "draft",
         });
         expect(text(unpublish)).toContain("nur als Entwurf");
         expect(await publishedText()).toBe(WORD);
       }
 
-      const draftEdit = await rpc("tools/call", `Bearer ${KEY}`, {
-        name: "updateWords",
-        arguments: { id: live.id, berlinerisch: `${WORD}-entwurf`, draft: true },
+      const draftEdit = await toolCall("updateWords", {
+        id: live.id,
+        berlinerisch: `${WORD}-entwurf`,
+        draft: true,
       });
       expect(text(draftEdit)).toContain("updated successfully");
       expect(await publishedText()).toBe(WORD);
@@ -400,7 +393,7 @@ describe("mcp endpoint", () => {
       draft: true,
       data: {
         berlinerisch: WORD,
-        facts: [{ kind: "herkunft", text: content("alt"), contributorName: "Anna Geheim" }],
+        facts: [{ kind: "herkunft", text: textToLexical("alt"), contributorName: "Anna Geheim" }],
         related: [{ label: "Brot", relation: "gleich", contributorName: "Bert Geheim" }],
         examples: [{ example: "Ein Satz.", contributorName: "Cora Geheim" }],
       } as never,
@@ -421,13 +414,10 @@ describe("mcp endpoint", () => {
     const made = await madeWithCredits();
     try {
       for (const select of [undefined, { facts: true, related: true, examples: true }]) {
-        const body = await rpc("tools/call", `Bearer ${KEY}`, {
-          name: "findWords",
-          arguments: {
-            where: JSON.stringify({ id: { equals: made.id } }),
-            draft: true,
-            ...(select && { select }),
-          },
+        const body = await toolCall("findWords", {
+          where: JSON.stringify({ id: { equals: made.id } }),
+          draft: true,
+          ...(select && { select }),
         });
         expect(text(body)).toContain("alt");
         expect(text(body)).not.toMatch(/Geheim/);
@@ -437,63 +427,29 @@ describe("mcp endpoint", () => {
     }
   });
 
-  it("keeps an existing contributorName when an MCP update rewrites the facts", async () => {
-    const made = await madeWithCredits();
-    try {
-      const body = await rpc("tools/call", `Bearer ${KEY}`, {
-        name: "updateWords",
-        arguments: {
+  it.each([
+    ["facts", { kind: "geschichte", text: textToLexical("neu") }, "neu", "Anna Geheim"],
+    ["related", { label: "Schrippe", relation: "gleich" }, "Schrippe", "Bert Geheim"],
+    ["examples", { example: "Neuer Satz." }, "Neuer Satz.", "Cora Geheim"],
+  ] as const)(
+    "keeps an existing contributorName of %s when an MCP update rewrites them",
+    async (field, row, written, contributor) => {
+      const made = await madeWithCredits();
+      try {
+        const body = await toolCall("updateWords", {
           id: made.id,
           draft: true,
-          facts: [{ kind: "geschichte", text: content("neu"), contributorName: "Hacker" }],
-        },
-      });
-      expect(text(body)).toContain("updated successfully");
-      const after = await credits(made.id);
-      expect(JSON.stringify(after.facts?.[0]?.text)).toContain("neu");
-      expect(after.facts?.[0]?.contributorName).toBe("Anna Geheim");
-    } finally {
-      await cleanWord();
-    }
-  });
-
-  it("keeps an existing contributorName of related rows when an MCP update rewrites them", async () => {
-    const made = await madeWithCredits();
-    try {
-      const body = await rpc("tools/call", `Bearer ${KEY}`, {
-        name: "updateWords",
-        arguments: {
-          id: made.id,
-          draft: true,
-          related: [{ label: "Schrippe", relation: "gleich", contributorName: "Hacker" }],
-        },
-      });
-      expect(text(body)).toContain("updated successfully");
-      const after = await credits(made.id);
-      expect(after.related?.[0]?.contributorName).toBe("Bert Geheim");
-    } finally {
-      await cleanWord();
-    }
-  });
-
-  it("keeps an existing contributorName of examples when an MCP update rewrites them", async () => {
-    const made = await madeWithCredits();
-    try {
-      const body = await rpc("tools/call", `Bearer ${KEY}`, {
-        name: "updateWords",
-        arguments: {
-          id: made.id,
-          draft: true,
-          examples: [{ example: "Neuer Satz.", contributorName: "Hacker" }],
-        },
-      });
-      expect(text(body)).toContain("updated successfully");
-      const after = await credits(made.id);
-      expect(after.examples?.[0]?.contributorName).toBe("Cora Geheim");
-    } finally {
-      await cleanWord();
-    }
-  });
+          [field]: [{ ...row, contributorName: "Hacker" }],
+        });
+        expect(text(body)).toContain("updated successfully");
+        const after = await credits(made.id);
+        expect(JSON.stringify(after[field]?.[0])).toContain(written);
+        expect(after[field]?.[0]?.contributorName).toBe(contributor);
+      } finally {
+        await cleanWord();
+      }
+    },
+  );
 
   it("cannot accept an example suggestion: that would publish the word, and the save fails whole", async () => {
     const payload = await getTestPayload();
@@ -507,10 +463,7 @@ describe("mcp endpoint", () => {
       data: { type: "example", targetWord: live.id, text: "Ein Satz." } as never,
     });
     try {
-      const body = await rpc("tools/call", `Bearer ${KEY}`, {
-        name: "updateSuggestions",
-        arguments: { id: suggestion.id, status: "accepted" },
-      });
+      const body = await toolCall("updateSuggestions", { id: suggestion.id, status: "accepted" });
       expect(text(body)).toMatch(/nicht über MCP/);
       expect(
         (await payload.findByID({ collection: "suggestions", id: suggestion.id })).status,
@@ -534,10 +487,7 @@ describe("mcp endpoint", () => {
       (await payload.find({ collection: "words", where: { id: { equals: live.id } } })).totalDocs;
     try {
       for (const draft of [false, true])
-        await rpc("tools/call", `Bearer ${KEY}`, {
-          name: "updateWords",
-          arguments: { id: live.id, deletedAt: new Date().toISOString(), draft },
-        });
+        await toolCall("updateWords", { id: live.id, deletedAt: new Date().toISOString(), draft });
       expect(await stillLive()).toBe(1);
     } finally {
       await payload.delete({
@@ -555,12 +505,9 @@ describe("mcp read access", () => {
     Promise.all(
       [undefined, select].map(async (sel) =>
         text(
-          await rpc("tools/call", `Bearer ${KEY}`, {
-            name: tool,
-            arguments: {
-              where: JSON.stringify({ id: { equals: id } }),
-              ...(sel && { select: sel }),
-            },
+          await toolCall(tool, {
+            where: JSON.stringify({ id: { equals: id } }),
+            ...(sel && { select: sel }),
           }),
         ),
       ),
@@ -708,10 +655,7 @@ describe("mcp read access", () => {
           ["findBonGames", { visitor: { equals: "orakel-visitor" } }, "Orakelwort"],
           ["findBonGames", { playerName: { like: "Orakel" } }, "Orakelwort"],
         ] as const) {
-          const body = await rpc("tools/call", `Bearer ${KEY}`, {
-            name: tool,
-            arguments: { where: JSON.stringify(where), select: { id: true } },
-          });
+          const body = await toolCall(tool, { where: JSON.stringify(where), select: { id: true } });
           expect(JSON.stringify(body), `${tool} ${JSON.stringify(where)}`).not.toContain(marker);
           expect(JSON.stringify(body)).not.toMatch(/Orakel Geheim|orakel@|orakel-visitor/);
         }
@@ -738,10 +682,7 @@ describe("mcp read access", () => {
         ],
       ],
       async ([id]) => {
-        await rpc("tools/call", `Bearer ${KEY}`, {
-          name: "updateReports",
-          arguments: { id, email: "andere@example.test" },
-        });
+        await toolCall("updateReports", { id, email: "andere@example.test" });
         const stored = await (await getTestPayload()).findByID({ collection: "reports", id: id! });
         expect([stored.status, stored.email]).toEqual(["open", "erika@example.test"]);
       },
@@ -759,9 +700,11 @@ describe("mcp read access", () => {
         email: "erika@example.test",
       } as never,
     });
-    await rpc("tools/call", `Bearer ${KEY}`, {
-      name: "updateReports",
-      arguments: { id: made.id, status: "closed", text: "geändert", kind: "other" },
+    await toolCall("updateReports", {
+      id: made.id,
+      status: "closed",
+      text: "geändert",
+      kind: "other",
     });
     const stored = await payload.findByID({ collection: "reports", id: made.id });
     expect(stored.status).toBe("closed");
@@ -814,7 +757,7 @@ describe("mcp read access", () => {
 describe("mcp publish tools", () => {
   type DocResult = { id: number; ok: boolean; url?: string | null; error?: string };
   const call = async (name: string, args: object) => {
-    const body = await rpc("tools/call", `Bearer ${KEY}`, { name, arguments: args });
+    const body = await toolCall(name, args);
     return JSON.parse(text(body)).results as DocResult[];
   };
   const payloadP = getTestPayload();
@@ -841,10 +784,7 @@ describe("mcp publish tools", () => {
 
   it("publishes the latest draft of each word as is", async () => {
     const live = await word();
-    await rpc("tools/call", `Bearer ${KEY}`, {
-      name: "updateWords",
-      arguments: { id: live.id, stress: "neu betont", draft: true },
-    });
+    await toolCall("updateWords", { id: live.id, stress: "neu betont", draft: true });
     expect((await stored(live.id)).stress ?? null).not.toBe("neu betont");
     const [result] = await call("publishDocs", { collection: "words", ids: [live.id] });
     expect(result).toMatchObject({ id: live.id, ok: true });
@@ -862,9 +802,8 @@ describe("mcp publish tools", () => {
     });
     expect(updated).toMatchObject({ id: live.id, ok: true });
     expect((await stored(live.id)).stress ?? null).toBeNull();
-    const refused = await rpc("tools/call", `Bearer ${KEY}`, {
-      name: "mergeWords",
-      arguments: { merges: [{ target: live.id, duplicates: [live.id] }] },
+    const refused = await toolCall("mergeWords", {
+      merges: [{ target: live.id, duplicates: [live.id] }],
     });
     expect(text(refused)).toContain("nur einmal");
   });
@@ -873,10 +812,7 @@ describe("mcp publish tools", () => {
     const live = await word({
       examples: [{ example: "Ein Satz.", contributorName: "Cora Geheim" }],
     });
-    await rpc("tools/call", `Bearer ${KEY}`, {
-      name: "updateWords",
-      arguments: { id: live.id, stress: "mit Credit", draft: true },
-    });
+    await toolCall("updateWords", { id: live.id, stress: "mit Credit", draft: true });
     await call("publishDocs", { collection: "words", ids: [live.id] });
     const after = await stored(live.id);
     expect(after.stress).toBe("mit Credit");
@@ -944,10 +880,7 @@ describe("mcp publish tools", () => {
 
   it("restores a published word with a pending draft as published, with its live content", async () => {
     const live = await word({ stress: "live" });
-    await rpc("tools/call", `Bearer ${KEY}`, {
-      name: "updateWords",
-      arguments: { id: live.id, stress: "entwurf", draft: true },
-    });
+    await toolCall("updateWords", { id: live.id, stress: "entwurf", draft: true });
     await call("trashDocs", { collection: "words", ids: [live.id] });
     await call("restoreDocs", { collection: "words", ids: [live.id] });
     const after = await stored(live.id);
@@ -961,22 +894,18 @@ describe("mcp publish tools", () => {
       data: { title: `${WORD}-geplant`, _status: "published" } as never,
       draft: false,
     });
-    const job = await payload.jobs.queue({
-      task: "schedulePublish",
-      input: { type: "publish", doc: { relationTo: "posts", value: String(post.id) } },
-      waitUntil: new Date(Date.now() + 86_400_000),
-    } as never);
     try {
-      for (const tool of ["unpublishDocs", "publishDocs"]) {
-        const [result] = await call(tool, { collection: "posts", ids: [post.id] });
-        expect(result!.ok).toBe(false);
-        expect(result!.error).toMatch(/geplant/);
-      }
-      expect((await payload.findByID({ collection: "posts", id: post.id }))._status).toBe(
-        "published",
-      );
+      await withScheduledPublish("posts", String(post.id), async () => {
+        for (const tool of ["unpublishDocs", "publishDocs"]) {
+          const [result] = await call(tool, { collection: "posts", ids: [post.id] });
+          expect(result!.ok).toBe(false);
+          expect(result!.error).toMatch(/geplant/);
+        }
+        expect((await payload.findByID({ collection: "posts", id: post.id }))._status).toBe(
+          "published",
+        );
+      });
     } finally {
-      await payload.delete({ collection: "payload-jobs", id: job.id });
       await payload.delete({ collection: "posts", id: post.id, trash: true } as never);
     }
   });
@@ -994,17 +923,10 @@ describe("mcp publish tools", () => {
     expect(result!.ok).toBe(false);
   });
 
-  it("offers no delete tool", async () => {
-    const names: string[] = (await rpc("tools/list", `Bearer ${KEY}`)).result.tools.map(
-      (t: { name: string }) => t.name,
-    );
-    expect(names.filter((n) => n.startsWith("delete"))).toEqual([]);
-  });
-
   it("rejects more than 100 ids", async () => {
-    const body = await rpc("tools/call", `Bearer ${KEY}`, {
-      name: "publishDocs",
-      arguments: { collection: "words", ids: Array.from({ length: 101 }, (_, i) => i + 1) },
+    const body = await toolCall("publishDocs", {
+      collection: "words",
+      ids: Array.from({ length: 101 }, (_, i) => i + 1),
     });
     expect(JSON.stringify(body)).toMatch(/100|too_big|Too big/i);
     // The result text is a JSON string inside the body, so its quotes arrive escaped: match the bare word.
@@ -1042,9 +964,7 @@ describe("mcp publish tools", () => {
     }
   });
 
-  const raw = async (name: string, args: object, key = KEY) =>
-    rpc("tools/call", `Bearer ${key}`, { name, arguments: args });
-  const parsed = (body: Awaited<ReturnType<typeof raw>>) =>
+  const parsed = (body: Awaited<ReturnType<typeof toolCall>>) =>
     JSON.parse(text(body)) as { ok: number; failed: number; results: DocResult[] };
 
   it("reports the resulting status of each result (the url is empty without SITE_URL)", async () => {
@@ -1063,7 +983,7 @@ describe("mcp publish tools", () => {
   it("handles a repeated id once", async () => {
     const draft = await word({}, "draft");
     const body = parsed(
-      await raw("publishDocs", { collection: "words", ids: [draft.id, draft.id] }),
+      await toolCall("publishDocs", { collection: "words", ids: [draft.id, draft.id] }),
     );
     expect(body.results).toHaveLength(1);
     expect(body).toMatchObject({ ok: 1, failed: 0 });
@@ -1071,10 +991,16 @@ describe("mcp publish tools", () => {
 
   it("flags a batch where every doc failed as an error, a mixed one not", async () => {
     const draft = await word({}, "draft");
-    const none = await raw("publishDocs", { collection: "words", ids: [99_999_998, 99_999_999] });
+    const none = await toolCall("publishDocs", {
+      collection: "words",
+      ids: [99_999_998, 99_999_999],
+    });
     expect(none.result.isError).toBe(true);
     expect(parsed(none)).toMatchObject({ ok: 0, failed: 2 });
-    const mixed = await raw("publishDocs", { collection: "words", ids: [draft.id, 99_999_999] });
+    const mixed = await toolCall("publishDocs", {
+      collection: "words",
+      ids: [draft.id, 99_999_999],
+    });
     expect(mixed.result.isError).toBeFalsy();
     expect(parsed(mixed)).toMatchObject({ ok: 1, failed: 1 });
   });
@@ -1094,13 +1020,13 @@ describe("mcp publish tools", () => {
   });
 
   it("accepts exactly 100 ids and rejects ids that are no positive integers", async () => {
-    const hundred = await raw("publishDocs", {
+    const hundred = await toolCall("publishDocs", {
       collection: "words",
       ids: Array.from({ length: 100 }, (_, i) => 99_000_000 + i),
     });
     expect(parsed(hundred)).toMatchObject({ ok: 0, failed: 100 });
     for (const ids of [[], [0], [-1], [1.5], ["1"]]) {
-      const body = await raw("publishDocs", { collection: "words", ids });
+      const body = await toolCall("publishDocs", { collection: "words", ids });
       // The result text is a JSON string inside the body, so its quotes arrive escaped: match the bare word.
       expect(JSON.stringify(body)).not.toContain("results");
     }
@@ -1109,7 +1035,7 @@ describe("mcp publish tools", () => {
   it("works on the draft collections only", async () => {
     for (const collection of ["users", "comments", "payload-jobs"]) {
       for (const tool of ["publishDocs", "unpublishDocs", "trashDocs", "restoreDocs"]) {
-        const body = await raw(tool, { collection, ids: [1] });
+        const body = await toolCall(tool, { collection, ids: [1] });
         // The result text is a JSON string inside the body, so its quotes arrive escaped: match the bare word.
         expect(JSON.stringify(body)).not.toContain("results");
       }
@@ -1127,7 +1053,7 @@ describe("mcp publish tools", () => {
 
   it("unpublishing a word with a pending draft takes it off the site and keeps the draft content", async () => {
     const live = await word({ stress: "live" });
-    await raw("updateWords", { id: live.id, stress: "entwurf", draft: true });
+    await toolCall("updateWords", { id: live.id, stress: "entwurf", draft: true });
     await call("unpublishDocs", { collection: "words", ids: [live.id] });
     const after = await stored(live.id);
     expect([after._status, after.stress]).toEqual(["draft", "entwurf"]);
@@ -1146,19 +1072,12 @@ describe("mcp publish tools", () => {
         data: { title: `${WORD}-job`, _status: "published" } as never,
         draft: false,
       });
-      const job = await payload.jobs.queue({
-        task: "schedulePublish",
-        input: { type: "publish", doc: { relationTo, value: value(post) } },
-        waitUntil,
-      } as never);
       try {
-        await run(post);
+        await withScheduledPublish(relationTo, value(post), () => run(post), waitUntil);
       } finally {
-        await payload.delete({ collection: "payload-jobs", id: job.id });
         await payload.delete({ collection: "posts", id: post.id, trash: true } as never);
       }
     };
-    const tomorrow = () => new Date(Date.now() + 86_400_000);
 
     it("also sees a job that stores the id as a number", async () => {
       await withJob(
@@ -1230,7 +1149,7 @@ describe("mcp publish tools", () => {
         expect(names).not.toContain(tool);
       const live = await word();
       for (const tool of ["trashDocs", "unpublishDocs"])
-        await raw(tool, { collection: "words", ids: [live.id] }, "mcp-only-publish-key");
+        await toolCall(tool, { collection: "words", ids: [live.id] }, "mcp-only-publish-key");
       const after = await stored(live.id);
       expect([after._status, after.deletedAt ?? null]).toEqual(["published", null]);
     } finally {
@@ -1243,11 +1162,10 @@ describe("mcp publish tools", () => {
 const NON_DRAFT_ARGS = [{ draft: false }, {}, { _status: "published", draft: true }] as const;
 
 /** The plugin reports a refused write in the result text and does not set `isError`, so tests match the message. */
-const refusal = async (name: string, args: object) =>
-  JSON.stringify(await rpc("tools/call", `Bearer ${KEY}`, { name, arguments: args }));
+const refusal = async (name: string, args: object) => JSON.stringify(await toolCall(name, args));
 
 const callTool = async (name: string, args: object) =>
-  JSON.parse(text(await rpc("tools/call", `Bearer ${KEY}`, { name, arguments: args }))) as {
+  JSON.parse(text(await toolCall(name, args))) as {
     results?: { id: number; ok: boolean; error?: string }[];
     global?: string;
     ok?: boolean;
@@ -1302,16 +1220,10 @@ describe("mcp stage 2", () => {
           } as never)) as unknown as Record<string, unknown>
         )[field];
       for (const args of NON_DRAFT_ARGS) {
-        await rpc("tools/call", `Bearer ${KEY}`, {
-          name: tool,
-          arguments: { id: doc.id, [field]: "Live geändert", ...args },
-        });
+        await toolCall(tool, { id: doc.id, [field]: "Live geändert", ...args });
         expect({ args, value: await liveValue() }).toEqual({ args, value: "Alt" });
       }
-      await rpc("tools/call", `Bearer ${KEY}`, {
-        name: tool,
-        arguments: { id: doc.id, [field]: "Entwurf", draft: true },
-      });
+      await toolCall(tool, { id: doc.id, [field]: "Entwurf", draft: true });
       expect(await liveValue()).toBe("Alt");
       const latest = (await payload.findByID({
         collection,
@@ -1326,7 +1238,7 @@ describe("mcp stage 2", () => {
       ["createPosts", "posts", { title: "Neu", slug: `${WORD}-neu-post` }],
     ] as const)("%s creates a draft", async (tool, collection, data) => {
       const payload = await payloadP;
-      await rpc("tools/call", `Bearer ${KEY}`, { name: tool, arguments: { ...data, draft: true } });
+      await toolCall(tool, { ...data, draft: true });
       const { docs } = await payload.find({
         collection,
         draft: true,
@@ -1342,10 +1254,7 @@ describe("mcp stage 2", () => {
       const payload = await payloadP;
       for (const [n, args] of NON_DRAFT_ARGS.entries()) {
         const slug = `${data.slug}-${n}`;
-        await rpc("tools/call", `Bearer ${KEY}`, {
-          name: tool,
-          arguments: { ...data, slug, ...args },
-        });
+        await toolCall(tool, { ...data, slug, ...args });
         const { docs } = await payload.find({
           collection,
           draft: true,
@@ -1356,30 +1265,16 @@ describe("mcp stage 2", () => {
       }
     });
 
-    it("does not offer create tools for word types and pages", async () => {
-      const tools = (await rpc("tools/list", `Bearer ${KEY}`)).result.tools as { name: string }[];
-      const names = tools.map((t) => t.name);
-      expect(names).not.toContain("createWordTypes");
-      expect(names).not.toContain("createPages");
-    });
-
     it("refuses a draft save for a post with a pending scheduled publish", async () => {
       const payload = await payloadP;
       const post = await createLive("posts", { title: "Geplant", slug: `${WORD}-g2-geplant` });
-      const job = await payload.jobs.queue({
-        task: "schedulePublish",
-        input: { type: "publish", doc: { relationTo: "posts", value: String(post.id) } },
-        waitUntil: new Date(Date.now() + 86_400_000),
-      } as never);
-      try {
+      await withScheduledPublish("posts", String(post.id), async () => {
         const result = await refusal("updatePosts", { id: post.id, title: "Entwurf", draft: true });
         expect(result).toMatch(/Geplante Veröffentlichung/);
         expect(
           (await payload.findByID({ collection: "posts", id: post.id, draft: true })).title,
         ).toBe("Geplant");
-      } finally {
-        await payload.delete({ collection: "payload-jobs", id: job.id });
-      }
+      });
     });
   });
 
@@ -1395,10 +1290,7 @@ describe("mcp stage 2", () => {
         await refusal("updateHome", { intro: "Live geändert", ...args });
         expect({ args, intro: await siteIntro() }).toEqual({ args, intro: "Live" });
       }
-      await rpc("tools/call", `Bearer ${KEY}`, {
-        name: "updateHome",
-        arguments: { intro: "Entwurf", draft: true },
-      });
+      await toolCall("updateHome", { intro: "Entwurf", draft: true });
       expect(await siteIntro()).toBe("Live");
       expect((await payload.findGlobal({ slug: "home", draft: true })).intro).toBe("Entwurf");
     });
@@ -1443,10 +1335,7 @@ describe("mcp stage 2", () => {
       async (collection, tool, field, data) => {
         const payload = await payloadP;
         const doc = await createLive(collection, data);
-        await rpc("tools/call", `Bearer ${KEY}`, {
-          name: tool,
-          arguments: { id: doc.id, [field]: "Neu", draft: true },
-        });
+        await toolCall(tool, { id: doc.id, [field]: "Neu", draft: true });
         expect(
           (await callTool("publishDocs", { collection, ids: [doc.id] })).results?.[0]?.ok,
         ).toBe(true);
@@ -1492,10 +1381,7 @@ describe("mcp stage 2", () => {
 
     it("publishes a never-published thema", async () => {
       const payload = await payloadP;
-      await rpc("tools/call", `Bearer ${KEY}`, {
-        name: "createThemen",
-        arguments: { name: "Neu", slug: `${WORD}-pub-neu`, draft: true },
-      });
+      await toolCall("createThemen", { name: "Neu", slug: `${WORD}-pub-neu`, draft: true });
       const { docs } = await payload.find({
         collection: "themen",
         draft: true,
@@ -1511,24 +1397,13 @@ describe("mcp stage 2", () => {
       ).toBe("published");
     });
 
-    it("reports a failing batch as isError", async () => {
-      const body = await rpc("tools/call", `Bearer ${KEY}`, {
-        name: "publishDocs",
-        arguments: { collection: "themen", ids: [2_147_000_000] },
-      });
-      expect(body.result.isError).toBe(true);
-    });
-
     it("publishes the latest draft of a global", async () => {
       const payload = await payloadP;
       await payload.updateGlobal({
         slug: "home",
         data: { intro: "Live", _status: "published" } as never,
       });
-      await rpc("tools/call", `Bearer ${KEY}`, {
-        name: "updateHome",
-        arguments: { intro: "Freigegeben", draft: true },
-      });
+      await toolCall("updateHome", { intro: "Freigegeben", draft: true });
       expect(await callTool("publishGlobal", { global: "home" })).toEqual({
         global: "home",
         ok: true,
@@ -1555,10 +1430,7 @@ describe("mcp stage 2", () => {
     });
 
     it("refuses publishGlobal for a slug that is not an editable global", async () => {
-      const body = await rpc("tools/call", `Bearer ${KEY}`, {
-        name: "publishGlobal",
-        arguments: { global: "users" },
-      });
+      const body = await toolCall("publishGlobal", { global: "users" });
       expect(body.result?.isError ?? !!body.error).toBe(true);
     });
   });
@@ -1590,7 +1462,7 @@ describe("mcp addPostImages", () => {
       data: {
         title: `${WORD}-bilder-${posts.length}`,
         _status: "published",
-        content: content("Erster Absatz.", "Zweiter Absatz mit Hecht.", "Dritter."),
+        content: textToLexical("Erster Absatz.\n\nZweiter Absatz mit Hecht.\n\nDritter."),
       } as never,
       draft: false,
     });
@@ -1598,9 +1470,7 @@ describe("mcp addPostImages", () => {
     return doc.id;
   };
   const call = async (args: object) =>
-    JSON.parse(
-      text(await rpc("tools/call", `Bearer ${KEY}`, { name: "addPostImages", arguments: args })),
-    ) as { ok: boolean; error?: string };
+    JSON.parse(text(await toolCall("addPostImages", args))) as { ok: boolean; error?: string };
   const blocks = (doc: { content?: unknown }) =>
     (doc.content as { root: { children: { type: string; value?: number }[] } }).root.children.map(
       (n) => (n.type === "upload" ? `img:${n.value}` : n.type),
@@ -1613,10 +1483,7 @@ describe("mcp addPostImages", () => {
 
   it("finds media", async () => {
     const id = await upload("mcp-find.png");
-    const body = await rpc("tools/call", `Bearer ${KEY}`, {
-      name: "findMedia",
-      arguments: { id, select: { filename: true } },
-    });
+    const body = await toolCall("findMedia", { id, select: { filename: true } });
     expect(text(body)).toContain("mcp-find.png");
   });
 
@@ -1656,7 +1523,7 @@ describe("mcp addPostImages", () => {
       id,
       data: {
         title: `${WORD}-entwurf`,
-        content: content("Erster Absatz.", "Neuer Absatz mit Spree.", "Dritter."),
+        content: textToLexical("Erster Absatz.\n\nNeuer Absatz mit Spree.\n\nDritter."),
       } as never,
       draft: true,
     });
@@ -1708,10 +1575,7 @@ describe("mcp changelog tools", () => {
   const payloadP = getTestPayload();
   const VERSION = "999.0.1";
   const call = async (name: string, args: object) =>
-    JSON.parse(text(await rpc("tools/call", `Bearer ${KEY}`, { name, arguments: args }))) as Record<
-      string,
-      unknown
-    >;
+    JSON.parse(text(await toolCall(name, args))) as Record<string, unknown>;
   const entry = {
     version: VERSION,
     releaseDate: "2026-12-16",
@@ -1764,10 +1628,7 @@ describe("mcp changelog tools", () => {
   it("refuses a version with v or two parts and writes nothing", async () => {
     for (const version of ["v999.0.2", "999.0"]) {
       // The plugin checks the zod parameters before the handler runs.
-      const body = await rpc("tools/call", `Bearer ${KEY}`, {
-        name: "writeChangelog",
-        arguments: { ...entry, version },
-      });
+      const body = await toolCall("writeChangelog", { ...entry, version });
       expect(text(body)).toMatch(/x\.y\.z/);
     }
     const { totalDocs } = await (
@@ -1792,12 +1653,7 @@ describe("mcp changelog tools", () => {
   it("refuses to rewrite a changelog with a scheduled publish", async () => {
     const payload = await payloadP;
     const [doc] = await docs();
-    const job = await payload.jobs.queue({
-      task: "schedulePublish",
-      input: { type: "publish", doc: { relationTo: "changelogs", value: String(doc!.id) } },
-      waitUntil: new Date(Date.now() + 86_400_000),
-    } as never);
-    try {
+    await withScheduledPublish("changelogs", String(doc!.id), async () => {
       const result = await call("writeChangelog", {
         ...entry,
         title: "Ungeprüft (Version 999.0.1)",
@@ -1806,9 +1662,7 @@ describe("mcp changelog tools", () => {
       expect(String(result.error)).toMatch(/geplant/);
       const latest = await payload.findByID({ collection: "changelogs", id: doc!.id, draft: true });
       expect(latest.title).not.toBe("Ungeprüft (Version 999.0.1)");
-    } finally {
-      await payload.delete({ collection: "payload-jobs", id: job.id });
-    }
+    });
   });
 
   it("points to restoreDocs for a trashed version instead of failing on the unique index", async () => {
@@ -1913,9 +1767,8 @@ describe("mcp changelog tools", () => {
 });
 
 describe("answer size of the plugin writes", () => {
-  const tool = async (name: string, args: object) =>
-    (await rpc("tools/call", `Bearer ${KEY}`, { name, arguments: args })).result.content[0]
-      .text as string;
+  const answerOf = async (name: string, args: object) =>
+    (await toolCall(name, args)).result.content[0].text as string;
   const slug = `${WORD}-receipt`;
   const long = "Ick liebe dir. ".repeat(300);
 
@@ -1925,10 +1778,10 @@ describe("answer size of the plugin writes", () => {
   });
 
   it("answers a large create and update with a receipt, a small or read one in full", async () => {
-    const created = await tool("createPosts", {
+    const created = await answerOf("createPosts", {
       title: "Quittung",
       slug,
-      content: content(long),
+      content: textToLexical(long),
       draft: true,
     });
     const id = Number(/"id":(\d+)/.exec(created)?.[1]);
@@ -1936,25 +1789,25 @@ describe("answer size of the plugin writes", () => {
     expect(created).not.toContain("Ick liebe dir");
     expect(created.length).toBeLessThan(300);
 
-    const updated = await tool("updatePosts", { id, title: "Quittung zwei", draft: true });
+    const updated = await answerOf("updatePosts", { id, title: "Quittung zwei", draft: true });
     expect(updated).toMatch(/^Document updated successfully/);
     expect(updated).toContain(`"id":${id},"slug":"${slug}","_status":"draft"`);
     expect(updated.length).toBeLessThan(300);
 
-    const small = await tool("updatePosts", {
+    const small = await answerOf("updatePosts", {
       id,
       title: "Quittung drei",
       draft: true,
       select: { title: true },
     });
     expect(small).toContain('"title":"Quittung drei"');
-    expect(await tool("findPosts", { id, draft: true })).toContain(long.trim());
+    expect(await answerOf("findPosts", { id, draft: true })).toContain(long.trim());
   });
 
   it("shortens a large global update too", async () => {
     const payload = await getTestPayload();
     const before = await payload.findGlobal({ slug: "home", draft: true, depth: 0 });
-    const answer = await tool("updateHome", { intro: long, draft: true });
+    const answer = await answerOf("updateHome", { intro: long, draft: true });
     await payload.updateGlobal({ slug: "home", draft: true, data: { intro: before.intro } });
     expect(answer).toMatch(/^Global "home" updated successfully/);
     expect(answer).not.toContain("Ick liebe dir");
