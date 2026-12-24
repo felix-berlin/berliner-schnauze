@@ -55,7 +55,7 @@ export default getViteConfig(
       // Setting `reporters` explicitly here would disable that auto-detection.
       // `pnpm run test:ci` overrides this via --reporter CLI flags for CI runs.
       globals: true,
-      setupFiles: ["src/tests/setup.ts", "@vitest/web-worker"],
+      setupFiles: ["src/tests/setup.ts"],
       // Pure-logic folders run in `node`: creating a jsdom environment costs more
       // than most of these tests. A file there that needs the DOM opts back in
       // with a `// @vitest-environment jsdom` docblock.
