@@ -469,8 +469,8 @@ importers:
         specifier: 3.5.48
         version: 3.5.48
       '@vue/content-mapper':
-        specifier: 4.0.0-alpha.15
-        version: 4.0.0-alpha.15(typescript@7.1.2)
+        specifier: 4.0.0-alpha.16
+        version: 4.0.0-alpha.16(typescript@7.1.2)
       '@vue/devtools-api':
         specifier: 8.2.1
         version: 8.2.1
@@ -2870,6 +2870,18 @@ packages:
       typescript:
         optional: true
 
+  '@mdit-vue/plugin-component@4.0.0':
+    resolution: {integrity: sha512-AflqdSLBBWtDhgTuJTF9i+/xp2g95NXzOCC1LYmNa24PJn59csZyu1ZJx/QcTYUqF6PmDOHL0BkhFT0bjJPhTw==}
+    engines: {node: '>=20.19.0'}
+
+  '@mdit-vue/plugin-sfc@4.0.0':
+    resolution: {integrity: sha512-PolNeZ3zJLcVahGN3j/97kVv6I1M2yKx1HU6O31hPuBAKCEXJTXvE4UDkomv6jPVuOkvAemIDqNIscbN4Gn55Q==}
+    engines: {node: '>=20.19.0'}
+
+  '@mdit-vue/types@4.0.0':
+    resolution: {integrity: sha512-c8YYON97dW2WIE5zPwH5noB8a9JYsvktEZLy8G3nLcsDJTlnzVJ0Ux9VRNqkv8yEHN+iTLP53wuB+Vd79ntICw==}
+    engines: {node: '>=20.19.0'}
+
   '@modelcontextprotocol/sdk@1.32.3':
     resolution: {integrity: sha512-S6tReHTa9RR8WYYnofFPnLG4nqKWAQV6Oso4565HRMaPf0UwwMnfjM1SM+7wwVWhnleXTxuf0C1C6CAqUjE90w==}
     engines: {node: '>=18'}
@@ -4733,11 +4745,11 @@ packages:
   '@vue/compiler-ssr@3.5.48':
     resolution: {integrity: sha512-rxudMgbXZf8jf0/mUsCtEZd8i/M12aaShdDArimKTMq52saExdGsCR33yt7ylSJHwDFVF3WZp/IGnfRCAMFN1Q==}
 
-  '@vue/content-mapper@4.0.0-alpha.15':
-    resolution: {integrity: sha512-7aJ5zoJFKjjuZVc7WWi/JlMMd9xuLiDw/hK8GISH8f3bxs7qvT/lQDzWDOyhXg7jgpUJmBulC6db9zc2p0j0pw==}
+  '@vue/content-mapper@4.0.0-alpha.16':
+    resolution: {integrity: sha512-4Rh3zpXcABrN0i2/PUnaJy4LZNuxgbNTJHry46YGritI3Wy+MZtoPdAaSX3sO7oln1rKaKfZOkZT8B2u5RZiAA==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
-      typescript: '>=7.1.0-beta || >=7.1.1-0 || >=7.2.0-0'
+      typescript: '*'
     peerDependenciesMeta:
       typescript:
         optional: true
@@ -5767,6 +5779,10 @@ packages:
   entities@7.0.1:
     resolution: {integrity: sha512-TWrgLOFUQTH994YUyl1yT4uyavY5nNB5muff+RtWaqNVCAK408b5ZnnbNAUEWLTCpum9w6arT70i1XdQ4UeOPA==}
     engines: {node: '>=0.12'}
+
+  entities@8.1.0:
+    resolution: {integrity: sha512-kxL7msIffSuh9aaFAMD7rxAIuTRMAHMeBtgHW2yUdWw732ZNh4MehkF2gdjvtdmikkaIP9bFDDJOPlsvm7avrA==}
+    engines: {node: '>=20.19.0'}
 
   entities@9.0.0:
     resolution: {integrity: sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg==}
@@ -6926,6 +6942,9 @@ packages:
   lines-and-columns@1.2.4:
     resolution: {integrity: sha512-7ylylesZQ/PV29jhEDl3Ufjo6ZX7gCqJr5F7PKrqc93v7fzSymt1BpwEU8nAUXs8qzzvqhbjhK5QZg6Mt/HkBg==}
 
+  linkify-it@6.1.2:
+    resolution: {integrity: sha512-cSnsAHdN6l53Dnq8OWZhivjOtShE/c39QDt891RYmA8KLN9Wt8szHE63V8Z7b2tTADnFnp5/i/Y07DHRzEUnTQ==}
+
   load-json-file@4.0.0:
     resolution: {integrity: sha512-Kx8hMakjX03tiGTLAIdJ+lL0htKnXjEZN6hk/tozf/WOuYGdZBJrZ+rCJRbVCugsjB3jMLn9746NsQIf5VjBMw==}
     engines: {node: '>=4'}
@@ -6993,6 +7012,13 @@ packages:
     resolution: {integrity: sha512-ayF7iT+44LXdxJLTrTd3TLQpFDDvPCBxXxbv+pMUSuHA5Q8zyAfwkRP6aHHwNVFBUFWtxAHqwNJxF8vMZLAbVg==}
     engines: {node: '>=18'}
 
+  markdown-it-container@4.0.0:
+    resolution: {integrity: sha512-HaNccxUH0l7BNGYbFbjmGpf5aLHAMTinqRZQAEQbMr2cdD3z91Q6kIo1oUn1CQndkT03jat6ckrdRYuwwqLlQw==}
+
+  markdown-it@15.2.0:
+    resolution: {integrity: sha512-VNZbudCJJe79woBxhGjMtsUuJ3tyh+G7hG0HQRv5QpXx0CgoprqUuGsgeFPF5SjDe1IREN5OchFqx9YWVLk3NQ==}
+    hasBin: true
+
   marked-terminal@7.3.1:
     resolution: {integrity: sha512-B1eKs5mRiacjHHMlex1zn0zkVomz2/KWjD/dyA8WRQTXk2d15OzVjiK/iuPfvDFB27Gvr8p/u6MYgU0NY/O45w==}
     engines: {node: '>=16.0.0'}
@@ -7049,6 +7075,9 @@ packages:
 
   mdn-data@2.27.1:
     resolution: {integrity: sha512-9Yubnt3e8A0OKwxYSXyhLymGW4sCufcLG6VdiDdUGVkPhpqLxlvP5vl1983gQjJl3tqbrM731mjaZaP68AgosQ==}
+
+  mdurl@2.1.0:
+    resolution: {integrity: sha512-1+HBaOx0zi/dQWht8rNv9MYf9qqpqL/kxI0hXImU6Y547zM6Sni8BQibt7ifgMcYtQg41ao3Ivd6cnSM86inpg==}
 
   media-typer@1.1.1:
     resolution: {integrity: sha512-yz3xRaG20c6/BOzvYoDaGtPmGscs7YivItZEEqe6GbwNfHuxu9YNmvnEkMzKldAGY4/80pRcQRZSEnhquk9XuQ==}
@@ -8083,6 +8112,10 @@ packages:
   pump@3.0.4:
     resolution: {integrity: sha512-VS7sjc6KR7e1ukRFhQSY5LM2uBWAUPiOPa/A3mkKmiMwSmRFUITt0xuj+/lesgnCv+dPIEYlkzrcyXgquIHMcA==}
 
+  punycode.js@2.3.1:
+    resolution: {integrity: sha512-uxFIHU0YlHYhDQtV4R9J6a52SLx28BCjT+4ieh7IGbgwVJWO+km431c4yRlREUAsAmt/uMjQUyQHNEPf0M39CA==}
+    engines: {node: '>=6'}
+
   punycode@2.3.1:
     resolution: {integrity: sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==}
     engines: {node: '>=6'}
@@ -8944,6 +8977,9 @@ packages:
   ua-regexes-lite@1.3.3:
     resolution: {integrity: sha512-ggzlmpdokYXnVSfeRQYmFdKmnpI8BXLhCVBWz7fq992p5/xsZpzLq1N/09rP4UJ/BeRJc0Lj+VxZ2gZRD4x+Ww==}
     engines: {node: '>=14'}
+
+  uc.micro@3.0.0:
+    resolution: {integrity: sha512-U3PppEkleoTnIfi8BozMx3yju3qc/L6SwqWo2Sw+54PX+PX0q9I+r1Um5HCmqD7n9VDX5/v3vQH/AjA6deDdtw==}
 
   ufo@1.6.4:
     resolution: {integrity: sha512-JFNbkD1Svwe0KvGi8GOeLcP4kAWQ609twvCdcHxq1oSL8svv39ZuSvajcD8B+5D0eL4+s1Is2D/O6KN3qcTeRA==}
@@ -12004,6 +12040,20 @@ snapshots:
     optionalDependencies:
       typescript: 7.1.2
 
+  '@mdit-vue/plugin-component@4.0.0':
+    dependencies:
+      '@mdit-vue/types': 4.0.0
+      markdown-it: 15.2.0
+
+  '@mdit-vue/plugin-sfc@4.0.0':
+    dependencies:
+      '@mdit-vue/types': 4.0.0
+      markdown-it: 15.2.0
+
+  '@mdit-vue/types@4.0.0':
+    dependencies:
+      markdown-it: 15.2.0
+
   '@modelcontextprotocol/sdk@1.32.3(supports-color@7.2.0)(zod@3.25.76)':
     dependencies:
       '@hono/node-server': 2.1.13(hono@4.13.27)
@@ -13777,11 +13827,16 @@ snapshots:
       '@vue/compiler-dom': 3.5.48
       '@vue/shared': 3.5.48
 
-  '@vue/content-mapper@4.0.0-alpha.15(typescript@7.1.2)':
+  '@vue/content-mapper@4.0.0-alpha.16(typescript@7.1.2)':
     dependencies:
+      '@mdit-vue/plugin-component': 4.0.0
+      '@mdit-vue/plugin-sfc': 4.0.0
       '@vue/compiler-dom': 3.5.48
       '@vue/shared': 3.5.48
       alien-signals: 3.2.1
+      entities: 7.0.1
+      markdown-it: 15.2.0
+      markdown-it-container: 4.0.0
       muggle-string: 1.0.6
       path-browserify: 1.0.1
       picomatch: 4.0.7
@@ -14787,6 +14842,8 @@ snapshots:
   entities@4.5.0: {}
 
   entities@7.0.1: {}
+
+  entities@8.1.0: {}
 
   entities@9.0.0: {}
 
@@ -16060,6 +16117,10 @@ snapshots:
 
   lines-and-columns@1.2.4: {}
 
+  linkify-it@6.1.2:
+    dependencies:
+      uc.micro: 3.0.0
+
   load-json-file@4.0.0:
     dependencies:
       graceful-fs: 4.2.12
@@ -16129,6 +16190,17 @@ snapshots:
       p-event: 6.0.1
       type-fest: 4.41.0
       web-worker: 1.5.0
+
+  markdown-it-container@4.0.0: {}
+
+  markdown-it@15.2.0:
+    dependencies:
+      argparse: 3.0.5
+      entities: 8.1.0
+      linkify-it: 6.1.2
+      mdurl: 2.1.0
+      punycode.js: 2.3.1
+      uc.micro: 3.0.0
 
   marked-terminal@7.3.1(marked@15.0.12):
     dependencies:
@@ -16234,6 +16306,8 @@ snapshots:
   mdn-data@2.0.28: {}
 
   mdn-data@2.27.1: {}
+
+  mdurl@2.1.0: {}
 
   media-typer@1.1.1: {}
 
@@ -17419,6 +17493,8 @@ snapshots:
       end-of-stream: 1.4.5
       once: 1.4.0
 
+  punycode.js@2.3.1: {}
+
   punycode@2.3.1: {}
 
   qified@0.13.4:
@@ -18489,6 +18565,8 @@ snapshots:
       '@typescript/typescript-win32-x64': 7.1.2
 
   ua-regexes-lite@1.3.3: {}
+
+  uc.micro@3.0.0: {}
 
   ufo@1.6.4: {}
 
