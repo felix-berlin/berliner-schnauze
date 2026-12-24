@@ -19,9 +19,10 @@ import {
   type SiteWord,
 } from "@services/payload/words.ts";
 import { getWordTrend } from "@services/payload/wordTrend.ts";
+import { berlinDayKey } from "@utils/berlinTime.ts";
 import { logRouteError } from "@utils/logError.ts";
 import { alphabeticNeighbors, similarSoundingWords, similarWords } from "@utils/wordHelper.ts";
-import { berlinParts, pickWordOfTheDay } from "@utils/wordOfTheDay.ts";
+import { pickWordOfTheDay } from "@utils/wordOfTheDay.ts";
 import { resolvePos } from "@utils/wordPos.ts";
 import { storyPrompt } from "payload-app/story-prompt";
 import { hypher } from "payload-app/word-derived";
@@ -35,7 +36,6 @@ type Contributor = { name?: string; suggestionId: string };
 export type WordPageModel = {
   word: SiteWord;
   syllables: string[];
-  ipa?: string;
   stress?: string;
   rhymes: Link[];
   written: Link[];
@@ -60,7 +60,7 @@ export type WordPageModel = {
   before?: Link;
   after?: Link;
   wotd?: { date: string };
-  trend?: { rank: number; views7: number };
+  trend?: { rank: number };
   stories: { total: number; items: Story[] };
   featured?: Story;
   storyPrompt: string;
@@ -123,7 +123,6 @@ export const fetchWordPage = async (
   const book = pickBook(affiliate.books, word.themen[0]?.id);
   const moreBooks = pickMoreBooks(affiliate.books, book);
   const disclosure = book?.href ? disclosureFor(book.href, affiliate.disclaimers) : undefined;
-  const { day, month, year } = berlinParts(now);
   const pos = resolvePos(word.wordTypes[0]?.name, word.derived.nlpTags)?.pos ?? "";
   // The CMS hook stored only parts that are dictionary words (decomposeCompoundWord); a part with an entry of its own links.
   const decomposition = decompositionRow(
@@ -170,7 +169,6 @@ export const fetchWordPage = async (
       ...(word.grammar?.diminutive && { diminutive: link(word.grammar.diminutive) }),
       ...(word.grammar?.plural && { plural: word.grammar.plural }),
     },
-    ...(word.ipa && { ipa: word.ipa }),
     poll,
     related: (word.related ?? []).flatMap(
       ({ contributorName, contributorSuggestion, label, note, relation, word: target }) => {
@@ -195,19 +193,14 @@ export const fetchWordPage = async (
     stories: { items: stories.items, total: stories.total },
     storyPrompt: storyPrompt(promptTemplate, word.berlinerisch),
     syllables: hypher.hyphenate(word.berlinerisch),
-    ...(trend && {
-      trend: {
-        rank: trend.rank,
-        views7: trend.views,
-      },
-    }),
+    ...(trend && { trend }),
     updatedAt: word.updatedAt,
     written: similarWords(refs, ref, WRITTEN_SIMILARITY)
       .toSorted((a, b) => b.isSimilar - a.isSimilar)
       .slice(0, WRITTEN_LIMIT)
       .map((w) => link(w.word)),
     ...(pickWordOfTheDay(words, now)?.slug === slug && {
-      wotd: { date: `${year}-${month}-${day}` },
+      wotd: { date: berlinDayKey(now) },
     }),
     word,
   };

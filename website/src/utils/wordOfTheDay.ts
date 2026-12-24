@@ -1,9 +1,7 @@
 import type { SiteWord } from "@services/payload/words.ts";
 
-import { berlinNumbers, berlinParts } from "@utils/berlinTime.ts";
+import { berlinNumbers } from "@utils/berlinTime.ts";
 import { isE2eServer } from "@utils/e2eServer.ts";
-
-export { berlinParts };
 
 /**
  * Fixed day of the e2e server (noon, so the Berlin day is the same in every zone). Coupled to the e2e seed:

@@ -314,24 +314,17 @@ describe("fetchWordPage", () => {
     expect((await fetchWordPage("bbb"))!.updatedAt).toBe("2026-02-03T04:05:06.789Z");
   });
 
-  it("maps the weekly top 10 to a trend with rank and weekly views only", async () => {
+  it("maps the weekly top 10 to a trend with its rank", async () => {
     m.fetchAllWords.mockResolvedValue(words());
-    m.getWordTrend.mockResolvedValue({
-      bars: [0, 0, 0, 0, 0, 0, 4],
-      rank: 3,
-      views: 40,
-    });
-    expect((await fetchWordPage("bbb"))!.trend).toEqual({
-      rank: 3,
-      views7: 40,
-    });
+    m.getWordTrend.mockResolvedValue({ rank: 3 });
+    expect((await fetchWordPage("bbb"))!.trend).toEqual({ rank: 3 });
     expect(m.getWordTrend).toHaveBeenCalledWith(2);
   });
 
   it("does not look up the trend of a draft", async () => {
     m.fetchAllWords.mockResolvedValue(words());
     m.getWordTrend.mockClear();
-    m.getWordTrend.mockResolvedValue({ bars: [], rank: 1, views: 9 });
+    m.getWordTrend.mockResolvedValue({ rank: 1 });
     const draft = words().find((w) => w.slug === "bbb");
     const model = (await fetchWordPage("bbb", draft as never))!;
     expect(model).not.toHaveProperty("trend");

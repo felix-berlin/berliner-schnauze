@@ -1,44 +1,19 @@
 import { ttl } from "@services/cache.ts";
 import { getPayloadClient } from "@services/payload.ts";
 import { reportError } from "@utils/reportError.ts";
-import { buildTrends, TREND_DAYS, TREND_TOP, type WordTrend } from "@utils/wordTrend.ts";
-import { berlinDay, trending } from "payload-app/word-stats";
+import { trending } from "payload-app/word-stats";
 
-const load = async (): Promise<Map<number, WordTrend>> => {
-  const payload = await getPayloadClient();
-  const today = berlinDay();
-  const ranked = await trending(payload, {
-    days: TREND_DAYS,
-    limit: TREND_TOP,
-    today,
-    type: "viewed",
-  });
-  if (!ranked.length) return new Map();
-  const since = new Date(Date.parse(`${today}T00:00:00Z`) - (TREND_DAYS - 1) * 864e5)
-    .toISOString()
-    .slice(0, 10);
-  const { docs } = await payload.find({
-    collection: "word-stats",
-    depth: 0,
-    pagination: false,
-    select: { day: true, views: true, word: true },
-    where: {
-      day: { greater_than_equal: since, less_than_equal: today },
-      word: { in: ranked.map((r) => r.word) },
-    },
-  });
-  const rows = docs.flatMap((d) =>
-    typeof d.word === "number" ? [{ day: d.day, views: d.views, word: d.word }] : [],
-  );
-  return buildTrends(ranked, rows, today);
-};
+// The word page shows the trend badge for the ten most viewed words of the last 7 days (Spec §16.1).
+const getRanks = ttl(60_000, async () => {
+  const ranked = await trending(await getPayloadClient(), { days: 7, limit: 10, type: "viewed" });
+  return new Map(ranked.map(({ word }, i) => [word, i + 1]));
+});
 
-const getTop = ttl(60_000, load);
-
-/** Rank, views and daily bars of a word in the top 10 of the week; `undefined` outside it (or on a stats error). */
-export const getWordTrend = async (wordId: number): Promise<WordTrend | undefined> => {
+/** Rank of a word in the top 10 of the week; `undefined` outside it (or on a stats error). */
+export const getWordTrend = async (wordId: number): Promise<{ rank: number } | undefined> => {
   try {
-    return (await getTop()).get(wordId);
+    const rank = (await getRanks()).get(wordId);
+    return rank === undefined ? undefined : { rank };
   } catch (error) {
     reportError(error);
     return undefined;
