@@ -18,21 +18,11 @@ describe("seoData", () => {
     expect(result.seo.opengraphSiteName).toBe("Berliner Schnauze");
   });
 
-  it("sets opengraphUrl to SITE_URL by default", () => {
-    const result = seoData({ title: "Test" });
-    expect(result.seo.opengraphUrl).toBe("https://berliner-schnauze.wtf");
-  });
-
-  it("uses custom baseUrl when provided", () => {
-    const result = seoData({ title: "Test" }, "https://custom.example.com");
-    expect(result.seo.opengraphUrl).toBe("https://custom.example.com");
-  });
-
   it("spreads existing seo fields from data", () => {
     const result = seoData({
-      seo: { metaDesc: "Eine Beschreibung" },
+      seo: { opengraphDescription: "Eine Beschreibung" },
       title: "Test",
     });
-    expect(result.seo.metaDesc).toBe("Eine Beschreibung");
+    expect(result.seo.opengraphDescription).toBe("Eine Beschreibung");
   });
 });

@@ -16,7 +16,7 @@ export const metaToSeo = (meta: SeoMetaGroup | null | undefined, opengraphType?:
   const image = mediaUrl(meta.image);
   return {
     ...(meta.canonical && { canonical: meta.canonical }),
-    ...(meta.description && { metaDesc: meta.description, opengraphDescription: meta.description }),
+    ...(meta.description && { opengraphDescription: meta.description }),
     ...(image && { opengraphImage: { sourceUrl: image } }),
     opengraphSiteName: SITE_NAME,
     ...(opengraphType && { opengraphType }),

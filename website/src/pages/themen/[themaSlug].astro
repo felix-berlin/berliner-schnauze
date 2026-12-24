@@ -30,7 +30,7 @@ const seoProps = seoData({
     // BaseHead builds the canonical from the path, so `?q=` and `?auch=` are dropped (SPEC G); a noindex page gets
     // one only from the CMS (hasCanonicalLink).
     ...(seo.canonical && { canonical: seo.canonical }),
-    opengraphDescription: seo.opengraphDescription ?? seo.metaDesc ?? description,
+    opengraphDescription: seo.opengraphDescription ?? description,
     ...(seo.opengraphImage && { opengraphImage: { sourceUrl: seo.opengraphImage.sourceUrl } }),
     opengraphType: 'website',
     // SPEC G, decided for H7: below 20 words noindex until enough words are in it; CMS flags still apply.

@@ -1,5 +1,5 @@
 import { BERLIN } from "@utils/berlinTime.ts";
-import { SITE_NAME, SITE_URL } from "astro:env/client";
+import { SITE_NAME } from "astro:env/client";
 
 import type { Seo } from "@/types/seo";
 
@@ -56,19 +56,10 @@ export function sample<T>(arr: readonly T[], k: number, random: () => number = M
   return picked;
 }
 
-export const seoData = (
-  data: { seo?: Seo; title: string },
-  baseUrl: string = SITE_URL,
-): { seo: Seo; title: string } => {
-  return {
-    seo: {
-      ...data.seo,
-      opengraphSiteName: SITE_NAME,
-      opengraphUrl: baseUrl,
-    },
-    title: data.title,
-  };
-};
+export const seoData = (data: { seo?: Seo; title: string }): { seo: Seo; title: string } => ({
+  seo: { ...data.seo, opengraphSiteName: SITE_NAME },
+  title: data.title,
+});
 
 /**
  * Formats a date to a human readable string

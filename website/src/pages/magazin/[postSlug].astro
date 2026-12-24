@@ -30,7 +30,7 @@ const seo = metaToSeo(post.meta, 'article');
 const seoProps = seoData({
   seo: {
     canonical: seo.canonical ?? canonicalUrl(`/magazin/${post.slug}/`, Astro.site),
-    opengraphDescription: seo.opengraphDescription ?? seo.metaDesc ?? post.excerpt ?? '',
+    opengraphDescription: seo.opengraphDescription ?? post.excerpt ?? '',
     ...(seo.opengraphImage && { opengraphImage: seo.opengraphImage }),
     ...(!seo.opengraphImage && post.featuredImage?.url && { opengraphImage: { sourceUrl: post.featuredImage.url } }),
     opengraphType: 'article',
