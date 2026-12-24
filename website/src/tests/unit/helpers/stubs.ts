@@ -11,11 +11,3 @@ export function createComponentStub(template = "<div><slot /></div>") {
     has: () => true,
   });
 }
-
-/** Stub for use in config.global.stubs (NOT for vi.mock) */
-export function createSlotStub(name: string, template?: string) {
-  return {
-    name,
-    template: template ?? `<div class="stub-${name}"><slot /></div>`,
-  };
-}
