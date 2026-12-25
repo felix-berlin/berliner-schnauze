@@ -286,7 +286,7 @@ importers:
         version: 16.5.3(@babel/core@7.29.21(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.77.4)
       nodemailer:
         specifier: ^10.6.8
-        version: 10.6.10
+        version: 10.6.11
       payload:
         specifier: 3.97.0
         version: 3.97.0(graphql@16.15.0)(supports-color@7.2.0)(typescript@7.1.2)
@@ -7350,8 +7350,8 @@ packages:
     resolution: {integrity: sha512-y/7KPRPlbPTIQqq+nXYiP3FPcnKP/9jGrMDENgjy72T2S6XhtnSjry0wbQhi7h/CR5BuR5Q4gN7zURnq9BEWIA==}
     engines: {node: '>=18'}
 
-  nodemailer@10.6.10:
-    resolution: {integrity: sha512-/KBL4vgOhNpd+PHMs/OgZlRE/wcuMi1yQGqL4vewNNqmDxmnHF4QIx7fTdNEOsTpF/HWQPFVvuekno2YQNfA2Q==}
+  nodemailer@10.6.11:
+    resolution: {integrity: sha512-Y5u2wkYQx/PmCG7UdN35eBSbp6SZV4fk59TRmgSWtqDFgoSZyOJI1tbCeCmyTUQGq/tmlS4Wl2an/reKg/g71Q==}
     engines: {node: '>=20.0.0'}
 
   nopt@10.0.1:
@@ -12612,7 +12612,7 @@ snapshots:
 
   '@payloadcms/email-nodemailer@3.97.0(payload@3.97.0(graphql@16.15.0)(supports-color@7.2.0)(typescript@7.1.2))':
     dependencies:
-      nodemailer: 10.6.10
+      nodemailer: 10.6.11
       payload: 3.97.0(graphql@16.15.0)(supports-color@7.2.0)(typescript@7.1.2)
 
   '@payloadcms/graphql@3.97.0(graphql@16.15.0)(payload@3.97.0(graphql@16.15.0)(supports-color@7.2.0)(typescript@7.1.2))(typescript@7.1.2)':
@@ -16668,7 +16668,7 @@ snapshots:
 
   node-releases@2.0.70: {}
 
-  nodemailer@10.6.10: {}
+  nodemailer@10.6.11: {}
 
   nopt@10.0.1:
     dependencies:
