@@ -319,7 +319,7 @@ importers:
         specifier: 19.3.0
         version: 19.3.0(@types/react@19.3.4)
       natural:
-        specifier: ^8.2.6
+        specifier: 8.2.6
         version: 8.2.6(@opentelemetry/api@1.10.0)
       typescript:
         specifier: 7.1.2
@@ -431,7 +431,7 @@ importers:
         specifier: 0.2.1
         version: 0.2.1
       '@axe-core/playwright':
-        specifier: ^4.14.1
+        specifier: 4.14.1
         version: 4.14.1(playwright-core@1.66.1)
       '@codecov/astro-plugin':
         specifier: 2.0.1
@@ -482,7 +482,7 @@ importers:
         specifier: 31.3.0
         version: 31.3.0
       jsqr:
-        specifier: ^1.4.0
+        specifier: 1.4.0
         version: 1.4.0
       postcss-html:
         specifier: 2.0.1
