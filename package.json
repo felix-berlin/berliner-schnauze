@@ -60,8 +60,8 @@
     "@semantic-release/changelog": "8.0.0",
     "@semantic-release/exec": "8.0.1",
     "@semantic-release/git": "12.0.0",
-    "oxfmt": "0.83.0",
-    "oxlint": "1.98.0",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
     "oxlint-tsgolint": "7.1.2000",
     "semantic-release": "26.0.3",
     "typescript": "7.1.2"
