@@ -285,8 +285,8 @@ importers:
         specifier: 16.5.3
         version: 16.5.3(@babel/core@7.29.21(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.77.4)
       nodemailer:
-        specifier: ^10.6.8
-        version: 10.6.10
+        specifier: ^11.0.0
+        version: 11.1.0
       payload:
         specifier: 3.97.0
         version: 3.97.0(graphql@16.15.0)(supports-color@7.2.0)(typescript@7.1.2)
@@ -7352,6 +7352,10 @@ packages:
 
   nodemailer@10.6.10:
     resolution: {integrity: sha512-/KBL4vgOhNpd+PHMs/OgZlRE/wcuMi1yQGqL4vewNNqmDxmnHF4QIx7fTdNEOsTpF/HWQPFVvuekno2YQNfA2Q==}
+    engines: {node: '>=20.0.0'}
+
+  nodemailer@11.1.0:
+    resolution: {integrity: sha512-Bg69Z1Pb+k6fYoeoyJsNLmRWflW+sINpDq8+Ad5QDyEOT32qk/NpH6elDIqkrcEe7PHLrlRN+RJZp6z0nDFN0w==}
     engines: {node: '>=20.0.0'}
 
   nopt@10.0.1:
@@ -16669,6 +16673,8 @@ snapshots:
   node-releases@2.0.70: {}
 
   nodemailer@10.6.10: {}
+
+  nodemailer@11.1.0: {}
 
   nopt@10.0.1:
     dependencies:
