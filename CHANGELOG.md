@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.9.1](https://github.com/felix-berlin/berliner-schnauze/compare/v7.9.0...v7.9.1) (2026-12-26)
+
+### Bug Fixes
+
+* correct mobile browse label, copy icon and Kalle's position ([dbf7c5d](https://github.com/felix-berlin/berliner-schnauze/commit/dbf7c5db5b4a06915890ab24f44c0ba197bfd390))
+* **word:** restore the scroll fade of the decorative initial ([1e99c9b](https://github.com/felix-berlin/berliner-schnauze/commit/1e99c9b1015ac942635537ec0b4412ff52d1bb6c))
+
 # [7.9.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.8.4...v7.9.0) (2026-12-24)
 
 ### Bug Fixes
