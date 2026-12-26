@@ -584,3 +584,19 @@ test.describe("Jeschichten link", () => {
     await expect(page.getByText("Die verlinkte Jeschichte jibt’s nich mehr.")).toBeVisible();
   });
 });
+
+// The minifier once folded the timeline into the `animation` shorthand, which browsers reject (dev was fine).
+test("the decorative initial fades in while the head scrolls away", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ height: 900, width: 1280 });
+  await page.goto(WORD);
+  test.skip(
+    !(await page.evaluate(() => CSS.supports("animation-timeline: scroll()"))),
+    "without scroll timelines the letter just stays",
+  );
+  const opacity = () =>
+    page.locator(".o-word-v18 > .initial").evaluate((el) => getComputedStyle(el).opacity);
+  await expect.poll(opacity).toBe("0");
+  await page.evaluate(() => window.scrollTo({ behavior: "instant", top: 700 }));
+  await expect.poll(opacity).toBe("1");
+});
