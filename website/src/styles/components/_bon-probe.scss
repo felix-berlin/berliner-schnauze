@@ -26,7 +26,8 @@
     margin-block-end: var(--space-8);
   }
 
-  // Claws in front of the card edge.
+  // The head ends at 85% of the drawing, below it are only the claws: that line sits on the card edge, so the head
+  // looks behind the card and the claws hang over it.
   .bear {
     position: absolute;
     z-index: var(--z-raised);
@@ -34,9 +35,9 @@
     inset-inline: 0;
     display: flex;
     justify-content: center;
-    translate: 0 -76%;
+    translate: 0 -85%;
     scale: var(--_bear-scale);
-    transform-origin: bottom;
+    transform-origin: 50% 85%;
     pointer-events: none;
   }
 
