@@ -175,6 +175,23 @@ test.describe("/unterstuetzen", () => {
     );
   });
 
+  test("centres the symbol of the copy button on narrow screens", async ({ page }) => {
+    await page.setViewportSize({ height: 844, width: 390 });
+    await page.goto("/unterstuetzen");
+    const button = main(page)
+      .getByRole("button", { name: /^Adresse für .* kopieren$/ })
+      .first();
+    // The island hydrates in view; until then its buttons are hidden.
+    await page.locator("#krypto").scrollIntoViewIfNeeded();
+    await expect(button.locator("svg")).toBeVisible();
+    const offset = await button.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const icon = el.querySelector("svg")!.getBoundingClientRect();
+      return icon.left + icon.width / 2 - (box.left + box.width / 2);
+    });
+    expect(Math.abs(offset)).toBeLessThan(1);
+  });
+
   test("opens one readable QR code at a time, none on narrow screens", async ({ page }) => {
     await page.goto("/unterstuetzen");
     await page.locator("#krypto").scrollIntoViewIfNeeded();

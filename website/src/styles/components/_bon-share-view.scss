@@ -60,7 +60,7 @@
     padding-block-start: var(--_peek);
   }
 
-  // Claws in front of the card edge.
+  // Head behind the card, claws over its edge (85%: see bon-probe).
   .bear {
     position: absolute;
     z-index: var(--z-raised);
@@ -68,7 +68,7 @@
     inset-inline: 0;
     display: flex;
     justify-content: center;
-    translate: 0 -76%;
+    translate: 0 -85%;
     pointer-events: none;
   }
 

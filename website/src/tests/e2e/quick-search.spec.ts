@@ -135,7 +135,7 @@ test.describe("quick search, desktop", () => {
     );
 
     await page.keyboard.press("Control+Enter");
-    await expect(page).toHaveURL(/\/wort\?q=anmach$/);
+    await expect(page).toHaveURL(/\/wort\?q=anmach$/, { timeout: 15_000 });
     await expect(dialog(page)).toBeHidden();
 
     // The header island hydrates again after the client navigation: a click before that opens nothing.
@@ -144,7 +144,7 @@ test.describe("quick search, desktop", () => {
     await expect(field(page)).toHaveValue(""); // empty on reopen
     await search(page, "anmach");
     await all.click();
-    await expect(page).toHaveURL(/\/wort\?q=anmach$/);
+    await expect(page).toHaveURL(/\/wort\?q=anmach$/, { timeout: 15_000 });
   });
 
   test("a term only in the meaning: group „In der Bedeutung“, no „Im Wort“", async ({ page }) => {

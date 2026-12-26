@@ -16,6 +16,11 @@
     letter-spacing: 1px;
   }
 
+  // Public button property: a symbol-only c-button drops the tracking, which also counts for text of size 0.
+  button {
+    letter-spacing: var(--button-letter-spacing, 1px);
+  }
+
   a {
     color: inherit;
     cursor: pointer;

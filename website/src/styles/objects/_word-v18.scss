@@ -275,7 +275,9 @@
       // Fades in while the head scrolls away (mock production note); without scroll timelines it just stays.
       @include butler-mx.feature("motion") {
         @supports (animation-timeline: scroll()) {
-          animation: word-initial linear both;
+          // The scroll drives the progress; the var() keeps the minifier from folding the timeline into the
+          // shorthand, which browsers reject (the built page then had no animation at all).
+          animation: word-initial var(--duration-base) linear both;
           animation-timeline: scroll(root);
           animation-range: 250px 650px;
         }

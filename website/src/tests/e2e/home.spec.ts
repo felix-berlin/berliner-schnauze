@@ -150,6 +150,20 @@ test.describe("Startseite v20 (/)", () => {
     ).toHaveAttribute("href", /^\/wort\/[^/]+$/);
   });
 
+  // The minifier once wrote a 0s duration, so the built CSS faded the label at rest (dev was fine).
+  test("Stöber-Reihe mobil: der Anfang blendet erst beim Wischen aus", async ({ page }) => {
+    await page.setViewportSize({ height: 844, width: 390 });
+    const row = page.locator(".c-home-browse .links");
+    await row.scrollIntoViewIfNeeded();
+    const fade = () =>
+      row.evaluate((el) => getComputedStyle(el).getPropertyValue("--home-browse-fade-start"));
+    await expect.poll(fade).toBe("0px");
+    const scrollDriven = await page.evaluate(() => CSS.supports("animation-timeline: scroll()"));
+    if (!scrollDriven) return;
+    await row.evaluate((el) => el.scrollTo({ behavior: "instant", left: el.scrollWidth }));
+    await expect.poll(fade).toBe("32px");
+  });
+
   test("kein Text unter 13px im main", async ({ page }) => {
     await hydrateIslands(page);
     const small = await page.evaluate(() => {
