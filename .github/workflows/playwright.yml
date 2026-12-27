@@ -240,9 +240,9 @@ jobs:
           # Playwright cuts the test list into contiguous blocks by test count, but tests take very different times
           # (WebKit and the word page longest), so equal blocks leave some shards about twice as slow.
           # These are relative block sizes, one per shard (the count must match the shard total), computed from the
-          # test times of run 51490831187 for about equal test time per shard. Re-tune when tests or projects are added.
+          # test times of four runs on 2026-12-26/27 for about equal test time per shard. Re-tune when tests or projects are added.
           # PWTEST_ is Playwright's internal prefix: if an upgrade rejects it, drop the line.
-          PWTEST_SHARD_WEIGHTS: "272:266:269:222:354:227"
+          PWTEST_SHARD_WEIGHTS: "308:236:225:192:404:260"
         run: pnpm exec playwright test --shard=${{ matrix.shard }}/6
 
       # Traces/screenshots/console logs can contain secrets — this repo is public,
@@ -266,3 +266,26 @@ jobs:
           name: playwright-report-${{ matrix.shard }}
           path: website/playwright-report.tar.gz.gpg
           retention-days: 14
+
+  # The one required check for all shards: its name stays the same when the number of shards changes.
+  # always(): without it a failed or cancelled shard would skip this job, and a skipped required check counts as passed.
+  e2e:
+    needs: [changes, test]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      # Skipped shards are fine only for doc-only changes; a failed build also skips them.
+      - name: All shards passed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+          SHARDS: ${{ needs.test.result }}
+        run: |
+          echo "changes: $CHANGES, code: $CODE, shards: $SHARDS"
+          [[ "$CHANGES" == success ]] || exit 1
+          case "$CODE:$SHARDS" in
+            true:success | false:skipped) ;;
+            *) exit 1 ;;
+          esac
