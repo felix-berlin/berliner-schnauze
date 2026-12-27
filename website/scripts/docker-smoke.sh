@@ -44,6 +44,9 @@ docker compose exec -T postgres psql -U "${POSTGRES_USER:-berliner}" -d postgres
 export DATABASE_URL="postgres://${POSTGRES_USER:-berliner}:${POSTGRES_PASSWORD}@127.0.0.1:${POSTGRES_PORT:-5432}/${POSTGRES_DB}"
 NODE_ENV=production pnpm --filter payload-app migrate
 pnpm --filter payload-app seed:e2e
+# For the statement budgets below. This database only, and after the seed: web is its only client from here on.
+docker compose exec -T postgres psql -qU "${POSTGRES_USER:-berliner}" -d postgres \
+  -c "alter database ${POSTGRES_DB} set log_statement = 'all'"
 # --no-deps: web waits for a healthy cms in compose, but only web is under test (seeded above).
 docker compose up -d --build --no-deps --wait --wait-timeout 60 web
 
@@ -88,7 +91,36 @@ check "_astro immutable" "$(header "$asset" cache-control)" "public, max-age=315
 [[ "$(header /_astro/missing.js cache-control)" != *immutable* ]] && echo "ok   _astro 404 not immutable" || { echo "FAIL _astro 404 is immutable"; fail=1; }
 br() { curl -s -D - -o /dev/null -H 'Accept-Encoding: br' "$BASE$1" | tr -d '\r' | grep -i '^content-encoding:' | cut -d' ' -f2- || true; }
 check "_astro precompressed br" "$(br "$asset")" br
-check "search index raw (Traefik compresses)" "$(br /api/search/index.json)" ""
+check "search index precompressed br" "$(br /api/search/index.json)" br
+check "page raw (Traefik compresses)" "$(br /)" ""
+
+# Budgets: the measured value plus about 20 %, so a real step backwards fails and noise does not (measurements and how
+# to raise one on purpose: docs/performance-baseline.md).
+budget() { # name, actual, maximum
+  if [[ "$2" =~ ^[0-9]+$ ]] && (($2 <= $3)); then echo "ok   $1: $2 (max $3)"; else echo "FAIL $1: $2 (max $3)"; fail=1; fi
+}
+psql_smoke() { docker compose exec -T postgres psql -qAtU "${POSTGRES_USER:-berliner}" -d "$POSTGRES_DB" -c "$1"; }
+sql_count() { docker compose logs --no-log-prefix postgres 2>&1 | grep -cE 'LOG:  (statement|execute [^:]*):' || true; }
+sql_of() { # paths... → statements they cause
+  local before; before=$(sql_count)
+  for path in "$@"; do curl -sf -o /dev/null "$BASE$path"; done
+  sleep 1 # the container log lags a little
+  echo $(($(sql_count) - before))
+}
+mapfile -t slugs < <(psql_smoke "select slug from words where _status = 'published' and slug <> 'aasen' order by slug limit 10" | sed 's|^|/wort/|')
+budget "SQL statements, 10 word pages" "$(sql_of "${slugs[@]}")" 52
+budget "SQL statements, 5 searches" "$(sql_of '/wort?q=aas' '/wort?q=bre' '/wort?q=kiez' '/wort?q=mol' '/wort?q=xyz')" 2
+# An edit empties every cache: the start page then loads all its data again.
+psql_smoke "update cache_stamp set changed_at = now()"
+sleep 2.1 # the stamp is read every 2 s
+budget "SQL statements, start page after an edit" "$(sql_of /)" 17
+
+budget "JS KB, start page" "$(node website/scripts/js-budget.mjs "$BASE/")" 174
+budget "JS KB, word page" "$(node website/scripts/js-budget.mjs "$BASE/wort/aasen")" 170
+
+p95=$(for _ in $(seq 20); do curl -s -o /dev/null -w '%{time_total}\n' "$BASE/"; done | sort -n | awk 'NR == 19 { printf "%d", $1 * 1000 }')
+budget "cached start page, p95 in ms" "$p95" 100
+budget "web memory in MB" "$(docker stats --no-stream --format '{{.MemUsage}}' "$(docker compose ps -q web)" | sed 's/MiB.*//; s/\..*//')" 310
 
 if [[ $fail -ne 0 ]]; then docker compose logs web; exit 1; fi
 echo "Docker smoke test passed"
