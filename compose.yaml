@@ -27,7 +27,8 @@ services:
     # Reaps zombies and forwards signals (the entrypoint is node).
     init: true
     # Node sizes its heap and GC by the limit it sees; without one it takes the host's RAM and keeps ~550 MB
-    # (measured: 288 MB after 300 pages with 512m vs 522 MB without, same latency). Leaves room for OG renders.
+    # (measured: 288 MB after 300 pages with 512m vs 522 MB without, same latency). Production has 768m
+    # (komodo repo): OG renders of a full database go past 512 MB, see docs/performance-baseline.md.
     mem_limit: 512m
     depends_on:
       postgres:
@@ -58,8 +59,8 @@ services:
       dockerfile: payload/Dockerfile
     restart: unless-stopped
     init: true
-    # Same reason as web: measured 266 MB after admin page loads with 512m, 425 MB without. Logged-in editing was
-    # not measured, hence the headroom.
+    # Same reason as web: measured 266 MB after admin page loads with 512m, 425 MB without. Production has
+    # 768m: editing peaks at 588 MB with a full database (docs/performance-baseline.md).
     mem_limit: 512m
     depends_on:
       postgres:

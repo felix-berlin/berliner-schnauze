@@ -101,7 +101,7 @@ jobs:
           retention-days: 1
 
   # Builds the production image from the same dist/ the e2e shards use and
-  # checks routing, security headers, redirects and caching in the running container.
+  # checks routing, security headers, redirects, caching and the performance budgets in the running container.
   docker-smoke:
     needs: build
     timeout-minutes: 10
@@ -267,7 +267,7 @@ jobs:
           path: website/playwright-report.tar.gz.gpg
           retention-days: 14
 
-  # The one required check for all shards: its name stays the same when the number of shards changes.
+  # One result for all shards, meant as the required check: its name stays when the number of shards changes.
   # always(): without it a failed or cancelled shard would skip this job, and a skipped required check counts as passed.
   e2e:
     needs: [changes, test]

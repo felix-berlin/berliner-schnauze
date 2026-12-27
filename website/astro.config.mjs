@@ -146,7 +146,7 @@ export default defineConfig({
   // Spike (#1950): in-process page cache, one web container only (a second one would keep its own copy).
   // Pages opt in with `Astro.cache.set()`; nothing is cached by default. The query string is ignored in the key
   // so `?x=1..n` cannot fill the cache with copies of one page. A word page is ~116 KB of HTML: 500 entries
-  // are roughly 60 MB (the web container has mem_limit 768m and peaks at ~550 MB with OG images, measured in
+  // are roughly 60 MB (in production the web container has mem_limit 768m and peaks at ~550 MB with OG images, measured in
   // docs/performance-baseline.md, so 1000 would leave little room), the LRU keeps the visited words. Requests with a preview cookie skip the cache.
   cache: {
     provider: {
