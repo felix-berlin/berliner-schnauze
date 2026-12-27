@@ -13,6 +13,7 @@ vi.mock("@services/payload/words.ts", async (importOriginal) => ({
 import type { SiteWord } from "@services/payload/words.ts";
 import type { APIContext } from "astro";
 
+import { brotliDecompressSync } from "node:zlib";
 import { deriveWordFields } from "payload-app/word-derived";
 
 import { GET, getSearchIndexEntries, makeOramaSearchIndex } from "@/pages/api/search/index.json.ts";
@@ -305,14 +306,34 @@ describe("makeOramaSearchIndex — usage, content flags and form", () => {
 });
 
 describe("search index entries + GET", () => {
+  const get = async (headers: Record<string, string> = {}) =>
+    GET({ request: new Request("http://localhost/", { headers }) } as APIContext);
+
   it("maps a words array once and serves the entries as JSON", async () => {
     fetchAllWords.mockResolvedValue([makeWord()]);
     const first = await getSearchIndexEntries();
     const second = await getSearchIndexEntries();
     expect(second).toBe(first);
 
-    const body = await (await GET({} as APIContext)).json();
+    const body = await (await get()).json();
     expect(body).toHaveLength(1);
     expect(body[0].slug).toBe("wat");
+  });
+
+  it("answers Brotli only to a client that takes it, and 304 to one that has it", async () => {
+    fetchAllWords.mockResolvedValue([makeWord()]);
+    const plain = await get({ "Accept-Encoding": "gzip" });
+    expect(plain.headers.get("Content-Encoding")).toBeNull();
+
+    const br = await get({ "Accept-Encoding": "gzip, br" });
+    expect(br.headers.get("Content-Encoding")).toBe("br");
+    expect(br.headers.get("Content-Type")).toBe("application/json");
+    expect(br.headers.get("Vary")).toBe("Accept-Encoding");
+    expect(brotliDecompressSync(await br.arrayBuffer()).toString()).toBe(await plain.text());
+
+    const etag = br.headers.get("ETag")!;
+    const known = await get({ "Accept-Encoding": "br", "If-None-Match": etag });
+    expect(known.status).toBe(304);
+    expect(known.headers.get("Content-Encoding")).toBeNull();
   });
 });
