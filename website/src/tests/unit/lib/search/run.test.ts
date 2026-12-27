@@ -57,6 +57,24 @@ describe("runSearch", () => {
     expect(r.note).toBeNull();
   });
 
+  it("applies the content and word type filters to the list and the facets", async () => {
+    const word = (name: string, pos: string, audioBerlinerisch: boolean) => {
+      const { wordProperties } = entry(name);
+      return entry(name, {
+        berlinerischWordTypes: [pos],
+        wordProperties: { ...wordProperties, audioBerlinerisch },
+      });
+    };
+    const words = [
+      word("Aal", "verb", true),
+      word("Bolle", "verb", true),
+      word("Dose", "verb", false),
+      word("Eule", "nomen", true),
+    ];
+    const r = await runSearch(undefined, words, st({ content: ["audio"], pos: ["verb"] }), ctx);
+    expect([r.total, r.facets.total]).toEqual([2, 2]);
+  });
+
   it("one letter heading per group, umlaut after its base letter", async () => {
     const words = [
       make("Afrika", ["Kontinent"]),

@@ -143,6 +143,9 @@ describe("similarWords", () => {
       "Kiez",
       "kieken",
       "",
+      // Exactly 0.9: rounding would drop this pair without the tolerance.
+      "hdgd",
+      "hdgebdh",
     ];
     const words = texts.map((t, i) => makeWord(i, t));
     for (const threshold of [0.81, 0.85, 0.9, 0.95]) {
