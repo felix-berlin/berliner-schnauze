@@ -125,8 +125,18 @@ export const GET: APIRoute = async ({ request }) => {
   const index = await searchIndex();
   const response = jsonWithEtag(request, index.json, index.etag);
   response.headers.set("Vary", "Accept-Encoding");
-  const acceptsBr = /\bbr\b/.test(request.headers.get("Accept-Encoding") ?? "");
+  const acceptsBr = /\bbr\b(?!\s*;\s*q=0(\.0*)?\s*(,|$))/.test(
+    request.headers.get("Accept-Encoding") ?? "",
+  );
   if (response.status !== 200 || !acceptsBr) return response;
-  response.headers.set("Content-Encoding", "br");
-  return new Response(new Uint8Array(await (index.br ??= brotli(index.json))), response);
+  try {
+    const body = new Uint8Array(await (index.br ??= brotli(index.json)));
+    response.headers.set("Content-Encoding", "br");
+    return new Response(body, response);
+  } catch (error) {
+    // A kept rejection would fail every later request until the next edit.
+    index.br = undefined;
+    console.error("[search-index] Brotli failed, serving it uncompressed:", error);
+    return response;
+  }
 };

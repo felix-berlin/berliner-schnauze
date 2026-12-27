@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
+vi.mock("node:zlib", async (importOriginal) => {
+  const zlib = await importOriginal<typeof import("node:zlib")>();
+  return { ...zlib, brotliCompress: vi.fn(zlib.brotliCompress) };
+});
+
 vi.mock("astro:env/client", () => ({ SHOW_TEST_DATA: false }));
 
 vi.mock("@services/searchStats.ts", () => ({ searchStatsOrEmpty: async () => new Map() }));
@@ -13,7 +18,7 @@ vi.mock("@services/payload/words.ts", async (importOriginal) => ({
 import type { SiteWord } from "@services/payload/words.ts";
 import type { APIContext } from "astro";
 
-import { brotliDecompressSync } from "node:zlib";
+import { brotliCompress, brotliDecompressSync } from "node:zlib";
 import { deriveWordFields } from "payload-app/word-derived";
 
 import { GET, getSearchIndexEntries, makeOramaSearchIndex } from "@/pages/api/search/index.json.ts";
@@ -335,5 +340,45 @@ describe("search index entries + GET", () => {
     const known = await get({ "Accept-Encoding": "br", "If-None-Match": etag });
     expect(known.status).toBe(304);
     expect(known.headers.get("Content-Encoding")).toBeNull();
+  });
+
+  it("sends no Brotli to a client that refuses it", async () => {
+    fetchAllWords.mockResolvedValue([makeWord()]);
+    const refused = await get({ "Accept-Encoding": "gzip, br;q=0" });
+    expect(refused.headers.get("Content-Encoding")).toBeNull();
+    const low = await get({ "Accept-Encoding": "gzip, br;q=0.5" });
+    expect(low.headers.get("Content-Encoding")).toBe("br");
+  });
+
+  it("compresses once per words array and again after an edit", async () => {
+    const compress = vi.mocked(brotliCompress).mockClear();
+    fetchAllWords.mockResolvedValue([makeWord()]);
+    await Promise.all([get({ "Accept-Encoding": "br" }), get({ "Accept-Encoding": "br" })]);
+    await get({ "Accept-Encoding": "br" });
+    expect(compress).toHaveBeenCalledTimes(1);
+
+    fetchAllWords.mockResolvedValue([makeWord({ slug: "neu" })]);
+    const edited = await get({ "Accept-Encoding": "br" });
+    expect(compress).toHaveBeenCalledTimes(2);
+    expect(brotliDecompressSync(await edited.arrayBuffer()).toString()).toContain('"neu"');
+  });
+
+  it("serves the index uncompressed when Brotli fails, and tries again next time", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    fetchAllWords.mockResolvedValue([makeWord()]);
+    vi.mocked(brotliCompress).mockImplementationOnce(((
+      _body: unknown,
+      _options: unknown,
+      done: (error: Error) => void,
+    ) => done(new Error("no memory"))) as unknown as typeof brotliCompress);
+    const failed = await get({ "Accept-Encoding": "br" });
+    expect(failed.status).toBe(200);
+    expect(failed.headers.get("Content-Encoding")).toBeNull();
+    expect((await failed.json())[0].slug).toBe("wat");
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
+
+    const next = await get({ "Accept-Encoding": "br" });
+    expect(next.headers.get("Content-Encoding")).toBe("br");
   });
 });
