@@ -95,9 +95,16 @@ function withLetters(hits: RankedHit[]): ListRow[] {
 export async function runSearch(
   db: WordDb | undefined,
   entries: SearchEntry[],
-  s: SearchState,
+  state: SearchState,
   ctx: SearchContext,
 ): Promise<SearchResult> {
+  // A plain copy: the island passes a reactive state, and every read through Vue's proxy costs, thousands of words long.
+  const s = {
+    ...state,
+    content: [...state.content],
+    pos: [...state.pos],
+    themes: [...state.themes],
+  };
   const sort = effectiveSort(s);
   const q = normalize(s.q);
 

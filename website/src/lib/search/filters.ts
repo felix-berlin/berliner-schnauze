@@ -10,7 +10,7 @@ const rhymeKey = (word: string): string =>
     .replace(/[^\p{L}]/gu, "")
     .slice(-3);
 
-const hasContent = (e: SearchEntry, key: ContentKey): boolean => {
+export const hasContent = (e: SearchEntry, key: ContentKey): boolean => {
   switch (key) {
     case "audio":
       return e.wordProperties.audioBerlinerisch;
@@ -31,13 +31,16 @@ const hasContent = (e: SearchEntry, key: ContentKey): boolean => {
 
 const lengthBucket = (n: number) => (n <= 5 ? "kurz" : n <= 10 ? "mittel" : "lang");
 
+export const hasLetter = (e: SearchEntry, letter: string | undefined): boolean =>
+  !letter || normalize(e.wordGroup) === normalize(letter);
+
 /** AND across groups, OR within a group. q is not checked here. */
 export function matches(e: SearchEntry, s: SearchState): boolean {
-  if (s.letter && normalize(e.wordGroup) !== normalize(s.letter)) return false;
+  if (!hasLetter(e, s.letter)) return false;
   if (s.pos.length && !s.pos.some((p) => e.berlinerischWordTypes.includes(p))) return false;
   if (s.themes.length && !s.themes.some((t) => e.themen.includes(t))) return false;
   if (s.content.length && !s.content.some((k) => hasContent(e, k))) return false;
-  // Normalised only for a word-form filter: facets call matches up to 10× per word per keystroke.
+  // Normalised only for a word-form filter: this runs for every word on every keystroke.
   if (s.starts || s.ends || s.rhyme) {
     const word = normalize(e.wordProperties.berlinerisch);
     if (s.starts && !word.startsWith(normalize(s.starts))) return false;
