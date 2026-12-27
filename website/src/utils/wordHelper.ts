@@ -36,7 +36,28 @@ export const similarSoundingWords = (allWords: WordRef[], currentWord: WordRef):
   );
 };
 
-// ~6000 Jaro-Winkler comparisons per word: computed once per word and refs array (a cache window), not per request.
+/** The letters of a word as 32 bits. Two letters may share a bit: that only weakens the filter, never its result. */
+const letterMask = (word: string): number => {
+  let mask = 0;
+  for (let i = 0; i < word.length; i++) mask |= 1 << (word.charCodeAt(i) & 31);
+  return mask;
+};
+const letterMaskCache = new WeakMap<WordRef[], Int32Array>();
+const letterMasks = (allWords: WordRef[]): Int32Array => {
+  let masks = letterMaskCache.get(allWords);
+  if (!masks) {
+    masks = Int32Array.from(allWords, (word) => letterMask(word.berlinerisch));
+    letterMaskCache.set(allWords, masks);
+  }
+  return masks;
+};
+const bitCount = (bits: number): number => {
+  let count = 0;
+  for (let rest = bits; rest; rest &= rest - 1) count++;
+  return count;
+};
+
+// ~6000 comparisons per word: computed once per word and refs array (a cache window), not per request.
 const similarWordsCache = new WeakMap<
   WordRef[],
   Map<string, { isSimilar: number; word: WordRef }[]>
@@ -59,22 +80,29 @@ export const similarWords = (
   const results: { isSimilar: number; word: WordRef }[] = [];
   byWord.set(key, results);
 
-  // Length pre-filter. With m ≤ min(len), Jaro ≤ (2 + r) / 3 where r = min/max length, and
-  // natural's Winkler boost (prefix ≤ 4, p = 0.1) gives JW ≤ 0.6·Jaro + 0.4 ≤ 0.8 + 0.2·r.
-  // So a candidate can only reach the threshold when r ≥ (threshold − 0.8) / 0.2.
-  const minRatio = needsSimilarity === undefined ? 0 : (needsSimilarity - 0.8) / 0.2 - 1e-9;
+  // Pre-filter, exact: it only skips words that cannot reach the threshold. Winkler's score is J + 0.1·l·(1 − J) with
+  // l = common prefix (at most 4), so the Jaro part J must reach `needed[l]`. With m matching letters J is at most
+  // (m/len1 + m/len2 + 1) / 3, and a letter the other word lacks never matches: that caps m without comparing.
+  const needed = [0, 1, 2, 3, 4].map((l) =>
+    needsSimilarity === undefined ? 0 : (needsSimilarity - 0.1 * l) / (1 - 0.1 * l) - 1e-9,
+  );
+  const masks = letterMasks(allWords);
   const currentLength = currentBerlinerisch.length;
+  const currentMask = letterMask(currentBerlinerisch);
 
-  for (const word of allWords) {
+  for (const [i, word] of allWords.entries()) {
     if (word.id === currentWord.id) continue;
     const candidate = word.berlinerisch;
-    if (
-      minRatio > 0 &&
-      Math.min(candidate.length, currentLength) <
-        minRatio * Math.max(candidate.length, currentLength)
-    ) {
-      continue;
-    }
+    const { length } = candidate;
+    const mask = masks[i]!;
+    const matches = Math.min(
+      length - bitCount(mask & ~currentMask),
+      currentLength - bitCount(currentMask & ~mask),
+    );
+    let prefix = 0;
+    while (prefix < 4 && prefix < length && candidate[prefix] === currentBerlinerisch[prefix])
+      prefix++;
+    if ((matches / length + matches / currentLength + 1) / 3 < needed[prefix]!) continue;
     const isSimilar = JaroWinklerDistance(candidate, currentBerlinerisch);
     if (needsSimilarity === undefined || isSimilar >= needsSimilarity) {
       results.push({ isSimilar, word });

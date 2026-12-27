@@ -124,7 +124,7 @@ describe("similarWords", () => {
     expect(results[0]?.isSimilar).toBe(natural.JaroWinklerDistance("word2", "word1"));
   });
 
-  it("length pre-filter never drops a word that reaches the threshold", () => {
+  it("the pre-filter never drops a word that reaches the threshold", () => {
     const texts = [
       "wa",
       "was",
@@ -136,6 +136,13 @@ describe("similarWords", () => {
       "abc",
       "abcd",
       "abcdefgh",
+      // Same letters in another order, umlauts, capitals: the letter masks may share bits but never lose a match.
+      "hcawnes",
+      "Wäsche",
+      "wäsche",
+      "Kiez",
+      "kieken",
+      "",
     ];
     const words = texts.map((t, i) => makeWord(i, t));
     for (const threshold of [0.81, 0.85, 0.9, 0.95]) {
