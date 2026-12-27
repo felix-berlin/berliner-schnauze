@@ -38,7 +38,8 @@ pnpm format:check            # Check formatting without writing
 
 # Docker (Node adapter; run after build)
 docker compose up --build    # Serve website/dist/ via server/index.mjs
-website/scripts/docker-smoke.sh   # Build image from dist/, check routes/headers/redirects (every PR)
+website/scripts/docker-smoke.sh   # Build image from dist/, check routes/headers/redirects and budgets (every PR)
+node website/scripts/load-test.mjs   # Load and leak test at production size, see docs/performance-baseline.md
                              # Release CI pushes ghcr.io/felix-berlin/berliner-schnauze (`docker` job) and …-cms (`docker-cms` job)
 
 # Cloudflare Workers cannot serve this stack (no wrangler config, a Workers Build fails).
