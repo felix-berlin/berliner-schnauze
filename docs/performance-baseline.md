@@ -5,7 +5,8 @@ Stand: 27.12.2026. Gemessen lokal in Docker auf 4 Kernen mit dem Produktions-Lim
 ## Selbst messen
 
 ```bash
-# DATABASE_URL: lokale Wegwerf-Datenbank, Name endet auf _e2e; mit pg_stat_statements gibt es auch SQL-Zahlen
+# DATABASE_URL: lokale Wegwerf-Datenbank, Name endet auf _e2e; mit pg_stat_statements gibt es auch SQL-Zahlen.
+# Ohne payload/.env zusätzlich PAYLOAD_SECRET und PAYLOAD_SERVER_URL setzen (beliebige Werte)
 NODE_ENV=production pnpm --filter payload-app migrate
 NODE_ENV=production pnpm --filter payload-app seed:e2e
 NODE_ENV=production pnpm --filter payload-app seed:load    # 6000 Wörter, etwa 75 s
@@ -46,12 +47,12 @@ Lighthouse mobil, nach den Server-Änderungen und vor der Änderung an den Filte
 
 ## Was geändert wurde
 
-| Änderung                                                                    | Wirkung                                                                                                     |
-| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `similarWords`: Vorfilter über gemeinsame Buchstaben                        | 4,6 → 0,8 ms je Wort bei gleichem Ergebnis, etwa 20 % mehr kalte Wortseiten pro Sekunde                     |
-| Suchindex einmal je Datenstand mit Brotli komprimiert                       | 314 statt 421 KB (vorher zstd durch Traefik); weder Node noch Traefik verarbeiten je Abruf den vollen Index |
-| `facets`: eine Prüfung je Wort statt bis zu zehn, Suche mit einfacher Kopie | 22,7 → 3,7 ms je Berechnung                                                                                 |
-| `fetchStories`: keine Zählabfrage für die eine hervorgehobene Jeschichte    | 5 → 4 SQL-Abfragen, je Wortseite 6 → 5                                                                      |
+| Änderung                                                                    | Wirkung                                                                                      |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `similarWords`: Vorfilter über gemeinsame Buchstaben                        | 4,6 → 0,8 ms je Wort bei gleichem Ergebnis, etwa 20 % mehr kalte Wortseiten pro Sekunde      |
+| Suchindex einmal je Datenstand mit Brotli komprimiert                       | 314 statt 421 KB (vorher zstd durch Traefik); Traefik komprimiert nicht mehr bei jedem Abruf |
+| `facets`: eine Prüfung je Wort statt bis zu zehn, Suche mit einfacher Kopie | 22,7 → 3,7 ms je Berechnung                                                                  |
+| `fetchStories`: keine Zählabfrage für die eine hervorgehobene Jeschichte    | 5 → 4 SQL-Abfragen, je Wortseite 6 → 5                                                       |
 
 ## Gemessen und verworfen
 
@@ -62,4 +63,16 @@ Lighthouse mobil, nach den Server-Änderungen und vor der Änderung an den Filte
 
 ## Budgets
 
-`website/scripts/docker-smoke.sh` prüft in jedem PR SQL-Abfragen, JS-Größe, Antwortzeit und RAM. Die Grenzen sind der Messwert plus etwa 20 %, gemessen mit den kleinen E2E-Daten. Schlägt ein Budget an: zuerst die Ursache suchen. Ist der Anstieg gewollt, die Grenze im selben PR anheben und den Grund in die Commit-Nachricht schreiben.
+`website/scripts/docker-smoke.sh` prüft in jedem PR SQL-Abfragen, JS-Größe, Antwortzeit und RAM. Gemessen wird mit den kleinen E2E-Daten. Die Grenzen sind der Messwert plus etwa 20 %, nur bei der Antwortzeit ist es das Ziel von 100 ms. Scheitert eine Messung, ist der Check rot. Der RAM lag in sechs Läufen fünfmal bei 247 bis 259 MB und einmal bei 294 MB; die Grenze richtet sich nach dem höchsten Wert.
+
+| Budget                                    | Gemessen | Grenze |
+| ----------------------------------------- | -------: | -----: |
+| SQL-Abfragen, 10 Wortseiten               |       43 |     52 |
+| SQL-Abfragen, 5 Suchen                    |        0 |      2 |
+| SQL-Abfragen, Startseite nach Bearbeitung |       14 |     17 |
+| JS der Startseite in KB                   |      145 |    174 |
+| JS der Wortseite in KB                    |      141 |    170 |
+| Startseite aus dem Cache, p95 in ms       |        3 |    100 |
+| RAM von `web` in MB                       |      294 |    350 |
+
+Schlägt ein Budget an: zuerst die Ursache suchen. Ist der Anstieg gewollt, die Grenze im selben PR anheben und den Grund in die Commit-Nachricht schreiben.

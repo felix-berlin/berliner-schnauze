@@ -1,15 +1,15 @@
 /**
  * Load and leak test of the production image against a local database of production size.
  *
- *   pnpm build                                        # dist/, see docs/performance-baseline.md for the env
+ *   pnpm build:local                                  # dist/; all steps: docs/performance-baseline.md
  *   pnpm --filter payload-app seed:e2e && pnpm --filter payload-app seed:load
  *   node scripts/load-test.mjs [--rounds 5] [--crawl] [--profile <dir>] [--memory 768m] [--heap 320]
  *        [--image <tag>]   # a prebuilt image instead of `docker build website`
  *        [--env KEY=VALUE]...   # try a runtime setting
  *
  * Prints JSON: per route latency (first and repeated requests), throughput and SQL statements per request, then memory
- * after a forced GC per round. Exits 1 when the heap still grows by more than 5 % over the last three rounds.
- * Needs Docker, `DATABASE_URL` (a name ending in _e2e) and, for the SQL counts, the pg_stat_statements extension.
+ * after a forced GC per round. Exits 1 when the heap still grows by more than 5 % over the last three rounds,
+ * the container ran out of memory or a route failed. Needs Docker, `DATABASE_URL` (a name ending in _e2e) and, for the SQL counts, the pg_stat_statements extension.
  */
 import { execFileSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -30,6 +30,10 @@ const { values: args } = parseArgs({
   },
 });
 
+const rounds = Number(args.rounds);
+if (!(rounds >= 3))
+  throw new Error("--rounds must be at least 3: the leak check compares the last three");
+
 const databaseUrl = process.env.DATABASE_URL ?? "";
 if (!/@(localhost|127\.0\.0\.1):\d+\/\w+_e2e$/.test(databaseUrl))
   throw new Error("DATABASE_URL must be a local throwaway database whose name ends in _e2e");
@@ -46,11 +50,16 @@ const payloadRequire = createRequire(new URL("../../payload/package.json", impor
 const { Client } = createRequire(payloadRequire.resolve("@payloadcms/db-postgres"))("pg");
 const db = new Client({ connectionString: databaseUrl });
 await db.connect();
+const { rows: extension } = await db.query(
+  "select 1 from pg_extension where extname = 'pg_stat_statements'",
+);
+if (!extension.length) console.error("No SQL counts: pg_stat_statements is not installed");
 const statements = async () => {
-  const { rows } = await db
-    .query("select sum(calls) as n from pg_stat_statements where query !~ 'pg_stat_statements'")
-    .catch(() => ({ rows: [] }));
-  return rows[0] ? Number(rows[0].n) : undefined;
+  if (!extension.length) return undefined;
+  const { rows } = await db.query(
+    "select sum(calls) as n from pg_stat_statements where query !~ 'pg_stat_statements'",
+  );
+  return Number(rows[0].n);
 };
 
 const agent = new Agent({ keepAlive: true });
@@ -81,11 +90,21 @@ const get = (path) =>
 const run = async (paths, parallel) => {
   const times = [];
   const queue = paths.values();
+  let failure;
   await Promise.all(
     Array.from({ length: parallel }, async () => {
-      for (const path of queue) times.push(await get(path));
+      for (const path of queue) {
+        // All workers stop at the first error, so none runs on into the next suite.
+        if (failure) return;
+        try {
+          times.push(await get(path));
+        } catch (error) {
+          failure ??= error;
+        }
+      }
     }),
   );
+  if (failure) throw failure;
   return times;
 };
 const percentile = (times, p) =>
@@ -197,7 +216,7 @@ try {
 
   // Equal rounds with an editor's change in each: it empties the page cache and rebuilds the search index.
   report.rounds = [];
-  for (let round = 0; round < Number(args.rounds); round++) {
+  for (let round = 0; round < rounds; round++) {
     await db.query("update words set updated_at = now() where slug = $1", [slugs[round]]);
     await db.query("update cache_stamp set changed_at = now()");
     await new Promise((resolve) => setTimeout(resolve, 2100)); // the stamp is read every 2 s
@@ -214,7 +233,8 @@ try {
   const heaps = report.rounds.slice(-3).map((r) => r.heap);
   report.heapGrowthPercent = Math.round((heaps.at(-1) / heaps[0] - 1) * 1000) / 10;
   report.oomKilled = docker("inspect", "-f", "{{.State.OOMKilled}}", NAME) === "true";
-  if (report.heapGrowthPercent > 5 || report.oomKilled) process.exitCode = 1;
+  const failed = Object.values(report.routes).some((route) => route.error);
+  if (report.heapGrowthPercent > 5 || report.oomKilled || failed) process.exitCode = 1;
 } finally {
   console.log(JSON.stringify(report, null, 2));
   docker("rm", "-f", NAME);

@@ -21,8 +21,12 @@ for (const url of queue) {
   for (const [, path] of code.matchAll(/(?:from|import)\s*["'](\.{1,2}\/[^"']+\.js)["']/g))
     queue.add(new URL(path, url).href);
   // oxlint-disable-next-line no-await-in-loop -- same
-  const { headers } = await fetch(url, { headers: { "Accept-Encoding": "br" }, method: "GET" });
-  bytes += Number(headers.get("content-length"));
+  const response = await fetch(url, { headers: { "Accept-Encoding": "br" } });
+  const size = Number(response.headers.get("content-length"));
+  // Without this a file without a length would count as 0 and pass the budget.
+  if (!response.ok || !size || response.headers.get("content-encoding") !== "br")
+    throw new Error(`${url}: no Brotli size (${response.status})`);
+  bytes += size;
 }
 if (!queue.size) throw new Error(`${page}: no scripts found`);
 console.log(Math.ceil(bytes / 1024));

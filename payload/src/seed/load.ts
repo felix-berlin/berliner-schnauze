@@ -1,6 +1,7 @@
 /**
  * Fills a seeded throwaway database up to a production-like size for the load test (`website/scripts/load-test.mjs`):
- * ~6000 invented words plus statistics, votes and Jeschichten. Deterministic, and a second run adds nothing.
+ * ~6000 invented words plus statistics, votes and Jeschichten. The words are the same on every run, also when an aborted
+ * one is resumed; the statistics cover the 90 days before the run.
  * Usage: `seed:e2e` first (themen, media, globals), then `pnpm --filter payload-app seed:load`.
  */
 import type { PostgresAdapter } from "@payloadcms/db-postgres";
@@ -77,7 +78,7 @@ const { docs: existing } = await payload.find({
   pagination: false,
   select: { slug: true },
 });
-const known = new Set(existing.map((w) => w.slug));
+const known = new Map(existing.map((w) => [w.slug, w.id]));
 
 const ids: number[] = [];
 const wordData = (i: number) => {
@@ -105,16 +106,20 @@ const wordData = (i: number) => {
   };
 };
 
-// The data is drawn for every word, also a known one: skipping the draw would change all later words.
+// The data is drawn for every word, also a known one, and `ids` keeps its order: else all later words would change.
+let added = 0;
 for (let i = existing.filter((w) => !w.slug?.startsWith(PREFIX)).length; i < WORDS; i += PARALLEL) {
   const batch = times(Math.min(PARALLEL, WORDS - i), () => 0).map((_, n) => wordData(i + n));
   // oxlint-disable-next-line no-await-in-loop -- batches: later words link to earlier ones
-  const created = await Promise.all(
-    batch
-      .filter((data) => !known.has(data.slug))
-      .map((data) => payload.create({ collection: "words", data, depth: 0 })),
+  const batchIds = await Promise.all(
+    batch.map(async (data) => {
+      const id = known.get(data.slug);
+      if (id !== undefined) return id;
+      added++;
+      return (await payload.create({ collection: "words", data, depth: 0 })).id;
+    }),
   );
-  ids.push(...created.map((w) => w.id));
+  ids.push(...batchIds);
 }
 
 // Rows without hooks go in as plain SQL: 90 days of views per word in seconds.
@@ -141,5 +146,5 @@ await drizzle.execute(sql`
 `);
 await drizzle.execute(sql`analyze`);
 
-console.log(`[seed] load data ready: ${ids.length} words added`);
+console.log(`[seed] load data ready: ${added} words added`);
 process.exit(0);
