@@ -6,6 +6,7 @@ import { ClientRouter } from 'astro:transitions';
 import { IMAGOR_HOST } from 'astro:env/server';
 import { pwaInfo } from 'virtual:pwa-info';
 
+import { defaultOgImage } from '@utils/defaultOgImage';
 import { canonicalUrl, hasCanonicalLink } from '@utils/helpers';
 import type { Seo } from '@/types/seo';
 
@@ -17,6 +18,7 @@ interface Props {
 const { seo, title } = Astro.props;
 const pageTitle = seo?.title || title;
 const ogTitle = seo?.opengraphTitle || pageTitle;
+const ogImage = seo?.opengraphImage?.sourceUrl ? seo.opengraphImage : await defaultOgImage(ogTitle);
 // An editor-set canonical (CMS SEO field) wins; empty means the page's own URL on the main domain.
 const canonicalURL = seo?.canonical || canonicalUrl(Astro.url.pathname, Astro.site);
 // Fira 800 (latin, the first 800 file in astro.config.mjs) sets the wordmark of every page and the section titles.
@@ -87,23 +89,11 @@ const hasFraktur = /^\/(unterstuetzen|anki|themen|magazin|changelog|games)(\/|$)
     <meta content={seo?.opengraphDescription} property='og:description' />
   )
 }
-{
-  seo?.opengraphImage?.sourceUrl && (
-    <>
-      <meta content={seo?.opengraphImage?.sourceUrl} property='og:image' />
-      <meta content={seo?.opengraphImage?.alt ?? ogTitle ?? ''} property='og:image:alt' />
-      {seo?.opengraphImage?.width && (
-        <meta content={seo?.opengraphImage?.width} property='og:image:width' />
-      )}
-      {seo?.opengraphImage?.height && (
-        <meta content={seo?.opengraphImage?.height} property='og:image:height' />
-      )}
-      {seo?.opengraphImage?.type && (
-        <meta content={seo?.opengraphImage?.type} property='og:image:type' />
-      )}
-    </>
-  )
-}
+<meta content={ogImage.sourceUrl} property='og:image' />
+<meta content={ogImage.alt ?? ogTitle} property='og:image:alt' />
+{ogImage.width && <meta content={ogImage.width} property='og:image:width' />}
+{ogImage.height && <meta content={ogImage.height} property='og:image:height' />}
+{ogImage.type && <meta content={ogImage.type} property='og:image:type' />}
 
 <!-- Twitter -->
 <meta content='summary_large_image' name='twitter:card' />
@@ -114,11 +104,7 @@ const hasFraktur = /^\/(unterstuetzen|anki|themen|magazin|changelog|games)(\/|$)
     <meta content={seo?.opengraphDescription} name='twitter:description' />
   )
 }
-{
-  seo?.opengraphImage?.sourceUrl && (
-    <meta content={seo?.opengraphImage?.sourceUrl} name='twitter:image' />
-  )
-}
+<meta content={ogImage.sourceUrl} name='twitter:image' />
 
 <!-- Locale -->
 <meta content='de_DE' property='og:locale' />

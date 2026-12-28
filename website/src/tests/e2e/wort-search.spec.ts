@@ -73,6 +73,11 @@ test.describe("/wort search page", () => {
     const robots = page.locator('meta[name="robots"]');
     await page.goto("/wort");
     await expect(robots).toHaveAttribute("content", "index, follow, noai, noimageai");
+    // no share image of its own: the bear from BaseHead
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      /brown-bear-roar/,
+    );
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/wort$/);
     await page.goto("/wort?q=anmach");
     await expect(robots).toHaveAttribute("content", /^noindex, follow/);
