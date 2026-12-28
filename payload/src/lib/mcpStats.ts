@@ -1,7 +1,7 @@
 import type { Payload, PayloadRequest } from "payload";
 
 import { sql } from "@payloadcms/db-postgres/drizzle";
-import { z } from "zod";
+import { z } from "zod-v3";
 
 import type { Range } from "./statsRange";
 
