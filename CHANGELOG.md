@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.9.3](https://github.com/felix-berlin/berliner-schnauze/compare/v7.9.2...v7.9.3) (2026-12-28)
+
+### Bug Fixes
+
+* **anki:** add the product image to the merchant markup ([74ce355](https://github.com/felix-berlin/berliner-schnauze/commit/74ce355633f4d7ba60c252c15cad6c03c6e498bd))
+* drop links to unpublished posts and the repeated title in magazine posts ([50f9f13](https://github.com/felix-berlin/berliner-schnauze/commit/50f9f13d738e69137e9f0008f5ee445ec757f80a))
+* give every page without its own share image the default one ([3cab1e2](https://github.com/felix-berlin/berliner-schnauze/commit/3cab1e2b6b40b3b5fb6e108ae4a915576127e406))
+* keep the noindex legal pages out of the sitemap ([f4a1004](https://github.com/felix-berlin/berliner-schnauze/commit/f4a10041f0630804a42509ee5f5695d5718aeded))
+
 ## [7.9.2](https://github.com/felix-berlin/berliner-schnauze/compare/v7.9.1...v7.9.2) (2026-12-28)
 
 ### Bug Fixes
