@@ -181,6 +181,7 @@ describe("fetchAllPosts", () => {
               link("/magazin/live/#teil", "Live"),
               link("/wort/ick", "ick"),
             ),
+            upload(img),
           ),
           id: 1,
           slug: "live",
@@ -192,6 +193,7 @@ describe("fetchAllPosts", () => {
     expect(post!.blocks[0]).not.toContain("/magazin/entwurf");
     expect(post!.blocks[0]).toMatch(/^<p>Entwurf<a [^>]*href="\/magazin\/live\/#teil"/);
     expect(post!.blocks[0]).toContain('href="/wort/ick"');
+    expect(post!.blocks[1]).toMatchObject({ mimeType: img.mimeType });
   });
 
   it("drops posts without a slug", async () => {
