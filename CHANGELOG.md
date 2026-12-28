@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.9.2](https://github.com/felix-berlin/berliner-schnauze/compare/v7.9.1...v7.9.2) (2026-12-28)
+
+### Bug Fixes
+
+* **search:** serve the index uncompressed when brotli fails ([a45bae0](https://github.com/felix-berlin/berliner-schnauze/commit/a45bae01c23f10b871143205d6af89957363b7b7))
+
+### Performance Improvements
+
+* **search:** compress the search index once per data state ([62a1daf](https://github.com/felix-berlin/berliner-schnauze/commit/62a1daf8e3b9c366c9f8867e0345b65331db19b7))
+* **search:** count the filter facets in one pass ([84ba524](https://github.com/felix-berlin/berliner-schnauze/commit/84ba5244ce98506e7b46f50d2c4da33a7dd04413))
+* **word:** filter similar words by shared letters first ([a935517](https://github.com/felix-berlin/berliner-schnauze/commit/a9355170aade7aab38dfec1b18c42b38cb0ca641))
+* **word:** skip the count query for the featured story ([b94f873](https://github.com/felix-berlin/berliner-schnauze/commit/b94f8730006f4a2a6e224588c426d1d1bfd7636e))
+
 ## [7.9.1](https://github.com/felix-berlin/berliner-schnauze/compare/v7.9.0...v7.9.1) (2026-12-26)
 
 ### Bug Fixes
