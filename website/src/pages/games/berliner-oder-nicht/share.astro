@@ -1,6 +1,7 @@
 ---
 import '@styles/plugins/astro-breadcrumbs.scss';
 import BonShareView from '@components/games/BonShareView.vue'
+import { defaultOgImage } from '@utils/defaultOgImage';
 import Layout from '@layouts/Layout.astro'
 import '@styles/objects/_dot-ground.scss'
 import { Breadcrumbs } from 'astro-breadcrumbs';
@@ -14,6 +15,7 @@ const crumbs = [
 const page = {
   seo: {
     opengraphDescription: 'Sieh dir das Ergebnis an und schaff mehr bei Berliner oder nich?',
+    opengraphImage: defaultOgImage('Berliner oder nich?', 'spiel'),
     // The content comes from the link only; without it the page looks like an error.
     robots: 'noindex, follow',
   },

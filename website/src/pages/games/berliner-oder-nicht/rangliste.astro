@@ -1,6 +1,7 @@
 ---
 import '@styles/plugins/astro-breadcrumbs.scss';
 import BonLeaderboard from '@components/games/BonLeaderboard.vue'
+import { defaultOgImage } from '@utils/defaultOgImage';
 import Layout from '@layouts/Layout.astro'
 import '@styles/objects/_dot-ground.scss'
 import { Breadcrumbs } from 'astro-breadcrumbs';
@@ -14,6 +15,7 @@ const crumbs = [
 const page = {
   seo: {
     opengraphDescription: 'Die Rangliste von Berliner oder nich? Wer kennt den Berliner Dialekt am besten?',
+    opengraphImage: defaultOgImage('Berliner oder nich?', 'spiel'),
   },
   title: 'Rangliste: Berliner oder nich? | Berliner Schnauze',
 }

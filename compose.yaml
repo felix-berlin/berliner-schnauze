@@ -21,9 +21,6 @@ services:
       # Pinned like on cms: a dev NODE_ENV would make the Local API push the schema into this database.
       NODE_ENV: production
       DATABASE_URL: postgres://${POSTGRES_USER:-berliner}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-berliner_schnauze}
-      OG_CACHE_DIR: /app/og-cache
-    volumes:
-      - ogcache:/app/og-cache
     # Reaps zombies and forwards signals (the entrypoint is node).
     init: true
     # Node sizes its heap and GC by the limit it sees; without one it takes the host's RAM and keeps ~550 MB
@@ -122,4 +119,3 @@ services:
 volumes:
   pgdata:
   media:
-  ogcache:

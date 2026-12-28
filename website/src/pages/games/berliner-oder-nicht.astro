@@ -7,6 +7,7 @@ import { loadRanking, toPublicEntry } from '@services/bonRanking.ts';
 import { fetchHomeStatsOrNull } from '@services/homeStats.ts';
 import { logRouteError } from '@utils/logError.ts';
 import { BON_FRAGMENT_SCRIPT } from '@utils/bonFragment.ts';
+import { defaultOgImage } from '@utils/defaultOgImage';
 import Layout from '@layouts/Layout.astro';
 import { SITE_URL } from 'astro:env/client';
 import { Breadcrumbs } from 'astro-breadcrumbs';
@@ -27,6 +28,7 @@ const page = {
   seo: {
     opengraphDescription:
       'Echtes Berlinerisch, frei erfunden oder doch nur Hochdeutsch? Du liest ein Wort und entscheidest. Drei Fehler, dann ist Schluss.',
+    opengraphImage: defaultOgImage('Berliner oder nich?', 'spiel'),
   },
   title: 'Berliner oder nich? Das Spiel zum Berliner Dialekt | Berliner Schnauze',
 };

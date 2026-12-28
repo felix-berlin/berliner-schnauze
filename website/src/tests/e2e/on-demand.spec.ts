@@ -44,6 +44,8 @@ test.describe("On-demand routes", () => {
     expect(ok.status()).toBe(200);
     expect(ok.headers()["content-type"]).toBe("image/png");
     expect((await request.get("/og/doesnotexist.png")).status()).toBe(404);
+    expect((await request.get("/og/seite/standard.png")).status()).toBe(200);
+    expect((await request.get("/og/seite/quatsch.png")).status()).toBe(404);
   });
 
   test("the word of the day answers headword, slug and expiry", async ({ request }) => {

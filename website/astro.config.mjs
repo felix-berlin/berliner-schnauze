@@ -331,11 +331,6 @@ export default defineConfig({
         access: "secret",
         optional: true,
       }),
-      OG_CACHE_DIR: envField.string({
-        context: "server",
-        access: "secret",
-        optional: true,
-      }),
       // "1" on the Playwright e2e server only (src/utils/e2eServer.ts): fixed Wakapi hours, no rate limits.
       E2E_SERVER: envField.string({
         context: "server",
@@ -735,9 +730,9 @@ export default defineConfig({
     // Dev keeps deps external: CJS ones (hypher, natural, ...) imported by the linked
     // payload-app package are not pre-bundled and fail with "module is not defined".
     ssr: {
-      // canvaskit-wasm (astro-og-canvas) loads its .wasm next to the package via __dirname, so it stays a real
-      // node_module: the Dockerfile installs just this package.
-      external: ["canvaskit-wasm"],
+      // Takumi (share images) is a native addon, so it stays a real node_module: the Dockerfile installs just
+      // this package.
+      external: ["@takumi-rs/core"],
       noExternal: import.meta.env.DEV ? undefined : true,
     },
 

@@ -11,7 +11,7 @@ type Rule = {
 };
 
 /**
- * Routes that cost real work per request (canvaskit, Turnstile + mail, token checks), per client.
+ * Routes that cost real work per request (share images, Turnstile + mail, token checks), per client.
  * First match wins; the method filter keeps GET and POST of one prefix apart.
  */
 const RULES: Rule[] = [

@@ -57,7 +57,7 @@ export const seo = seoPlugin({
             admin: {
               ...field.admin,
               description:
-                "Leer lassen: Wörter bekommen automatisch ihr generiertes Vorschaubild (/og/<slug>.png, astro-og-canvas). Nur setzen, um es zu ersetzen.",
+                "Leer lassen: Wörter bekommen automatisch ihr generiertes Vorschaubild (/og/<slug>.png). Nur setzen, um es zu ersetzen.",
             },
           } as Field)
         : field,

@@ -1,18 +1,17 @@
 # Runtime-only image: `dist/` is built beforehand (CI or `pnpm build:local`),
 # so build secrets never enter a layer. The server bundle has every dep inlined
-# (vite.ssr.noExternal) except what runs outside it: astro-og-canvas with canvaskit-wasm
-# (its .wasm), loaded by the OG worker thread (server/og-worker.mjs). Only those are installed below.
-# Pure JS and wasm, so they are fetched once on the build platform for every target.
+# (vite.ssr.noExternal) except Takumi, the native renderer of the share images. Only that is installed below,
+# on the build platform with the prebuilt binary of the target (no install scripts, so no emulation).
 FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS og-deps
+ARG TARGETARCH
 # server/og-deps pins them with a package-lock (transitive deps too). website/package.json is only read to check
 # that its versions match, never installed (it would run the pnpm-only preinstall).
 COPY package.json /meta/package.json
 WORKDIR /deps
 COPY server/og-deps/package.json server/og-deps/package-lock.json ./
-# --legacy-peer-deps: astro-og-canvas's peer `astro` is not needed to render.
 RUN node -e "const w=require('/meta/package.json').dependencies,o=require('./package.json').dependencies;for(const n in o)if(o[n]!==w[n])throw new Error('server/og-deps: '+n+' '+o[n]+' != website '+w[n])" \
- && npm ci --omit=dev --ignore-scripts --legacy-peer-deps --no-audit --no-fund \
- && mkdir og-cache
+ && npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
+      --os=linux --libc=glibc --cpu="$([ "$TARGETARCH" = amd64 ] && echo x64 || echo "$TARGETARCH")"
 
 FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS infisical-cli
 ARG TARGETARCH
@@ -39,10 +38,6 @@ COPY server/ server/
 COPY dist/ dist/
 COPY --from=infisical-cli /out/infisical /usr/local/bin/infisical
 COPY --from=og-deps /deps/node_modules node_modules/
-# Rendered OG images are kept here (a volume in compose); a named volume takes over this owner.
-COPY --from=og-deps --chown=65532:65532 /deps/og-cache og-cache/
-# OG images load their font relative to the working directory.
-COPY src/assets/fonts/Berlin-Bold.woff2 src/assets/fonts/Berlin-Bold.woff2
 
 ENV HOST=0.0.0.0 PORT=4321 NODE_ENV=production
 EXPOSE 4321

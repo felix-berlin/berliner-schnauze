@@ -162,7 +162,7 @@ docker(
   ...["-e", `DATABASE_URL=${databaseUrl}`, "-e", `PORT=${PORT}`, "-e", "HOST=127.0.0.1"],
   ...args.env.flatMap((pair) => ["-e", pair]),
   ...["-e", "IMAGOR_SECRET=load", "-e", "PAYLOAD_SECRET=load"],
-  ...["-e", "PAYLOAD_SERVER_URL=http://localhost:3001", "-e", "OG_CACHE_DIR=/app/og-cache"],
+  ...["-e", "PAYLOAD_SERVER_URL=http://localhost:3001"],
   ...[image, "--import", "/app/load-probe.mjs", "server/index.mjs"],
 );
 

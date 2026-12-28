@@ -18,7 +18,7 @@ interface Props {
 const { seo, title } = Astro.props;
 const pageTitle = seo?.title || title;
 const ogTitle = seo?.opengraphTitle || pageTitle;
-const ogImage = seo?.opengraphImage?.sourceUrl ? seo.opengraphImage : await defaultOgImage(ogTitle);
+const ogImage = seo?.opengraphImage?.sourceUrl ? seo.opengraphImage : defaultOgImage(ogTitle);
 // An editor-set canonical (CMS SEO field) wins; empty means the page's own URL on the main domain.
 const canonicalURL = seo?.canonical || canonicalUrl(Astro.url.pathname, Astro.site);
 // Fira 800 (latin, the first 800 file in astro.config.mjs) sets the wordmark of every page and the section titles.
