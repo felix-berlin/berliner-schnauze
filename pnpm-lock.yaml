@@ -201,8 +201,8 @@ importers:
   .:
     devDependencies:
       '@infisical/cli':
-        specifier: 0.46.3
-        version: 0.46.3
+        specifier: 0.46.4
+        version: 0.46.4
       '@semantic-release/changelog':
         specifier: 8.0.0
         version: 8.0.0(@semantic-release/core@1.0.0(supports-color@7.2.0))
@@ -2616,8 +2616,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@infisical/cli@0.46.3':
-    resolution: {integrity: sha512-fkY/4y6NdaVLMZNRouVu4lBZJPXcHofDy/zeQl9XEfVuZpMl0gnHU4Tbo27qq+UHDEJC9w48IYJ1JKFBWP0Luw==}
+  '@infisical/cli@0.46.4':
+    resolution: {integrity: sha512-BaOEh0dHyCIIITfrW3gLPs+LE0v4tll1b1M76M4jQttvsd596uUXSOdGFh36gWYZ60iUEEs2wEd+iMvlVMZqEg==}
     hasBin: true
 
   '@isaacs/cliui@9.0.0':
@@ -11738,7 +11738,7 @@ snapshots:
   '@img/sharp-win32-x64@0.35.6':
     optional: true
 
-  '@infisical/cli@0.46.3':
+  '@infisical/cli@0.46.4':
     dependencies:
       tar: 7.5.24
       yauzl: 3.4.0
