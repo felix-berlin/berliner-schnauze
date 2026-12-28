@@ -6,6 +6,7 @@ import type { SearchState } from "@lib/search/state";
 import SearchApp from "@components/search/SearchApp.vue";
 import Layout from "@layouts/Layout.astro";
 import { isFiltered } from "@lib/search/state";
+import { defaultOgImage } from "@utils/defaultOgImage.ts";
 import { canonicalUrl, jsonLd, seoData } from "@utils/helpers.ts";
 
 export interface Props {
@@ -25,6 +26,7 @@ const content = {
   seo: {
     opengraphDescription:
       "Alle Berliner Wörter durchsuchen: Berlinerisch zu Hochdeutsch und zurück, mit Filtern nach Wortart, Thema und Gebrauch.",
+    opengraphImage: defaultOgImage('Wörter suchen', 'suche'),
     robots: indexable ? "index, follow" : "noindex, follow",
   },
   title: "Wörter suchen - Berlinerisch zu Hochdeutsch",

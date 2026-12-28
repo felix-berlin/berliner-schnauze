@@ -5,10 +5,8 @@ import { createServer } from "node:http";
 import { Session } from "node:inspector/promises";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
-import { isMainThread } from "node:worker_threads";
 
-// The OG image worker inherits `--import`: a second probe would fail on the port and take the worker down.
-if (isMainThread) await startProbe();
+await startProbe();
 
 async function startProbe() {
   setFlagsFromString("--expose-gc");

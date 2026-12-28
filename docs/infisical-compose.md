@@ -5,7 +5,7 @@ containers start. The entrypoint uses Universal Auth to obtain a short-lived
 token, fetches the secrets with `infisical export` and starts the app with
 them. The container's own environment (compose `environment`, image `ENV`)
 wins over a secret of the same name, so `NODE_ENV`, `DATABASE_URL`,
-`OG_CACHE_DIR`, `MEDIA_DIR` and `PORT` stay as compose pins them. Neither the
+`MEDIA_DIR` and `PORT` stay as compose pins them. Neither the
 token nor the identity credentials reach the app. The Infisical CLI is
 version-pinned and checksum-verified in each image; credentials are runtime
 environment variables and are not baked into the images.

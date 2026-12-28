@@ -55,7 +55,7 @@ if (infisicalEnabled) {
     ),
   );
   // The container's own env (compose `environment`, image ENV) wins: `infisical run` would let a secret
-  // override NODE_ENV, DATABASE_URL, OG_CACHE_DIR, … pinned for the container.
+  // override NODE_ENV, DATABASE_URL, … pinned for the container.
   runtimeEnv = {
     ...Object.fromEntries(secrets.map(({ key, value }) => [key, value])),
     ...containerEnv,

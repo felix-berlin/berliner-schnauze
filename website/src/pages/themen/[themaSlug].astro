@@ -5,6 +5,7 @@ import '@styles/objects/_themen.scss';
 import Layout from '@layouts/Layout.astro';
 import ThemaBooks from '@components/themen/ThemaBooks.astro';
 import ThemaList from '@components/themen/ThemaList.astro';
+import { defaultOgImage } from '@utils/defaultOgImage';
 import { formatCount } from '@utils/formatCount.ts';
 import { fetchThemaPage } from '@services/payload/themen.ts';
 import { metaToSeo } from '@services/payload/seo.ts';
@@ -31,7 +32,7 @@ const seoProps = seoData({
     // one only from the CMS (hasCanonicalLink).
     ...(seo.canonical && { canonical: seo.canonical }),
     opengraphDescription: seo.opengraphDescription ?? description,
-    ...(seo.opengraphImage && { opengraphImage: { sourceUrl: seo.opengraphImage.sourceUrl } }),
+    opengraphImage: seo.opengraphImage ?? defaultOgImage(title, `themen/${thema.slug}`),
     opengraphType: 'website',
     // SPEC G, decided for H7: below 20 words noindex until enough words are in it; CMS flags still apply.
     ...(robots && { robots }),

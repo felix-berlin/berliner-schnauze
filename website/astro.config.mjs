@@ -146,7 +146,7 @@ export default defineConfig({
   // Spike (#1950): in-process page cache, one web container only (a second one would keep its own copy).
   // Pages opt in with `Astro.cache.set()`; nothing is cached by default. The query string is ignored in the key
   // so `?x=1..n` cannot fill the cache with copies of one page. A word page is ~116 KB of HTML: 500 entries
-  // are roughly 60 MB (in production the web container has mem_limit 768m and peaks at ~550 MB with OG images, measured in
+  // are roughly 60 MB (in production the web container has mem_limit 768m and peaks at ~510 MB, measured in
   // docs/performance-baseline.md, so 1000 would leave little room), the LRU keeps the visited words. Requests with a preview cookie skip the cache.
   cache: {
     provider: {
@@ -327,11 +327,6 @@ export default defineConfig({
       // Runtime-only (on-demand routes) and optional so the build needs no Payload env. "secret" is read from
       // the container's env at runtime; "public" would be inlined at build time (empty here).
       TURNSTILE_SECRET_KEY: envField.string({
-        context: "server",
-        access: "secret",
-        optional: true,
-      }),
-      OG_CACHE_DIR: envField.string({
         context: "server",
         access: "secret",
         optional: true,
@@ -735,9 +730,9 @@ export default defineConfig({
     // Dev keeps deps external: CJS ones (hypher, natural, ...) imported by the linked
     // payload-app package are not pre-bundled and fail with "module is not defined".
     ssr: {
-      // canvaskit-wasm (astro-og-canvas) loads its .wasm next to the package via __dirname, so it stays a real
-      // node_module: the Dockerfile installs just this package.
-      external: ["canvaskit-wasm"],
+      // Takumi (share images) is a native addon, so it stays a real node_module: the Dockerfile installs just
+      // this package.
+      external: ["@takumi-rs/core"],
       noExternal: import.meta.env.DEV ? undefined : true,
     },
 

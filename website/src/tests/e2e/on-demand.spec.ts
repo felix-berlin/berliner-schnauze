@@ -44,7 +44,25 @@ test.describe("On-demand routes", () => {
     expect(ok.status()).toBe(200);
     expect(ok.headers()["content-type"]).toBe("image/png");
     expect((await request.get("/og/doesnotexist.png")).status()).toBe(404);
+    expect((await request.get("/og/seite/quatsch.png")).status()).toBe(404);
   });
+
+  for (const [path, card] of [
+    ["/", "standard"],
+    ["/impressum", "standard"],
+    ["/themen", "themen"],
+    ["/themen/essen-trinken", "themen/essen-trinken"],
+    ["/games/berliner-oder-nicht", "spiel"],
+    ["/games/berliner-oder-nicht/rangliste", "spiel"],
+  ] as const)
+    test(`${path} shares the card ${card}`, async ({ request }) => {
+      const html = await (await request.get(path)).text();
+      const tag = html.match(/<meta[^>]*property="og:image"[^>]*>/)?.[0];
+      expect(tag).toContain(`/og/seite/${card}.png"`);
+      const image = await request.get(`/og/seite/${card}.png`);
+      expect(image.status()).toBe(200);
+      expect(image.headers()["content-type"]).toBe("image/png");
+    });
 
   test("the word of the day answers headword, slug and expiry", async ({ request }) => {
     const body = await (await request.get("/api/word-of-the-day")).json();

@@ -21,14 +21,11 @@ services:
       # Pinned like on cms: a dev NODE_ENV would make the Local API push the schema into this database.
       NODE_ENV: production
       DATABASE_URL: postgres://${POSTGRES_USER:-berliner}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-berliner_schnauze}
-      OG_CACHE_DIR: /app/og-cache
-    volumes:
-      - ogcache:/app/og-cache
     # Reaps zombies and forwards signals (the entrypoint is node).
     init: true
     # Node sizes its heap and GC by the limit it sees; without one it takes the host's RAM and keeps ~550 MB
     # (measured: 288 MB after 300 pages with 512m vs 522 MB without, same latency). Production has 768m
-    # (komodo repo): OG renders of a full database go past 512 MB, see docs/performance-baseline.md.
+    # (komodo repo): a full database with a filled page cache reaches ~510 MB, see docs/performance-baseline.md.
     mem_limit: 512m
     depends_on:
       postgres:
@@ -122,4 +119,3 @@ services:
 volumes:
   pgdata:
   media:
-  ogcache:

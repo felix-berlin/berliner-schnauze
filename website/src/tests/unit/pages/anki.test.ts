@@ -13,7 +13,6 @@ vi.mock("@utils/helpers.ts", async (importOriginal) => {
     canonicalUrl: (path: string) => `https://site.example${path}`,
   };
 });
-vi.mock("@utils/defaultOgImage", () => ({ defaultOgImage: async () => "https://og.example/x" }));
 vi.mock("astro:assets", async () => ({
   Font: (await import("../helpers/MockLayout.astro")).default,
   getImage: async ({ src }: { src: string }) => ({
