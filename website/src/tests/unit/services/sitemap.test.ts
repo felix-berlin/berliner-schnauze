@@ -81,9 +81,11 @@ describe("buildSitemapEntries", () => {
     expect(locs.filter((l) => l.includes("/themen/"))).toHaveLength(1);
   });
 
-  it("never lists settings, the BON share route or the Anki thank-you page", async () => {
+  it("never lists settings, legal pages, the BON share route or the Anki thank-you page", async () => {
     const locs = (await buildSitemapEntries(SITE)).map((e) => e.loc).join("\n");
-    expect(locs).not.toMatch(/\/settings|\/games\/berliner-oder-nicht\/share|\/anki\/danke/);
+    expect(locs).not.toMatch(
+      /\/settings|\/datenschutz|\/impressum|\/games\/berliner-oder-nicht\/share|\/anki\/danke/,
+    );
   });
 
   it("uses the site origin it is given", async () => {

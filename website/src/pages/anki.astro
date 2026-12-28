@@ -58,25 +58,6 @@ const { audiences, faqs, fullFeatures, image, liteFeatures, texts } = await fetc
   totalWords: fmt(TOTAL_WORDS),
 });
 
-// Ohne Preis (kein Token) kein Product-Markup.
-const productSchema =
-  PRICE_AMOUNT !== undefined &&
-  jsonLd({
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    brand: { '@type': 'Brand', name: 'Berliner Schnauze' },
-    description:
-      'Alle Berlinerisch-Wörter mit Übersetzung, Beispielen und Alternativwörtern als Anki-Karteikarten-Deck.',
-    name: 'Berliner Schnauze Anki-Deck (Full)',
-    offers: {
-      '@type': 'Offer',
-      availability: 'https://schema.org/InStock',
-      price: PRICE_AMOUNT.toFixed(2),
-      priceCurrency: 'EUR',
-      url: `${SITE_URL}/anki`,
-    },
-  });
-
 // Demo-Karten: Wörter mit Beispielsatz, die auf die Karte passen (SPEC D), pro Aufruf zufällig gezogen.
 const DEMO_CARDS = sample(
   deckWords.flatMap((w) => {
@@ -122,6 +103,26 @@ const picture =
     widths: [390, PICTURE_WIDTH, 780, PICTURE_WIDTH * 2],
   }));
 
+// Ohne Preis (kein Token) kein Product-Markup.
+const productSchema =
+  PRICE_AMOUNT !== undefined &&
+  jsonLd({
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    brand: { '@type': 'Brand', name: 'Berliner Schnauze' },
+    description:
+      'Alle Berlinerisch-Wörter mit Übersetzung, Beispielen und Alternativwörtern als Anki-Karteikarten-Deck.',
+    // Google requires an image for a merchant listing.
+    ...(picture && { image: picture.src }),
+    name: 'Berliner Schnauze Anki-Deck (Full)',
+    offers: {
+      '@type': 'Offer',
+      availability: 'https://schema.org/InStock',
+      price: PRICE_AMOUNT.toFixed(2),
+      priceCurrency: 'EUR',
+      url: `${SITE_URL}/anki`,
+    },
+  });
 
 const page = {
   seo: {

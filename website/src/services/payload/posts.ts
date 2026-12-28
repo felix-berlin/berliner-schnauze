@@ -60,7 +60,10 @@ export const toPostBlocks = (content: Post["content"] | undefined): ArticleBlock
   const nodes = state?.root?.children;
   if (!state || !nodes) return [];
 
-  return nodes.flatMap((node): ArticleBlock[] => {
+  return nodes.flatMap((node, index): ArticleBlock[] => {
+    // The imported posts repeat their title as an h1; the page already sets it.
+    if (index === 0 && node.type === "heading" && (node as { tag?: unknown }).tag === "h1")
+      return [];
     if (node.type !== "upload") return [html(state, [node])];
     const media = toSiteMedia(node.value as Media | number);
     return media?.mimeType?.startsWith("image") ? [media] : [];
@@ -114,6 +117,26 @@ const toSitePost = ({
   };
 };
 
+const POST_LINK = /<a\b[^>]*\shref="\/magazin\/([^"/?#]+)[^"]*"[^>]*>([\s\S]*?)<\/a>/g;
+
+/**
+ * The posts link each other before all of them are published: such a link is plain text until its target is public.
+ * shortcut: a link to the old slug of a renamed post loses its link too, check the redirects when that happens.
+ */
+const unlinkUnpublished = (posts: SitePost[]): SitePost[] => {
+  const slugs = new Set(posts.map((p) => p.slug));
+  return posts.map((post) => ({
+    ...post,
+    blocks: post.blocks.map((block) =>
+      typeof block === "string"
+        ? block.replace(POST_LINK, (link, slug: string, text: string) =>
+            slugs.has(slug) ? link : text,
+          )
+        : block,
+    ),
+  }));
+};
+
 const loadPosts = async (): Promise<SitePost[]> => {
   const { docs } = await (
     await getPayloadClient()
@@ -124,7 +147,7 @@ const loadPosts = async (): Promise<SitePost[]> => {
     sort: "-publishedAt",
     ...siteDocs(),
   });
-  return docs.flatMap((doc) => toSitePost(doc) ?? []);
+  return unlinkUnpublished(docs.flatMap((doc) => toSitePost(doc) ?? []));
 };
 
 /** The latest version of a post, draft included, for the editor's preview (never cached). */

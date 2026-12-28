@@ -70,6 +70,17 @@ describe("toPostBlocks", () => {
     ]);
   });
 
+  it("drops a leading h1 (the title again) and keeps the other headings", () => {
+    const blocks = toPostBlocks(
+      postContent(
+        node("heading", [text("Titel")], { tag: "h1" }),
+        para(text("a")),
+        node("heading", [text("Teil")], { tag: "h2" }),
+      ),
+    );
+    expect(blocks).toEqual(["<p>a</p>", '<h2 id="teil">Teil</h2>']);
+  });
+
   it("drops uploads that are not populated images", async () => {
     expect(
       toPostBlocks(postContent(upload(7), upload({ ...img, mimeType: "audio/mpeg" }))),
@@ -156,6 +167,33 @@ describe("fetchAllPosts", () => {
         sort: "-publishedAt",
       }),
     );
+  });
+
+  it("shows a link to an unpublished post as plain text and keeps the others", async () => {
+    const link = (url: string, label: string) =>
+      node("link", [text(label)], { fields: { linkType: "custom", newTab: false, url } });
+    find.mockResolvedValue({
+      docs: [
+        {
+          content: postContent(
+            para(
+              link("/magazin/entwurf/", "Entwurf"),
+              link("/magazin/live/#teil", "Live"),
+              link("/wort/ick", "ick"),
+            ),
+            upload(img),
+          ),
+          id: 1,
+          slug: "live",
+          title: "Live",
+        },
+      ],
+    });
+    const [post] = await fetchAllPosts();
+    expect(post!.blocks[0]).not.toContain("/magazin/entwurf");
+    expect(post!.blocks[0]).toMatch(/^<p>Entwurf<a [^>]*href="\/magazin\/live\/#teil"/);
+    expect(post!.blocks[0]).toContain('href="/wort/ick"');
+    expect(post!.blocks[1]).toMatchObject({ mimeType: img.mimeType });
   });
 
   it("drops posts without a slug", async () => {
