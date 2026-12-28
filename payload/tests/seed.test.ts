@@ -3,14 +3,8 @@ import type { Payload } from "payload";
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import {
-  assertLocalDatabase,
-  E2E_WORD_SLUGS,
-  SEED_WORD_SLUGS,
-  SEEDED,
-  seededSlugs,
-  seedE2e,
-} from "../src/seed/e2e";
+import { assertLocalDatabase } from "../src/seed/assertLocalDatabase";
+import { E2E_WORD_SLUGS, SEED_WORD_SLUGS, SEEDED, seededSlugs, seedE2e } from "../src/seed/e2e";
 import { seedHomeStats } from "../src/seed/homeStatsSeed";
 import { getTestPayload } from "./helpers/payload";
 

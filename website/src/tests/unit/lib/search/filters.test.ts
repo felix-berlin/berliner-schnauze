@@ -147,6 +147,20 @@ describe("search filters", () => {
     expect(f.total).toBe(1);
   });
 
+  it("facets combine letter and content filters, each group without its own", () => {
+    const entries = [
+      make({ audio: true, group: "A", pos: "verb" }),
+      make({ group: "A", images: true, pos: "verb" }),
+      make({ group: "A", pos: "verb" }),
+      make({ audio: true, group: "B", pos: "verb" }),
+      make({ group: "B", pos: "verb" }),
+      make({ audio: true, group: "A", images: true, pos: "nomen" }),
+    ];
+    const f = facets(entries, state({ content: ["audio", "bilder"], letter: "a", pos: ["verb"] }));
+    expect(f.letters).toEqual({ A: 2, B: 1 });
+    expect([f.content.audio, f.content.bilder, f.total]).toEqual([1, 1, 2]);
+  });
+
   it("counts chips", () => {
     expect(activeFilterCount(state({ letter: "a", pos: ["verb", "nomen"] }))).toBe(3);
     expect(isFiltered(state({ q: "x", sort: "az" }))).toBe(false);

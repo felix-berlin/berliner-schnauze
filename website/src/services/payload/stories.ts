@@ -64,6 +64,7 @@ const load = async (key: string) => {
         collection: "comments",
         depth: 0,
         limit: 1,
+        pagination: false, // no count query for one row
         where: { ...where, featured: { equals: true } },
       })
     ).docs[0];

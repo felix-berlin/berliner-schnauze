@@ -57,6 +57,9 @@ describe("fetchStories", () => {
     const pageQuery = comment("comments").find((q) => q.limit === 20);
     expect(pageQuery).toMatchObject({ limit: 20, page: 2, sort: "-createdAt" });
     expect(pageQuery.where.id).toEqual({ not_equals: 7 });
+    // Only the single featured one goes without the count query: the list needs its total.
+    expect(featuredQuery.pagination).toBe(false);
+    expect(pageQuery.pagination).not.toBe(false);
     expect(body).toMatchObject({ hasMore: true, page: 2, total: 41 });
     expect(body.items.map((i) => i.id)).toEqual(["9", "8"]);
     expect(body.featured).toBeNull(); // only page 1 carries it

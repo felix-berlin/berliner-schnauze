@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Smoke test for the Docker image: builds from an existing dist/, starts it via
-# compose, waits for the healthcheck and checks routing, headers and redirects.
+# compose, waits for the healthcheck and checks routing, headers, redirects and
+# the budgets for SQL statements, JS size, latency and memory.
 # Usage: website/scripts/docker-smoke.sh   (needs a prior `pnpm build`)
 set -euo pipefail
 # compose.yaml and its .env live in the repo root.
@@ -44,6 +45,9 @@ docker compose exec -T postgres psql -U "${POSTGRES_USER:-berliner}" -d postgres
 export DATABASE_URL="postgres://${POSTGRES_USER:-berliner}:${POSTGRES_PASSWORD}@127.0.0.1:${POSTGRES_PORT:-5432}/${POSTGRES_DB}"
 NODE_ENV=production pnpm --filter payload-app migrate
 pnpm --filter payload-app seed:e2e
+# For the statement budgets below. This database only, and after the seed: web is its only client from here on.
+docker compose exec -T postgres psql -qU "${POSTGRES_USER:-berliner}" -d postgres \
+  -c "alter database ${POSTGRES_DB} set log_statement = 'all'"
 # --no-deps: web waits for a healthy cms in compose, but only web is under test (seeded above).
 docker compose up -d --build --no-deps --wait --wait-timeout 60 web
 
@@ -88,7 +92,52 @@ check "_astro immutable" "$(header "$asset" cache-control)" "public, max-age=315
 [[ "$(header /_astro/missing.js cache-control)" != *immutable* ]] && echo "ok   _astro 404 not immutable" || { echo "FAIL _astro 404 is immutable"; fail=1; }
 br() { curl -s -D - -o /dev/null -H 'Accept-Encoding: br' "$BASE$1" | tr -d '\r' | grep -i '^content-encoding:' | cut -d' ' -f2- || true; }
 check "_astro precompressed br" "$(br "$asset")" br
-check "search index raw (Traefik compresses)" "$(br /api/search/index.json)" ""
+check "search index precompressed br" "$(br /api/search/index.json)" br
+check "page raw (Traefik compresses)" "$(br /)" ""
+
+# Budgets: the measured value plus about 20 %, so a real step backwards fails and noise does not; the latency has its
+# target as limit (measurements and how to raise one on purpose: docs/performance-baseline.md).
+# A failed measurement must give no number. The minimum catches one that counted nothing.
+budget() { # name, actual, maximum, [minimum]
+  local min=${4:-0}
+  if [[ "$2" =~ ^[0-9]+$ ]] && (($2 >= min && $2 <= $3)); then
+    echo "ok   $1: $2 (max $3)"
+  else
+    echo "FAIL $1: ${2:-no value} (min $min, max $3)"; fail=1
+  fi
+}
+psql_smoke() { docker compose exec -T postgres psql -qAtU "${POSTGRES_USER:-berliner}" -d "$POSTGRES_DB" -c "$1"; }
+sql_count() { docker compose logs --no-log-prefix postgres 2>&1 | grep -cE 'LOG:  (statement|execute [^:]*):' || true; }
+sql_of() { # paths... → statements they cause
+  local before; before=$(sql_count)
+  # set -e does not reach into $(...): report a failed request instead of a low count.
+  for path in "$@"; do curl -sf -o /dev/null "$BASE$path" || { echo "request failed: $path"; return; }; done
+  sleep 1 # the container log lags a little
+  echo $(($(sql_count) - before))
+}
+mapfile -t slugs < <(psql_smoke "select slug from words where _status = 'published' and slug <> 'aasen' order by slug limit 10" | sed 's|^|/wort/|')
+check "word pages to measure" "${#slugs[@]}" 10
+# The minimum here also proves for the searches below, where 0 is a good value, that the log is counted at all.
+budget "SQL statements, 10 word pages" "$(sql_of "${slugs[@]}")" 52 10
+budget "SQL statements, 5 searches" "$(sql_of '/wort?q=aas' '/wort?q=bre' '/wort?q=kiez' '/wort?q=mol' '/wort?q=xyz')" 2
+# An edit empties every cache: the start page then loads all its data again.
+psql_smoke "update cache_stamp set changed_at = now()"
+sleep 2.1 # the stamp is read every 2 s
+budget "SQL statements, start page after an edit" "$(sql_of /)" 17 5
+
+budget "JS KB, start page" "$(node website/scripts/js-budget.mjs "$BASE/")" 174
+budget "JS KB, word page" "$(node website/scripts/js-budget.mjs "$BASE/wort/aasen")" 170
+
+cached_p95() {
+  local times="" one
+  for _ in $(seq 20); do
+    one=$(curl -sf -o /dev/null -w '%{time_total}' "$BASE/") || { echo "request failed"; return; }
+    times+="$one"$'\n'
+  done
+  sort -n <<<"${times%$'\n'}" | awk 'NR == 19 { printf "%d", $1 * 1000 }'
+}
+budget "cached start page, p95 in ms" "$(cached_p95)" 100
+budget "web memory in MB" "$(docker stats --no-stream --format '{{.MemUsage}}' "$(docker compose ps -q web)" | sed -nE 's/^([0-9]+)(\.[0-9]+)?MiB.*/\1/p')" 350
 
 if [[ $fail -ne 0 ]]; then docker compose logs web; exit 1; fi
 echo "Docker smoke test passed"

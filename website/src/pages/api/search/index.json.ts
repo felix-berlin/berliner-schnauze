@@ -4,6 +4,8 @@ import { fetchAllWords, type SiteWord, translationTexts } from "@services/payloa
 import { searchStatsOrEmpty } from "@services/searchStats.ts";
 import { etagOf, jsonWithEtag } from "@utils/cacheHeaders.ts";
 import { soundex } from "bs-shared/soundex";
+import { promisify } from "node:util";
+import { brotliCompress, constants } from "node:zlib";
 
 import type { SearchEntry, Usage } from "@/lib/search/types";
 
@@ -94,8 +96,12 @@ export function makeOramaSearchIndex(
 // index.json and the server word db both need the entries: map (and serialize) each memoized words array once.
 const indexByWords = new WeakMap<
   SiteWord[],
-  { entries: SearchEntry[]; etag: string; json: string }
+  { br?: Promise<Buffer>; entries: SearchEntry[]; etag: string; json: string }
 >();
+
+/** Off the main thread. Quality 9: the best one (11) takes about 60 times as long for another 10 %. */
+const brotli = (json: string): Promise<Buffer> =>
+  promisify(brotliCompress)(json, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } });
 
 const searchIndex = async () => {
   const [words, stats] = await Promise.all([fetchAllWords(), searchStatsOrEmpty()]);
@@ -111,7 +117,26 @@ const searchIndex = async () => {
 export const getSearchIndexEntries = async (): Promise<SearchEntry[]> =>
   (await searchIndex()).entries;
 
+/**
+ * Several MB of JSON: compressed once per index instead of by Traefik on every request, which passes a response with
+ * Content-Encoding through. Smaller too, and Node no longer copies the whole text for each visitor.
+ */
 export const GET: APIRoute = async ({ request }) => {
-  const { etag, json } = await searchIndex();
-  return jsonWithEtag(request, json, etag);
+  const index = await searchIndex();
+  const response = jsonWithEtag(request, index.json, index.etag);
+  response.headers.set("Vary", "Accept-Encoding");
+  const acceptsBr = /\bbr\b(?!\s*;\s*q=0(\.0*)?\s*(,|$))/.test(
+    request.headers.get("Accept-Encoding") ?? "",
+  );
+  if (response.status !== 200 || !acceptsBr) return response;
+  try {
+    const body = new Uint8Array(await (index.br ??= brotli(index.json)));
+    response.headers.set("Content-Encoding", "br");
+    return new Response(body, response);
+  } catch (error) {
+    // A kept rejection would fail every later request until the next edit.
+    index.br = undefined;
+    console.error("[search-index] Brotli failed, serving it uncompressed:", error);
+    return response;
+  }
 };

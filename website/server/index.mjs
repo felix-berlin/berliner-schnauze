@@ -1,6 +1,7 @@
 // Container entrypoint: wraps the @astrojs/node standalone handler to redirect www and to add the security headers
 // to every response, static assets included (plain redirects live in astro.config.mjs `redirects`). Compressing
-// dynamic responses is Traefik's job (komodo repo, remote/thrash/traefik); only /_astro/ assets come precompressed.
+// dynamic responses is Traefik's job (komodo repo, remote/thrash/traefik); only /_astro/ assets and the
+// search index (api/search/index.json.ts) come precompressed.
 import { readdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -118,7 +119,10 @@ server.listen(port, process.env.HOST ?? "0.0.0.0", () => {
   console.log(`Listening on :${port}`);
   // Load the words (~3 s), render the homepage and the word list and build the full-text index (any query does) once
   // now, not on the first visitors' requests after a deploy.
-  const warm = (path) => fetch(`http://127.0.0.1:${port}${path}`).then((r) => r.arrayBuffer());
+  // br: this also compresses the search index once.
+  const headers = { "Accept-Encoding": "br" };
+  const warm = (path) =>
+    fetch(`http://127.0.0.1:${port}${path}`, { headers }).then((r) => r.arrayBuffer());
   warm("/api/search/index.json")
     .then(() => warm("/"))
     .then(() => warm("/wort"))

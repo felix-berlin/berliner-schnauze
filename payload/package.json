@@ -38,6 +38,7 @@
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
     "seed:e2e": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/e2e.ts",
+    "seed:load": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/load.ts",
     "seed:home": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/home.ts",
     "seed:home-stats": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/homeStats.ts",
     "verify:db": "cross-env NODE_OPTIONS=--no-deprecation payload run src/scripts/verifyDb.ts",
