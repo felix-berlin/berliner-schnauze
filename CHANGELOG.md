@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.10.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.9.3...v7.10.0) (2026-12-28)
+
+### Bug Fixes
+
+* **images:** report a missing renderer and keep short words with their meaning ([0893060](https://github.com/felix-berlin/berliner-schnauze/commit/089306025069cbc758a2c9ad0657cd7cdce4c49c))
+
+### Features
+
+* **images:** redraw the share images with takumi ([57d9f0d](https://github.com/felix-berlin/berliner-schnauze/commit/57d9f0d1cdb065e2e6830f236d1b6d774df6f1d4))
+
 ## [7.9.3](https://github.com/felix-berlin/berliner-schnauze/compare/v7.9.2...v7.9.3) (2026-12-28)
 
 ### Bug Fixes
