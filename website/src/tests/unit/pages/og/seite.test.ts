@@ -9,7 +9,11 @@ vi.mock("@services/ogImage.ts", async (importOriginal) => ({
   renderTitleCard,
 }));
 vi.mock("@services/payload/themen.ts", () => ({
-  fetchAllThemen: vi.fn(async () => [{ name: "Essen & Trinken", slug: "essen-trinken" }]),
+  fetchAllThemen: vi.fn(async () => [
+    { count: 3, name: "Essen & Trinken", slug: "essen-trinken" },
+    { count: 3, h1: "Berliner Schimpfwörter", name: "Schimpfwörter", slug: "schimpfwoerter" },
+    { count: 0, name: "Leer", slug: "leer" },
+  ]),
 }));
 
 const { GET } = await import("@/pages/og/seite/[...card].ts");
@@ -23,6 +27,9 @@ describe("/og/seite/<card>.png", () => {
   it.each([
     ["standard.png", "Berliner Schnauze", "Wörterbuch für Berlinerisch"],
     ["spiel.png", "Berliner oder nich?", "Berliner Schnauze"],
+    ["suche.png", "Wörter suchen", "Berliner Schnauze"],
+    ["themen.png", "Berlinerisch nach Themen", "Berliner Schnauze"],
+    ["themen/schimpfwoerter.png", "Berliner Schimpfwörter", "Berliner Schnauze"],
     ["themen/essen-trinken.png", "Essen & Trinken", "Berliner Schnauze"],
   ])("renders %s", async (card, title, below) => {
     const response = await call(card);
@@ -31,11 +38,15 @@ describe("/og/seite/<card>.png", () => {
     expect(renderTitleCard).toHaveBeenCalledWith(title, below);
   });
 
-  it.each([["quatsch.png"], ["toString.png"], ["themen/quatsch.png"], ["standard"], [undefined]])(
-    "answers 404 for %s",
-    async (card) => {
-      expect((await call(card)).status).toBe(404);
-      expect(renderTitleCard).not.toHaveBeenCalled();
-    },
-  );
+  it.each([
+    ["quatsch.png"],
+    ["toString.png"],
+    ["themen/quatsch.png"],
+    ["themen/leer.png"],
+    ["standard"],
+    [undefined],
+  ])("answers 404 for %s", async (card) => {
+    expect((await call(card)).status).toBe(404);
+    expect(renderTitleCard).not.toHaveBeenCalled();
+  });
 });

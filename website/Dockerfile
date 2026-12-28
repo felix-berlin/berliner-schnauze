@@ -4,14 +4,16 @@
 # on the build platform with the prebuilt binary of the target (no install scripts, so no emulation).
 FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS og-deps
 ARG TARGETARCH
-# server/og-deps pins them with a package-lock (transitive deps too). website/package.json is only read to check
+# server/og-deps pins it with a package-lock (transitive deps too). website/package.json is only read to check
 # that its versions match, never installed (it would run the pnpm-only preinstall).
+# The `ls` fails the build when npm silently skipped the platform binary (an optional dependency).
 COPY package.json /meta/package.json
 WORKDIR /deps
 COPY server/og-deps/package.json server/og-deps/package-lock.json ./
 RUN node -e "const w=require('/meta/package.json').dependencies,o=require('./package.json').dependencies;for(const n in o)if(o[n]!==w[n])throw new Error('server/og-deps: '+n+' '+o[n]+' != website '+w[n])" \
  && npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
-      --os=linux --libc=glibc --cpu="$([ "$TARGETARCH" = amd64 ] && echo x64 || echo "$TARGETARCH")"
+      --os=linux --libc=glibc --cpu="$([ "$TARGETARCH" = amd64 ] && echo x64 || echo "$TARGETARCH")" \
+ && ls node_modules/@takumi-rs/core-linux-*-gnu/*.node
 
 FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS infisical-cli
 ARG TARGETARCH

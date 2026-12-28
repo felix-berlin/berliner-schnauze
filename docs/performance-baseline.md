@@ -34,10 +34,26 @@ Median aus je drei Läufen, Zeiten in ms, gleichzeitige Aufrufe in Klammern.
 
 Die Unterschiede bei gecachten Seiten, Suche und OG-Bildern sind Streuung: Dort hat sich nichts geändert. Ziele waren unter 100 ms p95 für gecachte Seiten und lesende API und unter 500 ms für kalte Wortseiten.
 
+Die Zeile zum OG-Bild stammt noch vom alten Renderer, siehe unten.
+
+### OG-Bilder: Umstieg auf Takumi (28.12.2026)
+
+Alter Stand (`astro-og-canvas` im Worker, Bild-Cache auf der Platte) und neuer Stand (Takumi im Webserver, kein Cache) abwechselnd gemessen, je drei Läufe, 4 Kerne, 768 MB, Heap 320, dieselbe Datenbankgröße. Der Rechner und der Weg über Docker Desktop sind andere als oben, die Werte sind nur untereinander vergleichbar.
+
+| Messung                                         |         alt |           neu |
+| ----------------------------------------------- | ----------: | ------------: |
+| OG-Bild, erster Aufruf (2), p50 in ms           |          67 |             9 |
+| OG-Bild, erster Aufruf (2), p95 in ms           |         198 |            29 |
+| OG-Bilder pro Sekunde                           |          22 |           149 |
+| RAM von `web` im Lasttest in MiB                | 504 bis 559 |   449 bis 509 |
+| 1000 neue OG-Bilder, 8 gleichzeitig: RAM-Spitze | OOM bei 768 | unter 490 MiB |
+
+Alle anderen Routen liegen im Rahmen der Streuung gleichauf. Während der 1000 Bilder antwortet die Startseite aus dem Cache in 14 bis 20 ms (p95), sonst in 2 bis 3 ms. Mit dem alten Renderer brach der Container in jedem Versuch ab (Speicherlimit erreicht, `OOMKilled`).
+
 ## Speicher
 
 - **Kein Leck auf dem Server.** Nach dem Abruf aller 6000 Wortseiten und sechs Runden mit CMS-Änderung und Cache-Leerung steht der Heap nach GC in jeder Runde bei 169 MB.
-- **`web`:** rund 320 bis 345 MiB nach dem Start, Spitze mit OG-Bildern 455 bis 544 MiB. Das Limit von 768 MB lässt damit 29 % Reserve und bleibt.
+- **`web`:** rund 320 bis 350 MiB nach dem Start, Spitze im Lasttest 509 MiB (seit Takumi, vorher 559). Sie kommt jetzt von den Seiten im Cache, nicht mehr von den OG-Bildern. Das Limit von 768 MB lässt damit 34 % Reserve und bleibt.
 - **`cms`:** 205 MiB im Leerlauf, Spitze 588 MiB bei Listen, Bearbeiten und Speichern. Das Limit von 768 MB bleibt. Bild-Uploads sind nicht gemessen.
 - **Browser:** Über 65 Seitenwechsel bleiben die Listener bei 252, der JS-Heap wächst um 1,5 MB. Chromium selbst hält je Wechsel ein geparstes Dokument fest (`DocumentStyleEnvironmentVariables` im Heap-Snapshot), etwa 20 KB. Im eigenen Code gibt es dafür keine Ursache.
 

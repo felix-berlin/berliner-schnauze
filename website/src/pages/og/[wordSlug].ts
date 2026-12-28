@@ -3,7 +3,7 @@ import type { APIRoute } from "astro";
 import { pngResponse, renderWordCard } from "@services/ogImage.ts";
 import { fetchWordBySlug, translationTexts } from "@services/payload/words.ts";
 
-/** `/og/<slug>.png`: the share card of a word, rendered per request (~10 ms), so it is never older than the word. */
+/** `/og/<slug>.png`: the share card of a word. Rendered per request (~10 ms), cheaper than ~250 KB per word on disk. */
 export const GET: APIRoute = async ({ params }) => {
   const slug = params.wordSlug?.endsWith(".png") ? params.wordSlug.slice(0, -4) : undefined;
   const word = slug ? await fetchWordBySlug(slug) : undefined;

@@ -1,4 +1,4 @@
-import { type Node, Renderer } from "@takumi-rs/core";
+import type { Node, Renderer } from "@takumi-rs/core";
 
 import berlinBold from "@/assets/fonts/Berlin-Bold.woff2?inline";
 import berlin from "@/assets/fonts/Berlin.woff2?inline";
@@ -34,10 +34,14 @@ const bytes = (dataUrl: string) => Buffer.from(dataUrl.slice(dataUrl.indexOf(","
 const BEAR = [{ data: bytes(bear), src: "bear" }];
 
 let ready: Promise<Renderer> | undefined;
-/** One renderer per process, with both fonts; a failed start is retried on the next call. */
+/**
+ * One renderer per process, with both fonts; a failed start is retried on the next call. Imported here, not at the
+ * top: a native addon that does not load must fail the render (503, reported), not the route module (404, silent).
+ */
 const getRenderer = () =>
   (ready ??= (async () => {
-    const renderer = new Renderer();
+    const { Renderer: TakumiRenderer } = await import("@takumi-rs/core");
+    const renderer = new TakumiRenderer();
     await renderer.registerFont({ data: bytes(berlin), name: "Berlin", weight: 400 });
     await renderer.registerFont({ data: bytes(berlinBold), name: "Berlin", weight: 700 });
     return renderer;
@@ -101,8 +105,14 @@ const titleBlock = (title: string, size: number, clamp?: boolean) =>
   });
 const redBlock = (value: string, size: number, clamp?: boolean) =>
   block([text(value, {})], { clamp, color: RED, lineHeight: 1.12, lines: 4, maxWidth: 590, size });
+/** In „…“, so quotes inside become ‚…‘. */
+const quoted = (value: string) =>
+  `„${value
+    .replaceAll(/"([^"]*)"/g, "‚$1‘")
+    .replaceAll("„", "‚")
+    .replaceAll(/[“”]/g, "‘")}“`;
 const exampleBlock = (example: string) =>
-  block([text(`„${example}“`, {})], {
+  block([text(quoted(example), {})], {
     color: INK,
     fontWeight: 400,
     lineHeight: 1.15,
@@ -192,26 +202,32 @@ export type WordCard = {
 };
 
 /** What the card of a word shows and how large (SPEC 4 and 5); exported for the tests. */
-export const layoutWord = async ({ article, example, meanings, word }: WordCard) => {
-  const wordSizes = stepsFrom(WORD_STEPS, WORD_START, word.length);
-  const smallest = WORD_STEPS.at(-1)!;
-  const sizeWith = (a?: string) => firstFit(wordSizes, (size) => [wordBlock(word, size, a)]);
-
-  let shownArticle = article?.trim() || undefined;
-  let wordSize = await sizeWith(shownArticle);
-  if (!wordSize && shownArticle) {
-    shownArticle = undefined;
-    wordSize = await sizeWith();
-  }
-  // Not even the smallest size fits: break inside the word.
-  const clampWord = !wordSize;
-  const head = (size: number) => wordBlock(word, size, shownArticle, clampWord);
-  const size = wordSize ?? smallest;
+export const layoutWord = async (card: WordCard) => {
+  const word = card.word.trim();
+  const example = card.example?.trim();
+  const meanings = card.meanings.map((m) => m.trim()).filter(Boolean);
   const quote = example ? [exampleBlock(example)] : [];
 
+  // The word leaves room for its first meaning, if need be cut: a short word on two lines would push out the rest.
+  const shortest = meanings.length ? [redBlock(meanings[0]!, MEANING_STEPS.at(-1)!, true)] : [];
+  const sizeWith = (a?: string) =>
+    firstFit(stepsFrom(WORD_STEPS, WORD_START, word.length), (s) => [
+      wordBlock(word, s, a),
+      ...shortest,
+    ]);
+  let article = card.article?.trim() || undefined;
+  let wordSize = await sizeWith(article);
+  if (!wordSize && article) {
+    article = undefined;
+    wordSize = await sizeWith();
+  }
+  const size = wordSize ?? WORD_STEPS.at(-1)!;
+  // Not even the smallest size fits: break inside the word.
+  const head = wordBlock(word, size, article, !wordSize);
+
   if (!meanings.length) {
-    const withExample = quote.length > 0 && (await fits([head(size), ...quote]));
-    return { blocks: [head(size), ...(withExample ? quote : [])] };
+    const withExample = quote.length > 0 && (await fits([head, ...quote]));
+    return { blocks: [head, ...(withExample ? quote : [])] };
   }
 
   const meaningSizes = (value: string) =>
@@ -219,7 +235,7 @@ export const layoutWord = async ({ article, example, meanings, word }: WordCard)
 
   const all = meanings.join(", ");
   if (quote.length) {
-    const blocksAt = (s: number) => [head(size), redBlock(all, s), ...quote];
+    const blocksAt = (s: number) => [head, redBlock(all, s), ...quote];
     // The example goes before the meaning shrinks below 48 px.
     const found = await firstFit(
       meaningSizes(all).filter((s) => s >= 48),
@@ -229,20 +245,13 @@ export const layoutWord = async ({ article, example, meanings, word }: WordCard)
   }
   for (let count = meanings.length; count > 0; count--) {
     const value = meanings.slice(0, count).join(", ");
-    const blocksAt = (s: number) => [head(size), redBlock(value, s)];
+    const blocksAt = (s: number) => [head, redBlock(value, s)];
     // oxlint-disable-next-line no-await-in-loop
     const found = await firstFit(meaningSizes(value), blocksAt);
     if (found) return { blocks: blocksAt(found) };
   }
-
-  // One meaning that is too long: cut after four lines, then a smaller word.
-  const cut = (s: number) => [head(s), redBlock(meanings[0]!, 44, true)];
-  const cutSize =
-    (await firstFit(
-      WORD_STEPS.filter((s) => s <= size),
-      cut,
-    )) ?? smallest;
-  return { blocks: cut(cutSize) };
+  // One meaning that is too long: cut after four lines.
+  return { blocks: [head, ...shortest] };
 };
 
 /** Title and the line below it (SPEC 6 and 7); exported for the tests. */

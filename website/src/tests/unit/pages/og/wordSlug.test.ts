@@ -43,6 +43,7 @@ describe("og/[wordSlug] route", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("image/png");
     expect(res.headers.get("Cache-Control")).toBe("public, max-age=86400");
+    expect([...new Uint8Array(await res.arrayBuffer())]).toEqual([0x89, 0x50]);
     expect(renderWordCard).toHaveBeenCalledWith({
       article: "der",
       example: "meene Atze",

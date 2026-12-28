@@ -25,7 +25,7 @@ services:
     init: true
     # Node sizes its heap and GC by the limit it sees; without one it takes the host's RAM and keeps ~550 MB
     # (measured: 288 MB after 300 pages with 512m vs 522 MB without, same latency). Production has 768m
-    # (komodo repo): OG renders of a full database go past 512 MB, see docs/performance-baseline.md.
+    # (komodo repo): a full database with a filled page cache reaches ~510 MB, see docs/performance-baseline.md.
     mem_limit: 512m
     depends_on:
       postgres:
