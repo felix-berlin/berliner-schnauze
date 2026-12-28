@@ -262,7 +262,7 @@ importers:
         version: link:../shared
       chart.js:
         specifier: ^4.6.1
-        version: 4.6.3
+        version: 4.6.4
       cross-env:
         specifier: ^10.1.0
         version: 10.1.0
@@ -295,7 +295,7 @@ importers:
         version: 19.3.1
       react-chartjs-2:
         specifier: ^6.0.2
-        version: 6.0.2(chart.js@4.6.3)(react@19.3.1)
+        version: 6.0.2(chart.js@4.6.4)(react@19.3.1)
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
@@ -5188,8 +5188,8 @@ packages:
   charenc@0.0.2:
     resolution: {integrity: sha512-yrLQ/yVUFXkzg7EDQsPieE/53+0RlaWTs+wBrvW36cyilJ2SaDWfl4Yj7MtLTXleV9uEKefbAGUPv2/iWSooRA==}
 
-  chart.js@4.6.3:
-    resolution: {integrity: sha512-KbF9XJ3USE/eqhh5yNJh5fNIu/yDtVabYaNk2SueG86wpmN4XPAp+EAiOsTMQWdvnhUEDfvqd3RJuM37cWEKXg==}
+  chart.js@4.6.4:
+    resolution: {integrity: sha512-gY/VvLgTTN1lLn3CPDjkaNp3SGj8rYbE0mQy3DAGJO4Gi8wyRz3045j8srUntjZpJCwErHBJ/bww1X9OGnZdAQ==}
     engines: {pnpm: '>=12'}
 
   chokidar@3.6.0:
@@ -14350,7 +14350,7 @@ snapshots:
 
   charenc@0.0.2: {}
 
-  chart.js@4.6.3:
+  chart.js@4.6.4:
     dependencies:
       '@kurkle/color': 0.6.6
 
@@ -17515,9 +17515,9 @@ snapshots:
       minimist: 1.2.8
       strip-json-comments: 2.0.1
 
-  react-chartjs-2@6.0.2(chart.js@4.6.3)(react@19.3.1):
+  react-chartjs-2@6.0.2(chart.js@4.6.4)(react@19.3.1):
     dependencies:
-      chart.js: 4.6.3
+      chart.js: 4.6.4
       react: 19.3.1
 
   react-datepicker@7.6.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
