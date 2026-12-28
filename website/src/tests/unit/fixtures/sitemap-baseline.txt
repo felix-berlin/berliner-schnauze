@@ -63,9 +63,7 @@
 /changelog/3.6.0
 /changelog/3.7.0
 /changelog/3.8.0
-/datenschutz
 /games/berliner-oder-nicht
-/impressum
 /magazin
 /magazin/berlinerische-woerter-herkunft
 /unterstuetzen

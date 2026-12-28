@@ -8,15 +8,13 @@ import { docPath } from "payload-app/routes";
 
 type SitemapEntry = { lastmod?: string; loc: string };
 
-// Settings pages, the BON share route and the Anki checkout thank-you page stay out on purpose.
+// Settings and legal pages (noindex), the BON share route and the Anki checkout thank-you page stay out on purpose.
 const STATIC_PATHS = [
   "/",
   "/anki",
   "/changelog",
-  "/datenschutz",
   "/games/berliner-oder-nicht",
   "/games/berliner-oder-nicht/rangliste",
-  "/impressum",
   "/magazin",
   "/themen",
   "/unterstuetzen",
