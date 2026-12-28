@@ -104,6 +104,7 @@ describe("anki.astro", () => {
     expect(html).not.toContain("Click Buy Full|hero");
     expect(html).toContain('"@type":"Product"');
     expect(html).toContain('"price":"5.99"');
+    expect(html).toContain('"image":"https://cms.example/kasten.png"');
     expect(html).toContain('"@type":"BreadcrumbList"');
     expect(html).toContain("Übungskarte zum Ausprobieren");
     expect(html).toContain("kasten.png");
