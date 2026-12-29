@@ -7,7 +7,7 @@ import type { SearchIndexEntry } from "@/pages/api/search/index.json";
 
 /** The full-text index plus the entries it was built from; a hit's id is the entry's position. */
 export type WordDb = { entries: SearchIndexEntry[]; index: MiniSearch<IndexedDoc> };
-export type WordHit = { entry: SearchIndexEntry; score: number };
+type WordHit = { entry: SearchIndexEntry; score: number };
 
 type IndexedDoc = { entry: SearchIndexEntry; id: number };
 

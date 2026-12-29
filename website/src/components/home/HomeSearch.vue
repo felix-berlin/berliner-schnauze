@@ -211,6 +211,7 @@ async function runSearch(raw: string) {
   }
   try {
     const db = await getWordDb();
+    if (q !== query.value.trim()) return; // a newer input has taken over while the index loaded
     const found = searchWords(db, q);
     const similar = found.length
       ? []
@@ -218,7 +219,6 @@ async function runSearch(raw: string) {
           lemma: wordProperties.berlinerisch,
           slug,
         }));
-    if (q !== query.value.trim()) return; // a newer input has taken over
     const docs = found.slice(0, MAX_HITS).map(({ entry }) => entry);
     result.value = { count: found.length, q, similar, ...groupHits(docs, q) };
     trackSearch(q, found.length);

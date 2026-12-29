@@ -18,7 +18,7 @@ const toField = (raw: string): Field => {
 
 // The normalized texts of an entry, prepared once: normalizing ~6000 entries per keystroke was most of a search.
 const fieldsByEntry = new WeakMap<SearchEntry, Fields>();
-const fieldsOf = (entry: SearchEntry): Fields => {
+export const fieldsOf = (entry: SearchEntry): Fields => {
   let fields = fieldsByEntry.get(entry);
   if (!fields) {
     const { berlinerisch, translations } = entry.wordProperties;

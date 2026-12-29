@@ -40,16 +40,17 @@ export function createSearchTracker(category: string) {
   const track = (q: string, total: number) => {
     if (q === (current?.q ?? "")) return; // a filter or sort change is no new search
     clearTimeout(timer);
+    const next =
+      q.length < MIN_LETTERS ? undefined : { at: Date.now(), q, seen: false, sent: false, total };
     if (current) {
       current.seen ||= Date.now() - current.at >= SEARCH_SEEN;
       if (!full || !full.q.startsWith(current.q)) full = current;
+      if (!next || !sameSearch(current.q, q)) {
+        if (full.seen) send(full);
+        full = undefined;
+      }
     }
-    if (q.length < MIN_LETTERS || !current || !sameSearch(current.q, q)) {
-      if (full?.seen) send(full);
-      full = undefined;
-    }
-    current =
-      q.length < MIN_LETTERS ? undefined : { at: Date.now(), q, seen: false, sent: false, total };
+    current = next;
     if (current) timer = setTimeout(flush, SEARCH_IDLE);
   };
 

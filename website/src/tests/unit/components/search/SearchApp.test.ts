@@ -679,10 +679,12 @@ describe("SearchApp", () => {
       ready();
       mocks.runSearch.mockResolvedValue(result(["Aalwurm"]));
       const w = mountApp();
-      await flushPromises();
-      const e = new Event("submit", { bubbles: true, cancelable: true });
-      w.get("form").element.dispatchEvent(e);
-      expect(e.defaultPrevented).toBe(true);
+      // The index is prepared in slices: how many ticks that takes depends on the machine.
+      await vi.waitFor(() => {
+        const e = new Event("submit", { bubbles: true, cancelable: true });
+        w.get("form").element.dispatchEvent(e);
+        expect(e.defaultPrevented).toBe(true);
+      });
     });
 
     it("the answer is announced once, after a change, with the count", async () => {

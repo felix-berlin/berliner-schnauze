@@ -5,6 +5,7 @@ import type { SearchEntry } from "./types";
 
 import { distance } from "./distance";
 import { fold, normalize, terms } from "./query";
+import { fieldsOf } from "./rank";
 
 /** One word of a sentence with the entries it stands for, in either direction; `hits` is empty when none is known. */
 export type SentenceWord = { hits: SearchEntry[]; term: string };
@@ -55,18 +56,12 @@ async function buildLookup(entries: SearchEntry[]): Promise<Lookup> {
   };
   await inSlices(entries, (batch) => {
     for (const entry of batch) {
-      const { berlinerisch, translations } = entry.wordProperties;
-      // Optional at runtime: the service worker may still serve an index cached before this field existed.
-      const { alternativeWords = [] } = entry.wordProperties as Partial<
-        SearchEntry["wordProperties"]
-      >;
-      for (const word of [berlinerisch, ...alternativeWords]) {
-        const parts = terms(fold(normalize(word)));
+      for (const { parts } of fieldsOf(entry).words) {
         if (parts.length !== 1) continue;
         add(lookup.words, parts[0]!, entry);
         add(lookup.wordStems, stem(parts[0]!), entry);
       }
-      for (const word of translations.flatMap(singleMeanings)) {
+      for (const word of entry.wordProperties.translations.flatMap(singleMeanings)) {
         add(lookup.meanings, word, entry);
         add(lookup.meaningStems, stem(word), entry);
       }
@@ -79,7 +74,7 @@ async function buildLookup(entries: SearchEntry[]): Promise<Lookup> {
 const byLikeness = (term: string, entries: SearchEntry[]): SearchEntry[] =>
   entries
     .map((entry) => ({
-      d: distance(term, fold(normalize(entry.wordProperties.berlinerisch))),
+      d: distance(term, fieldsOf(entry).words[0]!.text),
       entry,
     }))
     .sort((a, b) => a.d - b.d)
