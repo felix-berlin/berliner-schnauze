@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.12.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.11.0...v7.12.0) (2026-12-29)
+
+### Bug Fixes
+
+* **images:** refuse cut-off and parallel uploads over the MCP ([210187c](https://github.com/felix-berlin/berliner-schnauze/commit/210187cf64b1482b26c4958bccdf3b8dff7ca831))
+
+### Features
+
+* **images:** upload media and edit their texts over the MCP ([1dc2f46](https://github.com/felix-berlin/berliner-schnauze/commit/1dc2f46ef6122ad2a112fcedddef128ada117e09))
+
 # [7.11.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.10.0...v7.11.0) (2026-12-29)
 
 ### Bug Fixes
