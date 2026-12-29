@@ -237,6 +237,16 @@ describe("HomeSearch", () => {
     expect((input(w).element as HTMLInputElement).value).toBe("");
   });
 
+  it("closes the list when the field loses the focus and keeps the query", async () => {
+    const w = await mountSearch();
+    await type(w, "zappel");
+    expect(input(w).attributes("aria-expanded")).toBe("true");
+    await input(w).trigger("blur");
+    expect(input(w).attributes("aria-expanded")).toBe("false");
+    expect(w.find('[role="listbox"]').exists()).toBe(false);
+    expect((input(w).element as HTMLInputElement).value).toBe("zappel");
+  });
+
   it("shows the clear button only with text; it clears and keeps focus", async () => {
     const w = await mountSearch();
     expect(w.find('[aria-label="Eingabe löschen"]').exists()).toBe(false);
