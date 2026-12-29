@@ -242,16 +242,17 @@ Rechts oben im Kopf: Link „Alle Themen“.
 Gleiches Verhalten wie v5 §22.10, mit diesen Festlegungen:
 
 - `form role="search"`, GET auf `/suche?q=…` (funktioniert ohne JS). Unsichtbares Label „Wort suchen“.
-- Feld: Lupe links (`--t3`), `input type="search"` 1.25rem, Platzhalter „Wat suchste? Berlinerisch oder Hochdeutsch“, Button „Suchen“ (`--orange-600`, min. 52px, Icon + Text, mobil nur Icon mit `aria-label`).
+- Feld: Lupe links (`--t3`), `input type="search"` 1.25rem, Platzhalter „Wat suchste? Wort, Satz oder Bedeutung“ (unter 808px „Wort oder Satz“), Button „Suchen“ (`--orange-600`, min. 52px, Icon + Text, mobil nur Icon mit `aria-label`).
 - **Lösch-Kreuz:** Das Browser-Kreuz ist aus (`::-webkit-search-cancel-button { appearance: none; display: none }`). Stattdessen `button.h20__clr` 36px rund, Kreuz 16px aus zwei Strichen, `--t3`, Hover `--card2` + `--color-ink-strong`, `aria-label="Eingabe löschen"`. Nur sichtbar, wenn das Feld Text hat. Klick: Feld leeren, Liste schließen, Fokus bleibt im Feld.
 - **Fokus:** `box-shadow: 0 0 0 3px` Orange 45 % + `--paper-lift`.
 - **Vorschlagsliste** (Combobox, ab 2 Zeichen, 150ms Debounce), 8px unter dem Feld, `z-index: 20`:
   - Gruppe „Berlinerisch“: Treffer im Lemma, Treffer-Teil als `<mark>` (orange, fett)
   - Gruppe „Gefunden über Hochdeutsch“: Treffer in der Bedeutung, Lemma fett, Bedeutung mit `<mark>`
   - höchstens 6 Einträge, der aktive mit Fläche `--card2` und 3px-Orange-Kante links, `kbd Enter`
-  - letzte Zeile: „Alle {n} Treffer für „{q}“ →“
+  - ab 3 Wörtern mit Chrome-KI: „Nach Bedeutung suchen“ (zur Suchseite, dort steht das Angebot oben)
+  - letzte Zeile: „Alle {n} Treffer für „{q}“ →“, bei einem „1 Treffer für …“; Treffer und Zahl kommen aus derselben Suche wie auf der Suchseite (`runSearch`)
   - Fußzeile `↑ ↓ auswählen · Enter öffnen · Esc schließen` (nur Desktop/Tablet)
-- **Kein Treffer** (`role="status"`): „Nüscht jefunden für „{q}““, „Meintest du X oder Y?“, dann gestrichelter Kasten „„{q}“ als Wort vorschlagen“ mit Unterzeile „Kennste dit? Dann trag et ein.“ (Link mit vorausgefülltem Begriff).
+- **Kein Treffer** (`role="status"`): „Nüscht jefunden für „{q}““, bei einem Satz „Aber Wörter daraus: …“, „Meintest du X oder Y?“ (auch für nur ähnlich klingende Wörter), dann bei einem Satz „Wort für Wort nachschlagen →“ und ab 3 Wörtern mit Chrome-KI „Nach Bedeutung suchen“, dann gestrichelter Kasten „„{q}“ als Wort vorschlagen“ mit Unterzeile „Kennste dit? Dann trag et ein.“ (Link mit vorausgefülltem Begriff).
 - Tastatur: `/` fokussiert die Suche, ↑↓ wählt, Enter öffnet die Wortseite (ohne Auswahl: Suchseite), Esc schließt.
 - `TODO(startseite):` klären, ob das bestehende Such-Modal auf der Startseite durch die Inline-Liste ersetzt wird (aus v5 offen).
 

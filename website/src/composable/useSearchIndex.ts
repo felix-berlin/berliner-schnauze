@@ -27,10 +27,10 @@ export function useSearchIndex(onReady: () => void, onEntries?: () => void) {
   let loading: Promise<unknown> | undefined;
 
   async function fill() {
-    const words = (await fetchSearchIndex()) as SearchEntry[];
+    const words = await fetchSearchIndex();
     entries.value = words;
     onEntries?.();
-    const { db } = await getWordDb();
+    const db = await getWordDb();
     await prepareRanking(words);
     index.value = { db, entries: words };
   }

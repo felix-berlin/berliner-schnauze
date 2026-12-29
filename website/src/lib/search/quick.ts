@@ -4,10 +4,11 @@ import { HISTORY_SHOWN } from "@composables/useSearchHistory";
 import { searchUrl } from "@composables/useSearchState";
 import { suggestUrl } from "@utils/homeSearch";
 
+import type { SearchContext } from "./run";
 import type { RankedHit, SearchEntry } from "./types";
 
-import { terms } from "./query";
-import { runSearch, type SearchContext } from "./run";
+import { answerQuery } from "./answer";
+import { isDescription } from "./query";
 import { EMPTY_STATE } from "./state";
 
 /** Quick search model (SPEC §21–§23): groups, one flat option list for ↑/↓, key intents. Task 17 wires the DOM. */
@@ -15,8 +16,6 @@ import { EMPTY_STATE } from "./state";
 const WORD_MAX = 5;
 const MEANING_MAX = 4;
 const TREND_MAX = 3;
-/** From this many words the query reads as a description (SPEC §21.2). */
-const DESCRIBE_FROM = 3;
 
 const ID = "schnellsuche";
 const KI_SUB = "Findet passende Wörter, ooch ohne Stichwort. Chrome-KI, lokal in deinem Browser.";
@@ -29,7 +28,7 @@ export type QuickOption =
   | {
       kind: "action";
       id: string;
-      action: "ki" | "all" | "suggest";
+      action: "ki" | "all" | "sentence" | "suggest";
       title: string;
       sub: string;
       /** The KI row while it is not the plain offer (`withKi`); `progress` 0..1, null = unknown. */
@@ -132,23 +131,28 @@ export async function quickModel(
   const q = query.trim();
   if (!q) return idle(entries, ctx, history, ki);
 
-  // Without letters runSearch returns the whole A–Z list: in the dialog that is no hit.
-  const result = terms(q).length
-    ? await runSearch(db, entries, { ...EMPTY_STATE, q }, ctx)
-    : undefined;
-  const hits = (result?.rows ?? []).flatMap((r) => (r.kind === "hit" ? [r.hit] : []));
+  const { hits, meinste, total, words } = await answerQuery(db, entries, q, ctx);
   const inWord = hits.filter((h) => h.tier < 3).slice(0, WORD_MAX);
-  const inMeaning = hits.filter((h) => h.tier === 3 || h.tier === 4).slice(0, MEANING_MAX);
-  const base = { ki, q, total: result?.total ?? 0 };
+  const inMeaning = hits.filter((h) => h.tier >= 3).slice(0, MEANING_MAX);
+  const base = { ki, q, total };
 
   if (!inWord.length && !inMeaning.length) {
-    // Sounds-like hits are the Soundex „Meinste“; runSearch fills suggestions only when nothing matched at all.
-    const fuzzy = hits.filter((h) => h.tier === 5).map((h) => h.entry);
     return finish({
       ...base,
       groups: [
         {
           options: [
+            ...(words.length
+              ? [
+                  {
+                    action: "sentence" as const,
+                    id: `${ID}-satz`,
+                    kind: "action" as const,
+                    sub: `Aber Wörter daraus: ${words.join(", ")}`,
+                    title: "Wort für Wort nachschlagen",
+                  },
+                ]
+              : []),
             ...(ki ? [kiAction(q, KI_SUB_NONE)] : []),
             {
               action: "suggest",
@@ -160,12 +164,12 @@ export async function quickModel(
           ],
         },
       ],
-      meinste: (result?.suggestions.length ? result.suggestions : fuzzy).slice(0, 3),
+      meinste,
       mode: "none",
     });
   }
 
-  const describe = ki && terms(q).length >= DESCRIBE_FROM;
+  const describe = ki && isDescription(q);
   return finish({
     ...base,
     groups: [

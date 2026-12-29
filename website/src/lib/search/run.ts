@@ -1,21 +1,25 @@
-import type { WordDb } from "@services/wordSearchDb";
-
-import { search } from "@orama/orama";
-import { FULL_TEXT } from "@services/wordSearchDb";
+import { searchWords, type WordDb } from "@services/wordSearchDb";
 import { soundex } from "bs-shared/soundex";
 
 import type { SearchState } from "./state";
 import type { ListRow, RankedHit, SearchEntry } from "./types";
 
+import { distance } from "./distance";
 import { facets } from "./facets";
 import { matches } from "./filters";
-import { normalize, terms } from "./query";
+import { isArticle, normalize, terms } from "./query";
 import { rankHits, withDividers } from "./rank";
 import { sortHits } from "./sort";
 import { effectiveSort } from "./state";
+import { type SentenceWord, wordByWord } from "./wordByWord";
 
-export type SearchContext = { trendRanks: Map<string, number>; wotd?: string };
+export type SearchContext = {
+  trendRanks: Map<string, number>;
+  wotd?: string;
+};
 export type SearchResult = {
+  /** What the hits and suggestions answer, for the marks: the query, without its articles if it found nothing with them. */
+  q: string;
   rows: ListRow[];
   total: number;
   /** Hits before the filters: 0 with total 0 means the query itself found nothing. */
@@ -28,30 +32,23 @@ export type SearchResult = {
     | null;
   /** „Meinste“: only when total === 0 and q is set. */
   suggestions: SearchEntry[];
+  /** A sentence that no entry contains, word by word; [] otherwise or when none of its words (articles aside) is known. */
+  sentence: SentenceWord[];
 };
 
 const SUGGESTIONS = 3;
 
-function distance(a: string, b: string): number {
-  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const row = [i];
-    for (let j = 1; j <= b.length; j++) {
-      row[j] = Math.min(
-        prev[j]! + 1,
-        row[j - 1]! + 1,
-        prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1),
-      );
-    }
-    prev = row;
-  }
-  return prev[b.length]!;
-}
-
-/** Same sound or within two edits, closest first. Ignores filters: the user typed something unknown. */
-export function didYouMean(entries: SearchEntry[], q: string): SearchEntry[] {
+/**
+ * Same sound (`sounds: false` turns that off) or within two edits, closest first. Ignores filters: the user typed
+ * something unknown.
+ */
+export function didYouMean(
+  entries: SearchEntry[],
+  q: string,
+  { sounds = true } = {},
+): SearchEntry[] {
   const nq = normalize(q);
-  const sx = soundex(nq);
+  const sx = sounds && soundex(nq);
   return entries
     .flatMap((entry) => {
       const word = normalize(entry.wordProperties.berlinerisch);
@@ -65,6 +62,8 @@ export function didYouMean(entries: SearchEntry[], q: string): SearchEntry[] {
     .slice(0, SUGGESTIONS)
     .map(({ entry }) => entry);
 }
+
+const isKnown = (hits: RankedHit[]): boolean => hits.some((h) => h.tier < 5);
 
 function noteOf(hits: RankedHit[], q: string): SearchResult["note"] {
   const word = hits.some((h) => h.tier < 3);
@@ -117,20 +116,40 @@ export async function runSearch(
     return {
       facets: facets(entries, s),
       note: null,
+      q: "",
       rows: sort === "az" ? withLetters(hits) : hits.map((hit) => ({ hit, kind: "hit" })),
+      sentence: [],
       suggestions: [],
       total: hits.length,
       unfiltered: entries.length,
     };
   }
 
-  // Orama only supplies scores for tie-breaking; membership comes from the tiers.
+  // The full-text index only supplies scores for tie-breaking; membership comes from the tiers.
   if (!db) throw new Error("runSearch: a query needs the word db");
-  const { hits: found } = await search(db, { ...FULL_TEXT, limit: entries.length, term: q });
-  const scores = new Map(
-    found.map((h) => [(h.document as unknown as SearchEntry).slug, h.score] as const),
-  );
-  const ranked = rankHits(entries, q, scores);
+  const rank = (query: string) =>
+    rankHits(
+      entries,
+      query,
+      () => new Map(searchWords(db, query).map((h) => [h.entry.slug, h.score])),
+    );
+  let asked = s.q.trim();
+  let ranked = rank(q);
+  let sentence: SentenceWord[] = [];
+  if (!isKnown(ranked)) {
+    // Only now without the articles: "der Mensch" may well be part of a saying.
+    const words = terms(q);
+    const bare = words.filter((term) => !isArticle(term));
+    const withArticle = bare.length > 0 && bare.length < words.length;
+    const retry = withArticle ? rank(bare.join(" ")) : [];
+    if (!isKnown(retry)) sentence = await wordByWord(entries, q);
+    if (sentence.length) ranked = []; // sound-alikes say nothing about a sentence
+    else if (withArticle) {
+      // Also without a hit: "die Schripe" is a typo in "Schrippe".
+      ranked = retry;
+      asked = bare.join(" ");
+    }
+  }
   const hits = sortHits(
     ranked.filter((h) => matches(h.entry, s)),
     sort,
@@ -141,9 +160,11 @@ export async function runSearch(
       ranked.map((h) => h.entry),
       s,
     ),
-    note: noteOf(hits, s.q.trim()),
+    note: noteOf(hits, asked),
+    q: asked,
     rows: sort === "beste" ? withDividers(hits) : hits.map((hit) => ({ hit, kind: "hit" })),
-    suggestions: hits.length ? [] : didYouMean(entries, q),
+    sentence,
+    suggestions: hits.length ? [] : didYouMean(entries, asked, { sounds: !sentence.length }),
     total: hits.length,
     unfiltered: ranked.length,
   };
@@ -168,22 +189,9 @@ export async function semanticCandidates(
   );
   const bySlug = new Map(entries.map((e) => [e.slug, e]));
   const combined = new Map<string, number>();
-  const results = await Promise.all(
-    uniqueTerms.map((term, i) =>
-      Promise.resolve(
-        search(db, {
-          ...FULL_TEXT,
-          limit: entries.length, // filters run after, so no early cut-off
-          term,
-          tolerance: i === 0 ? FULL_TEXT.tolerance : 0,
-        }),
-      ),
-    ),
-  );
-  for (const [i, { hits }] of results.entries()) {
-    for (const h of hits) {
-      const slug = (h.document as unknown as SearchEntry).slug;
-      combined.set(slug, (combined.get(slug) ?? 0) + h.score / (i + 1));
+  for (const [i, term] of uniqueTerms.entries()) {
+    for (const { entry, score } of searchWords(db, term, { typos: i === 0 })) {
+      combined.set(entry.slug, (combined.get(entry.slug) ?? 0) + score / (i + 1));
     }
   }
   return [...combined]

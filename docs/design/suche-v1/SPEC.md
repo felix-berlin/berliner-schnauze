@@ -64,6 +64,7 @@ Dazu kommen ein paar Stöbernde. Daraus folgt:
 | 3 | Filterleiste (Desktop) bzw. „Filter“-Button + Sortierung (mobil) | immer |
 | 4 | Aktive Filter | mind. ein Filter aktiv |
 | 5 | KI-Block „Nach Bedeutung“ | §8 |
+| 5a | „Wort für Wort“ | Satz ohne Treffer mit bekannten Wörtern, §10.1 |
 | 6 | Leer-Zustand bzw. Filter-Leer-Zustand | §10 |
 | 7a | ohne Suchbegriff: Register „Springen zu“ + Liste A–Z + „Mehr laden“ | Feld leer |
 | 7b | mit Suchbegriff: Abschnitt „Treffer“ bzw. „Stichworttreffer“ + Liste | Treffer vorhanden |
@@ -140,7 +141,7 @@ Palette v13 wie in Startseite v20 §4 und Wortseite v18 §4. Hier verwendet:
 ## 5. Suchfeld
 
 - `<input type="search">` mit `role="combobox"`, `aria-controls="treffer"` und `aria-activedescendant` auf die aktive Zeile. Ein unsichtbares `<label>`: „Wort oder Bedeutung suchen“.
-- **Platzhalter:** Desktop `Such ’n Wort oder wat et bedeutet, z. B. Schrippe oder Brötchen`, mobil `Wort oder Bedeutung`.
+- **Platzhalter:** Desktop `Such ’n Wort, ’n Satz oder wat et bedeutet`, mobil `Wort, Satz oder Bedeutung`.
 - **Rechts im Feld**, von außen nach innen:
   - leer: `/`-Kürzel (Desktop)
   - mit Text: X-Button „Suche leeren“ (44px) und der **KI-Knopf** „Nach Bedeutung“ (§8.2)
@@ -342,6 +343,17 @@ Block: `--card2`, Rand 1px `--line`, Radius 4, Padding `20px 24px` (mobil 16), �
 | **Fehler (Server)** (nicht im Mock) | Streifen `role="alert"`, Linie `--danger`: `Ditt hat nich jeklappt. Die Suche is jerade nich erreichbar. Versuch’s gleich nochmal.` + **Nochmal versuchen** |
 | **Offline** (PWA) | Suche in den zwischengespeicherten Wörtern, falls vorhanden. Hinweis `Du bist offline. Ick such nur in den Wörtern, die schon uff deinem Gerät sind.` KI-Suche geht, wenn das Modell schon geladen ist |
 
+### 10.1 Sätze: „Wort für Wort“
+
+Findet die ganze Eingabe nichts (höchstens ähnlich klingende Einträge), sucht `runSearch` zuerst nochmal ohne Artikel: „ein dummer Mensch“ findet so „dummer Mensch“. Artikel fallen nie vorher weg, denn sie können zu einer Wendung gehören.
+
+Hilft auch das nicht, wird ab zwei Wörtern jedes Wort einzeln nachgeschlagen, in beide Richtungen (`lib/search/wordByWord.ts`, Karte `SentenceWords.vue`). Filter wirken nicht auf den Block. Ähnlich klingende Treffer entfallen dann, ein „Meinste“ gibt es nur bei höchstens zwei Tippfehlern.
+
+- h2 **Wort für Wort** · `Den janzen Satz kenn ick nich, aber diese Wörter daraus:` · je Wort eine Zeile mit Links (Berliner Wort und bis zu 2 Bedeutungen) · am Ende `Nich jefunden: …`.
+- Reihenfolge: Berliner Wort oder andere Schreibweise, dann Bedeutung aus genau diesem Wort, sonst dasselbe für die Grundform („kauft“ → „kaufen“), sonst beides über den Wortstamm. Bei Bedeutung und Wortstamm steht das Berliner Wort vorn, das dem getippten am ähnlichsten ist. Höchstens 3 Einträge je Wort, höchstens die ersten 20 verschiedenen Wörter. Bedeutungen „(in der Wendung »…«)“ und Beschreibungen mit Nebensatz („einer, der hinkt“) zählen nicht. Artikel werden nur genau nachgeschlagen („das“ → „det“) und stehen nie unter „Nich jefunden“.
+- Die Schnellsuche (§21.3) und die Startseite zeigen den Block nicht, sondern führen mit `Wort für Wort nachschlagen` hierher.
+- Die Karte ersetzt „Nüscht jefunden“; die bleibt darunter nur stehen, wenn es ein „Meinste“ gibt. Matomo zählt den Satz als Suche ohne Treffer.
+
 ---
 
 ## 11. Bewegung
@@ -368,7 +380,7 @@ Block: `--card2`, Rand 1px `--line`, Radius 4, Padding `20px 24px` (mobil 16), �
   - Das Feld hat `role="combobox"`, die Liste `role="listbox"`, die Zeilen `role="option"`.
   - ↑/↓ bewegen `aria-activedescendant`, Enter öffnet das Wort, Esc leert erst das Feld und verlässt es beim zweiten Mal.
   - Der Fokus bleibt im Feld, damit man weitertippen kann.
-- **Ansagen** (`aria-live="polite"`, gedrosselt 500ms): `{n} Treffer`, `Keene Treffer`, KI: `Ick such nach Bedeutung`, `5 Wörter nach Bedeutung jefunden`.
+- **Ansagen** (`aria-live="polite"`, gedrosselt 500ms): `{n} Treffer`, `Keene Treffer`, bei einem Satz (§10.1) `Keene Treffer für den Satz, aber Wörter daraus`, KI: `Ick such nach Bedeutung`, `5 Wörter nach Bedeutung jefunden`.
 - **Markierung:** `<mark>` reicht; kein zusätzlicher Text.
 - **Bedeutungs-Trenner** liest der Screenreader als „;“.
 - **Play in der Liste:** `<span aria-hidden="true">`, nur für den Zeiger; kein Button, kein `tabindex`, kein `aria-label`/`aria-pressed`. Die Zeile ist selbst `<a role="option" tabindex="-1">`. Hörbar per Tastatur und Screenreader nur auf der Wortseite (dort der zugängliche Player).
@@ -425,6 +437,7 @@ interface SearchHit {
 | `AlphabetRegister.vue` | – | §6.4 |
 | `SemanticSearch.vue` | – | §8, kapselt `LanguageModel`; wird nur geladen, wenn die API existiert (dynamischer Import) |
 | `SearchEmpty.vue` | – | §10 |
+| `SentenceWords.vue` | – | §10.1 |
 | `BerlinerBaer.vue` | – | aus dem Kalle-Handoff |
 
 ---
@@ -534,7 +547,7 @@ Die Zustände einzeln liegen unter `assets/schnellsuche/zustaende/*.jpg`. Die Se
 | Liste | scrollt innen, `overscroll-behavior: contain`, Padding `6px 0 10px` | ebenso |
 | Fuß | 1px Linie oben, Padding `10px 16px 10px 20px`, 13px `--t3` | Links ohne Icons, 13px, `nowrap`, `env(safe-area-inset-bottom)` |
 
-**Platzhalter:** Desktop `Such ’n Wort oder wat et bedeutet`, mobil `Wort oder Bedeutung`.
+**Platzhalter:** Desktop `Such ’n Wort, ’n Satz oder wat et bedeutet`, mobil `Wort, Satz oder Bedeutung`.
 
 **Tablet:** Der Dialog sieht aus wie auf Desktop. Die Tastenkürzel im Fuß gibt es nur bei `hover: hover`.
 
@@ -570,11 +583,12 @@ Gruppen ohne Treffer entfallen. Die erste Zeile der ersten Gruppe ist vorausgew�
 ### 21.3 Nichts gefunden
 
 - Kalle `stimmung="nuescht"` (84px), h2 `Nüscht jefunden für „{q}“` (Fira 600, 22px), darunter `Weder im Wort noch in den Bedeutungen.`
-- Label `Meinste` + bis zu 3 Pillen (Soundex).
+- Label `Meinste` + bis zu 3 Pillen (Soundex/Levenshtein; bei einem Satz mit bekannten Wörtern nur Levenshtein, §10.1).
 - Aktionen:
+  - `Wort für Wort nachschlagen`, Unterzeile `Aber Wörter daraus: {Wörter}`, zuerst und vorausgewählt (nur bei einem Satz mit bekannten Wörtern, §10.1); Ziel ist die Suchseite
   - `Nach Bedeutung suchen: „{q}“`, Unterzeile `Vielleicht passt een Wort, ooch ohne Stichwort. Chrome-KI, lokal in deinem Browser.` (nur mit Chrome-KI)
   - `Wort vorschlagen: „{q}“`, Unterzeile `Wenn’s dit Wort jibt, prüf ick’s und nehm’s uff.`
-- **Bedeutungssuche fertig ohne Treffer** (`kiNone`): statt der Überschrift steht `Nüscht Passendet jefunden` mit `Ooch nach Bedeutung passt keen Wort so richtig. Magste et anders beschreiben?`. Die Meinste-Pillen und „Wort vorschlagen“ bleiben.
+- **Bedeutungssuche fertig ohne Treffer** (`kiNone`): statt der Überschrift steht `Nüscht Passendet jefunden` mit `Ooch nach Bedeutung passt keen Wort so richtig. Magste et anders beschreiben?`. Die Meinste-Pillen, „Wort für Wort nachschlagen“ und „Wort vorschlagen“ bleiben.
 
 ### 21.4 KI-Suche im Dialog
 
@@ -652,7 +666,7 @@ Es ist dieselbe Komponente wie auf der Suchseite (§8), nur als Zeile:
 
 Alle drei Punkte sind entschieden (Stand 29. November 2026):
 
-1. **Verlauf:** nur lokal im Browser, kein Server. Es werden höchstens 10 Einträge gespeichert, gezeigt werden 3. Gespeichert wird, wenn ein Treffer gewählt wird, bei `Strg`/`⌘`+`Enter` („Alle Treffer“) und bei „Wort vorschlagen“; **nicht** bei den „Meinste“-Pillen und den Footer-Links.
+1. **Verlauf:** nur lokal im Browser, kein Server. Es werden höchstens 10 Einträge gespeichert, gezeigt werden 3. Gespeichert wird, wenn ein Treffer gewählt wird, bei `Strg`/`⌘`+`Enter` („Alle Treffer“), bei „Wort für Wort nachschlagen“ und bei „Wort vorschlagen“; **nicht** bei den „Meinste“-Pillen und den Footer-Links.
 2. **Mobil:** Der Header-Knopf öffnet auf dem Handy (unter 808px) die Vollbild-Schnellsuche (wie im Mock), nicht die Suchseite.
 3. **„Gerade beliebt“ im leeren Zustand:** nur 3 Wörter aus „Gerade beliebt“, nicht gemischt mit „Im Aufwind“.
 

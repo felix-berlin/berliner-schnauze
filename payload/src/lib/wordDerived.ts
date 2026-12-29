@@ -151,7 +151,7 @@ export const translateNlpTags = (tags: WordTags[]): WordTags[] => {
 };
 
 // Suffix sub-tokens enable compound word search: "Pinsel" finds "Bierpinsel".
-// Orama does prefix matching natively; this covers the suffix (head-word) side.
+// The full-text search matches prefixes natively; this covers the suffix (head-word) side.
 export function getWordComponents(word: string, minLen = 4): string[] {
   const parts = word
     .toLowerCase()

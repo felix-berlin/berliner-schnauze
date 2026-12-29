@@ -50,7 +50,9 @@ export const result = (
 ): SearchResult & { rows: SearchResult["rows"] } => ({
   facets: { content: {} as never, letters: { A: 2, Ä: 1 }, total: words.length },
   note: null,
+  q: "",
   rows: words.map((w) => ({ hit: hit(w), kind: "hit" as const })),
+  sentence: [],
   suggestions: [],
   total: words.length,
   unfiltered: words.length,

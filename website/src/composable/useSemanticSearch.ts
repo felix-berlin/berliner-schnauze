@@ -1,11 +1,11 @@
 import type { SearchState } from "@lib/search/state";
 import type { SearchEntry } from "@lib/search/types";
 
+import { isDescription } from "@lib/search/query";
 import {
   type Availability,
   cacheKey,
   createBase,
-  isDescription,
   type LanguageModelSession,
   rankCandidates,
 } from "@lib/search/semantic";

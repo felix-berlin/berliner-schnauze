@@ -18,7 +18,7 @@ const toField = (raw: string): Field => {
 
 // The normalized texts of an entry, prepared once: normalizing ~6000 entries per keystroke was most of a search.
 const fieldsByEntry = new WeakMap<SearchEntry, Fields>();
-const fieldsOf = (entry: SearchEntry): Fields => {
+export const fieldsOf = (entry: SearchEntry): Fields => {
   let fields = fieldsByEntry.get(entry);
   if (!fields) {
     const { berlinerisch, translations } = entry.wordProperties;
@@ -64,22 +64,25 @@ export function tierOf(
   return entry.form.soundex && entry.form.soundex === qSoundex ? 5 : null;
 }
 
-/** Stable: tier, then Orama score (by slug) descending. */
+/** Stable: tier, then full-text score (by slug) descending. The scores are costly: asked for only with hits to order. */
 export function rankHits(
   entries: SearchEntry[],
   q: string,
-  scores = new Map<string, number>(),
+  scoresOf = () => new Map<string, number>(),
 ): RankedHit[] {
   const nq = normalize(q);
-  const qTerms = terms(nq);
+  const qTerms = [...new Set(terms(nq))];
   const qSoundex = soundex(nq);
   const hits: RankedHit[] = [];
   for (const entry of entries) {
     const tier = tierOf(entry, nq, qTerms, qSoundex);
     if (tier !== null) hits.push({ entry, tier });
   }
-  const score = (h: RankedHit) => scores.get(h.entry.slug) ?? 0;
-  hits.sort((a, b) => a.tier - b.tier || score(b) - score(a));
+  if (hits.length > 1) {
+    const scores = scoresOf();
+    const score = (h: RankedHit) => scores.get(h.entry.slug) ?? 0;
+    hits.sort((a, b) => a.tier - b.tier || score(b) - score(a));
+  }
   const real = hits.filter((h) => h.tier < 5);
   return real.length < FUZZY_BELOW ? hits : real;
 }

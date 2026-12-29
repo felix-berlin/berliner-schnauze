@@ -12,7 +12,9 @@
         :aria-controls="listShown ? LIST_ID : undefined"
         aria-autocomplete="list"
         :aria-activedescendant="listShown ? activeId : undefined"
-        :placeholder="wide ? 'Such ’n Wort oder wat et bedeutet' : 'Wort oder Bedeutung'"
+        :placeholder="
+          wide ? 'Such ’n Wort, ’n Satz oder wat et bedeutet' : 'Wort, Satz oder Bedeutung'
+        "
         :maxlength="MAX_QUERY"
         autocomplete="off"
         autocapitalize="off"
@@ -267,7 +269,7 @@ async function run(q = query.value): Promise<QuickModel | undefined> {
     runError.value = false;
     model.value = next;
     active.value = next.active;
-    track(q, next.total); // before the empty early return: the tracker ignores "" and resets its repeat guard
+    track(q, next.total); // before the empty early return: "" ends the search
     if (!q) return next;
     void announce(
       next.mode === "none" ? "Keene Treffer" : `${next.total.toLocaleString("de")} Treffer`,

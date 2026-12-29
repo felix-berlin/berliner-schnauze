@@ -1,11 +1,6 @@
 // @vitest-environment jsdom
-import {
-  cacheKey,
-  createBase,
-  detectAvailability,
-  isDescription,
-  rankCandidates,
-} from "@lib/search/semantic";
+import { isDescription } from "@lib/search/query";
+import { cacheKey, createBase, detectAvailability, rankCandidates } from "@lib/search/semantic";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { entry, state } from "../../components/search/fixtures";

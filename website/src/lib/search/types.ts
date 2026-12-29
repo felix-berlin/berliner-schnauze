@@ -2,7 +2,7 @@ import type { AgeGroup } from "payload-app/home-stats";
 
 export { AGE_GROUPS } from "payload-app/home-stats";
 
-import type { OramaSearchIndex } from "@/pages/api/search/index.json";
+import type { SearchIndexEntry } from "@/pages/api/search/index.json";
 
 export type { AgeGroup };
 /** `say` = share 0..1 of "Sag ick selbst". */
@@ -35,7 +35,7 @@ export type SearchMeta = {
 };
 /** word-exact, word-prefix, word, meaning-exact, meaning-part, fuzzy */
 export type Tier = 0 | 1 | 2 | 3 | 4 | 5;
-export type SearchEntry = OramaSearchIndex & {
+export type SearchEntry = SearchIndexEntry & {
   article: string;
   /** Url of the first Berlinerisch recording, absent without audio. */
   audio?: string;

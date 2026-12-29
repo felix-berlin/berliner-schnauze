@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => ({
   trackEvent: vi.fn(),
 }));
 
-vi.mock("@services/wordSearchDb", () => ({ FULL_TEXT: {}, getWordDb: mocks.getWordDb }));
+vi.mock("@services/wordSearchDb", () => ({ getWordDb: mocks.getWordDb }));
 vi.mock("@services/searchIndex.ts", () => ({ fetchSearchIndex: mocks.fetchSearchIndex }));
 vi.mock("@lib/search/run", () => ({
   runSearch: mocks.runSearch,
@@ -98,7 +98,7 @@ beforeEach(() => {
   sessionStorage.clear(); // the KI answer cache
   resetQuickContext();
   stubFetch();
-  mocks.getWordDb.mockResolvedValue({ db: {}, size: 1 });
+  mocks.getWordDb.mockResolvedValue({});
   mocks.fetchSearchIndex.mockResolvedValue(ENTRIES);
   mocks.semanticCandidates.mockResolvedValue(ENTRIES);
 });
@@ -237,7 +237,7 @@ describe("QuickSearchPanel: typing (SPEC §21.2, §23)", () => {
         .find((a) => a.text().includes("Zur Suchseite"))!
         .attributes("href"),
     ).toBe("/wort?q=quark");
-    await settle(1500);
+    await settle(10_000);
     expect(mocks.setMatomoSearch).toHaveBeenCalledWith("quark", "Word Search", 2);
   });
 
@@ -439,11 +439,11 @@ describe("QuickSearchPanel: typing (SPEC §21.2, §23)", () => {
     const w = mountPanel();
     await settle();
     await type(w, "quark");
-    await vi.advanceTimersByTimeAsync(6000);
+    await vi.advanceTimersByTimeAsync(10_000);
     await field(w).setValue("");
     await settle();
     await type(w, "quark");
-    await vi.advanceTimersByTimeAsync(6000);
+    await vi.advanceTimersByTimeAsync(10_000);
     expect(mocks.setMatomoSearch).toHaveBeenCalledTimes(2);
   });
 
@@ -464,11 +464,13 @@ describe("QuickSearchPanel: typing (SPEC §21.2, §23)", () => {
   it("mobile: Abbrechen instead of esc, short placeholder", async () => {
     const w = mountPanel({ wide: false });
     await settle();
-    expect(field(w).attributes("placeholder")).toBe("Wort oder Bedeutung");
+    expect(field(w).attributes("placeholder")).toBe("Wort, Satz oder Bedeutung");
     await buttonByText(w, "Abbrechen").trigger("click");
     expect(w.emitted("close")).toHaveLength(1);
     const desk = mountPanel();
-    expect(field(desk).attributes("placeholder")).toBe("Such ’n Wort oder wat et bedeutet");
+    expect(field(desk).attributes("placeholder")).toBe(
+      "Such ’n Wort, ’n Satz oder wat et bedeutet",
+    );
     expect(desk.findAll("button").some((b) => b.text() === "esc Schließen")).toBe(true);
   });
 });

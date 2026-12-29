@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/astro";
-import { SENTRY_DSN, SENTRY_ENVIRONMENT, SENTRY_TRACES_SAMPLE_RATE } from "astro:env/client";
+import { SENTRY_DSN, SENTRY_ENVIRONMENT } from "astro:env/client";
+import { SENTRY_TRACES_SAMPLE_RATE } from "astro:env/server";
 
 import { version } from "./package.json";
 
@@ -16,6 +17,10 @@ Sentry.init({
   },
   dsn: SENTRY_DSN,
   environment: SENTRY_ENVIRONMENT,
+  // Spans count against the Sentry quota. Payload loads every relation through a dataloader: one span per lookup was
+  // four fifths of all of them and says nothing the query spans don't. The same goes for taking a pool connection.
+  ignoreSpans: [/^pg(-pool)?\.connect$/],
+  integrations: (defaults) => defaults.filter(({ name }) => name !== "Dataloader"),
   release: version,
   tracesSampleRate: SENTRY_TRACES_SAMPLE_RATE,
 });

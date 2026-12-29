@@ -95,6 +95,7 @@
               >
                 <IconClock v-if="option.kind === 'history'" aria-hidden="true" />
                 <IconFilter v-else-if="option.action === 'all'" aria-hidden="true" />
+                <IconList v-else-if="option.action === 'sentence'" aria-hidden="true" />
                 <IconSparkles v-else-if="option.action === 'ki'" aria-hidden="true" />
                 <IconPlus v-else aria-hidden="true" />
               </span>
@@ -163,6 +164,7 @@ const IconCalendar = defineAsyncComponent(() => import("virtual:icons/lucide/cal
 const IconClock = defineAsyncComponent(() => import("virtual:icons/lucide/clock"));
 const IconEnter = defineAsyncComponent(() => import("virtual:icons/lucide/corner-down-left"));
 const IconFilter = defineAsyncComponent(() => import("virtual:icons/lucide/list-filter"));
+const IconList = defineAsyncComponent(() => import("virtual:icons/lucide/text-search"));
 const IconPlay = defineAsyncComponent(() => import("virtual:icons/lucide/play"));
 const IconPlus = defineAsyncComponent(() => import("virtual:icons/lucide/plus"));
 const IconSparkles = defineAsyncComponent(() => import("virtual:icons/lucide/sparkles"));

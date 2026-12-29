@@ -1,7 +1,7 @@
 import type { SearchState } from "./state";
 import type { SearchEntry } from "./types";
 
-import { normalize, terms } from "./query";
+import { normalize } from "./query";
 import { toParams } from "./url";
 
 /** Chrome's Prompt API (docs/design/suche-v1/SPEC.md §8.1); TypeScript has no types for it yet. */
@@ -95,9 +95,6 @@ export async function rankCandidates(
     clone.destroy();
   }
 }
-
-/** SPEC §8.2: the offer appears from 3 words on. */
-export const isDescription = (q: string): boolean => terms(q).length >= 3;
 
 /** Normalized query + active filters; the sort does not change the candidates. */
 export const cacheKey = (s: SearchState): string =>

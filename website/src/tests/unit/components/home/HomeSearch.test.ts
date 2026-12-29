@@ -1,37 +1,26 @@
+import type { SearchEntry } from "@lib/search/types";
+
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { OramaSearchIndex } from "@/pages/api/search/index.json";
+import { entry as baseEntry } from "../search/fixtures";
 
-// Invented entries, real Orama on top of the mocked index fetch.
+// Invented entries, the real full-text search on top of the mocked index fetch.
 const entry = (
   slug: string,
   berlinerisch: string,
   translations: string[],
   alternatives: { kind: "family" | "short" | "spelling" | null; word: string }[] = [],
-): OramaSearchIndex => ({
-  alternatives,
-  berlinerischWordTypes: [],
-  dateTs: 0,
-  modifiedTs: 0,
-  slug,
-  themen: [],
-  wordComponents: [],
-  wordGroup: berlinerisch[0]!.toUpperCase(),
-  wordProperties: {
-    alternativeWords: alternatives.map((a) => a.word),
-    audioBerlinerisch: false,
-    audioExamples: false,
-    berlinerisch,
-    berolinismus: false,
-    characterLength: berlinerisch.length,
-    consonantsCount: 0,
-    multipleMeanings: false,
-    syllablesCount: 0,
-    translations,
-    vowelsCount: 0,
-  },
-});
+): SearchEntry =>
+  baseEntry(berlinerisch, {
+    alternatives,
+    slug,
+    wordProperties: {
+      ...baseEntry(berlinerisch).wordProperties,
+      alternativeWords: alternatives.map((a) => a.word),
+      translations,
+    },
+  });
 
 const INDEX = [
   entry("kroemelkiste", "Krömelkiste", ["Brotkasten"]),
@@ -40,6 +29,12 @@ const INDEX = [
   entry("knatterbeutel", "Knatterbeutel", ["Gebäcktüte"]),
   entry("tueddelkram", "Tüddelkram", ["Krimskrams"], [{ kind: "spelling", word: "Dudelkram" }]),
   entry("puempel", "Pümpel", ["Saugglocke"], [{ kind: null, word: "Pumpelchen" }]),
+  entry("broesling", "Brösling", ["Rest"]),
+  entry("dusselbert", "Dusselbert", ["dummer Mensch"]),
+  {
+    ...entry("schrumpe", "Schrumpe", ["Rest"]),
+    form: { length: 8, soundex: "S651", syllables: 2 },
+  },
   ...Array.from({ length: 8 }, (_, i) => entry(`zappel${i}`, `Zappel${i}`, ["Zappelei"])),
 ];
 
@@ -61,7 +56,7 @@ vi.mock("@utils/homeSearch.ts", async (importOriginal) => ({
 let wrapper: VueWrapper | undefined;
 
 async function mountSearch() {
-  // Fresh modules: the shared Orama DB is a module-level single-flight.
+  // Fresh modules: the shared index is a module-level single-flight.
   const { default: HomeSearch } = await import("@components/home/HomeSearch.vue");
   wrapper = mount(HomeSearch, { attachTo: document.body });
   return wrapper;
@@ -104,7 +99,7 @@ describe("HomeSearch", () => {
     expect(form.attributes()).toMatchObject({ action: "/wort", method: "get", role: "search" });
     expect(input(w).attributes()).toMatchObject({
       name: "q",
-      placeholder: "Wat suchste? Berlinerisch oder Hochdeutsch",
+      placeholder: "Wat suchste? Wort, Satz oder Bedeutung",
       role: "combobox",
       type: "search",
     });
@@ -112,12 +107,22 @@ describe("HomeSearch", () => {
     expect(w.get('button[type="submit"]').attributes("aria-label")).toBe("Suchen");
   });
 
+  it("shows a short placeholder below tablet width", async () => {
+    vi.stubGlobal("matchMedia", (media: string) =>
+      Object.assign(new EventTarget(), { matches: false, media }),
+    );
+    const w = await mountSearch();
+    await flushPromises();
+    expect(input(w).attributes("placeholder")).toBe("Wort oder Satz");
+    vi.unstubAllGlobals();
+  });
+
   it("does not fetch the index on mount, only on first focus", async () => {
     const w = await mountSearch();
     await flushPromises();
     expect(fetchSearchIndex).not.toHaveBeenCalled();
     await input(w).trigger("focus");
-    expect(fetchSearchIndex).toHaveBeenCalledTimes(1);
+    expect(fetchSearchIndex).toHaveBeenCalled(); // the real one fetches once per page
   });
 
   it("shows no list and fetches nothing below 2 characters", async () => {
@@ -171,7 +176,7 @@ describe("HomeSearch", () => {
       expect.stringContaining("Gefunden über Hochdeutsch"),
     ]);
     expect(groups).toHaveLength(2);
-    expect(groups[0]!.text()).toContain("Krömelkiste");
+    expect(groups[0]!.text()).toContain("Brösling");
     expect(groups[1]!.text()).toContain("Krömelchen");
     expect(groups[1]!.find("mark").text()).toBe("Brö");
     expect(w.text()).toContain("Treffer für „brö“");
@@ -232,6 +237,16 @@ describe("HomeSearch", () => {
     expect((input(w).element as HTMLInputElement).value).toBe("");
   });
 
+  it("closes the list when the field loses the focus and keeps the query", async () => {
+    const w = await mountSearch();
+    await type(w, "zappel");
+    expect(input(w).attributes("aria-expanded")).toBe("true");
+    await input(w).trigger("blur");
+    expect(input(w).attributes("aria-expanded")).toBe("false");
+    expect(w.find('[role="listbox"]').exists()).toBe(false);
+    expect((input(w).element as HTMLInputElement).value).toBe("zappel");
+  });
+
   it("shows the clear button only with text; it clears and keeps focus", async () => {
     const w = await mountSearch();
     expect(w.find('[aria-label="Eingabe löschen"]').exists()).toBe(false);
@@ -267,15 +282,104 @@ describe("HomeSearch", () => {
 
   it("shows the no-hit state with similar words and a suggestion link", async () => {
     const w = await mountSearch();
-    await type(w, "schnappix");
+    await type(w, "schnupel");
     expect(w.find('[role="listbox"]').exists()).toBe(false);
     const status = w.get('[role="status"]');
-    expect(status.text()).toContain("Nüscht jefunden für „schnappix“");
+    expect(status.text()).toContain("Nüscht jefunden für „schnupel“");
     expect(status.text()).toContain("Meintest du");
     expect(status.get('a[href="/wort/schnuppel"]').text()).toBe("Schnuppel");
-    const add = status.get('a[href="/wort-vorschlagen?wort=schnappix"]');
-    expect(add.text()).toContain("„schnappix“ als Wort vorschlagen");
+    const add = status.get('a[href="/wort-vorschlagen?wort=schnupel"]');
+    expect(add.text()).toContain("„schnupel“ als Wort vorschlagen");
     expect(add.text()).toContain("Kennste dit? Dann trag et ein.");
+  });
+
+  it("names a word that only sounds alike as did-you-mean, not as a hit", async () => {
+    const w = await mountSearch();
+    await type(w, "schrumpö");
+    expect(options(w)).toHaveLength(0);
+    expect(w.get('[role="status"]').text()).toContain("Meintest du Schrumpe?");
+  });
+
+  it("puts no sound-alike above a meaning hit", async () => {
+    const form = { length: 8, soundex: "A122", syllables: 2 };
+    fetchSearchIndex.mockResolvedValue([
+      { ...entry("abjachern", "Abjachern", ["hetzen"]), form },
+      entry("abklappern", "Abklappern", ["absuchen"]),
+    ]);
+    const w = await mountSearch();
+    await type(w, "absuchen");
+    expect(options(w).map((o) => o.attributes("href"))).toEqual(["/wort/abklappern"]);
+    fetchSearchIndex.mockImplementation(() => Promise.resolve(INDEX));
+  });
+
+  it("counts and lists what the search page does, without the articles if need be", async () => {
+    const w = await mountSearch();
+    await type(w, "ein dummer Mensch");
+    expect(options(w).map((o) => o.attributes("href"))).toEqual(["/wort/dusselbert"]);
+    expect(w.get('[role="group"] .label').text()).toBe("Gefunden über Hochdeutsch");
+    expect(w.get("mark").text()).toBe("dummer Mensch");
+    expect(w.get(".all").text()).toMatch(/^1 Treffer für „ein dummer Mensch“/);
+  });
+
+  it("shows the meaning that matched, not the first one", async () => {
+    const twoMeanings = [entry("trottelbert", "Trottelbert", ["Tollpatsch", "dummer Kerl"])];
+    fetchSearchIndex.mockImplementation(() => Promise.resolve(twoMeanings));
+    const w = await mountSearch();
+    await type(w, "ein dummer Kerl");
+    expect(options(w)[0]!.text()).toContain("dummer Kerl");
+    fetchSearchIndex.mockImplementation(() => Promise.resolve(INDEX));
+  });
+
+  it("lists nothing for a query without letters", async () => {
+    const w = await mountSearch();
+    await type(w, "1860");
+    expect(options(w)).toHaveLength(0);
+    expect(w.text()).toContain("Nüscht jefunden");
+  });
+
+  it("drops the answer to an older query that arrives late", async () => {
+    const run = await import("@lib/search/run");
+    const real = run.runSearch;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const spy = vi.spyOn(run, "runSearch").mockImplementationOnce(async (...args) => {
+      await gate;
+      return real(...args);
+    });
+    const w = await mountSearch();
+    await type(w, "schnuppel");
+    await type(w, "zappel");
+    expect(w.get(".all").text()).toContain("„zappel“");
+    release();
+    await flushPromises();
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(options(w)[0]!.attributes("href")).toBe("/wort/zappel0");
+    expect(w.get(".all").text()).toContain("„zappel“");
+    spy.mockRestore();
+  });
+
+  it("leads an unknown sentence to its words", async () => {
+    const w = await mountSearch();
+    await type(w, "Brotkasten xx Saugglocke");
+    const status = w.get('[role="status"]');
+    expect(status.text()).toContain("Aber Wörter daraus: brotkasten, saugglocke");
+    const link = status.get(".all");
+    expect(link.text()).toBe("Wort für Wort nachschlagen");
+    expect(link.attributes("href")).toBe("/wort?q=Brotkasten%20xx%20Saugglocke");
+    expect(status.text()).not.toContain("Nach Bedeutung suchen");
+  });
+
+  it("offers the meaning search from 3 words on, with Chrome's AI only", async () => {
+    vi.stubGlobal("LanguageModel", { availability: () => Promise.resolve("available") });
+    const w = await mountSearch();
+    await vi.dynamicImportSettled();
+    await type(w, "ein dummer Mensch");
+    expect(w.text()).toContain("Nach Bedeutung suchen");
+    await type(w, "Brotkasten xx Saugglocke");
+    expect(w.get('[role="status"]').text()).toContain("Nach Bedeutung suchen");
+    await type(w, "zappel");
+    expect(w.text()).not.toContain("Nach Bedeutung suchen");
+    vi.unstubAllGlobals();
   });
 
   it("omits the did-you-mean line without close lemmas", async () => {
@@ -294,6 +398,14 @@ describe("HomeSearch", () => {
     expect(w.get('[role="status"]').text()).toContain("nich erreichbar");
     expect(options(w)).toHaveLength(0);
     expect(reportError).toHaveBeenCalledTimes(1);
+
+    // Back in the field the same text is tried again.
+    fetchSearchIndex.mockImplementation(() => Promise.resolve([entry("kroemel", "Kroemel", [])]));
+    await input(w).trigger("focus");
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(0);
+    await flushPromises();
+    expect(options(w)).toHaveLength(1);
     fetchSearchIndex.mockImplementation(() => Promise.resolve(INDEX));
     consoleError.mockRestore();
   });
@@ -303,7 +415,7 @@ describe("HomeSearch tracking", () => {
   it("counts a shown answer as site search in Home Search", async () => {
     const w = await mountSearch();
     await type(w, "krömel");
-    await vi.advanceTimersByTimeAsync(1000);
+    await vi.advanceTimersByTimeAsync(10_000);
     expect(setMatomoSearch).toHaveBeenCalledWith("krömel", "Home Search", expect.any(Number));
   });
 
@@ -323,5 +435,17 @@ describe("HomeSearch tracking", () => {
     await input(w).trigger("keydown", { key: "Enter" });
     expect(navigate).toHaveBeenCalled();
     expect(trackEvent).toHaveBeenCalledWith("Search", "Result clicked", expect.any(String), 1);
+  });
+
+  it("counts a search that was read before the field was cleared, not one gone at once", async () => {
+    const w = await mountSearch();
+    await type(w, "schnuppel");
+    await vi.advanceTimersByTimeAsync(1000);
+    await type(w, "");
+    expect(setMatomoSearch).toHaveBeenCalledExactlyOnceWith("schnuppel", "Home Search", 1);
+    await type(w, "zappel");
+    await type(w, "");
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(setMatomoSearch).toHaveBeenCalledOnce();
   });
 });

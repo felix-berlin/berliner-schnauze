@@ -29,7 +29,7 @@ vi.mock("virtua/vue", () => ({
       '<div><template v-for="(d, i) in (data || [])" :key="i"><slot :item="d" :index="i" /></template></div>',
   },
 }));
-vi.mock("@services/wordSearchDb", () => ({ FULL_TEXT: {}, getWordDb: mocks.getWordDb }));
+vi.mock("@services/wordSearchDb", () => ({ getWordDb: mocks.getWordDb }));
 vi.mock("@services/searchIndex.ts", () => ({ fetchSearchIndex: mocks.fetchSearchIndex }));
 vi.mock("@lib/search/run", () => ({
   runSearch: mocks.runSearch,
@@ -53,7 +53,7 @@ const mountApp = (props: Partial<Props> = {}) =>
 
 const field = (w: ReturnType<typeof mountApp>) => w.get('input[role="combobox"]');
 const ready = () => {
-  mocks.getWordDb.mockResolvedValue({ db: {}, size: 1 });
+  mocks.getWordDb.mockResolvedValue({});
   mocks.fetchSearchIndex.mockResolvedValue([entry("Quarkwolke")]); // an empty index counts as a cold one for the KI
 };
 const metaLine = (w: ReturnType<typeof mountApp>) =>
@@ -77,7 +77,7 @@ enableAutoUnmount(afterEach);
 describe("SearchApp", () => {
   it("keeps ssr rows until index ready", async () => {
     vi.useFakeTimers();
-    const db = deferred<{ db: object; size: number }>();
+    const db = deferred<object>();
     const index = deferred<unknown[]>();
     mocks.getWordDb.mockReturnValue(db.promise);
     mocks.fetchSearchIndex.mockReturnValue(index.promise);
@@ -89,7 +89,7 @@ describe("SearchApp", () => {
     expect(w.text()).toContain("Aalwurm");
     expect(w.text()).not.toContain("Keene Treffer");
 
-    db.resolve({ db: {}, size: 1 });
+    db.resolve({});
     index.resolve([]);
     await vi.advanceTimersByTimeAsync(0);
     await flushPromises();
@@ -99,7 +99,7 @@ describe("SearchApp", () => {
 
   it("filters on the words alone; only a query waits for the full-text index", async () => {
     vi.useFakeTimers();
-    const db = deferred<{ db: object; size: number }>();
+    const db = deferred<object>();
     mocks.getWordDb.mockReturnValue(db.promise);
     mocks.fetchSearchIndex.mockResolvedValue([entry("Quarkwolke")]);
     mocks.runSearch
@@ -120,7 +120,7 @@ describe("SearchApp", () => {
     expect(w.text()).toContain("Filtertreffer"); // the old rows stay
     expect(mocks.runSearch.mock.calls.every(([, , s]) => !s.q)).toBe(true);
 
-    db.resolve({ db: {}, size: 1 });
+    db.resolve({});
     await vi.advanceTimersByTimeAsync(0);
     await flushPromises();
     expect(w.text()).toContain("Suchtreffer");
@@ -275,6 +275,29 @@ describe("SearchApp", () => {
       "Aalfang",
     ]);
   });
+
+  it("marks what the hits answer, not the articles typed with it", () => {
+    const w = mountApp({
+      result: result(["Aal"], { q: "aal" }),
+      state: state({ q: "ein aal" }),
+    });
+    expect(w.get("mark").text()).toBe("Aal");
+  });
+
+  it("a sentence shows its words instead of the empty state, which stays for a similar entry", () => {
+    const sentence = [{ hits: [entry("Aalwurm")], term: "aal" }];
+    const empty = { sentence, total: 0, unfiltered: 0 };
+    const words = mountApp({ result: result([], empty), state: state({ q: "aal xx" }) });
+    expect(words.text()).toContain("Wort für Wort");
+    expect(words.text()).not.toContain("Nüscht jefunden");
+    expect(words.text()).toContain("Fehlt ein Wort?");
+
+    const similar = result([], { ...empty, suggestions: [entry("Aalfang")] });
+    const both = mountApp({ result: similar, state: state({ q: "aal xx" }) });
+    expect(both.text()).toContain("Wort für Wort");
+    expect(both.text()).toContain("Meinste");
+  });
+
   it("no skeleton while the index is cold: the server rows stand", async () => {
     vi.useFakeTimers();
     const w = mountApp();
@@ -533,7 +556,7 @@ describe("SearchApp", () => {
 
     it("index failed: the meaning search shows its error, not zu wenig", async () => {
       available();
-      mocks.getWordDb.mockResolvedValue({ db: {}, size: 1 });
+      mocks.getWordDb.mockResolvedValue({});
       mocks.fetchSearchIndex.mockRejectedValue(new Error("offline"));
       const w = mountApp({ state: state({ q: "wat Weichet zum Kaffee" }) });
       await waitForBlock(w);
@@ -664,10 +687,12 @@ describe("SearchApp", () => {
       ready();
       mocks.runSearch.mockResolvedValue(result(["Aalwurm"]));
       const w = mountApp();
-      await flushPromises();
-      const e = new Event("submit", { bubbles: true, cancelable: true });
-      w.get("form").element.dispatchEvent(e);
-      expect(e.defaultPrevented).toBe(true);
+      // The index is prepared in slices: how many ticks that takes depends on the machine.
+      await vi.waitFor(() => {
+        const e = new Event("submit", { bubbles: true, cancelable: true });
+        w.get("form").element.dispatchEvent(e);
+        expect(e.defaultPrevented).toBe(true);
+      });
     });
 
     it("the answer is announced once, after a change, with the count", async () => {
