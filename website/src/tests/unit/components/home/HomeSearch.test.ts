@@ -303,7 +303,7 @@ describe("HomeSearch tracking", () => {
   it("counts a shown answer as site search in Home Search", async () => {
     const w = await mountSearch();
     await type(w, "krömel");
-    await vi.advanceTimersByTimeAsync(1000);
+    await vi.advanceTimersByTimeAsync(10_000);
     expect(setMatomoSearch).toHaveBeenCalledWith("krömel", "Home Search", expect.any(Number));
   });
 

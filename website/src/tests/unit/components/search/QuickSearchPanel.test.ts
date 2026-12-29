@@ -237,7 +237,7 @@ describe("QuickSearchPanel: typing (SPEC §21.2, §23)", () => {
         .find((a) => a.text().includes("Zur Suchseite"))!
         .attributes("href"),
     ).toBe("/wort?q=quark");
-    await settle(1500);
+    await settle(10_000);
     expect(mocks.setMatomoSearch).toHaveBeenCalledWith("quark", "Word Search", 2);
   });
 
@@ -439,11 +439,11 @@ describe("QuickSearchPanel: typing (SPEC §21.2, §23)", () => {
     const w = mountPanel();
     await settle();
     await type(w, "quark");
-    await vi.advanceTimersByTimeAsync(6000);
+    await vi.advanceTimersByTimeAsync(10_000);
     await field(w).setValue("");
     await settle();
     await type(w, "quark");
-    await vi.advanceTimersByTimeAsync(6000);
+    await vi.advanceTimersByTimeAsync(10_000);
     expect(mocks.setMatomoSearch).toHaveBeenCalledTimes(2);
   });
 

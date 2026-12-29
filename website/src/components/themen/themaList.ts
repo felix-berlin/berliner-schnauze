@@ -1,13 +1,12 @@
 import { fold, highlightParts, matchesPills, normalizeQuery } from "@lib/themen.ts";
-import { setMatomoSearch, trackEvent } from "@utils/analytics";
+import { trackEvent } from "@utils/analytics";
 import { formatCount } from "@utils/formatCount.ts";
+import { createSearchTracker } from "@utils/searchTracker.ts";
 
 // Behaviour of the Thema A–Z list (docs/design/themen-v1/SPEC.md D): live search and pills hide server-rendered
 // entries, the letter bar follows the scroll position, the A–Z grid opens on mobile, state lives in the URL.
 
 const DEBOUNCE_MS = 150;
-/** Site search counts one query per typing pause (like useSearchTracking on /wort). */
-const SEARCH_TRACK_MS = 1000;
 
 type Row = {
   el: HTMLElement;
@@ -155,8 +154,13 @@ export const initThemaList = (): (() => void) | void => {
 
   // Filtering (SPEC B7, D): search and pills combine with AND, several pills with OR.
   let painted = "";
-  let tracked = "";
-  let trackTimer: ReturnType<typeof setTimeout> | undefined;
+  const tracker = createSearchTracker("Thema Search");
+  // Like useSearchTracking on /wort: leaving the page counts the open search.
+  addEventListener("pagehide", tracker.flush, { signal });
+  document.addEventListener("visibilitychange", () => document.hidden && tracker.flush(), {
+    signal,
+  });
+  signal.addEventListener("abort", tracker.flush);
   const apply = ({ syncUrl = true, track = true } = {}) => {
     const raw = input.value.trim();
     const q = normalizeQuery(raw);
@@ -185,17 +189,8 @@ export const initThemaList = (): (() => void) | void => {
         off.hidden = has;
     }
 
-    // Matomo site search (docs/claude/website-tracking.md): the term with its hit count, once per typing pause; 0 hits
-    // is a gap in the Thema. A query changed or cleared within the pause drops the pending one.
-    if (track && queryChanged) {
-      clearTimeout(trackTimer);
-      const count = shown;
-      if (q && q !== tracked)
-        trackTimer = setTimeout(() => {
-          tracked = q;
-          setMatomoSearch(raw, "Thema Search", count);
-        }, SEARCH_TRACK_MS);
-    }
+    // Matomo site search (docs/claude/website-tracking.md): the term with its hit count; 0 hits is a gap in the Thema.
+    if (track && queryChanged) tracker.track(raw, shown);
 
     const filtered = !!q || slugs.length > 0;
     const sentence: (Node | string)[] = [];
@@ -363,7 +358,6 @@ export const initThemaList = (): (() => void) | void => {
   return () => {
     ac.abort();
     clearTimeout(timer);
-    clearTimeout(trackTimer);
     cancelAnimationFrame(frame);
     io.disconnect();
     barObserver.disconnect();

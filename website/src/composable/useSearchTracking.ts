@@ -1,25 +1,21 @@
 import type { SearchState } from "@lib/search/state";
 import type { ListRow } from "@lib/search/types";
 
-import { setMatomoSearch } from "@utils/analytics";
-import { useDebounceFn } from "@vueuse/core";
+import { createSearchTracker } from "@utils/searchTracker.ts";
+import { tryOnScopeDispose, useEventListener } from "@vueuse/core";
 
-/**
- * Matomo site search: call after an answer is shown; typing collapses into one hit per pause (1 s, at most every 5 s).
- * Only a changed query counts: a filter or sort change on the same query is no new search.
- */
+/** Matomo site search: call it after an answer is shown. What counts as one search: `utils/searchTracker.ts`. */
 export function useSearchTracking(category = "Word Search") {
-  const track = useDebounceFn(
-    (q: string, total: number) => setMatomoSearch(q, category, total),
-    1000,
-    { maxWait: 5000 },
+  const { flush, track } = createSearchTracker(category);
+  // A hidden page may never come back on a phone; the client router only unmounts the island.
+  useEventListener("pagehide", flush);
+  useEventListener(
+    () => (typeof document === "undefined" ? undefined : document),
+    "visibilitychange",
+    () => document.hidden && flush(),
   );
-  let last = "";
-  return (q: string, total: number) => {
-    if (q === last) return;
-    last = q;
-    if (q) void track(q, total);
-  };
+  tryOnScopeDispose(flush);
+  return track;
 }
 
 /** Filters whose value is the visitor's own text: the event names the filter only, never what was typed. */

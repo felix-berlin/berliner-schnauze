@@ -317,18 +317,22 @@ describe("themaList.ts", () => {
   });
 
   describe("Matomo (docs/claude/website-tracking.md)", () => {
-    it("counts a search once per typing pause with its hits, not a restored address", async () => {
+    it("counts everything typed in one go once with its hits, not a restored address", async () => {
       await mount("/themen/schimpf?q=dumm");
-      vi.advanceTimersByTime(2000);
+      vi.advanceTimersByTime(20_000);
       expect(setMatomoSearch).not.toHaveBeenCalled();
       search("aas");
-      search("aasx"); // changed within the pause: only the last one counts
-      vi.advanceTimersByTime(1000);
+      search("aasx"); // typed on: only the last one counts
+      vi.advanceTimersByTime(10_000);
       expect(setMatomoSearch).toHaveBeenCalledExactlyOnceWith("aasx", "Thema Search", 0);
       search("du");
-      search(""); // cleared within the pause: nothing
-      vi.advanceTimersByTime(1000);
+      search(""); // cleared before anyone could read the hits: nothing
+      vi.advanceTimersByTime(10_000);
       expect(setMatomoSearch).toHaveBeenCalledTimes(1);
+      search("dumm");
+      stop!(); // leaving the page counts the open search
+      stop = undefined;
+      expect(setMatomoSearch).toHaveBeenLastCalledWith("dumm", "Thema Search", expect.any(Number));
     });
 
     it("tracks pills, the reset, letter jumps and the way out of an empty search", async () => {

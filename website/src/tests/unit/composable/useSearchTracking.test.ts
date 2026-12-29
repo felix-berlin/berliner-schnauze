@@ -1,6 +1,7 @@
 import { hitPositions, searchPatchEvents, useSearchTracking } from "@composables/useSearchTracking";
 import { setMatomoSearch } from "@utils/analytics";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { effectScope, type EffectScope } from "vue";
 
 vi.mock("@utils/analytics", () => ({ setMatomoSearch: vi.fn() }));
 
@@ -10,31 +11,30 @@ afterEach(() => {
 });
 
 describe("useSearchTracking", () => {
-  it("tracks the last shown answer once after the pause, skips empty queries", async () => {
+  it("counts an open search when the page is left, hidden or the island unmounts", () => {
     vi.useFakeTimers();
-    const track = useSearchTracking();
-    track("qua", 4);
-    track("quark", 2);
-    track("", 0);
-    await vi.advanceTimersByTimeAsync(1000);
-
-    expect(setMatomoSearch).toHaveBeenCalledTimes(1);
-    expect(setMatomoSearch).toHaveBeenCalledWith("quark", "Word Search", 2);
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    const leave = [
+      () => window.dispatchEvent(new Event("pagehide")),
+      () => document.dispatchEvent(new Event("visibilitychange")),
+      (scope: EffectScope) => scope.stop(),
+    ];
+    for (const go of leave) {
+      vi.mocked(setMatomoSearch).mockClear();
+      const scope = effectScope();
+      scope.run(() => useSearchTracking("Home Search")("kiez", 3));
+      go(scope);
+      expect(setMatomoSearch).toHaveBeenCalledExactlyOnceWith("kiez", "Home Search", 3);
+      scope.stop();
+    }
+    hidden.mockRestore();
   });
 
-  it("does not count a filter change on the same query, counts it again after clearing", async () => {
+  it("uses the category Word Search by default", () => {
     vi.useFakeTimers();
-    const track = useSearchTracking();
-    track("quark", 2);
-    await vi.advanceTimersByTimeAsync(1000);
-    track("quark", 1); // filter changed, same query
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(setMatomoSearch).toHaveBeenCalledTimes(1);
-
-    track("", 0);
-    track("quark", 2);
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(setMatomoSearch).toHaveBeenCalledTimes(2);
+    useSearchTracking()("quark", 2);
+    vi.advanceTimersByTime(10_000);
+    expect(setMatomoSearch).toHaveBeenCalledExactlyOnceWith("quark", "Word Search", 2);
   });
 });
 
@@ -69,14 +69,5 @@ describe("hitPositions", () => {
       ["aasen", 1],
       ["bammel", 2],
     ]);
-  });
-});
-
-describe("useSearchTracking category", () => {
-  it("passes a custom category through", async () => {
-    vi.useFakeTimers();
-    useSearchTracking("Home Search")("kiez", 3);
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(setMatomoSearch).toHaveBeenCalledWith("kiez", "Home Search", 3);
   });
 });
