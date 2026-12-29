@@ -1743,12 +1743,8 @@ describe("mcp media tools", () => {
       { filename: "mcp-up-j.jpg", alt: "Ein Bild" },
       { filename: "mcp-up-j.webp", alt: "Ein Bild" },
     );
-    expect(await media((await put(jpg!.ticket, JPEG)).id)).toMatchObject({
-      mimeType: "image/jpeg",
-    });
-    expect(await media((await put(webp!.ticket, WEBP)).id)).toMatchObject({
-      mimeType: "image/webp",
-    });
+    expect((await media((await put(jpg!.ticket, JPEG)).id)).mimeType).toBe("image/jpeg");
+    expect((await media((await put(webp!.ticket, WEBP)).id)).mimeType).toBe("image/webp");
   });
 
   it("stores only one of two parallel uploads with the same ticket", async () => {

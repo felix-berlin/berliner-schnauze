@@ -27,7 +27,7 @@ const inline = (html: string): string =>
 /**
  * The CMS has no credit field: like the old gallery, the media description carries the attribution and the caption is
  * the fallback (some captions read "Credit: Name"). Neither → no credit line.
- * "Foto: " goes in front unless the text itself says "Illustration: ": a drawing is no photo.
+ * "Foto: " goes in front unless the text itself says "Foto: " or "Illustration: ".
  */
 const creditOf = ({
   caption,
@@ -36,7 +36,7 @@ const creditOf = ({
   const text = caption?.replace(/^credit:\s*/i, "").trim();
   const credit = descriptionHtml ? inline(descriptionHtml) : text && escapeHtml(text);
   if (!credit) return null;
-  return /\bIllustration: /.test(credit) ? credit : `Foto: ${credit}`;
+  return /\b(Foto|Illustration): /.test(credit) ? credit : `Foto: ${credit}`;
 };
 
 export const toWordImages = (images: SiteMedia[], word: string): WordImage[] =>

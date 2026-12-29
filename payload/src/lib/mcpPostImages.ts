@@ -63,8 +63,7 @@ export const addPostImages = (req: PayloadRequest, args: z.infer<typeof schema>)
   forEachDoc(req, "addPostImages", [args.id], async (local, postId) => {
     // Stays under the MCP guards: no draft on top of a scheduled publish, which would go live unreviewed.
     local.payloadAPI = "MCP";
-    const mediaIds = [...new Set(mediaIdsOf(args))];
-    await assertImages(local, mediaIds);
+    await assertImages(local, mediaIdsOf(args));
     const post = await local.payload
       .findByID({
         collection: "posts",

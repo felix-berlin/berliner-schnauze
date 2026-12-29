@@ -1,11 +1,11 @@
 import type { Endpoint, PayloadRequest } from "payload";
 
-import { createHmac, timingSafeEqual } from "node:crypto";
-import { APIError, createLocalReq, FileUploadError } from "payload";
+import { APIError, createLocalReq } from "payload";
 import { z } from "zod";
 
 import { batchResult, describeError, forEachItem, orNull, type DocResult } from "./mcpPublish";
 import { textResult } from "./mcpResult";
+import { sign, signatureMatches } from "./preview";
 import { textToLexical } from "./suggestionEntry";
 
 const UPLOAD_PATH = "/mcp-media";
@@ -14,7 +14,6 @@ const TICKET_MINUTES = 15;
 const MAX_MB = 10;
 const MAX_BYTES = MAX_MB * 1024 * 1024;
 
-const id = z.number().int().positive();
 const alt = z.string().trim().min(3).max(300);
 const caption = z.string().trim().min(1).max(500);
 
@@ -62,20 +61,17 @@ const ticketSchema = z.object({
 type Ticket = z.infer<typeof ticketSchema>;
 
 /** The prefix keeps the signature from being valid for anything else signed with the Payload secret. */
-const signatureOf = (secret: string, body: string) =>
-  createHmac("sha256", secret).update(`mcp-media-upload:${body}`).digest();
+const signed = (body: string) => `mcp-media-upload:${body}`;
 
 export const signTicket = (secret: string, ticket: Ticket) => {
   const body = Buffer.from(JSON.stringify(ticket)).toString("base64url");
-  return `${body}.${signatureOf(secret, body).toString("base64url")}`;
+  return `${body}.${sign(secret, signed(body))}`;
 };
 
 /** The content of a ticket, or null when it is forged, damaged or expired. */
 const readTicket = (secret: string, token: string): Ticket | null => {
   const [body = "", signature = ""] = token.split(".");
-  const given = Buffer.from(signature, "base64url");
-  const expected = signatureOf(secret, body);
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  if (!signatureMatches(secret, signed(body), signature)) return null;
   const ticket = ticketSchema.parse(JSON.parse(Buffer.from(body, "base64url").toString()));
   return ticket.exp > Date.now() ? ticket : null;
 };
@@ -176,9 +172,7 @@ export const mediaUploadEndpoint: Endpoint = {
         { status: 201 },
       );
     } catch (error) {
-      // Payload reports a full or read-only disk as a 400 of the caller.
-      const cause = error instanceof FileUploadError ? new Error(error.message) : error;
-      const { message, system } = describeError(req, `mediaUpload ${filename}`, cause);
+      const { message, system } = describeError(req, `mediaUpload ${filename}`, error);
       return refuse(system ? 500 : 400, message);
     } finally {
       uploading.delete(filename);
@@ -219,7 +213,7 @@ const textParams = {
   updates: z
     .array(
       z.strictObject({
-        id,
+        id: z.number().int().positive(),
         alt: alt.optional(),
         caption: caption.nullable().optional(),
         description: z.string().trim().min(1).max(2000).nullable().optional(),
@@ -237,24 +231,24 @@ const updateMediaTexts = (req: PayloadRequest, updates: TextUpdate[]) =>
     "updateMediaTexts",
     updates,
     (u) => `id=${u.id}`,
-    async (local, { id: mediaId, description, ...texts }) => {
+    async (local, { id, description, ...texts }) => {
       const data = {
         ...texts,
         ...(description !== undefined && {
-          description: description === null ? null : textToLexical(description),
+          description: description && textToLexical(description),
         }),
       };
       if (Object.keys(data).length === 0)
         throw new APIError("alt, caption oder description angeben", 400);
       await local.payload.update({
         collection: "media",
-        id: mediaId,
+        id,
         data: data as never,
         depth: 0,
         overrideAccess: false,
         req: local,
       });
-      return { id: mediaId, ok: true, status: "live", url: null };
+      return { id, ok: true, status: "live", url: null };
     },
     (u, error) => ({ id: u.id, ok: false, error }),
   );

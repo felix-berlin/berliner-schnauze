@@ -36,11 +36,7 @@ const preload = first
         <Image alt='' format='webp' height={first.height} sizes={sizes} src={first.src} width={first.width} widths={widths} />
         {images.length > 1 && <span class='count' aria-hidden='true'>1 von {images.length}</span>}
       </button>
-      {first.credit && (
-        <figcaption>
-          <Fragment set:html={first.credit} />
-        </figcaption>
-      )}
+      {first.credit && <figcaption set:html={first.credit} />}
     </figure>
   </Fragment>
 )}

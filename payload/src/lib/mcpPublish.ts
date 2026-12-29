@@ -1,6 +1,6 @@
 import type { PayloadRequest } from "payload";
 
-import { APIError, createLocalReq, NotFound } from "payload";
+import { APIError, createLocalReq, FileUploadError, NotFound } from "payload";
 import { z } from "zod";
 
 import { liveHref } from "./liveLink";
@@ -135,7 +135,8 @@ export const forEachDoc = (
  * client only as a generic message (no DB or driver text).
  */
 export const describeError = (req: PayloadRequest, what: string, error: unknown) => {
-  if (error instanceof APIError && error.status < 500)
+  // Payload throws FileUploadError (400) for a full disk or failed image processing: not the caller's fault.
+  if (error instanceof APIError && error.status < 500 && !(error instanceof FileUploadError))
     return { message: error.message, system: false };
   // Draft saves skip validation, so a wrong id in a relation only fails at the foreign key.
   const { cause, code } = error as { cause?: { code?: string }; code?: string };

@@ -38,7 +38,7 @@
         </span>
       </div>
       <!-- credit: CMS rich text turned to HTML by lexicalToHtml (text escaped), or escaped caption text -->
-      <p v-if="current.credit" class="caption"><span v-html="current.credit" /></p>
+      <p v-if="current.credit" class="caption" v-html="current.credit" />
     </template>
   </dialog>
 </template>

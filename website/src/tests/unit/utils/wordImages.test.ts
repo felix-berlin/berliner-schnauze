@@ -33,7 +33,8 @@ describe("toWordImages", () => {
 
   it("does not call a drawing a photo", () => {
     const caption = "Frei gezeichnet. Illustration: Berliner Schnauze";
-    expect(toWordImages([media({ caption })], "Wort")[0]?.credit).toBe(caption);
+    for (const labelled of [caption, "Die Spree. Foto: A"])
+      expect(toWordImages([media({ caption: labelled })], "Wort")[0]?.credit).toBe(labelled);
     const descriptionHtml = "<p>Illustration: A</p>";
     expect(toWordImages([media({ caption, descriptionHtml })], "Wort")[0]?.credit).toBe(
       "Illustration: A",
