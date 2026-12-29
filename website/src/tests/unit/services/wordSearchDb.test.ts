@@ -1,16 +1,18 @@
-import { search } from "@orama/orama";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { SearchIndexEntry } from "@/pages/api/search/index.json";
 
 const fetchSearchIndex = vi.fn();
 vi.mock("@services/searchIndex.ts", () => ({ fetchSearchIndex }));
 
-// Invented entries: the full shape the schema expects.
+// Invented entries: the full shape of an index entry.
 const entry = (
   slug: string,
   berlinerisch: string,
   translations: string[],
   alternativeWords: string[] = [],
-) => ({
+): SearchIndexEntry => ({
+  alternatives: [],
   berlinerischWordTypes: [],
   dateTs: 0,
   modifiedTs: 0,
@@ -38,7 +40,7 @@ const INDEX = [
   entry("cislaweng", "Cislaweng", ["Schwung"], ["Schisslaweng"]),
 ];
 
-// The Orama DB is a module-level single-flight: every test loads a fresh module.
+// The index is a module-level single-flight: every test loads a fresh module.
 const load = async () => {
   vi.resetModules();
   return import("@services/wordSearchDb.ts");
@@ -65,30 +67,82 @@ describe("getWordDb", () => {
   });
 });
 
-describe("FULL_TEXT", () => {
-  it("searches exactly the user-facing text fields, shared by the word list and the start page", async () => {
+const entriesDb = async (entries: SearchIndexEntry[]) => {
+  const module = await load();
+  const db = await module.buildWordDb(entries);
+  return {
+    find: (query: string, options?: { typos?: boolean }) =>
+      module.searchWords(db, query, options).map((hit) => hit.entry.slug),
+    similar: (query: string) => module.similarWords(db, query, 2).map((e) => e.slug),
+  };
+};
+
+describe("searchWords", () => {
+  it("finds a word by its headword and by its meaning, with the whole entry", async () => {
     fetchSearchIndex.mockResolvedValue(INDEX);
-    const { FULL_TEXT, getWordDb } = await load();
-    expect(FULL_TEXT.properties).toEqual([
-      "wordComponents",
-      "wordProperties.alternativeWords",
-      "wordProperties.berlinerisch",
-      "wordProperties.translations",
-    ]);
+    const { getWordDb, searchWords } = await load();
     const { db } = await getWordDb();
-    const byLemma = await search(db, { ...FULL_TEXT, term: "Krömelkiste" });
-    const byMeaning = await search(db, { ...FULL_TEXT, term: "Brotkasten" });
-    expect(byLemma.hits[0]?.document.slug).toBe("kroemel");
-    expect(byMeaning.hits[0]?.document.slug).toBe("kroemel");
+    expect(searchWords(db, "Krömelkiste")[0]?.entry).toBe(INDEX[0]);
+    expect(searchWords(db, "Brotkasten")[0]?.entry).toBe(INDEX[0]);
   });
 
   it("finds a word by its alternative spelling, also with one typo", async () => {
-    fetchSearchIndex.mockResolvedValue(INDEX);
-    const { FULL_TEXT, getWordDb } = await load();
-    const { db } = await getWordDb();
-    for (const term of ["Schisslaweng", "Schisslaweg"]) {
-      const { hits } = await search(db, { ...FULL_TEXT, term });
-      expect(hits.map((h) => h.document.slug)).toEqual(["cislaweng"]);
-    }
+    const { find } = await entriesDb(INDEX);
+    expect(find("Schisslaweng")).toEqual(["cislaweng"]);
+    expect(find("Schisslaweg")).toEqual(["cislaweng"]);
+    expect(find("Schisslaweg", { typos: false })).toEqual([]);
+  });
+
+  it("matches inflected forms, umlauts, accents and a decomposed umlaut", async () => {
+    const { find } = await entriesDb([entry("tanzen", "Schwofen", ["Tänze im Café"])]);
+    const queries = ["tanz", "TÄNZEN", "cafe", "Café", "Ta\u0308nze"];
+    expect(queries.filter((q) => find(q)[0] !== "tanzen")).toEqual([]);
+  });
+
+  it("ranks the start of a word above a typo match", async () => {
+    const { find } = await entriesDb([
+      entry("rand", "Rand", ["Kante"]),
+      entry("band", "Bandbude", ["Werkstatt"]),
+      entry("sand", "Sand", ["Boden"]),
+    ]);
+    expect(find("Band")[0]).toBe("band");
+    expect(find("Band")).toHaveLength(3);
+  });
+
+  it("lists hits with every search word first and fills a short list with partial ones", async () => {
+    const { find } = await entriesDb([
+      entry("alt", "Alte", ["alt"]),
+      entry("jungfer", "Jungfer", ["Fräulein"]),
+      entry("beide", "Schrulle", ["alte Jungfer"]),
+    ]);
+    expect(find("alte Jungfer")[0]).toBe("beide");
+    expect(find("alte Jungfer").toSorted()).toEqual(["alt", "beide", "jungfer"]);
+    expect(find("alte alte Jungfer")[0]).toBe("beide"); // a repeated word counts once
+  });
+
+  it("leaves partial hits out once enough words match every search word", async () => {
+    const full = Array.from({ length: 6 }, (_, i) => entry(`voll${i}`, `Wort${i}`, ["dicke Luft"]));
+    const { find } = await entriesDb([entry("luft", "Luft", ["Luft"]), ...full]);
+    expect(find("dicke Luft").toSorted()).toEqual(full.map((e) => e.slug));
+  });
+
+  it("finds nothing for a query without letters or digits", async () => {
+    const { find } = await entriesDb(INDEX);
+    expect(find("-!")).toEqual([]);
+  });
+
+  it("copes with an entry from before alternative words existed", async () => {
+    const old = entry("olle", "Olle", ["Alte"]);
+    delete (old.wordProperties as Partial<typeof old.wordProperties>).alternativeWords;
+    expect((await entriesDb([old])).find("olle")).toEqual(["olle"]);
+  });
+});
+
+describe("similarWords", () => {
+  it("allows more typos than the search, in the headword only", async () => {
+    const { find, similar } = await entriesDb(INDEX);
+    expect(find("schnappix")).toEqual([]);
+    expect(similar("schnappix")).toEqual(["schnuppel"]);
+    expect(similar("Gebäck")).toEqual([]);
   });
 });

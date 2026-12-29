@@ -10,7 +10,7 @@ import { brotliCompress, constants } from "node:zlib";
 import type { SearchEntry, Usage } from "@/lib/search/types";
 
 /** The base fields only (what the BON game and the start page read); `SearchEntry` adds the search-page fields. */
-export type OramaSearchIndex = ReturnType<typeof makeBaseEntry>;
+export type SearchIndexEntry = ReturnType<typeof makeBaseEntry>;
 
 /** Epoch ms of an ISO date, 0 when absent or invalid. */
 const timestamp = (iso: string | null | undefined): number => (iso && Date.parse(iso)) || 0;
@@ -28,7 +28,7 @@ function makeBaseEntry(word: SiteWord) {
     : [...new Set(derived.nlpTags.flatMap((t) => Object.values(t).flat()))];
 
   return {
-    // Not in the Orama schema (stored whole, like the slug): the start page names the kind of the alternative word.
+    // Not searched (`alternativeWords` below is): the start page names the kind of the alternative word.
     alternatives: (word.alternativeWords ?? []).flatMap((w) => {
       const text = w.alternativeWord?.trim();
       return text ? [{ kind: w.kind ?? null, word: text }] : [];
@@ -58,7 +58,7 @@ function makeBaseEntry(word: SiteWord) {
   };
 }
 
-export function makeOramaSearchIndex(
+export function makeSearchIndexEntry(
   word: SiteWord,
   stats?: { stories: number; usage?: Usage },
 ): SearchEntry {
@@ -107,7 +107,7 @@ const searchIndex = async () => {
   const [words, stats] = await Promise.all([fetchAllWords(), searchStatsOrEmpty()]);
   let index = indexByWords.get(words);
   if (!index) {
-    const entries = words.map((w) => makeOramaSearchIndex(w, stats.get(w.id)));
+    const entries = words.map((w) => makeSearchIndexEntry(w, stats.get(w.id)));
     const json = JSON.stringify(entries);
     indexByWords.set(words, (index = { entries, etag: etagOf(json), json }));
   }

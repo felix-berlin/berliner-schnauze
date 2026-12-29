@@ -5,7 +5,7 @@ import { buildWordDb, type WordDb } from "@services/wordSearchDb.ts";
 const dbs = new WeakMap<SearchEntry[], Promise<WordDb>>();
 
 /**
- * Server-side Orama DB over the same entries the browser gets, built once per entries array: `getSearchIndexEntries`
+ * Server-side full-text index over the same entries the browser gets, built once per entries array: `getSearchIndexEntries`
  * returns the same array until a word changes, so an unchanged index is never rebuilt.
  */
 export const getServerWordDb = (entries: SearchEntry[]): Promise<WordDb> => {

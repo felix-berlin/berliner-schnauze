@@ -1,15 +1,15 @@
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { OramaSearchIndex } from "@/pages/api/search/index.json";
+import type { SearchIndexEntry } from "@/pages/api/search/index.json";
 
-// Invented entries, real Orama on top of the mocked index fetch.
+// Invented entries, the real full-text search on top of the mocked index fetch.
 const entry = (
   slug: string,
   berlinerisch: string,
   translations: string[],
   alternatives: { kind: "family" | "short" | "spelling" | null; word: string }[] = [],
-): OramaSearchIndex => ({
+): SearchIndexEntry => ({
   alternatives,
   berlinerischWordTypes: [],
   dateTs: 0,
@@ -61,7 +61,7 @@ vi.mock("@utils/homeSearch.ts", async (importOriginal) => ({
 let wrapper: VueWrapper | undefined;
 
 async function mountSearch() {
-  // Fresh modules: the shared Orama DB is a module-level single-flight.
+  // Fresh modules: the shared index is a module-level single-flight.
   const { default: HomeSearch } = await import("@components/home/HomeSearch.vue");
   wrapper = mount(HomeSearch, { attachTo: document.body });
   return wrapper;

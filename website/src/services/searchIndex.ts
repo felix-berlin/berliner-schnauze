@@ -1,4 +1,4 @@
-import type { OramaSearchIndex } from "@/pages/api/search/index.json";
+import type { SearchIndexEntry } from "@/pages/api/search/index.json";
 
 /**
  * Bump `v` (and the service worker route in astro.config.mjs) whenever the entry shape changes:
@@ -6,10 +6,10 @@ import type { OramaSearchIndex } from "@/pages/api/search/index.json";
  */
 export const SEARCH_INDEX_URL = "/api/search/index.json?v=2";
 
-let pending: null | Promise<OramaSearchIndex[]> = null;
+let pending: null | Promise<SearchIndexEntry[]> = null;
 
 /** Entries of the current shape: an older index lacks `form`/`has` and would throw deep in the search core. */
-const isCurrent = (entries: unknown): entries is OramaSearchIndex[] =>
+const isCurrent = (entries: unknown): entries is SearchIndexEntry[] =>
   Array.isArray(entries) &&
   entries.every((e: unknown) => typeof e === "object" && !!e && "form" in e && "has" in e);
 
@@ -27,7 +27,7 @@ async function get(url: string): Promise<unknown> {
  * promise is cleared so the next call retries. An index of an old shape
  * (stale cache) is fetched once more past every cache, then rejected.
  */
-export function fetchSearchIndex(): Promise<OramaSearchIndex[]> {
+export function fetchSearchIndex(): Promise<SearchIndexEntry[]> {
   pending ??= get(SEARCH_INDEX_URL)
     .then(async (entries) => {
       if (isCurrent(entries)) return entries;

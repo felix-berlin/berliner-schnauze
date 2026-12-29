@@ -360,9 +360,6 @@ importers:
       '@nanostores/vue':
         specifier: ^1.1.0
         version: 1.1.0(@nanostores/logger@1.1.0(nanostores@1.5.5))(@vue/devtools-api@8.2.1)(nanostores@1.5.5)(vue@3.5.48(typescript@7.1.2))
-      '@orama/orama':
-        specifier: ^3.1.18
-        version: 3.1.18
       '@orama/stemmers':
         specifier: ^3.1.18
         version: 3.1.18
@@ -390,6 +387,9 @@ importers:
       de-compromise:
         specifier: ^0.2.0
         version: 0.2.0(rollup@4.71.1)
+      minisearch:
+        specifier: ^7.3.0
+        version: 7.3.0
       nanostores:
         specifier: ^1.5.5
         version: 1.5.5
@@ -3140,10 +3140,6 @@ packages:
   '@opentelemetry/api@1.10.0':
     resolution: {integrity: sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ==}
     engines: {node: '>=8.0.0'}
-
-  '@orama/orama@3.1.18':
-    resolution: {integrity: sha512-a61ljmRVVyG5MC/698C8/FfFDw5a8LOIvyOLW5fztgUXqUpc1jOfQzOitSCbge657OgXXThmY3Tk8fpiDb4UcA==}
-    engines: {node: '>= 20.0.0'}
 
   '@orama/stemmers@3.1.18':
     resolution: {integrity: sha512-xXs5fpiUvBs4jJZtnayJmUSomdxxiwwwvTbAzPHSyI6geLM7bxXHgpVlYz4JeMBycHX8bHF7j9m7F35BxhuZ8g==}
@@ -7360,6 +7356,9 @@ packages:
   minipass@7.1.3:
     resolution: {integrity: sha512-tEBHqDnIoM/1rXME1zgka9g6Q2lcoCkxHLuc7ODJ5BxbP5d4c2Z5cGgtXAku59200Cx7diuHTOYfSBD8n6mm8A==}
     engines: {node: '>=16 || 14 >=14.17'}
+
+  minisearch@7.3.0:
+    resolution: {integrity: sha512-dFOn261UbRa6cNNnqBCclMQhxfsCKj1RoiYADll9z38mk0Usk791AASyc3iznUCXTmzRu7W0Gpd+tQJ6hlzKdQ==}
 
   minizlib@3.1.0:
     resolution: {integrity: sha512-KZxYo1BUkWD2TVFLr0MQoM8vUUigWD3LlD83a/75BqC+4qE0Hb1Vo5v1FgcfaNXvfXzr+5EhQ6ing/CaBijTlw==}
@@ -12432,8 +12431,6 @@ snapshots:
 
   '@opentelemetry/api@1.10.0': {}
 
-  '@orama/orama@3.1.18': {}
-
   '@orama/stemmers@3.1.18': {}
 
   '@oslojs/encoding@1.1.0': {}
@@ -16747,6 +16744,8 @@ snapshots:
   minimist@1.2.8: {}
 
   minipass@7.1.3: {}
+
+  minisearch@7.3.0: {}
 
   minizlib@3.1.0:
     dependencies:

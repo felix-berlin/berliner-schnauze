@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => ({
   trackEvent: vi.fn(),
 }));
 
-vi.mock("@services/wordSearchDb", () => ({ FULL_TEXT: {}, getWordDb: mocks.getWordDb }));
+vi.mock("@services/wordSearchDb", () => ({ getWordDb: mocks.getWordDb }));
 vi.mock("@services/searchIndex.ts", () => ({ fetchSearchIndex: mocks.fetchSearchIndex }));
 vi.mock("@lib/search/run", () => ({
   runSearch: mocks.runSearch,

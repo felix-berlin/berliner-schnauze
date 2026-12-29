@@ -1,7 +1,4 @@
-import type { WordDb } from "@services/wordSearchDb";
-
-import { search } from "@orama/orama";
-import { FULL_TEXT } from "@services/wordSearchDb";
+import { searchWords, type WordDb } from "@services/wordSearchDb";
 import { soundex } from "bs-shared/soundex";
 
 import type { SearchState } from "./state";
@@ -124,12 +121,9 @@ export async function runSearch(
     };
   }
 
-  // Orama only supplies scores for tie-breaking; membership comes from the tiers.
+  // The full-text index only supplies scores for tie-breaking; membership comes from the tiers.
   if (!db) throw new Error("runSearch: a query needs the word db");
-  const { hits: found } = await search(db, { ...FULL_TEXT, limit: entries.length, term: q });
-  const scores = new Map(
-    found.map((h) => [(h.document as unknown as SearchEntry).slug, h.score] as const),
-  );
+  const scores = new Map(searchWords(db, q).map((h) => [h.entry.slug, h.score]));
   const ranked = rankHits(entries, q, scores);
   const hits = sortHits(
     ranked.filter((h) => matches(h.entry, s)),
@@ -168,22 +162,9 @@ export async function semanticCandidates(
   );
   const bySlug = new Map(entries.map((e) => [e.slug, e]));
   const combined = new Map<string, number>();
-  const results = await Promise.all(
-    uniqueTerms.map((term, i) =>
-      Promise.resolve(
-        search(db, {
-          ...FULL_TEXT,
-          limit: entries.length, // filters run after, so no early cut-off
-          term,
-          tolerance: i === 0 ? FULL_TEXT.tolerance : 0,
-        }),
-      ),
-    ),
-  );
-  for (const [i, { hits }] of results.entries()) {
-    for (const h of hits) {
-      const slug = (h.document as unknown as SearchEntry).slug;
-      combined.set(slug, (combined.get(slug) ?? 0) + h.score / (i + 1));
+  for (const [i, term] of uniqueTerms.entries()) {
+    for (const { entry, score } of searchWords(db, term, { typos: i === 0 })) {
+      combined.set(entry.slug, (combined.get(entry.slug) ?? 0) + score / (i + 1));
     }
   }
   return [...combined]

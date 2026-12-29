@@ -29,7 +29,7 @@ vi.mock("virtua/vue", () => ({
       '<div><template v-for="(d, i) in (data || [])" :key="i"><slot :item="d" :index="i" /></template></div>',
   },
 }));
-vi.mock("@services/wordSearchDb", () => ({ FULL_TEXT: {}, getWordDb: mocks.getWordDb }));
+vi.mock("@services/wordSearchDb", () => ({ getWordDb: mocks.getWordDb }));
 vi.mock("@services/searchIndex.ts", () => ({ fetchSearchIndex: mocks.fetchSearchIndex }));
 vi.mock("@lib/search/run", () => ({
   runSearch: mocks.runSearch,

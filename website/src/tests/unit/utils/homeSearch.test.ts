@@ -1,11 +1,11 @@
 import { groupHits, highlight, navigate, searchUrl, suggestUrl } from "@utils/homeSearch.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { OramaSearchIndex } from "@/pages/api/search/index.json";
+import type { SearchIndexEntry } from "@/pages/api/search/index.json";
 
 // Invented entries: only the fields the helpers read.
 const doc = (slug: string, berlinerisch: string, translations: string[]) =>
-  ({ slug, wordProperties: { berlinerisch, translations } }) as OramaSearchIndex;
+  ({ slug, wordProperties: { berlinerisch, translations } }) as SearchIndexEntry;
 
 describe("highlight", () => {
   it("marks the query case-insensitively", () => {
@@ -67,7 +67,7 @@ describe("groupHits alternative words", () => {
     slug: string,
     lemma: string,
     alternatives: { kind: "family" | "short" | "spelling" | null; word: string }[],
-  ) => ({ ...doc(slug, lemma, ["x"]), alternatives }) as OramaSearchIndex;
+  ) => ({ ...doc(slug, lemma, ["x"]), alternatives }) as SearchIndexEntry;
 
   it("puts a hit found only through an alternative word in its own group with the kind", () => {
     const groups = groupHits(

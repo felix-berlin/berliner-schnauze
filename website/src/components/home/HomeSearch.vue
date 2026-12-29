@@ -102,8 +102,7 @@ import type { AlternativeHit, HomeHit } from "@utils/homeSearch.ts";
 
 import MarkedText from "@components/search/MarkedText.ts";
 import { useSearchTracking } from "@composables/useSearchTracking";
-import { search } from "@orama/orama";
-import { FULL_TEXT, getWordDb } from "@services/wordSearchDb.ts";
+import { getWordDb, searchWords, similarWords } from "@services/wordSearchDb.ts";
 import { trackEvent } from "@utils/analytics";
 import { isEditableTarget, routeToWord } from "@utils/helpers.ts";
 import {
@@ -120,8 +119,6 @@ import { reportError } from "@utils/reportError.ts";
 import { useEventListener, watchDebounced } from "@vueuse/core";
 import { computed, defineAsyncComponent, ref, shallowRef, useId, useTemplateRef } from "vue";
 
-import type { OramaSearchIndex } from "@/pages/api/search/index.json";
-
 // TODO(startseite): the header search modal stays as is; whether this list replaces it on the start page is open (docs/design/startseite-v20/SPEC.md §8).
 
 const IconSearch = defineAsyncComponent(() => import("virtual:icons/lucide/search"));
@@ -136,8 +133,6 @@ type Result = {
   q: string;
   similar: Pick<HomeHit, "lemma" | "slug">[];
 };
-
-const SIMILAR_TOLERANCE = 3; // wider than the list's 1, for "Meintest du X oder Y?"
 
 const field = useTemplateRef("field");
 const inputId = useId();
@@ -215,26 +210,17 @@ async function runSearch(raw: string) {
   }
   try {
     const { db } = await getWordDb();
-    const found = await search(db, { ...FULL_TEXT, limit: MAX_HITS, term: q });
-    // The index entries are stored whole; Orama's type only knows the schema (no slug).
-    const docs = found.hits.map(({ document }) => document as unknown as OramaSearchIndex);
-    const similar =
-      found.count === 0
-        ? (
-            await search(db, {
-              limit: 2,
-              properties: ["wordProperties.berlinerisch"],
-              term: q,
-              tolerance: SIMILAR_TOLERANCE,
-            })
-          ).hits.map(({ document }) => {
-            const { slug, wordProperties } = document as unknown as OramaSearchIndex;
-            return { lemma: wordProperties.berlinerisch, slug };
-          })
-        : [];
+    const found = searchWords(db, q);
+    const similar = found.length
+      ? []
+      : similarWords(db, q, 2).map(({ slug, wordProperties }) => ({
+          lemma: wordProperties.berlinerisch,
+          slug,
+        }));
     if (q !== query.value.trim()) return; // a newer input has taken over
-    result.value = { count: found.count, q, similar, ...groupHits(docs, q) };
-    trackSearch(q, found.count);
+    const docs = found.slice(0, MAX_HITS).map(({ entry }) => entry);
+    result.value = { count: found.length, q, similar, ...groupHits(docs, q) };
+    trackSearch(q, found.length);
     active.value = -1;
     open.value = document.activeElement === field.value;
   } catch (err) {

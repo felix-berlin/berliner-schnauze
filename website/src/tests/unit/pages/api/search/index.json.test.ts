@@ -21,7 +21,7 @@ import type { APIContext } from "astro";
 import { brotliCompress, brotliDecompressSync } from "node:zlib";
 import { deriveWordFields } from "payload-app/word-derived";
 
-import { GET, getSearchIndexEntries, makeOramaSearchIndex } from "@/pages/api/search/index.json.ts";
+import { GET, getSearchIndexEntries, makeSearchIndexEntry } from "@/pages/api/search/index.json.ts";
 
 /** A SiteWord (see services/payload/words.ts): repeaters and relations are arrays, dates ISO, derived filled. */
 function makeWord(overrides: Record<string, unknown> = {}): SiteWord {
@@ -50,13 +50,13 @@ function makeWord(overrides: Record<string, unknown> = {}): SiteWord {
 
 const audio = { audio: { id: 1, url: "https://cms.example/a.mp3" }, gender: "female" };
 
-describe("makeOramaSearchIndex — themen extraction", () => {
+describe("makeSearchIndexEntry — themen extraction", () => {
   it("returns an empty themen array for a word without themen", () => {
-    expect(makeOramaSearchIndex(makeWord()).themen).toEqual([]);
+    expect(makeSearchIndexEntry(makeWord()).themen).toEqual([]);
   });
 
   it("extracts slugs and filters out missing slugs", () => {
-    const result = makeOramaSearchIndex(
+    const result = makeSearchIndexEntry(
       makeWord({
         themen: [
           { id: 1, name: "Essen", slug: "essen-trinken" },
@@ -68,15 +68,15 @@ describe("makeOramaSearchIndex — themen extraction", () => {
   });
 });
 
-describe("makeOramaSearchIndex — word properties", () => {
+describe("makeSearchIndexEntry — word properties", () => {
   it("derives suffix components for compound word search", () => {
-    const result = makeOramaSearchIndex(makeWord({ berlinerisch: "Bierpinsel" }));
+    const result = makeSearchIndexEntry(makeWord({ berlinerisch: "Bierpinsel" }));
     expect(result.wordComponents).toContain("pinsel");
     expect(result.wordComponents).toContain("erpinsel");
   });
 
   it("falls back to the headword itself when a word has no derived fields yet", () => {
-    const e = makeOramaSearchIndex(
+    const e = makeSearchIndexEntry(
       makeWord({ berlinerisch: "Quarkwolke", derived: { nlpTags: [] } }),
     );
     expect(e.wordComponents).toEqual([]);
@@ -92,14 +92,14 @@ describe("makeOramaSearchIndex — word properties", () => {
   });
 
   it("handles an empty headword", () => {
-    const result = makeOramaSearchIndex(makeWord({ berlinerisch: "" }));
+    const result = makeSearchIndexEntry(makeWord({ berlinerisch: "" }));
     expect(result.wordProperties.syllablesCount).toBe(0);
     expect(result.wordProperties.characterLength).toBe(0);
     expect(result.wordComponents).toEqual([]);
   });
 
   it("stores the dates as epoch ms, 0 when missing", () => {
-    const result = makeOramaSearchIndex(
+    const result = makeSearchIndexEntry(
       makeWord({
         contentModifiedAt: "2026-09-20T17:24:19.987Z",
         publishedAt: "2025-04-09T08:12:37.123Z",
@@ -107,12 +107,12 @@ describe("makeOramaSearchIndex — word properties", () => {
     );
     expect(result.dateTs).toBe(Date.UTC(2025, 3, 9, 8, 12, 37, 123));
     expect(result.modifiedTs).toBe(Date.UTC(2026, 8, 20, 17, 24, 19, 987));
-    const missing = makeOramaSearchIndex(makeWord({ contentModifiedAt: null, publishedAt: null }));
+    const missing = makeSearchIndexEntry(makeWord({ contentModifiedAt: null, publishedAt: null }));
     expect([missing.dateTs, missing.modifiedTs]).toEqual([0, 0]);
   });
 
   it("lists the trimmed, non-empty alternative words as strings", () => {
-    const result = makeOramaSearchIndex(
+    const result = makeSearchIndexEntry(
       makeWord({
         alternativeWords: [
           { alternativeWord: " nölen " },
@@ -123,12 +123,12 @@ describe("makeOramaSearchIndex — word properties", () => {
       }),
     );
     expect(result.wordProperties.alternativeWords).toEqual(["nölen"]);
-    const none = makeOramaSearchIndex(makeWord({ alternativeWords: undefined }));
+    const none = makeSearchIndexEntry(makeWord({ alternativeWords: undefined }));
     expect(none.wordProperties.alternativeWords).toEqual([]);
   });
 
   it("carries the kind of each alternative word, null for an entry without one", () => {
-    const result = makeOramaSearchIndex(
+    const result = makeSearchIndexEntry(
       makeWord({
         alternativeWords: [
           { alternativeWord: " Kurz ", kind: "short" },
@@ -144,7 +144,7 @@ describe("makeOramaSearchIndex — word properties", () => {
   });
 
   it("flags audio, example audio, alternative words and berolinismus", () => {
-    const result = makeOramaSearchIndex(
+    const result = makeSearchIndexEntry(
       makeWord({
         alternativeWords: [{ alternativeWord: "x" }],
         berlinerischAudio: [audio],
@@ -161,7 +161,7 @@ describe("makeOramaSearchIndex — word properties", () => {
   });
 
   it("reports no audio and no multiple meanings for empty repeaters", () => {
-    const result = makeOramaSearchIndex(makeWord({ examples: [{ exampleAudio: [] }] }));
+    const result = makeSearchIndexEntry(makeWord({ examples: [{ exampleAudio: [] }] }));
     expect(result.wordProperties).toMatchObject({
       audioBerlinerisch: false,
       audioExamples: false,
@@ -170,7 +170,7 @@ describe("makeOramaSearchIndex — word properties", () => {
   });
 
   it("lists the non-empty translations as strings", () => {
-    const result = makeOramaSearchIndex(
+    const result = makeSearchIndexEntry(
       makeWord({
         translations: [{ translation: "was" }, { translation: "" }, { translation: null }],
       }),
@@ -179,7 +179,7 @@ describe("makeOramaSearchIndex — word properties", () => {
   });
 });
 
-describe("makeOramaSearchIndex — stored derived fields", () => {
+describe("makeSearchIndexEntry — stored derived fields", () => {
   const derived = {
     characterLength: 11,
     consonantsCount: 7,
@@ -192,7 +192,7 @@ describe("makeOramaSearchIndex — stored derived fields", () => {
   };
 
   it("takes counts, components, word group and word types from the stored fields", () => {
-    const result = makeOramaSearchIndex(makeWord({ derived }));
+    const result = makeSearchIndexEntry(makeWord({ derived }));
     expect(result.wordProperties).toMatchObject({
       characterLength: 11,
       consonantsCount: 7,
@@ -205,14 +205,14 @@ describe("makeOramaSearchIndex — stored derived fields", () => {
   });
 
   it("prefers the editor-set word types over the automatic ones", () => {
-    const result = makeOramaSearchIndex(
+    const result = makeSearchIndexEntry(
       makeWord({ derived, wordTypes: [{ id: 1, name: "Nomen" }] }),
     );
     expect(result.berlinerischWordTypes).toEqual(["Nomen"]);
   });
 
   it("keeps the public index slim: no definitions or examples", () => {
-    const result = makeOramaSearchIndex(
+    const result = makeSearchIndexEntry(
       makeWord({
         derived,
         examples: [{ example: "geheim", exampleAudio: [] }],
@@ -253,7 +253,7 @@ describe("makeOramaSearchIndex — stored derived fields", () => {
   });
 });
 
-describe("makeOramaSearchIndex — usage, content flags and form", () => {
+describe("makeSearchIndexEntry — usage, content flags and form", () => {
   const full = {
     berlinerischAudio: [audio],
     examples: [{ example: "e", exampleAudio: [audio] }],
@@ -263,18 +263,18 @@ describe("makeOramaSearchIndex — usage, content flags and form", () => {
   };
 
   it("sets has.gap when only related is empty", () => {
-    expect(makeOramaSearchIndex(makeWord(full)).has.gap).toBe(false);
-    expect(makeOramaSearchIndex(makeWord({ ...full, related: [] })).has.gap).toBe(true);
+    expect(makeSearchIndexEntry(makeWord(full)).has.gap).toBe(false);
+    expect(makeSearchIndexEntry(makeWord({ ...full, related: [] })).has.gap).toBe(true);
   });
 
   it("sets has.gap for no example, no fact or no word audio", () => {
     for (const missing of [{ examples: [] }, { facts: [] }, { berlinerischAudio: [] }]) {
-      expect(makeOramaSearchIndex(makeWord({ ...full, ...missing })).has.gap).toBe(true);
+      expect(makeSearchIndexEntry(makeWord({ ...full, ...missing })).has.gap).toBe(true);
     }
   });
 
   it("derives the content flags and stories from the stats", () => {
-    const entry = makeOramaSearchIndex(makeWord(full), { stories: 2 });
+    const entry = makeSearchIndexEntry(makeWord(full), { stories: 2 });
     expect(entry.has).toEqual({
       examples: true,
       examplesAudio: true,
@@ -283,28 +283,28 @@ describe("makeOramaSearchIndex — usage, content flags and form", () => {
       images: true,
       stories: true,
     });
-    expect(makeOramaSearchIndex(makeWord(full), { stories: 0 }).has.stories).toBe(false);
+    expect(makeSearchIndexEntry(makeWord(full), { stories: 0 }).has.stories).toBe(false);
   });
 
   it("omits usage without stats and carries it with stats", () => {
-    expect("usage" in makeOramaSearchIndex(makeWord())).toBe(false);
+    expect("usage" in makeSearchIndexEntry(makeWord())).toBe(false);
     const usage = { say: 0.6, votes: 12 };
-    expect(makeOramaSearchIndex(makeWord(), { stories: 0, usage }).usage).toEqual(usage);
+    expect(makeSearchIndexEntry(makeWord(), { stories: 0, usage }).usage).toEqual(usage);
   });
 
   it("fills article and form, preferring the stored soundex", () => {
-    const stored = makeOramaSearchIndex(makeWord({ article: "die" }));
+    const stored = makeSearchIndexEntry(makeWord({ article: "die" }));
     expect(stored.article).toBe("die");
-    expect(makeOramaSearchIndex(makeWord()).article).toBe("");
+    expect(makeSearchIndexEntry(makeWord()).article).toBe("");
     expect(stored.form).toEqual({ length: 3, soundex: "W300", syllables: 1 });
     const noCode = makeWord();
     noCode.derived = { ...noCode.derived, soundexCode: "" };
-    expect(makeOramaSearchIndex(noCode).form.soundex).toBe("W300");
+    expect(makeSearchIndexEntry(noCode).form.soundex).toBe("W300");
   });
 
   it("serializes no feedback row fields", () => {
     const json = JSON.stringify(
-      makeOramaSearchIndex(makeWord(full), { stories: 1, usage: { say: 1, votes: 10 } }),
+      makeSearchIndexEntry(makeWord(full), { stories: 1, usage: { say: 1, votes: 10 } }),
     );
     for (const key of ["visitor", "locality", "origin"]) expect(json).not.toContain(key);
   });

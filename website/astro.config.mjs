@@ -783,8 +783,8 @@ export default defineConfig({
       rolldownOptions: {
         output: {
           manualChunks: (id) => {
-            if (id.includes("@orama/")) {
-              return "orama";
+            if (id.includes("@orama/") || id.includes("/minisearch/")) {
+              return "search-engine";
             }
             if (id.includes("@sentry/")) {
               return "sentry";

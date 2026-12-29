@@ -64,7 +64,7 @@ export function tierOf(
   return entry.form.soundex && entry.form.soundex === qSoundex ? 5 : null;
 }
 
-/** Stable: tier, then Orama score (by slug) descending. */
+/** Stable: tier, then full-text score (by slug) descending. */
 export function rankHits(
   entries: SearchEntry[],
   q: string,

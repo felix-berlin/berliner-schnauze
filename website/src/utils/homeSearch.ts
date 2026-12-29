@@ -2,7 +2,7 @@
 export const MIN_QUERY = 2;
 export const MAX_HITS = 6;
 
-/** The part of a search index entry the start page reads (an OramaSearchIndex entry fits). */
+/** The part of a search index entry the start page reads (an SearchIndexEntry entry fits). */
 type HitDoc = {
   alternatives?: { kind: AlternativeKind | null; word: string }[];
   slug: string;
@@ -39,7 +39,7 @@ export function highlight(text: string, query: string): TextPart[] {
 }
 
 /**
- * The first MAX_HITS docs (Orama's order), split into "Berlinerisch" (lemma hits, also fuzzy ones
+ * The first MAX_HITS docs (best first), split into "Berlinerisch" (lemma hits, also fuzzy ones
  * without a literal match) and "Gefunden über Hochdeutsch" (only a meaning contains the query,
  * shown as the meaning), then the hits found only through an alternative word (shown as that word, grouped by its kind).
  */
