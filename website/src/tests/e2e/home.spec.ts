@@ -35,7 +35,7 @@ test.describe("Startseite v20 (/)", () => {
     await page.keyboard.press("/");
     await expect(searchField(page)).toBeFocused();
 
-    await searchField(page).fill("ber");
+    await searchField(page).fill("anm");
     const options = page.getByRole("option");
     await expect(options.first()).toBeVisible();
     await page.keyboard.press("ArrowDown");
