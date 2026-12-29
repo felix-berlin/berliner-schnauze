@@ -90,38 +90,43 @@
       />
 
       <HitSkeleton v-if="skeleton" />
-      <SearchEmpty
-        v-else-if="result.total === 0"
-        :q="shown.q"
-        :by-filters="byFilters"
-        :suggestions="result.suggestions"
-        :ai="!!ai"
-        @reset="resetFilters"
-        @ai="startAi"
-      />
       <template v-else>
-        <AlphabetRegister
-          v-if="!shown.q"
-          :letters="letters"
-          :current="currentLetter"
-          @jump="jump"
-        />
-        <div v-else class="section">
-          <h2>Treffer</h2>
-          <small v-if="result.note">{{ result.note }}</small>
-        </div>
-        <HitList
-          ref="list"
-          :rows="rows"
+        <SentenceWords v-if="showSentence" :words="result.sentence" />
+        <SearchEmpty
+          v-if="showEmpty"
           :q="shown.q"
-          :active-index="activeIndex"
-          :wotd="wotd"
-          :trend-ranks="ctx.trendRanks"
-          :scope="shown"
-          :ssr-count="ssrCount"
-          @top="topIndex = $event"
+          :by-filters="byFilters"
+          :suggestions="result.suggestions"
+          :ai="!!ai"
+          @reset="resetFilters"
+          @ai="startAi"
         />
-        <p class="vorschlag">Fehlt ein Wort? <a href="/wort-vorschlagen">Wort vorschlagen</a></p>
+        <template v-else-if="result.total">
+          <AlphabetRegister
+            v-if="!shown.q"
+            :letters="letters"
+            :current="currentLetter"
+            @jump="jump"
+          />
+          <div v-else class="section">
+            <h2>Treffer</h2>
+            <small v-if="result.note">{{ result.note }}</small>
+          </div>
+          <HitList
+            ref="list"
+            :rows="rows"
+            :q="shown.q"
+            :active-index="activeIndex"
+            :wotd="wotd"
+            :trend-ranks="ctx.trendRanks"
+            :scope="shown"
+            :ssr-count="ssrCount"
+            @top="topIndex = $event"
+          />
+        </template>
+        <p v-if="!showEmpty" class="vorschlag">
+          Fehlt ein Wort? <a href="/wort-vorschlagen">Wort vorschlagen</a>
+        </p>
       </template>
     </div>
   </section>
@@ -166,6 +171,7 @@ import HitSkeleton from "./HitSkeleton.vue";
 import SearchEmpty from "./SearchEmpty.vue";
 import SearchField from "./SearchField.vue";
 import SearchLoadState from "./SearchLoadState.vue";
+import SentenceWords from "./SentenceWords.vue";
 import SortSelect from "./SortSelect.vue";
 
 // Loaded only when the Chrome AI is there: the Prompt API code stays out of this chunk.
@@ -205,6 +211,11 @@ const shown = shallowRef<SearchState>(props.state);
 const rows = computed(() => result.value.rows);
 const ssrCount = props.result.rows.length;
 const byFilters = computed(() => isFiltered(shown.value) && result.value.unfiltered > 0);
+const showSentence = computed(() => !byFilters.value && result.value.sentence.length > 0);
+// Below the words of a sentence the empty state is only worth its place with a similar entry to offer.
+const showEmpty = computed(
+  () => !result.value.total && (!showSentence.value || result.value.suggestions.length > 0),
+);
 
 // The no-JS form keeps the active filters; only the typed query is replaced.
 const kept = computed(() => [...toParams({ ...state.value, q: "" })]);
@@ -303,7 +314,8 @@ const skeleton = computed(() => slow.value && ready.value && !loadError.value);
 const announcement = refThrottled(
   computed(() => {
     if (!touched.value || pending.value) return "";
-    return result.value.total ? `${formatCount(result.value.total)} Treffer` : "Keene Treffer";
+    if (result.value.total) return `${formatCount(result.value.total)} Treffer`;
+    return showSentence.value ? "Keene Treffer für den Satz, aber Wörter daraus" : "Keene Treffer";
   }),
   ANNOUNCE_THROTTLE,
 );

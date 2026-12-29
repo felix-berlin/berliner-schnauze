@@ -1,0 +1,90 @@
+@use "@styles/mixins" as mx;
+@use "@sass-butler/mixins" as butler-mx;
+
+// „Wort für Wort“ (docs/design/suche-v1/SPEC.md §10.1): card with one .row per word of the sentence, the typed word as
+// label and its entries as links.
+@include mx.component("sentence-words") {
+  :scope {
+    container: sentence-words / inline-size;
+    padding: var(--space-5);
+    border-radius: var(--radius-sm);
+    background: var(--color-warm-sheet);
+    box-shadow: var(--shadow-paper-lift);
+  }
+
+  h2 {
+    margin: 0;
+    font-family: var(--font-condensed);
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-strong);
+  }
+
+  .lead {
+    margin: var(--space-1) 0 var(--space-4);
+    line-height: var(--font-leading-normal);
+    color: var(--color-text-body);
+  }
+
+  dl {
+    margin: 0;
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding-block: var(--space-2);
+    border-block-start: 1px solid var(--color-warm-line);
+  }
+
+  dt {
+    inline-size: 100%;
+    font-size: var(--font-size-md);
+    overflow-wrap: anywhere;
+    color: var(--color-warm-quiet);
+  }
+
+  dd {
+    min-inline-size: 0;
+    margin: 0;
+  }
+
+  @container sentence-words (inline-size >= 36rem) {
+    dt {
+      inline-size: 9rem;
+    }
+  }
+
+  a {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-2);
+    min-block-size: var(--size-tap-target);
+    padding: var(--space-1) var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--color-warm-card2);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    color: var(--color-text-strong);
+    transition: background-color var(--duration-fast) var(--ease-standard);
+
+    @include butler-mx.hover {
+      background: var(--color-warm-card3);
+    }
+  }
+
+  .meaning {
+    font-size: var(--font-size-md);
+    color: var(--color-text-body);
+  }
+
+  .unknown {
+    margin: var(--space-3) 0 0;
+    font-size: var(--font-size-md);
+    overflow-wrap: anywhere;
+    color: var(--color-warm-quiet);
+  }
+}

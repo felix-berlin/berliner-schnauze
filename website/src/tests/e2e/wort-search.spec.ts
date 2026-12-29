@@ -118,6 +118,14 @@ test.describe("/wort search page", () => {
         await expect(page.locator(`a[href^="/wort/${slug}"]`).first()).toBeVisible();
       });
 
+    test("a sentence is looked up word by word, in both directions", async ({ page }) => {
+      await page.goto("/wort?q=ich%20mag%20bolle");
+      const words = page.getByRole("region", { name: "Wort für Wort" });
+      await expect(words.locator('a[href="/wort/icke"]')).toBeVisible();
+      await expect(words.locator('a[href="/wort/bolle"]')).toBeVisible();
+      await expect(words.getByText("Nich jefunden: mag")).toBeVisible();
+    });
+
     // Same HTML and CSS as a reload before hydration: virtua's server list must not keep its estimated height.
     test("the server list holds its rows above the footer", async ({ page }) => {
       for (const path of ["/wort", "/wort?q=anmach"]) {
@@ -367,6 +375,9 @@ test.describe("/wort search page", () => {
         page.getByRole("heading", { name: "Nüscht jefunden für „qqqxx“" }),
       ).toBeVisible();
       await expect.poll(() => axe(page), { timeout: 20_000 }).toEqual([]);
+      await search(page, "ich mag bolle");
+      await expect(page.getByRole("heading", { name: "Wort für Wort" })).toBeVisible();
+      await expect.poll(() => axe(page), { timeout: 20_000 }).toEqual([]);
     });
 
     test("no text under 13px", async ({ page }) => {
@@ -385,6 +396,9 @@ test.describe("/wort search page", () => {
       await expect(
         page.getByRole("heading", { name: "Nüscht jefunden für „qqqxx“" }),
       ).toBeVisible();
+      expect(await smallText(page)).toEqual([]);
+      await search(page, "ich mag bolle");
+      await expect(page.getByRole("heading", { name: "Wort für Wort" })).toBeVisible();
       expect(await smallText(page)).toEqual([]);
     });
   });

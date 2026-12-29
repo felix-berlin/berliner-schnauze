@@ -275,6 +275,21 @@ describe("SearchApp", () => {
       "Aalfang",
     ]);
   });
+
+  it("a sentence shows its words instead of the empty state, which stays for a similar entry", () => {
+    const sentence = [{ hits: [entry("Aalwurm")], term: "aal" }];
+    const empty = { sentence, total: 0, unfiltered: 0 };
+    const words = mountApp({ result: result([], empty), state: state({ q: "aal xx" }) });
+    expect(words.text()).toContain("Wort für Wort");
+    expect(words.text()).not.toContain("Nüscht jefunden");
+    expect(words.text()).toContain("Fehlt ein Wort?");
+
+    const similar = result([], { ...empty, suggestions: [entry("Aalfang")] });
+    const both = mountApp({ result: similar, state: state({ q: "aal xx" }) });
+    expect(both.text()).toContain("Wort für Wort");
+    expect(both.text()).toContain("Meinste");
+  });
+
   it("no skeleton while the index is cold: the server rows stand", async () => {
     vi.useFakeTimers();
     const w = mountApp();

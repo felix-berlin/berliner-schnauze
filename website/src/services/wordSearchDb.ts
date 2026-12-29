@@ -38,7 +38,7 @@ const SIMILAR_TYPOS = 3;
 const tokenize = (text: string): string[] => text.normalize("NFC").split(/[^\p{L}\p{N}]+/u);
 
 /** Stem without accents ("Café" finds "Cafe"); the stemmer itself turns ß into ss and drops umlauts. */
-const processTerm = (term: string): string =>
+export const stem = (term: string): string =>
   stemmer(term.toLowerCase()).normalize("NFD").replaceAll(/\p{M}/gu, "");
 
 /** Builds the full-text index from the index entries. In slices: in one piece it froze phones. */
@@ -47,7 +47,7 @@ export async function buildWordDb(entries: SearchIndexEntry[]): Promise<WordDb> 
     extractField: (doc, field) =>
       field === "id" ? doc.id : [FIELDS[field]?.(doc.entry) ?? []].flat().join(" "),
     fields: Object.keys(FIELDS),
-    processTerm,
+    processTerm: stem,
     tokenize,
   });
   await inSlices(
@@ -62,7 +62,7 @@ export async function buildWordDb(entries: SearchIndexEntry[]): Promise<WordDb> 
  * come before those with only some of them, which just fill up a short list.
  */
 export function searchWords(db: WordDb, query: string, { typos = true } = {}): WordHit[] {
-  const wanted = new Set(tokenize(query).map(processTerm).filter(Boolean)).size;
+  const wanted = new Set(tokenize(query).map(stem).filter(Boolean)).size;
   const found = db.index.search(query, { ...FULL_TEXT, fuzzy: typos && FULL_TEXT.fuzzy });
   const full = found.filter((hit) => hit.queryTerms.length === wanted);
   const hits =

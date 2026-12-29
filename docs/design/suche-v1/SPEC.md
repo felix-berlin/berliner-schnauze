@@ -342,6 +342,14 @@ Block: `--card2`, Rand 1px `--line`, Radius 4, Padding `20px 24px` (mobil 16), �
 | **Fehler (Server)** (nicht im Mock) | Streifen `role="alert"`, Linie `--danger`: `Ditt hat nich jeklappt. Die Suche is jerade nich erreichbar. Versuch’s gleich nochmal.` + **Nochmal versuchen** |
 | **Offline** (PWA) | Suche in den zwischengespeicherten Wörtern, falls vorhanden. Hinweis `Du bist offline. Ick such nur in den Wörtern, die schon uff deinem Gerät sind.` KI-Suche geht, wenn das Modell schon geladen ist |
 
+### 10.1 Sätze: „Wort für Wort“
+
+Ab zwei Wörtern, wenn kein Eintrag die ganze Eingabe enthält (höchstens ähnlich klingende), wird jedes Wort einzeln nachgeschlagen, in beide Richtungen (`lib/search/wordByWord.ts`, Karte `SentenceWords.vue`). Mit aktivem Filter erscheint der Block nicht.
+
+- h2 **Wort für Wort** · `Den janzen Satz kenn ick nich, aber diese Wörter daraus:` · je Wort eine Zeile mit Links (Berliner Wort und bis zu 2 Bedeutungen) · am Ende `Nich jefunden: …`.
+- Reihenfolge: Berliner Wort oder andere Schreibweise, dann Bedeutung aus genau diesem Wort, sonst beides über den Wortstamm. Höchstens 3 Einträge je Wort, das dem Hochdeutschen ähnlichste zuerst. Bedeutungen „(in der Wendung »…«)“ zählen nicht.
+- Die Karte ersetzt „Nüscht jefunden“; die bleibt darunter nur stehen, wenn es ein „Meinste“ gibt. Matomo zählt den Satz weiter als Suche ohne Treffer.
+
 ---
 
 ## 11. Bewegung

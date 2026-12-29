@@ -4,12 +4,14 @@ import { soundex } from "bs-shared/soundex";
 import type { SearchState } from "./state";
 import type { ListRow, RankedHit, SearchEntry } from "./types";
 
+import { distance } from "./distance";
 import { facets } from "./facets";
 import { matches } from "./filters";
 import { normalize, terms } from "./query";
 import { rankHits, withDividers } from "./rank";
 import { sortHits } from "./sort";
 import { effectiveSort } from "./state";
+import { type SentenceWord, wordByWord } from "./wordByWord";
 
 export type SearchContext = { trendRanks: Map<string, number>; wotd?: string };
 export type SearchResult = {
@@ -25,25 +27,11 @@ export type SearchResult = {
     | null;
   /** „Meinste“: only when total === 0 and q is set. */
   suggestions: SearchEntry[];
+  /** A sentence that no entry contains, word by word; [] otherwise. */
+  sentence: SentenceWord[];
 };
 
 const SUGGESTIONS = 3;
-
-function distance(a: string, b: string): number {
-  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const row = [i];
-    for (let j = 1; j <= b.length; j++) {
-      row[j] = Math.min(
-        prev[j]! + 1,
-        row[j - 1]! + 1,
-        prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1),
-      );
-    }
-    prev = row;
-  }
-  return prev[b.length]!;
-}
 
 /** Same sound or within two edits, closest first. Ignores filters: the user typed something unknown. */
 export function didYouMean(entries: SearchEntry[], q: string): SearchEntry[] {
@@ -115,6 +103,7 @@ export async function runSearch(
       facets: facets(entries, s),
       note: null,
       rows: sort === "az" ? withLetters(hits) : hits.map((hit) => ({ hit, kind: "hit" })),
+      sentence: [],
       suggestions: [],
       total: hits.length,
       unfiltered: entries.length,
@@ -130,6 +119,8 @@ export async function runSearch(
     sort,
     ctx,
   );
+  // Sound-alikes say nothing about a sentence.
+  const known = ranked.some((h) => h.tier < 5);
   return {
     facets: facets(
       ranked.map((h) => h.entry),
@@ -137,6 +128,7 @@ export async function runSearch(
     ),
     note: noteOf(hits, s.q.trim()),
     rows: sort === "beste" ? withDividers(hits) : hits.map((hit) => ({ hit, kind: "hit" })),
+    sentence: known ? [] : await wordByWord(entries, q),
     suggestions: hits.length ? [] : didYouMean(entries, q),
     total: hits.length,
     unfiltered: ranked.length,
