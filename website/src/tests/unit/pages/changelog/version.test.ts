@@ -63,9 +63,9 @@ const { entries, previewDraft } = vi.hoisted(() => {
 
 vi.mock("@layouts/Layout.astro", () => import("../../helpers/MockSeoLayout.astro"));
 vi.mock("astro:env/server", () => ({
-  SENTRY_TRACES_SAMPLE_RATE: 0,
   IMAGOR_HOST: "https://img.example",
   IMAGOR_SECRET: "geheim",
+  SENTRY_TRACES_SAMPLE_RATE: 0,
 }));
 vi.mock("@services/payload/changelogs.ts", () => ({
   fetchAllChangelogs: vi.fn(async () => entries),
