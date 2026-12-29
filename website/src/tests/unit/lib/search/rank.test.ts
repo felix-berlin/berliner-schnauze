@@ -3,7 +3,7 @@ import type { SearchEntry } from "@lib/search/types";
 import { normalize, terms } from "@lib/search/query";
 import { FUZZY_BELOW, rankHits, tierOf, withDividers } from "@lib/search/rank";
 import { soundex } from "bs-shared/soundex";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const makeEntry = ({
   alternativeWords = [],
@@ -68,12 +68,19 @@ describe("search ranking", () => {
     const hits = rankHits(
       [a, b],
       "brot",
-      new Map([
-        [b.slug, 2],
-        [a.slug, 1],
-      ]),
+      () =>
+        new Map([
+          [b.slug, 2],
+          [a.slug, 1],
+        ]),
     );
     expect(hits.map((h) => h.entry.slug)).toEqual([b.slug, a.slug]);
+  });
+
+  it("asks for the costly scores only with hits to order", () => {
+    const scores = vi.fn(() => new Map<string, number>());
+    rankHits([makeEntry({ berlinerisch: "Brotkorb" })], "xyz", scores);
+    expect(scores).not.toHaveBeenCalled();
   });
 
   it("puts the divider exactly between word and meaning hits", () => {

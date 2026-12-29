@@ -14,6 +14,7 @@
       :aria-expanded="showList"
       :aria-activedescendant="activeId"
       :placeholder="placeholder"
+      :maxlength="MAX_QUERY"
       autocomplete="off"
       autocapitalize="none"
       spellcheck="false"
@@ -118,6 +119,7 @@ import { isDescription, terms } from "@lib/search/query";
 import { prepareRanking } from "@lib/search/rank";
 import { runSearch } from "@lib/search/run";
 import { EMPTY_STATE } from "@lib/search/state";
+import { MAX_QUERY } from "@lib/search/url";
 import { fetchSearchIndex } from "@services/searchIndex.ts";
 import { getWordDb } from "@services/wordSearchDb.ts";
 import { trackEvent } from "@utils/analytics";
@@ -244,7 +246,7 @@ async function answer(raw: string) {
   failed.value = false;
   if (q.length < MIN_QUERY) {
     result.value = null;
-    trackSearch("", 0); // the field was cleared: that ends the search
+    trackSearch("", 0); // cleared, or one letter left: that ends the search
     return;
   }
   try {
@@ -267,7 +269,11 @@ async function answer(raw: string) {
         slug,
       })),
       words: (found?.sentence ?? []).flatMap((w) => (w.hits.length ? [w.term] : [])),
-      ...groupHits(alike ? [] : hits, found?.q ?? q),
+      // Sound-alikes would stand above a meaning hit; the search page lists them at the end.
+      ...groupHits(
+        hits.filter(({ tier }) => tier < 5),
+        found?.q ?? q,
+      ),
     };
     trackSearch(q, hits.length);
     active.value = -1;
@@ -285,6 +291,7 @@ async function answer(raw: string) {
 watchDebounced(query, (q) => void answer(q), { debounce: 150 });
 
 function onFocus() {
+  if (failed.value) return void answer(query.value); // try the same text again
   // Lazy: the index loads on first focus, never on mount. Errors surface on the next search.
   loadIndex().catch((err: unknown) => console.error("[HomeSearch] index preload failed:", err));
   if (result.value) open.value = true;

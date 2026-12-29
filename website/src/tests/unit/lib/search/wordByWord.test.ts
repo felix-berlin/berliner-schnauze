@@ -94,6 +94,30 @@ describe("wordByWord", () => {
     expect(await find("das xx")).toEqual([]);
   });
 
+  it("takes no meaning from the first of two adjectives, but from a list", async () => {
+    const list = [
+      make("Larmstange", ["große, zänkische Frau"]),
+      make("kieken", ["schauen, gucken"]),
+      make("jroß", ["große"]),
+    ];
+    const find = async (q: string) =>
+      (await wordByWord(list, q)).map(({ hits, term }) => [term].concat(hits.map((e) => e.slug)));
+    expect(await find("große schauen")).toEqual([
+      ["große", "jroß"],
+      ["schauen", "kieken"],
+    ]);
+  });
+
+  it("builds the lookup again after a failure", async () => {
+    const broken = make("Kastn", ["Kasten"]);
+    const { translations } = broken.wordProperties;
+    const list = [broken];
+    (broken.wordProperties as { translations?: string[] }).translations = undefined;
+    await expect(wordByWord(list, "xx Kasten")).rejects.toThrow("undefined");
+    broken.wordProperties.translations = translations;
+    expect((await wordByWord(list, "xx Kasten"))[1]!.hits).toEqual(list);
+  });
+
   it("looks up nothing for a single word, and each word of a sentence once", async () => {
     expect(await lookup("Kasten")).toEqual([]);
     expect(await lookup("umme umme Umme xx")).toEqual([["umme", "umme"], ["xx"]]);
@@ -146,6 +170,13 @@ describe("runSearch with a sentence", async () => {
     });
     // An article that belongs to the entry still counts.
     expect(await find("der Mensch")).toEqual({ q: "der Mensch", sentence: [], words: ["wat"] });
+  });
+
+  it("suggests for a misspelled word behind an article as for the word alone", async () => {
+    const list = [entry("Schrippenbeutel")];
+    const ask = async (q: string) =>
+      runSearch(await buildWordDb(list), list, { ...EMPTY_STATE, q }, { trendRanks: new Map() });
+    expect((await ask("die Schripenbeutel")).suggestions).toEqual(list);
   });
 
   it("does not when an entry holds it", async () => {

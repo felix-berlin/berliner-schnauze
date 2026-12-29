@@ -9,7 +9,7 @@ import { brotliCompress, constants } from "node:zlib";
 
 import type { SearchEntry, Usage } from "@/lib/search/types";
 
-/** The base fields only (what the BON game and the start page read); `SearchEntry` adds the search-page fields. */
+/** The base fields, all the full-text index needs (services/wordSearchDb.ts); `SearchEntry` adds the search fields. */
 export type SearchIndexEntry = ReturnType<typeof makeBaseEntry>;
 
 /** Epoch ms of an ISO date, 0 when absent or invalid. */

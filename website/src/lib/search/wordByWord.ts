@@ -33,6 +33,9 @@ const LEAD = /^(?:der|die|das|ein|eine|sich) (?=\S+$)/;
 const DESCRIBED =
   /[^,;/]+,\s+(?:der|die|das|dem|den|dessen|deren)\s(?:[^,;/]*\s)?\p{Ll}[^\s,;/]*\s*(?=[,;/]|$)/gu;
 
+/** "große, zänkische Frau": the first of two adjectives (same ending, noun after them) is no meaning. */
+const STACKED = /(?<!\p{L})\p{Ll}+(e|er|es),\s+(?=\p{Ll}+\1\s+\p{Lu})/gu;
+
 /**
  * The single words a meaning consists of: "schauen, gucken" gives both, "der Kuchen" gives "kuchen". A meaning that only
  * holds in a phrase ("aus (in der Wendung »…«)") says nothing about the word alone.
@@ -43,6 +46,7 @@ const singleMeanings = (meaning: string): string[] =>
     : meaning
         .replaceAll(/\([^)]*\)/g, " ")
         .replaceAll(DESCRIBED, " ")
+        .replaceAll(STACKED, "")
         .split(/[,;/]/)
         .flatMap((part) => {
           const words = terms(fold(normalize(part).replace(LEAD, "")));
@@ -88,12 +92,15 @@ const byLikeness = (term: string, entries: SearchEntry[]): SearchEntry[] =>
 /** "kauft" → "kaufen": the stemmer leaves this ending on. */
 const infinitive = (term: string): string => term.replace(/(?<=..)t$/, "en");
 
-/** Looks up every word of a sentence on its own; an unknown article is left out. [] for a single word, or when no word is known. */
+/** Looks up every word of a sentence on its own; an unknown article is left out. [] for a single word, or when nothing but articles is known. */
 export async function wordByWord(entries: SearchEntry[], q: string): Promise<SentenceWord[]> {
   const words = [...new Set(terms(q))];
   if (words.length < 2) return [];
   let lookup = lookups.get(entries);
-  if (!lookup) lookups.set(entries, (lookup = buildLookup(entries)));
+  if (!lookup) {
+    lookups.set(entries, (lookup = buildLookup(entries)));
+    lookup.catch(() => lookups.delete(entries)); // a failed build is tried again with the next sentence
+  }
   const { meanings, meaningStems, words: berlin, wordStems } = await lookup;
   // Berlin words first, then meanings.
   const exact = (form: string) =>

@@ -18,7 +18,7 @@ const sameSearch = (before: string, after: string): boolean => {
 };
 
 /**
- * Matomo site search without half-typed queries: everything typed in one go counts once, as it stood in the end.
+ * Matomo site search without half-typed queries: everything typed in one go counts once, as it stood in the end or before it was deleted.
  * `track` takes every shown answer, `flush` sends what is still open.
  */
 export function createSearchTracker(category: string) {

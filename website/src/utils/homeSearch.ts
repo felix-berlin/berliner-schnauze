@@ -42,7 +42,7 @@ export function highlight(text: string, query: string): TextPart[] {
 }
 
 /**
- * The first MAX_HITS hits (best first), split into "Berlinerisch" (lemma hits, also sound-alikes) and "Gefunden über
+ * The first MAX_HITS hits (best first), split into "Berlinerisch" (lemma hits) and "Gefunden über
  * Hochdeutsch" (tiers 3 and 4: only a meaning matches; the one with the query, else the first), then the hits found only through an alternative word (shown as that word, grouped by its kind).
  */
 export function groupHits(hits: Hit[], query: string) {

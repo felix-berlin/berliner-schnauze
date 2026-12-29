@@ -64,6 +64,7 @@ Dazu kommen ein paar Stöbernde. Daraus folgt:
 | 3 | Filterleiste (Desktop) bzw. „Filter“-Button + Sortierung (mobil) | immer |
 | 4 | Aktive Filter | mind. ein Filter aktiv |
 | 5 | KI-Block „Nach Bedeutung“ | §8 |
+| 5a | „Wort für Wort“ | Satz ohne Treffer mit bekannten Wörtern, §10.1 |
 | 6 | Leer-Zustand bzw. Filter-Leer-Zustand | §10 |
 | 7a | ohne Suchbegriff: Register „Springen zu“ + Liste A–Z + „Mehr laden“ | Feld leer |
 | 7b | mit Suchbegriff: Abschnitt „Treffer“ bzw. „Stichworttreffer“ + Liste | Treffer vorhanden |
@@ -379,7 +380,7 @@ Hilft auch das nicht, wird ab zwei Wörtern jedes Wort einzeln nachgeschlagen, i
   - Das Feld hat `role="combobox"`, die Liste `role="listbox"`, die Zeilen `role="option"`.
   - ↑/↓ bewegen `aria-activedescendant`, Enter öffnet das Wort, Esc leert erst das Feld und verlässt es beim zweiten Mal.
   - Der Fokus bleibt im Feld, damit man weitertippen kann.
-- **Ansagen** (`aria-live="polite"`, gedrosselt 500ms): `{n} Treffer`, `Keene Treffer`, KI: `Ick such nach Bedeutung`, `5 Wörter nach Bedeutung jefunden`.
+- **Ansagen** (`aria-live="polite"`, gedrosselt 500ms): `{n} Treffer`, `Keene Treffer`, bei einem Satz (§10.1) `Keene Treffer für den Satz, aber Wörter daraus`, KI: `Ick such nach Bedeutung`, `5 Wörter nach Bedeutung jefunden`.
 - **Markierung:** `<mark>` reicht; kein zusätzlicher Text.
 - **Bedeutungs-Trenner** liest der Screenreader als „;“.
 - **Play in der Liste:** `<span aria-hidden="true">`, nur für den Zeiger; kein Button, kein `tabindex`, kein `aria-label`/`aria-pressed`. Die Zeile ist selbst `<a role="option" tabindex="-1">`. Hörbar per Tastatur und Screenreader nur auf der Wortseite (dort der zugängliche Player).
@@ -436,6 +437,7 @@ interface SearchHit {
 | `AlphabetRegister.vue` | – | §6.4 |
 | `SemanticSearch.vue` | – | §8, kapselt `LanguageModel`; wird nur geladen, wenn die API existiert (dynamischer Import) |
 | `SearchEmpty.vue` | – | §10 |
+| `SentenceWords.vue` | – | §10.1 |
 | `BerlinerBaer.vue` | – | aus dem Kalle-Handoff |
 
 ---
@@ -581,12 +583,12 @@ Gruppen ohne Treffer entfallen. Die erste Zeile der ersten Gruppe ist vorausgew�
 ### 21.3 Nichts gefunden
 
 - Kalle `stimmung="nuescht"` (84px), h2 `Nüscht jefunden für „{q}“` (Fira 600, 22px), darunter `Weder im Wort noch in den Bedeutungen.`
-- Label `Meinste` + bis zu 3 Pillen (Soundex).
+- Label `Meinste` + bis zu 3 Pillen (Soundex/Levenshtein; bei einem Satz mit bekannten Wörtern nur Levenshtein, §10.1).
 - Aktionen:
   - `Wort für Wort nachschlagen`, Unterzeile `Aber Wörter daraus: {Wörter}`, zuerst und vorausgewählt (nur bei einem Satz mit bekannten Wörtern, §10.1); Ziel ist die Suchseite
   - `Nach Bedeutung suchen: „{q}“`, Unterzeile `Vielleicht passt een Wort, ooch ohne Stichwort. Chrome-KI, lokal in deinem Browser.` (nur mit Chrome-KI)
   - `Wort vorschlagen: „{q}“`, Unterzeile `Wenn’s dit Wort jibt, prüf ick’s und nehm’s uff.`
-- **Bedeutungssuche fertig ohne Treffer** (`kiNone`): statt der Überschrift steht `Nüscht Passendet jefunden` mit `Ooch nach Bedeutung passt keen Wort so richtig. Magste et anders beschreiben?`. Die Meinste-Pillen und „Wort vorschlagen“ bleiben.
+- **Bedeutungssuche fertig ohne Treffer** (`kiNone`): statt der Überschrift steht `Nüscht Passendet jefunden` mit `Ooch nach Bedeutung passt keen Wort so richtig. Magste et anders beschreiben?`. Die Meinste-Pillen, „Wort für Wort nachschlagen“ und „Wort vorschlagen“ bleiben.
 
 ### 21.4 KI-Suche im Dialog
 
@@ -664,7 +666,7 @@ Es ist dieselbe Komponente wie auf der Suchseite (§8), nur als Zeile:
 
 Alle drei Punkte sind entschieden (Stand 29. November 2026):
 
-1. **Verlauf:** nur lokal im Browser, kein Server. Es werden höchstens 10 Einträge gespeichert, gezeigt werden 3. Gespeichert wird, wenn ein Treffer gewählt wird, bei `Strg`/`⌘`+`Enter` („Alle Treffer“) und bei „Wort vorschlagen“; **nicht** bei den „Meinste“-Pillen und den Footer-Links.
+1. **Verlauf:** nur lokal im Browser, kein Server. Es werden höchstens 10 Einträge gespeichert, gezeigt werden 3. Gespeichert wird, wenn ein Treffer gewählt wird, bei `Strg`/`⌘`+`Enter` („Alle Treffer“), bei „Wort für Wort nachschlagen“ und bei „Wort vorschlagen“; **nicht** bei den „Meinste“-Pillen und den Footer-Links.
 2. **Mobil:** Der Header-Knopf öffnet auf dem Handy (unter 808px) die Vollbild-Schnellsuche (wie im Mock), nicht die Suchseite.
 3. **„Gerade beliebt“ im leeren Zustand:** nur 3 Wörter aus „Gerade beliebt“, nicht gemischt mit „Im Aufwind“.
 

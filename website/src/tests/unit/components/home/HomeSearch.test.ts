@@ -300,6 +300,18 @@ describe("HomeSearch", () => {
     expect(w.get('[role="status"]').text()).toContain("Meintest du Schrumpe?");
   });
 
+  it("puts no sound-alike above a meaning hit", async () => {
+    const form = { length: 8, soundex: "A122", syllables: 2 };
+    fetchSearchIndex.mockResolvedValue([
+      { ...entry("abjachern", "Abjachern", ["hetzen"]), form },
+      entry("abklappern", "Abklappern", ["absuchen"]),
+    ]);
+    const w = await mountSearch();
+    await type(w, "absuchen");
+    expect(options(w).map((o) => o.attributes("href"))).toEqual(["/wort/abklappern"]);
+    fetchSearchIndex.mockImplementation(() => Promise.resolve(INDEX));
+  });
+
   it("counts and lists what the search page does, without the articles if need be", async () => {
     const w = await mountSearch();
     await type(w, "ein dummer Mensch");
@@ -349,6 +361,14 @@ describe("HomeSearch", () => {
     expect(w.get('[role="status"]').text()).toContain("nich erreichbar");
     expect(options(w)).toHaveLength(0);
     expect(reportError).toHaveBeenCalledTimes(1);
+
+    // Back in the field the same text is tried again.
+    fetchSearchIndex.mockImplementation(() => Promise.resolve([entry("kroemel", "Kroemel", [])]));
+    await input(w).trigger("focus");
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(0);
+    await flushPromises();
+    expect(options(w)).toHaveLength(1);
     fetchSearchIndex.mockImplementation(() => Promise.resolve(INDEX));
     consoleError.mockRestore();
   });

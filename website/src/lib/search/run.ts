@@ -18,7 +18,7 @@ export type SearchContext = {
   wotd?: string;
 };
 export type SearchResult = {
-  /** What the hits answer, for the marks: the query, without its articles if only that found something. */
+  /** What the hits and suggestions answer, for the marks: the query, without its articles if it found nothing with them. */
   q: string;
   rows: ListRow[];
   total: number;
@@ -32,7 +32,7 @@ export type SearchResult = {
     | null;
   /** „Meinste“: only when total === 0 and q is set. */
   suggestions: SearchEntry[];
-  /** A sentence that no entry contains, word by word; [] otherwise or when none of its words is known. */
+  /** A sentence that no entry contains, word by word; [] otherwise or when none of its words (articles aside) is known. */
   sentence: SentenceWord[];
 };
 
@@ -128,7 +128,11 @@ export async function runSearch(
   // The full-text index only supplies scores for tie-breaking; membership comes from the tiers.
   if (!db) throw new Error("runSearch: a query needs the word db");
   const rank = (query: string) =>
-    rankHits(entries, query, new Map(searchWords(db, query).map((h) => [h.entry.slug, h.score])));
+    rankHits(
+      entries,
+      query,
+      () => new Map(searchWords(db, query).map((h) => [h.entry.slug, h.score])),
+    );
   let asked = s.q.trim();
   let ranked = rank(q);
   let sentence: SentenceWord[] = [];
@@ -136,13 +140,14 @@ export async function runSearch(
     // Only now without the articles: "der Mensch" may well be part of a saying.
     const words = terms(q);
     const bare = words.filter((term) => !isArticle(term));
-    const retry = bare.length && bare.length < words.length ? rank(bare.join(" ")) : [];
-    if (isKnown(retry)) {
+    const withArticle = bare.length > 0 && bare.length < words.length;
+    const retry = withArticle ? rank(bare.join(" ")) : [];
+    if (!isKnown(retry)) sentence = await wordByWord(entries, q);
+    if (sentence.length) ranked = []; // sound-alikes say nothing about a sentence
+    else if (withArticle) {
+      // Also without a hit: "die Schripe" is a typo in "Schrippe".
       ranked = retry;
       asked = bare.join(" ");
-    } else {
-      sentence = await wordByWord(entries, q);
-      if (sentence.length) ranked = []; // sound-alikes say nothing about a sentence
     }
   }
   const hits = sortHits(
@@ -159,7 +164,7 @@ export async function runSearch(
     q: asked,
     rows: sort === "beste" ? withDividers(hits) : hits.map((hit) => ({ hit, kind: "hit" })),
     sentence,
-    suggestions: hits.length ? [] : didYouMean(entries, q, { sounds: !sentence.length }),
+    suggestions: hits.length ? [] : didYouMean(entries, asked, { sounds: !sentence.length }),
     total: hits.length,
     unfiltered: ranked.length,
   };
