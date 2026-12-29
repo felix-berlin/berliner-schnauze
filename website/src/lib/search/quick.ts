@@ -4,10 +4,11 @@ import { HISTORY_SHOWN } from "@composables/useSearchHistory";
 import { searchUrl } from "@composables/useSearchState";
 import { suggestUrl } from "@utils/homeSearch";
 
+import type { SearchContext } from "./run";
 import type { RankedHit, SearchEntry } from "./types";
 
-import { isDescription, terms } from "./query";
-import { runSearch, type SearchContext } from "./run";
+import { answerQuery } from "./answer";
+import { isDescription } from "./query";
 import { EMPTY_STATE } from "./state";
 
 /** Quick search model (SPEC §21–§23): groups, one flat option list for ↑/↓, key intents. Task 17 wires the DOM. */
@@ -130,31 +131,24 @@ export async function quickModel(
   const q = query.trim();
   if (!q) return idle(entries, ctx, history, ki);
 
-  // Without letters runSearch returns the whole A–Z list: in the dialog that is no hit.
-  const result = terms(q).length
-    ? await runSearch(db, entries, { ...EMPTY_STATE, q }, ctx)
-    : undefined;
-  const hits = (result?.rows ?? []).flatMap((r) => (r.kind === "hit" ? [r.hit] : []));
+  const { hits, meinste, total, words } = await answerQuery(db, entries, q, ctx);
   const inWord = hits.filter((h) => h.tier < 3).slice(0, WORD_MAX);
-  const inMeaning = hits.filter((h) => h.tier === 3 || h.tier === 4).slice(0, MEANING_MAX);
-  const base = { ki, q, total: result?.total ?? 0 };
+  const inMeaning = hits.filter((h) => h.tier >= 3).slice(0, MEANING_MAX);
+  const base = { ki, q, total };
 
   if (!inWord.length && !inMeaning.length) {
-    // Sounds-like hits are the Soundex „Meinste“; runSearch fills suggestions only when nothing matched at all.
-    const known = result?.sentence.filter((w) => w.hits.length) ?? [];
-    const fuzzy = hits.filter((h) => h.tier === 5).map((h) => h.entry);
     return finish({
       ...base,
       groups: [
         {
           options: [
-            ...(known.length
+            ...(words.length
               ? [
                   {
                     action: "sentence" as const,
                     id: `${ID}-satz`,
                     kind: "action" as const,
-                    sub: `Aber Wörter daraus: ${known.map((w) => w.term).join(", ")}`,
+                    sub: `Aber Wörter daraus: ${words.join(", ")}`,
                     title: "Wort für Wort nachschlagen",
                   },
                 ]
@@ -170,7 +164,7 @@ export async function quickModel(
           ],
         },
       ],
-      meinste: (result?.suggestions.length ? result.suggestions : fuzzy).slice(0, 3),
+      meinste,
       mode: "none",
     });
   }

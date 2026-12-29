@@ -20,11 +20,17 @@ const FIELDS: Record<string, (entry: SearchIndexEntry) => string | string[] | un
   wordComponents: (e) => e.wordComponents,
 };
 
+/** A single letter matches a large part of the index: loosely only as the last word, which may still be being typed. */
+const matchesLoosely = (term: string, i: number, all: string[]): boolean =>
+  term.length > 1 || i === all.length - 1;
+
 /** Base options of `searchWords`. */
 const FULL_TEXT = {
   boost: { alternativeWords: 2.5, berlinerisch: 2.5 },
   fuzzy: 1,
-  prefix: true,
+  prefix: matchesLoosely,
+  // Each word once: a repeated one costs a full lookup again.
+  tokenize: (text: string) => [...new Set(tokenize(text))].filter(Boolean),
   // An exact match weighs 1. A typo match far less, or a similar-looking word outranks the start of the right one.
   weights: { fuzzy: 0.1, prefix: 0.6 },
 } satisfies SearchOptions;
@@ -60,7 +66,10 @@ export async function buildWordDb(entries: SearchIndexEntry[]): Promise<WordDb> 
  */
 export function searchWords(db: WordDb, query: string, { typos = true } = {}): WordHit[] {
   const wanted = new Set(tokenize(query).map(stem).filter(Boolean)).size;
-  const found = db.index.search(query, { ...FULL_TEXT, fuzzy: typos && FULL_TEXT.fuzzy });
+  const found = db.index.search(query, {
+    ...FULL_TEXT,
+    fuzzy: (...word) => typos && matchesLoosely(...word) && FULL_TEXT.fuzzy,
+  });
   const full = found.filter((hit) => hit.queryTerms.length === wanted);
   const hits =
     full.length >= ENOUGH_FULL_HITS

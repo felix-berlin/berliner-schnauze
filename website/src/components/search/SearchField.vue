@@ -46,7 +46,7 @@
 
 <script setup lang="ts">
 import { MAX_QUERY } from "@lib/search/url";
-import { useMediaQuery, useMounted } from "@vueuse/core";
+import { useMediaQuery } from "@vueuse/core";
 import { computed, defineAsyncComponent, useTemplateRef } from "vue";
 
 /** `aiList`: the KI result list is shown, ↑/↓ may point into it. */
@@ -68,13 +68,10 @@ const IconSparkles = defineAsyncComponent(() => import("virtual:icons/lucide/spa
 const input = useTemplateRef("input");
 const aiButton = useTemplateRef("aiButton");
 
-// SPEC §5 placeholders; the server renders the short one, the long one only after hydration (no mismatch).
-const mounted = useMounted();
-const wide = useMediaQuery("(min-width: 808px)");
+// SPEC §5 placeholders; ssrWidth 0: server and hydration render the short one, the real width applies after that.
+const wide = useMediaQuery("(min-width: 808px)", { ssrWidth: 0 });
 const placeholder = computed(() =>
-  mounted.value && wide.value
-    ? "Such ’n Wort, ’n Satz oder wat et bedeutet"
-    : "Wort, Satz oder Bedeutung",
+  wide.value ? "Such ’n Wort, ’n Satz oder wat et bedeutet" : "Wort, Satz oder Bedeutung",
 );
 
 const focus = () => input.value?.focus();

@@ -41,7 +41,7 @@ const STACKED = /(?<!\p{L})\p{Ll}+(e|er|es),\s+(?=\p{Ll}+\1\s+\p{Lu})/gu;
  * holds in a phrase ("aus (in der Wendung »…«)") says nothing about the word alone.
  */
 const singleMeanings = (meaning: string): string[] =>
-  /wendung/i.test(meaning)
+  /in der Wendung/i.test(meaning)
     ? []
     : meaning
         .replaceAll(/\([^)]*\)/g, " ")
@@ -108,13 +108,14 @@ export async function wordByWord(entries: SearchEntry[], q: string): Promise<Sen
 
   const found = words.slice(0, MAX_WORDS).map((term) => {
     const key = fold(term);
-    // One step at a time: "bett" is no "beten" as long as it is known itself.
     let hits = exact(key);
-    if (isArticle(key)) return { hits: [...new Set(hits)].slice(0, HITS_PER_WORD), term };
-    if (!hits.length) hits = exact(infinitive(key));
-    if (!hits.length) {
-      const root = stem(key);
-      hits = byLikeness(key, (wordStems.get(root) ?? []).concat(meaningStems.get(root) ?? []));
+    // One step at a time: "bett" is no "beten" as long as it is known itself. An article is only looked up as it stands.
+    if (!hits.length && !isArticle(key)) {
+      hits = exact(infinitive(key));
+      if (!hits.length) {
+        const root = stem(key);
+        hits = byLikeness(key, (wordStems.get(root) ?? []).concat(meaningStems.get(root) ?? []));
+      }
     }
     return { hits: [...new Set(hits)].slice(0, HITS_PER_WORD), term };
   });

@@ -78,9 +78,11 @@ export function rankHits(
     const tier = tierOf(entry, nq, qTerms, qSoundex);
     if (tier !== null) hits.push({ entry, tier });
   }
-  const scores = hits.length > 1 ? scoresOf() : new Map<string, number>();
-  const score = (h: RankedHit) => scores.get(h.entry.slug) ?? 0;
-  hits.sort((a, b) => a.tier - b.tier || score(b) - score(a));
+  if (hits.length > 1) {
+    const scores = scoresOf();
+    const score = (h: RankedHit) => scores.get(h.entry.slug) ?? 0;
+    hits.sort((a, b) => a.tier - b.tier || score(b) - score(a));
+  }
   const real = hits.filter((h) => h.tier < 5);
   return real.length < FUZZY_BELOW ? hits : real;
 }

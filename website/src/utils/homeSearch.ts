@@ -41,10 +41,7 @@ export function highlight(text: string, query: string): TextPart[] {
     .filter((part) => part.text);
 }
 
-/**
- * The first MAX_HITS hits (best first), split into "Berlinerisch" (lemma hits) and "Gefunden über
- * Hochdeutsch" (tiers 3 and 4: only a meaning matches; the one with the query, else the first), then the hits found only through an alternative word (shown as that word, grouped by its kind).
- */
+/** The first MAX_HITS hits, best first, by what matched: the lemma, a meaning (tiers 3 and 4) or an alternative word. */
 export function groupHits(hits: Hit[], query: string) {
   const q = query.trim();
   const lemma: HomeHit[] = [];

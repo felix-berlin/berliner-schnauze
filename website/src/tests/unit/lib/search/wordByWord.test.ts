@@ -122,6 +122,15 @@ describe("wordByWord", () => {
     ]);
   });
 
+  it("skips a meaning that only holds in a phrase, but not one marked as an idiom", async () => {
+    const list = [
+      make("Boom", ["Baum (Redewendung)"]),
+      make("umme", ["gratis (in der Wendung »für umme«)"]),
+    ];
+    const found = await wordByWord(list, "baum gratis");
+    expect(found.map(({ hits }) => hits.map((e) => e.slug))).toEqual([["boom"], []]);
+  });
+
   it("builds the lookup again after a failure", async () => {
     const broken = make("Kastn", ["Kasten"]);
     const { translations } = broken.wordProperties;

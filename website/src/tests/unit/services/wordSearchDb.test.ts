@@ -137,6 +137,17 @@ describe("searchWords", () => {
     expect(find("dicke Luft").toSorted()).toEqual(full.map((e) => e.slug));
   });
 
+  it("takes a repeated word once and a single letter as a word start only at the end", async () => {
+    const { find } = await entriesDb([
+      entry("quark", "Quark", ["Unsinn"]),
+      entry("zappel", "Zappel", ["Unruhe"]),
+    ]);
+    expect(find("quark quark")).toEqual(find("quark"));
+    expect(find("q")).toHaveLength(1);
+    expect(find("zappel q")).toHaveLength(2);
+    expect(find("q zappel")).toHaveLength(1);
+  });
+
   it("finds nothing for a query without letters or digits", async () => {
     const { find } = await entriesDb(INDEX);
     expect(find("-!")).toEqual([]);

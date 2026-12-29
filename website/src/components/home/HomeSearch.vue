@@ -115,10 +115,9 @@ import type { AlternativeHit, HomeHit } from "@utils/homeSearch.ts";
 import MarkedText from "@components/search/MarkedText.ts";
 import { useAiAvailability } from "@composables/useAiAvailability";
 import { useSearchTracking } from "@composables/useSearchTracking";
+import { answerQuery } from "@lib/search/answer";
 import { isDescription, terms } from "@lib/search/query";
 import { prepareRanking } from "@lib/search/rank";
-import { runSearch } from "@lib/search/run";
-import { EMPTY_STATE } from "@lib/search/state";
 import { MAX_QUERY } from "@lib/search/url";
 import { fetchSearchIndex } from "@services/searchIndex.ts";
 import { getWordDb } from "@services/wordSearchDb.ts";
@@ -134,7 +133,7 @@ import {
   suggestUrl,
 } from "@utils/homeSearch.ts";
 import { reportError } from "@utils/reportError.ts";
-import { useEventListener, useMediaQuery, useMounted, watchDebounced } from "@vueuse/core";
+import { useEventListener, useMediaQuery, watchDebounced } from "@vueuse/core";
 import { computed, defineAsyncComponent, ref, shallowRef, useId, useTemplateRef } from "vue";
 
 // TODO(startseite): the header search modal stays as is; whether this list replaces it on the start page is open (docs/design/startseite-v20/SPEC.md §8).
@@ -165,11 +164,10 @@ const inputId = useId();
 const listId = `${inputId}-list`;
 const optionId = (index: number) => `${listId}-${index}`;
 
-// The server renders the short one, the long one only after hydration (no mismatch), like the search page.
-const mounted = useMounted();
-const wide = useMediaQuery("(min-width: 808px)");
+// ssrWidth 0: server and hydration render the short one, the real width applies after that.
+const wide = useMediaQuery("(min-width: 808px)", { ssrWidth: 0 });
 const placeholder = computed(() =>
-  mounted.value && wide.value ? "Wat suchste? Wort, Satz oder Bedeutung" : "Wort oder Satz",
+  wide.value ? "Wat suchste? Wort, Satz oder Bedeutung" : "Wort oder Satz",
 );
 
 const query = ref("");
@@ -251,31 +249,20 @@ async function answer(raw: string) {
   }
   try {
     const { db, entries } = await loadIndex();
-    // Without letters the search page lists every word: here that is no hit.
-    const found = terms(q).length
-      ? await runSearch(db, entries, { ...EMPTY_STATE, q }, NO_CONTEXT)
-      : undefined;
+    const found = await answerQuery(db, entries, q, NO_CONTEXT);
     if (q !== query.value.trim()) return; // a newer input has taken over
-    const hits = (found?.rows ?? []).flatMap((row) => (row.kind === "hit" ? [row.hit] : []));
-    // Only sound-alikes: that is „Meintest du“, like in the header search.
-    const alike = hits.every(({ tier }) => tier === 5);
-    const similar = hits.length ? hits.map(({ entry }) => entry) : (found?.suggestions ?? []);
     result.value = {
-      count: alike ? 0 : hits.length,
-      marks: found?.q ?? "",
+      count: found.hits.length ? found.total : 0,
+      marks: found.marks,
       q,
-      similar: similar.slice(0, 3).map(({ slug, wordProperties }) => ({
+      similar: found.meinste.map(({ slug, wordProperties }) => ({
         lemma: wordProperties.berlinerisch,
         slug,
       })),
-      words: (found?.sentence ?? []).flatMap((w) => (w.hits.length ? [w.term] : [])),
-      // Sound-alikes would stand above a meaning hit; the search page lists them at the end.
-      ...groupHits(
-        hits.filter(({ tier }) => tier < 5),
-        found?.q ?? q,
-      ),
+      words: found.words,
+      ...groupHits(found.hits, found.marks),
     };
-    trackSearch(q, hits.length);
+    trackSearch(q, found.total);
     active.value = -1;
     open.value = document.activeElement === field.value;
   } catch (err) {
