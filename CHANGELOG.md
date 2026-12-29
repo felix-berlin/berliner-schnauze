@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [7.11.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.10.0...v7.11.0) (2026-12-29)
+
+### Bug Fixes
+
+* **search:** count a search once it is finished, not while typing ([88fd6b6](https://github.com/felix-berlin/berliner-schnauze/commit/88fd6b60db0df9206177047b2704e062eff51cfe))
+* **search:** count cleared and clicked searches right and tidy up after review ([881f0d7](https://github.com/felix-berlin/berliner-schnauze/commit/881f0d77b8777b8020183f51b044057a8922980c))
+* **search:** keep sound-alikes below real hits and tidy up after review ([be2ebe5](https://github.com/felix-berlin/berliner-schnauze/commit/be2ebe5889b6a639513cf2de53ab2370e2962f2b))
+* **search:** shorten the start page placeholder on phones ([b2055b2](https://github.com/felix-berlin/berliner-schnauze/commit/b2055b2288182ea8044aa0ef12bd02e3648ba5a7))
+* **word:** do not ask for a reload when only the loading placeholder fails ([3ada985](https://github.com/felix-berlin/berliner-schnauze/commit/3ada985776303c6ed720fa88a59d5acdd083e677))
+
+### Features
+
+* **search:** answer alike everywhere and lead sentences to their words ([ff77600](https://github.com/felix-berlin/berliner-schnauze/commit/ff77600aab207ce20af8b50199fc43384b5fcb3c))
+* **search:** look up the words of a sentence one by one ([a53c150](https://github.com/felix-berlin/berliner-schnauze/commit/a53c150596df9b1b30d708e4207cc4c5ca6b51e2))
+* **search:** say in the search fields that sentences work ([0f38a3a](https://github.com/felix-berlin/berliner-schnauze/commit/0f38a3aae668f6cbaac294a79287242bbb699009))
+
+### Performance Improvements
+
+* **search:** replace orama with minisearch ([c8c1f1c](https://github.com/felix-berlin/berliner-schnauze/commit/c8c1f1c308b3441b313fa771bae1b483db2d0c13))
+* trace on the server only and drop noisy sentry spans ([2f6ee52](https://github.com/felix-berlin/berliner-schnauze/commit/2f6ee52fbd47adbe7260d71fdb01f35b9dce4ea8))
+
 # [7.10.0](https://github.com/felix-berlin/berliner-schnauze/compare/v7.9.3...v7.10.0) (2026-12-28)
 
 ### Bug Fixes
