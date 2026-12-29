@@ -37,6 +37,7 @@ import { withIndexNow } from "./hooks/indexNow";
 import { withDrafts } from "./hooks/mcpDraftOnly";
 import { withSlugRedirects } from "./hooks/redirectOldSlug";
 import { retentionTask } from "./jobs/retention";
+import { mediaUploadEndpoint } from "./lib/mcpMedia";
 import { mcp } from "./mcp";
 import { migrations } from "./migrations";
 import { redirects } from "./redirects";
@@ -119,6 +120,7 @@ export default buildConfig({
         }),
       })
     : undefined,
+  endpoints: [mediaUploadEndpoint],
   plugins: [seo, redirects, mcp],
   // Runs queued jobs (scheduled publishing, the retention task) only where PAYLOAD_RUN_JOBS=true, the cms container: the site's
   // Local API process must not pick them up as well.

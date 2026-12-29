@@ -32,7 +32,9 @@
       "mcp__payload__publishGlobal",
       "mcp__payload__createRedirects",
       "mcp__payload__createRedirectsBulk",
-      "mcp__payload__mergeWords"
+      "mcp__payload__mergeWords",
+      "mcp__payload__createMediaUpload",
+      "mcp__payload__updateMediaTexts"
     ],
     "deny": [
       "Read(./.env)",

@@ -5,6 +5,7 @@ import { mcpPlugin } from "@payloadcms/plugin-mcp";
 import { version } from "../package.json";
 import { readChangelogTool, writeChangelogTool } from "./lib/mcpChangelog";
 import { mcpAuditLine } from "./lib/mcpGuards";
+import { createMediaUploadTool, updateMediaTextsTool } from "./lib/mcpMedia";
 import { mergeWordsTool } from "./lib/mcpMergeWords";
 import { addPostImagesTool } from "./lib/mcpPostImages";
 import { MCP_GLOBAL_LABELS, MCP_GLOBALS, mcpDocTools } from "./lib/mcpPublish";
@@ -44,9 +45,9 @@ const read = (what: string) => `${what}. Bei find immer \`select\` setzen.`;
 /**
  * MCP endpoint (`/api/mcp`) so Claude can read the site's content, inbox, BON games and media, and edit content as
  * drafts. Auth is a per-user API key made in the admin; the tools run with that user's access. No delete, no users/BON
- * players, media read only (uploads stay in the admin); personal fields are hidden by `notOverMcp` field access.
+ * players; media are added and their texts changed only by the tools in lib/mcpMedia.ts; personal fields are hidden by `notOverMcp` field access.
  * Plugin writes stay drafts (hooks/mcpDraftOnly), and so do addPostImages and replaceText; only the tools in lib/mcpPublish.ts,
- * lib/mcpRedirects.ts and lib/mcpMergeWords.ts and the plugin's createRedirects change what is live.
+ * lib/mcpRedirects.ts, lib/mcpMergeWords.ts and lib/mcpMedia.ts and the plugin's createRedirects change what is live.
  */
 export const mcp = mcpPlugin({
   // Kill switch without a schema change (the keys table stays): MCP_DISABLED=true on the cms container.
@@ -67,6 +68,8 @@ export const mcp = mcpPlugin({
       createRedirectsBulkTool,
       updateWordsBulkTool,
       mergeWordsTool,
+      createMediaUploadTool,
+      updateMediaTextsTool,
     ],
     serverOptions: { serverInfo: { name: "Berliner Schnauze CMS", version } },
     // Audit trail of what runs over the keys, in the cms container's log (metadata only, see mcpAuditLine).
@@ -149,12 +152,12 @@ export const mcp = mcpPlugin({
         "Fehlermeldungen zu Wörtern (Fehler melden). Über MCP lässt sich nur status ändern: open | closed (closed löscht die Mail)",
       ),
     },
-    // Read only: the MCP cannot upload files, so media are uploaded in the admin and placed with addPostImages.
+    // Read only here: uploads and text changes go through createMediaUpload and updateMediaTexts (lib/mcpMedia.ts).
     media: {
       enabled: { find: true },
       overrideResponse: shortAnswer,
       description: read(
-        'Medien (Bilder, Audio) mit id, filename, alt, caption, mimeType, width, height. Neueste zuerst: sort "-createdAt", z. B. select { filename: true, alt: true }',
+        'Medien (Bilder, Audio) mit id, filename, alt, caption, mimeType, width, height. Neueste zuerst: sort "-createdAt", z. B. select { filename: true, alt: true }. Hochladen mit createMediaUpload, Texte ändern mit updateMediaTexts',
       ),
     },
     // Who played is hidden (visitor, token, player, playerName in collections/BonGames.ts).

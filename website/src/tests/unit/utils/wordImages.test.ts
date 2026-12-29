@@ -16,7 +16,7 @@ const media = (overrides: Record<string, unknown> = {}) => ({
 describe("toWordImages", () => {
   it("takes the credit from the description html, unwrapping a single paragraph", () => {
     const [image] = toWordImages([media({ descriptionHtml: "<p>Foto A, CC BY 4.0</p>" })], "Wort");
-    expect(image?.credit).toBe("Foto A, CC BY 4.0");
+    expect(image?.credit).toBe("Foto: Foto A, CC BY 4.0");
   });
 
   it("keeps links of the description", () => {
@@ -28,7 +28,12 @@ describe("toWordImages", () => {
 
   it("falls back to the caption as escaped text, without a leading Credit:", () => {
     const [image] = toWordImages([media({ caption: "Credit: A <b>" })], "Wort");
-    expect(image?.credit).toBe("A &lt;b&gt;");
+    expect(image?.credit).toBe("Foto: A &lt;b&gt;");
+  });
+
+  it("does not call a drawing a photo", () => {
+    const caption = "Frei gezeichnet. Illustration: Berliner Schnauze";
+    expect(toWordImages([media({ caption })], "Wort")[0]?.credit).toBe(caption);
   });
 
   it("has no credit when neither description nor caption exist", () => {

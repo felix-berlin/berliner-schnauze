@@ -18,7 +18,7 @@ export interface WordImage {
   width: number;
 }
 
-/** Unwraps a single paragraph so the credit fits inline after "Foto: ". */
+/** Unwraps a single paragraph so the credit fits on one line. */
 const inline = (html: string): string =>
   html.startsWith("<p>") && html.endsWith("</p>") && !html.includes("<p", 1)
     ? html.slice(3, -4)
@@ -26,15 +26,17 @@ const inline = (html: string): string =>
 
 /**
  * The CMS has no credit field: like the old gallery, the media description carries the attribution and the caption is
- * the fallback (some captions read "Credit: Name"). Neither → no credit, the page then shows no "Foto:" line.
+ * the fallback (some captions read "Credit: Name"). Neither → no credit line.
+ * "Foto: " goes in front unless the text itself says "Illustration: ": a drawing is no photo.
  */
 const creditOf = ({
   caption,
   descriptionHtml,
 }: Pick<SiteMedia, "caption" | "descriptionHtml">): string | null => {
-  if (descriptionHtml) return inline(descriptionHtml);
   const text = caption?.replace(/^credit:\s*/i, "").trim();
-  return text ? escapeHtml(text) : null;
+  const credit = descriptionHtml ? inline(descriptionHtml) : text && escapeHtml(text);
+  if (!credit) return null;
+  return /\bIllustration: /.test(credit) ? credit : `Foto: ${credit}`;
 };
 
 export const toWordImages = (images: SiteMedia[], word: string): WordImage[] =>
