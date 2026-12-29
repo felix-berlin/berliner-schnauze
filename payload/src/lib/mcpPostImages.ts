@@ -4,6 +4,7 @@ import { APIError } from "payload";
 import { z } from "zod";
 
 import { nodeText } from "./lexicalHtml";
+import { assertImages } from "./mcpMedia";
 import { forEachDoc, NOT_FOUND, orNull } from "./mcpPublish";
 import { textResult } from "./mcpResult";
 
@@ -62,22 +63,7 @@ export const addPostImages = (req: PayloadRequest, args: z.infer<typeof schema>)
   forEachDoc(req, "addPostImages", [args.id], async (local, postId) => {
     // Stays under the MCP guards: no draft on top of a scheduled publish, which would go live unreviewed.
     local.payloadAPI = "MCP";
-    const mediaIds = [...new Set(mediaIdsOf(args))];
-    const { docs } = await local.payload.find({
-      collection: "media",
-      where: { id: { in: mediaIds } },
-      select: { mimeType: true },
-      depth: 0,
-      pagination: false,
-      overrideAccess: false,
-      req: local,
-    });
-    const mimeTypes = new Map(docs.map((m) => [m.id, m.mimeType]));
-    for (const mediaId of mediaIds) {
-      if (!mimeTypes.has(mediaId)) throw new APIError(`Medium ${mediaId} nicht gefunden`, 400);
-      if (!mimeTypes.get(mediaId)?.startsWith("image/"))
-        throw new APIError(`Medium ${mediaId} ist kein Bild`, 400);
-    }
+    await assertImages(local, mediaIdsOf(args));
     const post = await local.payload
       .findByID({
         collection: "posts",

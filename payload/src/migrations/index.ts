@@ -65,6 +65,7 @@ import * as migration_20261222_132942_mcp_bulk_tools from './20261222_132942_mcp
 import * as migration_20261222_141101_anki_v1 from './20261222_141101_anki_v1';
 import * as migration_20261224_031552_mcp_text_tools from './20261224_031552_mcp_text_tools';
 import * as migration_20261224_120000_drop_donation_highlights from './20261224_120000_drop_donation_highlights';
+import * as migration_20261229_222914_mcp_media_tools from './20261229_222914_mcp_media_tools';
 
 export const migrations = [
   {
@@ -400,6 +401,11 @@ export const migrations = [
   {
     up: migration_20261224_120000_drop_donation_highlights.up,
     down: migration_20261224_120000_drop_donation_highlights.down,
-    name: '20261224_120000_drop_donation_highlights'
+    name: '20261224_120000_drop_donation_highlights',
+  },
+  {
+    up: migration_20261229_222914_mcp_media_tools.up,
+    down: migration_20261229_222914_mcp_media_tools.down,
+    name: '20261229_222914_mcp_media_tools'
   },
 ];

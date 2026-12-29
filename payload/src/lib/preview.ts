@@ -15,8 +15,15 @@ export interface PreviewTarget {
 /** How long a preview link (and its cookie) stays valid. */
 export const PREVIEW_TTL_SECONDS = 3600;
 
-const sign = (secret: string, data: string) =>
+export const sign = (secret: string, data: string) =>
   createHmac("sha256", secret).update(data).digest("base64url");
+
+/** Whether `signature` is the one `sign` gives, compared in constant time. */
+export const signatureMatches = (secret: string, data: string, signature: string) => {
+  const expected = Buffer.from(sign(secret, data));
+  const given = Buffer.from(signature);
+  return given.length === expected.length && timingSafeEqual(given, expected);
+};
 
 /** `<collection>.<id>.<expires>.<signature>`: the admin's preview link carries it, the site verifies it. */
 export const previewToken = (
@@ -43,9 +50,7 @@ export const readPreviewToken = (
     !signature
   )
     return null;
-  const expected = Buffer.from(sign(secret, `${collection}.${id}.${expires}`));
-  const given = Buffer.from(signature);
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  if (!signatureMatches(secret, `${collection}.${id}.${expires}`, signature)) return null;
   if (Number(expires) * 1000 <= now) return null;
   return { collection: collection as PreviewCollection, expires: Number(expires), id: Number(id) };
 };

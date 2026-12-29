@@ -1302,13 +1302,21 @@ export interface PayloadMcpApiKey {
      */
     createRedirectsBulk?: boolean | null;
     /**
-     * Ändert bis zu 50 Wörter auf einmal, nur als Entwurf (live erst mit publishDocs oder mergeWords nach Freigabe). updates = [{ id, set?, append? }]. set ersetzt Felder (Listen komplett, geänderte Fakten verlieren ihre Formatierung). append hängt Zeilen an die Liste des neuesten Entwurfs an: zum Ergänzen immer append nehmen. set.slug ändert die Adresse (klein, a-z, 0-9, Bindestrich; vergebene werden abgelehnt), beim Veröffentlichen leitet die alte per 301 weiter. Verglichen wird nur der Haupttext bzw. das verknüpfte Wort: eine vorhandene Zeile wird übersprungen (skipped im Ergebnis), auch wenn Quellen, Erklärung oder Beziehung abweichen; solche Zeilen ändert nur set. translations sind einfache Texte, facts[].text ist Klartext (Leerzeile = neuer Absatz), themen und wordTypes sind ids. Ein Ergebnis pro Wort.
+     * Ändert bis zu 50 Wörter auf einmal, nur als Entwurf (live erst mit publishDocs oder mergeWords nach Freigabe). updates = [{ id, set?, append? }]. set ersetzt Felder (Listen komplett, geänderte Fakten verlieren ihre Formatierung). append hängt Zeilen an die Liste des neuesten Entwurfs an: zum Ergänzen immer append nehmen. set.slug ändert die Adresse (klein, a-z, 0-9, Bindestrich; vergebene werden abgelehnt), beim Veröffentlichen leitet die alte per 301 weiter. Verglichen wird nur der Haupttext bzw. das verknüpfte Wort: eine vorhandene Zeile wird übersprungen (skipped im Ergebnis), auch wenn Quellen, Erklärung oder Beziehung abweichen; solche Zeilen ändert nur set. translations sind einfache Texte, facts[].text ist Klartext (Leerzeile = neuer Absatz), themen und wordTypes sind ids, images sind Medien-ids (nur Bilder; die Wortseite zeigt das erste groß). Ein Ergebnis pro Wort.
      */
     updateWordsBulk?: boolean | null;
     /**
      * Legt Dubletten live zu einem Wort zusammen, bis zu 50 Gruppen: merges = [{ target, duplicates: [ids] }]. Vorher den zusammengeführten Inhalt als Entwurf ins Hauptwort schreiben (updateWordsBulk): Texte werden hier nicht kombiniert, Namensnennungen der Dubletten gehen auf gleiche Texte im Hauptwort über (lostCredits nennt die ohne gleichen Text: dem Owner melden). Jede Wort-id darf im ganzen Aufruf nur einmal vorkommen, sonst wird der ganze Aufruf abgelehnt. Eine Gruppe wird abgelehnt, wenn ein veröffentlichtes Wort, das auf eine Dublette verweist, oder die Startseite, wenn sie eine zeigt, unveröffentlichte Änderungen hat. Je Gruppe, alles oder nichts: veröffentlicht den neuesten Entwurf des Hauptworts, hängt Jeschichten, Bewertungen, Meldungen, Tagesstatistik und Verweise (verwandte Wörter, Verkleinerungsform, Startseite, Vorschläge zum Wort) um, leitet die alten Adressen weiter (auch vorhandene Weiterleitungen) und legt die Dubletten in den Papierkorb. Dubletten im Papierkorb sind erlaubt (holt ihre Daten nach). restoreDocs bringt nur das Wort zurück, nicht die umgehängten Daten. Nur nach ausdrücklicher Freigabe genau dieser Gruppen durch den Owner.
      */
     mergeWords?: boolean | null;
+    /**
+     * Bilder hochladen, bis zu 50 auf einmal. files = [{ filename, alt, caption? }]: filename klein, a-z, 0-9, Bindestrich, Endung .png, .jpg oder .webp; alt beschreibt das Bild. Antwort: url und pro Datei ein ticket (15 Minuten gültig, einmal nutzbar). Danach jede Datei selbst hochladen: curl -T <datei> -H "X-Upload-Ticket: <ticket>" "<url>" (höchstens 10 MB), die Antwort nennt die Medien-id. Ein vergebener Dateiname wird abgelehnt, nichts wird überschrieben. Das Bild ist danach unter seiner Adresse öffentlich abrufbar, aber nirgends eingebunden: an Wörter mit updateWordsBulk (append.images), in Artikel mit addPostImages. caption ist auf der Wortseite der Bildnachweis: bei Zeichnungen muss „Illustration: <Name>“ darin stehen (genau so geschrieben), sonst setzt die Seite „Foto: “ davor; ohne caption steht kein Nachweis da.
+     */
+    createMediaUpload?: boolean | null;
+    /**
+     * Texte von bis zu 50 Medien ändern, SOFORT LIVE (Medien haben keinen Entwurf): vorher die Liste zeigen und freigeben lassen. updates = [{ id, alt?, caption?, description? }]; nicht genannte Felder bleiben, null leert caption bzw. description. description ist Klartext (Leerzeile = neuer Absatz, vorhandene Links und Formatierung gehen verloren) und ist auf der Wortseite der Bildnachweis, ohne description ist es caption; bei Zeichnungen muss darin „Illustration: “ stehen, sonst setzt die Seite „Foto: “ davor. caption steht auch unter Bildern in Magazin und Changelog. Datei und Dateiname lassen sich nicht ändern. Ein Ergebnis pro Medium.
+     */
+    updateMediaTexts?: boolean | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -2163,6 +2171,8 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         createRedirectsBulk?: T;
         updateWordsBulk?: T;
         mergeWords?: T;
+        createMediaUpload?: T;
+        updateMediaTexts?: T;
       };
   updatedAt?: T;
   createdAt?: T;

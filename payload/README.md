@@ -6,15 +6,15 @@ Payload 3 (Admin + REST, Postgres; GraphQL ist abgeschaltet). Die Astro-Seite in
 
 **1. Env-Variablen anlegen.** `pnpm cms:dev` holt sie aus Infisical (`infisical run`, Umgebung `dev`, wie `pnpm dev`; einmal `npx infisical login`), auch in Worktrees ohne `payload/.env`. Für `cms:test`, `cms:migrate` und die Payload-CLI reicht eine git-ignorierte `payload/.env` (Next und die Payload-CLI laden sie aus `payload/`, die Root-`.env` sieht `payload/` nicht; Infisical-Werte haben Vorrang). Compose liest dagegen die Root-`.env`. Vorlage: `.env.example`:
 
-| Variable                                            | Bedeutung                                  | Lokal                                                                         |
-| --------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------- |
-| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Compose-Postgres                           | z. B. `berliner`, selbst gewähltes Passwort, `berliner_schnauze`              |
-| `DATABASE_URL`                                      | Verbindung der App                         | `postgres://<user>:<pw>@127.0.0.1:5432/<db>`                                  |
-| `DATABASE_URL_TEST`                                 | nur Tests, **Name muss auf `_test` enden** | `postgres://<user>:<pw>@127.0.0.1:5432/bs_test`                               |
-| `PAYLOAD_SECRET`                                    | Signatur für Sessions/Keys                 | langer Zufallsstring                                                          |
-| `PAYLOAD_SERVER_URL`                                | Basis-URL des Admins                       | lokal `http://localhost:3001`, Produktion `https://cms.berliner-schnauze.wtf` |
-| `MEDIA_DIR`                                         | Ablage der Uploads                         | leer lassen (= `payload/media`)                                               |
-| `MCP_DISABLED`                                      | `true` schaltet den Endpoint `/api/mcp` ab | Standard `false`; auf `true` setzen, solange kein MCP-Client gebraucht wird   |
+| Variable                                            | Bedeutung                                                          | Lokal                                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Compose-Postgres                                                   | z. B. `berliner`, selbst gewähltes Passwort, `berliner_schnauze`              |
+| `DATABASE_URL`                                      | Verbindung der App                                                 | `postgres://<user>:<pw>@127.0.0.1:5432/<db>`                                  |
+| `DATABASE_URL_TEST`                                 | nur Tests, **Name muss auf `_test` enden**                         | `postgres://<user>:<pw>@127.0.0.1:5432/bs_test`                               |
+| `PAYLOAD_SECRET`                                    | Signatur für Sessions/Keys                                         | langer Zufallsstring                                                          |
+| `PAYLOAD_SERVER_URL`                                | Basis-URL des Admins                                               | lokal `http://localhost:3001`, Produktion `https://cms.berliner-schnauze.wtf` |
+| `MEDIA_DIR`                                         | Ablage der Uploads                                                 | leer lassen (= `payload/media`)                                               |
+| `MCP_DISABLED`                                      | `true` schaltet `/api/mcp` und den Bild-Upload `/api/mcp-media` ab | Standard `false`; auf `true` setzen, solange kein MCP-Client gebraucht wird   |
 
 `compose.yaml` bricht ab, wenn `POSTGRES_PASSWORD` fehlt, auch wenn du nur Postgres startest.
 

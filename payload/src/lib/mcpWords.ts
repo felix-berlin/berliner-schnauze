@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { CREDITED_ARRAYS } from "../hooks/mcpDraftOnly";
 import { nodeText } from "./lexicalHtml";
+import { assertImages } from "./mcpMedia";
 import { batchResult, forEachItem, NOT_FOUND, orNull, type DocResult } from "./mcpPublish";
 import { findSlugHolder } from "./slugHolder";
 import { textToLexical } from "./suggestionEntry";
@@ -41,6 +42,7 @@ const lists = {
   ),
   themen: z.array(id),
   wordTypes: z.array(id),
+  images: z.array(id).max(10),
 };
 const append = z.strictObject(lists).partial();
 const set = z
@@ -175,6 +177,8 @@ export const updateWordsBulk = (req: PayloadRequest, updates: Update[]) =>
         })
         .catch(orNull);
       if (!latest) throw new APIError(NOT_FOUND, 400);
+      const images = [...(update.set?.images ?? []), ...(update.append?.images ?? [])];
+      if (images.length > 0) await assertImages(local, images);
       if (update.set?.slug) await assertSlugFree(local, update.set.slug, update.id);
       const data: Row = { ...update.set };
       if (update.set?.grammar) data.grammar = { ...latest.grammar, ...update.set.grammar };
@@ -213,7 +217,7 @@ export const updateWordsBulk = (req: PayloadRequest, updates: Update[]) =>
 export const updateWordsBulkTool = {
   name: "updateWordsBulk",
   description:
-    "Ändert bis zu 50 Wörter auf einmal, nur als Entwurf (live erst mit publishDocs oder mergeWords nach Freigabe). updates = [{ id, set?, append? }]. set ersetzt Felder (Listen komplett, geänderte Fakten verlieren ihre Formatierung). append hängt Zeilen an die Liste des neuesten Entwurfs an: zum Ergänzen immer append nehmen. set.slug ändert die Adresse (klein, a-z, 0-9, Bindestrich; vergebene werden abgelehnt), beim Veröffentlichen leitet die alte per 301 weiter. Verglichen wird nur der Haupttext bzw. das verknüpfte Wort: eine vorhandene Zeile wird übersprungen (skipped im Ergebnis), auch wenn Quellen, Erklärung oder Beziehung abweichen; solche Zeilen ändert nur set. translations sind einfache Texte, facts[].text ist Klartext (Leerzeile = neuer Absatz), themen und wordTypes sind ids. Ein Ergebnis pro Wort.",
+    "Ändert bis zu 50 Wörter auf einmal, nur als Entwurf (live erst mit publishDocs oder mergeWords nach Freigabe). updates = [{ id, set?, append? }]. set ersetzt Felder (Listen komplett, geänderte Fakten verlieren ihre Formatierung). append hängt Zeilen an die Liste des neuesten Entwurfs an: zum Ergänzen immer append nehmen. set.slug ändert die Adresse (klein, a-z, 0-9, Bindestrich; vergebene werden abgelehnt), beim Veröffentlichen leitet die alte per 301 weiter. Verglichen wird nur der Haupttext bzw. das verknüpfte Wort: eine vorhandene Zeile wird übersprungen (skipped im Ergebnis), auch wenn Quellen, Erklärung oder Beziehung abweichen; solche Zeilen ändert nur set. translations sind einfache Texte, facts[].text ist Klartext (Leerzeile = neuer Absatz), themen und wordTypes sind ids, images sind Medien-ids (nur Bilder; die Wortseite zeigt das erste groß). Ein Ergebnis pro Wort.",
   parameters: params,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) => {
     const { updates } = z.object(params).parse(args);

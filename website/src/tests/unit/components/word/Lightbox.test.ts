@@ -7,7 +7,7 @@ vi.mock("@utils/analytics", () => ({ trackEvent }));
 
 const images = [1, 2, 3].map((i) => ({
   alt: `Bild ${i}`,
-  credit: i === 2 ? "Foto <a href='#'>X</a>" : null,
+  credit: i === 2 ? "Foto: <a href='#'>X</a>" : null,
   src: `/${i}.jpg`,
 }));
 
@@ -36,6 +36,7 @@ describe("Lightbox", () => {
     expect(shown(wrapper)).toBe("/2.jpg");
     expect(wrapper.text()).toContain("2 / 3");
     expect(wrapper.find(".c-lightbox .caption").html()).toContain("<a href");
+    expect(wrapper.find(".c-lightbox .caption").text()).toBe("Foto: X");
   });
 
   it("tracks opening and slide switches", async () => {
