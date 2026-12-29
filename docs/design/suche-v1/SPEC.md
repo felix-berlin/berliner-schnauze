@@ -344,11 +344,11 @@ Block: `--card2`, Rand 1px `--line`, Radius 4, Padding `20px 24px` (mobil 16), �
 
 ### 10.1 Sätze: „Wort für Wort“
 
-Ab zwei Wörtern, wenn kein Eintrag die ganze Eingabe enthält (höchstens ähnlich klingende), wird jedes Wort einzeln nachgeschlagen, in beide Richtungen (`lib/search/wordByWord.ts`, Karte `SentenceWords.vue`). Mit aktivem Filter erscheint der Block nicht.
+Ab zwei Wörtern, wenn kein Eintrag die ganze Eingabe enthält (höchstens ähnlich klingende), wird jedes Wort einzeln nachgeschlagen, in beide Richtungen (`lib/search/wordByWord.ts`, Karte `SentenceWords.vue`). Filter wirken nicht auf den Block; er entfällt nur, wenn ein Filter ähnlich klingende Treffer verdeckt.
 
 - h2 **Wort für Wort** · `Den janzen Satz kenn ick nich, aber diese Wörter daraus:` · je Wort eine Zeile mit Links (Berliner Wort und bis zu 2 Bedeutungen) · am Ende `Nich jefunden: …`.
-- Reihenfolge: Berliner Wort oder andere Schreibweise, dann Bedeutung aus genau diesem Wort, sonst beides über den Wortstamm. Höchstens 3 Einträge je Wort, das dem Hochdeutschen ähnlichste zuerst. Bedeutungen „(in der Wendung »…«)“ zählen nicht.
-- Die Karte ersetzt „Nüscht jefunden“; die bleibt darunter nur stehen, wenn es ein „Meinste“ gibt. Matomo zählt den Satz weiter als Suche ohne Treffer.
+- Reihenfolge: Berliner Wort oder andere Schreibweise, dann Bedeutung aus genau diesem Wort, sonst dasselbe für die Grundform („kauft“ → „kaufen“), sonst beides über den Wortstamm. Bei Bedeutung und Wortstamm steht das Berliner Wort vorn, das dem getippten am ähnlichsten ist. Höchstens 3 Einträge je Wort, höchstens die ersten 20 verschiedenen Wörter. Bedeutungen „(in der Wendung »…«)“ zählen nicht.
+- Die Karte ersetzt „Nüscht jefunden“; die bleibt darunter nur stehen, wenn es ein „Meinste“ gibt. Matomo zählt den Satz weiter als Suche ohne Treffer (ähnlich klingende Treffer zählen mit).
 
 ---
 

@@ -1,3 +1,4 @@
+import { distance } from "@lib/search/distance";
 import { setMatomoSearch } from "@utils/analytics";
 
 type Typed = { at: number; q: string; seen: boolean; sent: boolean; total: number };
@@ -9,9 +10,12 @@ export const SEARCH_SEEN = 1000;
 /** Single letters are never a search, only its beginning. */
 const MIN_LETTERS = 2;
 
-/** Growing, shortening and correcting a query belong to one search; a new beginning starts the next one. */
-const sameSearch = (a: string, b: string): boolean =>
-  a.slice(0, MIN_LETTERS).toLowerCase() === b.slice(0, MIN_LETTERS).toLowerCase();
+/** Growing, shortening and correcting a query belong to one search; a different one starts the next. */
+const sameSearch = (before: string, after: string): boolean => {
+  const [a, b] = [before.toLowerCase(), after.toLowerCase()];
+  if (a.slice(0, MIN_LETTERS) !== b.slice(0, MIN_LETTERS)) return false;
+  return a.startsWith(b) || b.startsWith(a) || distance(a, b) < Math.max(a.length, b.length) / 2;
+};
 
 /**
  * Matomo site search without half-typed queries: everything typed in one go counts once, as it stood in the end.
@@ -19,7 +23,7 @@ const sameSearch = (a: string, b: string): boolean =>
  */
 export function createSearchTracker(category: string) {
   let current: Typed | undefined;
-  /** What stood before the visitor began to delete: the search, if they go on until the field is empty. */
+  /** What stood before the visitor began to delete: it counts if they empty the field or start another search. */
   let full: Typed | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
 

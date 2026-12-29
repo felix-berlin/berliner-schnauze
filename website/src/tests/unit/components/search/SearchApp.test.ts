@@ -53,7 +53,7 @@ const mountApp = (props: Partial<Props> = {}) =>
 
 const field = (w: ReturnType<typeof mountApp>) => w.get('input[role="combobox"]');
 const ready = () => {
-  mocks.getWordDb.mockResolvedValue({ db: {}, size: 1 });
+  mocks.getWordDb.mockResolvedValue({});
   mocks.fetchSearchIndex.mockResolvedValue([entry("Quarkwolke")]); // an empty index counts as a cold one for the KI
 };
 const metaLine = (w: ReturnType<typeof mountApp>) =>
@@ -77,7 +77,7 @@ enableAutoUnmount(afterEach);
 describe("SearchApp", () => {
   it("keeps ssr rows until index ready", async () => {
     vi.useFakeTimers();
-    const db = deferred<{ db: object; size: number }>();
+    const db = deferred<object>();
     const index = deferred<unknown[]>();
     mocks.getWordDb.mockReturnValue(db.promise);
     mocks.fetchSearchIndex.mockReturnValue(index.promise);
@@ -89,7 +89,7 @@ describe("SearchApp", () => {
     expect(w.text()).toContain("Aalwurm");
     expect(w.text()).not.toContain("Keene Treffer");
 
-    db.resolve({ db: {}, size: 1 });
+    db.resolve({});
     index.resolve([]);
     await vi.advanceTimersByTimeAsync(0);
     await flushPromises();
@@ -99,7 +99,7 @@ describe("SearchApp", () => {
 
   it("filters on the words alone; only a query waits for the full-text index", async () => {
     vi.useFakeTimers();
-    const db = deferred<{ db: object; size: number }>();
+    const db = deferred<object>();
     mocks.getWordDb.mockReturnValue(db.promise);
     mocks.fetchSearchIndex.mockResolvedValue([entry("Quarkwolke")]);
     mocks.runSearch
@@ -120,7 +120,7 @@ describe("SearchApp", () => {
     expect(w.text()).toContain("Filtertreffer"); // the old rows stay
     expect(mocks.runSearch.mock.calls.every(([, , s]) => !s.q)).toBe(true);
 
-    db.resolve({ db: {}, size: 1 });
+    db.resolve({});
     await vi.advanceTimersByTimeAsync(0);
     await flushPromises();
     expect(w.text()).toContain("Suchtreffer");
@@ -548,7 +548,7 @@ describe("SearchApp", () => {
 
     it("index failed: the meaning search shows its error, not zu wenig", async () => {
       available();
-      mocks.getWordDb.mockResolvedValue({ db: {}, size: 1 });
+      mocks.getWordDb.mockResolvedValue({});
       mocks.fetchSearchIndex.mockRejectedValue(new Error("offline"));
       const w = mountApp({ state: state({ q: "wat Weichet zum Kaffee" }) });
       await waitForBlock(w);

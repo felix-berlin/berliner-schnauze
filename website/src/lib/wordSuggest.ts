@@ -8,7 +8,7 @@ export const suggestWords = async (
   exclude: string,
   limit = 6,
 ): Promise<WordSuggestion[]> => {
-  const { db } = await getWordDb();
+  const db = await getWordDb();
   return searchWords(db, term)
     .map(({ entry: { slug, wordProperties } }) => ({
       label: wordProperties.berlinerisch,

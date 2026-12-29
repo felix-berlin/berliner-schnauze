@@ -11,12 +11,13 @@ afterEach(() => {
 });
 
 describe("useSearchTracking", () => {
-  it("counts an open search when the page is left, hidden or the island unmounts", () => {
+  it("counts an open search when the page is left, hidden or swapped, or the island unmounts", () => {
     vi.useFakeTimers();
     const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
     const leave = [
       () => window.dispatchEvent(new Event("pagehide")),
       () => document.dispatchEvent(new Event("visibilitychange")),
+      () => document.dispatchEvent(new Event("astro:before-swap")),
       (scope: EffectScope) => scope.stop(),
     ];
     for (const go of leave) {
@@ -28,6 +29,13 @@ describe("useSearchTracking", () => {
       scope.stop();
     }
     hidden.mockRestore();
+  });
+
+  it("does not count when the visitor comes back to the tab", () => {
+    vi.useFakeTimers();
+    useSearchTracking()("kiez", 3);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(setMatomoSearch).not.toHaveBeenCalled();
   });
 
   it("uses the category Word Search by default", () => {

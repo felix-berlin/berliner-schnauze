@@ -31,7 +31,7 @@ describe("createSearchTracker", () => {
   });
 
   it("counts a corrected typo as one search", () => {
-    typing(["quakr", "qua", "quark"]).flush();
+    typing(["Quakr", "qua", "quark"]).flush();
     expect(counted()).toEqual(["quark"]);
   });
 
@@ -57,6 +57,14 @@ describe("createSearchTracker", () => {
   it("counts both searches when a new one replaces the old", () => {
     typing(["stulle", "kiez"], SEARCH_SEEN).flush();
     expect(counted()).toEqual(["stulle", "kiez"]);
+  });
+
+  it("tells another search with the same beginning from a longer correction", () => {
+    typing(["schnabbel", "schrippe"], SEARCH_SEEN).flush();
+    expect(counted()).toEqual(["schnabbel", "schrippe"]);
+    vi.clearAllMocks();
+    typing(["schnabel", "schnabbeln"], SEARCH_SEEN).flush();
+    expect(counted()).toEqual(["schnabbeln"]);
   });
 
   it("counts a shortened query that the visitor stays on", () => {

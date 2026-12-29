@@ -7,12 +7,18 @@ import { tryOnScopeDispose, useEventListener } from "@vueuse/core";
 /** Matomo site search: call it after an answer is shown. What counts as one search: `utils/searchTracker.ts`. */
 export function useSearchTracking(category = "Word Search") {
   const { flush, track } = createSearchTracker(category);
-  // A hidden page may never come back on a phone; the client router only unmounts the island.
+  // A hidden page may never come back on a phone; the client router only swaps the page.
   useEventListener("pagehide", flush);
   useEventListener(
     () => (typeof document === "undefined" ? undefined : document),
     "visibilitychange",
     () => document.hidden && flush(),
+  );
+  // Before the swap, or the search counts after the view of the next page. The header's quick search never unmounts.
+  useEventListener(
+    () => (typeof document === "undefined" ? undefined : document),
+    "astro:before-swap",
+    flush,
   );
   tryOnScopeDispose(flush);
   return track;

@@ -2,7 +2,7 @@
 export const MIN_QUERY = 2;
 export const MAX_HITS = 6;
 
-/** The part of a search index entry the start page reads (an SearchIndexEntry entry fits). */
+/** The part of a search index entry the start page reads (a SearchIndexEntry fits). */
 type HitDoc = {
   alternatives?: { kind: AlternativeKind | null; word: string }[];
   slug: string;

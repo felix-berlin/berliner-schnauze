@@ -13,7 +13,12 @@ import { sortHits } from "./sort";
 import { effectiveSort } from "./state";
 import { type SentenceWord, wordByWord } from "./wordByWord";
 
-export type SearchContext = { trendRanks: Map<string, number>; wotd?: string };
+export type SearchContext = {
+  /** Look up an unknown sentence word by word (the word list; the quick search does not show it). */
+  sentences?: boolean;
+  trendRanks: Map<string, number>;
+  wotd?: string;
+};
 export type SearchResult = {
   rows: ListRow[];
   total: number;
@@ -27,7 +32,7 @@ export type SearchResult = {
     | null;
   /** „Meinste“: only when total === 0 and q is set. */
   suggestions: SearchEntry[];
-  /** A sentence that no entry contains, word by word; [] otherwise. */
+  /** A sentence that no entry contains, word by word; [] otherwise or when none of its words is known. */
   sentence: SentenceWord[];
 };
 
@@ -128,7 +133,7 @@ export async function runSearch(
     ),
     note: noteOf(hits, s.q.trim()),
     rows: sort === "beste" ? withDividers(hits) : hits.map((hit) => ({ hit, kind: "hit" })),
-    sentence: known ? [] : await wordByWord(entries, q),
+    sentence: ctx.sentences && !known ? await wordByWord(entries, q) : [],
     suggestions: hits.length ? [] : didYouMean(entries, q),
     total: hits.length,
     unfiltered: ranked.length,

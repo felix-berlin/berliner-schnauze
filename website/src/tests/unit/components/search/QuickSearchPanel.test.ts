@@ -98,7 +98,7 @@ beforeEach(() => {
   sessionStorage.clear(); // the KI answer cache
   resetQuickContext();
   stubFetch();
-  mocks.getWordDb.mockResolvedValue({ db: {}, size: 1 });
+  mocks.getWordDb.mockResolvedValue({});
   mocks.fetchSearchIndex.mockResolvedValue(ENTRIES);
   mocks.semanticCandidates.mockResolvedValue(ENTRIES);
 });

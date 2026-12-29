@@ -206,10 +206,11 @@ async function runSearch(raw: string) {
   failed.value = false;
   if (q.length < MIN_QUERY) {
     result.value = null;
+    trackSearch("", 0); // the field was cleared: that ends the search
     return;
   }
   try {
-    const { db } = await getWordDb();
+    const db = await getWordDb();
     const found = searchWords(db, q);
     const similar = found.length
       ? []

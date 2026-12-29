@@ -201,6 +201,7 @@ const update = (patch: Partial<SearchState>): void => {
   set(patch);
 };
 const ctx = {
+  sentences: true,
   trendRanks: new Map((props.trend ?? []).map((slug, i) => [slug, i + 1])),
   wotd: props.wotd,
 };

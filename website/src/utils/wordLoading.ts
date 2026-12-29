@@ -10,7 +10,8 @@ export const SKELETON_MAX_VISIBLE_MS = 10_000;
 
 // Vue and the placeholder markup load once the delay is over, not with every page or every fast navigation.
 // Safari sometimes fails to import them during a navigation. The word page comes anyway, so that must not reach the
-// "Da fehlt wat, lade neu" toast (services/pwa.ts): capture runs before its listener, Vite still rejects the import.
+// "Da fehlt wat" reload toast (services/pwa.ts): capture runs before its listener, Vite still rejects the import.
+// Another chunk that fails in the same moment stays quiet too.
 const load = async () => {
   const keepQuiet = (event: Event): void => event.stopImmediatePropagation();
   window.addEventListener("vite:preloadError", keepQuiet, { capture: true });

@@ -11,6 +11,7 @@ const entry = (
   berlinerisch: string,
   translations: string[],
   alternativeWords: string[] = [],
+  wordComponents: string[] = [],
 ): SearchIndexEntry => ({
   alternatives: [],
   berlinerischWordTypes: [],
@@ -18,7 +19,7 @@ const entry = (
   modifiedTs: 0,
   slug,
   themen: [],
-  wordComponents: [],
+  wordComponents,
   wordGroup: berlinerisch[0]!.toUpperCase(),
   wordProperties: {
     alternativeWords,
@@ -49,20 +50,20 @@ const load = async () => {
 beforeEach(() => fetchSearchIndex.mockReset());
 
 describe("getWordDb", () => {
-  it("fetches once for concurrent callers and reports the indexed size", async () => {
+  it("fetches once for concurrent callers and keeps every entry", async () => {
     fetchSearchIndex.mockResolvedValue(INDEX);
     const { getWordDb } = await load();
     const [a, b] = await Promise.all([getWordDb(), getWordDb()]);
     expect(fetchSearchIndex).toHaveBeenCalledTimes(1);
-    expect(a.db).toBe(b.db);
-    expect(a.size).toBe(INDEX.length);
+    expect(a).toBe(b);
+    expect(a.entries.length).toBe(INDEX.length);
   });
 
   it("clears the failed attempt so the next call retries", async () => {
     fetchSearchIndex.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(INDEX);
     const { getWordDb } = await load();
     await expect(getWordDb()).rejects.toThrow("offline");
-    expect((await getWordDb()).size).toBe(INDEX.length);
+    expect((await getWordDb()).entries.length).toBe(INDEX.length);
     expect(fetchSearchIndex).toHaveBeenCalledTimes(2);
   });
 });
@@ -81,7 +82,7 @@ describe("searchWords", () => {
   it("finds a word by its headword and by its meaning, with the whole entry", async () => {
     fetchSearchIndex.mockResolvedValue(INDEX);
     const { getWordDb, searchWords } = await load();
-    const { db } = await getWordDb();
+    const db = await getWordDb();
     expect(searchWords(db, "Krömelkiste")[0]?.entry).toBe(INDEX[0]);
     expect(searchWords(db, "Brotkasten")[0]?.entry).toBe(INDEX[0]);
   });
@@ -97,6 +98,17 @@ describe("searchWords", () => {
     const { find } = await entriesDb([entry("tanzen", "Schwofen", ["Tänze im Café"])]);
     const queries = ["tanz", "TÄNZEN", "cafe", "Café", "Ta\u0308nze"];
     expect(queries.filter((q) => find(q)[0] !== "tanzen")).toEqual([]);
+  });
+
+  it("ranks a headword above the same word as a meaning", async () => {
+    const list = [entry("meaning", "Zuppel", ["Wumpe"]), entry("word", "Olle Wumpe", ["Kasten"])];
+    for (const entries of [list, list.toReversed()])
+      expect((await entriesDb(entries)).find("Wumpe")).toEqual(["word", "meaning"]);
+  });
+
+  it("finds a compound by its second part", async () => {
+    const { find } = await entriesDb([entry("qz", "Quarkzuppel", ["Kasten"], [], ["zuppel"])]);
+    expect(find("zuppel")).toEqual(["qz"]);
   });
 
   it("ranks the start of a word above a typo match", async () => {

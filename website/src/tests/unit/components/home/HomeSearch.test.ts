@@ -324,4 +324,16 @@ describe("HomeSearch tracking", () => {
     expect(navigate).toHaveBeenCalled();
     expect(trackEvent).toHaveBeenCalledWith("Search", "Result clicked", expect.any(String), 1);
   });
+
+  it("counts a search that was read before the field was cleared, not one gone at once", async () => {
+    const w = await mountSearch();
+    await type(w, "schnuppel");
+    await vi.advanceTimersByTimeAsync(1000);
+    await type(w, "");
+    expect(setMatomoSearch).toHaveBeenCalledExactlyOnceWith("schnuppel", "Home Search", 1);
+    await type(w, "zappel");
+    await type(w, "");
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(setMatomoSearch).toHaveBeenCalledOnce();
+  });
 });

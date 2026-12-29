@@ -186,4 +186,14 @@ describe("semanticCandidates", () => {
     expect(filtered.map((e) => e.slug)).toEqual(["zappelbude"]);
     expect(await semanticCandidates(db, entries, st({ q: "zappel" }), 1)).toHaveLength(1);
   });
+
+  it("weighs earlier words more and forgives a typo only in the first", async () => {
+    const list = [make("Olle Zuppel", ["Kasten"]), make("Glump", ["Truhe"])];
+    const find = async (q: string) =>
+      (await semanticCandidates(await buildWordDb(list), list, st({ q }))).map((e) => e.slug);
+    // Alone "Glump" would score higher: its headword is nothing but the word.
+    expect(await find("Zuppel Glump")).toEqual(["olle zuppel", "glump"]);
+    expect(await find("Kosten")).toEqual(["olle zuppel"]);
+    expect(await find("Truhe Kosten")).toEqual(["glump"]);
+  });
 });

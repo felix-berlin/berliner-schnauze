@@ -11,7 +11,7 @@ export type WordHit = { entry: SearchIndexEntry; score: number };
 
 type IndexedDoc = { entry: SearchIndexEntry; id: number };
 
-/** The user-facing text fields, the only ones that are searched. */
+/** The only fields that are searched: the user-facing texts and the derived compound parts. */
 const FIELDS: Record<string, (entry: SearchIndexEntry) => string | string[] | undefined> = {
   // Optional at runtime: the service worker may still serve an index cached before this field existed.
   alternativeWords: (e) => e.wordProperties.alternativeWords,
@@ -20,7 +20,7 @@ const FIELDS: Record<string, (entry: SearchIndexEntry) => string | string[] | un
   wordComponents: (e) => e.wordComponents,
 };
 
-/** Shared by the word list and the start page search, so both rank the same hits. */
+/** Base options of `searchWords` and `similarWords`. */
 const FULL_TEXT = {
   boost: { alternativeWords: 2.5, berlinerisch: 2.5 },
   fuzzy: 1,
@@ -79,16 +79,16 @@ export const similarWords = (db: WordDb, query: string, limit: number): SearchIn
     .slice(0, limit)
     .map(({ id }) => db.entries[id as number]!);
 
-let pending: null | Promise<{ db: WordDb; size: number }> = null;
+let pending: null | Promise<WordDb> = null;
 
 /**
  * Single-flight guard: build the index exactly once per page, even when several callers start before the first one
  * settles. Lazy: nothing runs until the first call. On failure the memoized promise is cleared so the next call
- * retries. `size` is the number of indexed words.
+ * retries.
  */
-export function getWordDb(): Promise<{ db: WordDb; size: number }> {
+export function getWordDb(): Promise<WordDb> {
   pending ??= fetchSearchIndex()
-    .then(async (words) => ({ db: await buildWordDb(words), size: words.length }))
+    .then(buildWordDb)
     .catch((err: unknown) => {
       pending = null; // allow retry after failure
       throw err;

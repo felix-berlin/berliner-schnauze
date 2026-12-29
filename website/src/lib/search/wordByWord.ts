@@ -11,16 +11,14 @@ export type SentenceWord = { hits: SearchEntry[]; term: string };
 
 /** Synonyms abound ("Geld" has dozens): only the closest ones per word. */
 const HITS_PER_WORD = 3;
-/** Words looked up at most, for a pasted paragraph. */
+/** Of a pasted paragraph only the first words are looked up; the rest is dropped, not listed as unknown. */
 const MAX_WORDS = 20;
 
-/** Kinds of match, best first: Berlin word, Hochdeutsch meaning, then both again by their stem ("kleene" → "kleen"). */
-type Lookup = [
-  words: Map<string, SearchEntry[]>,
-  meanings: Map<string, SearchEntry[]>,
-  wordStems: Map<string, SearchEntry[]>,
-  meaningStems: Map<string, SearchEntry[]>,
-];
+/** Berlin words and Hochdeutsch meanings, each also by its stem ("kleene" → "kleen"). */
+type Lookup = Record<
+  "meanings" | "meaningStems" | "words" | "wordStems",
+  Map<string, SearchEntry[]>
+>;
 
 const add = (map: Map<string, SearchEntry[]>, key: string, entry: SearchEntry) => {
   const list = map.get(key);
@@ -49,8 +47,12 @@ const singleMeanings = (meaning: string): string[] =>
 const lookups = new WeakMap<SearchEntry[], Promise<Lookup>>();
 
 async function buildLookup(entries: SearchEntry[]): Promise<Lookup> {
-  const lookup: Lookup = [new Map(), new Map(), new Map(), new Map()];
-  const [words, meanings, wordStems, meaningStems] = lookup;
+  const lookup: Lookup = {
+    meaningStems: new Map(),
+    meanings: new Map(),
+    wordStems: new Map(),
+    words: new Map(),
+  };
   await inSlices(entries, (batch) => {
     for (const entry of batch) {
       const { berlinerisch, translations } = entry.wordProperties;
@@ -61,12 +63,12 @@ async function buildLookup(entries: SearchEntry[]): Promise<Lookup> {
       for (const word of [berlinerisch, ...alternativeWords]) {
         const parts = terms(fold(normalize(word)));
         if (parts.length !== 1) continue;
-        add(words, parts[0]!, entry);
-        add(wordStems, stem(parts[0]!), entry);
+        add(lookup.words, parts[0]!, entry);
+        add(lookup.wordStems, stem(parts[0]!), entry);
       }
       for (const word of translations.flatMap(singleMeanings)) {
-        add(meanings, word, entry);
-        add(meaningStems, stem(word), entry);
+        add(lookup.meanings, word, entry);
+        add(lookup.meaningStems, stem(word), entry);
       }
     }
   });
@@ -92,16 +94,20 @@ export async function wordByWord(entries: SearchEntry[], q: string): Promise<Sen
   if (words.length < 2) return [];
   let lookup = lookups.get(entries);
   if (!lookup) lookups.set(entries, (lookup = buildLookup(entries)));
-  const [exactWords, exactMeanings, wordStems, meaningStems] = await lookup;
+  const { meanings, meaningStems, words: berlin, wordStems } = await lookup;
+  // Berlin words first, then meanings.
+  const exact = (form: string) =>
+    (berlin.get(form) ?? []).concat(byLikeness(form, meanings.get(form) ?? []));
 
   const found = words.slice(0, MAX_WORDS).map((term) => {
     const key = fold(term);
-    const exact = [key, infinitive(key)].flatMap((form) =>
-      (exactWords.get(form) ?? []).concat(byLikeness(form, exactMeanings.get(form) ?? [])),
-    );
-    const hits = exact.length
-      ? exact
-      : byLikeness(key, (wordStems.get(stem(key)) ?? []).concat(meaningStems.get(stem(key)) ?? []));
+    // One step at a time: "bett" is no "beten" as long as it is known itself.
+    let hits = exact(key);
+    if (!hits.length) hits = exact(infinitive(key));
+    if (!hits.length) {
+      const root = stem(key);
+      hits = byLikeness(key, (wordStems.get(root) ?? []).concat(meaningStems.get(root) ?? []));
+    }
     return { hits: [...new Set(hits)].slice(0, HITS_PER_WORD), term };
   });
   return found.some(({ hits }) => hits.length) ? found : [];
