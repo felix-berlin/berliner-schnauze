@@ -142,7 +142,7 @@ describe("quickModel: nothing found", () => {
   });
 
   it("offers an unknown sentence word by word first, without sound-alikes", async () => {
-    const m = await model("ein Zappler Gebäck", { ki: true });
+    const m = await model("ein Zappler xx Gebäck", { ki: true });
     expect(m.mode).toBe("none");
     expect(m.meinste).toEqual([]);
     expect(m.options).toMatchObject([
@@ -155,7 +155,7 @@ describe("quickModel: nothing found", () => {
       { action: "suggest" },
     ]);
     expect(keyIntent(m, m.active, { key: "Enter" })).toEqual({
-      href: "/wort?q=ein+Zappler+Geb%C3%A4ck",
+      href: "/wort?q=ein+Zappler+xx+Geb%C3%A4ck",
       type: "search-page",
     });
   });

@@ -133,6 +133,19 @@ describe("runSearch", () => {
     expect(az.rows.some((x) => x.kind === "letter")).toBe(false);
   });
 
+  it("orders hits of one tier by their full-text score", async () => {
+    const list = [make("Olle Zuppel Kiste Dings", ["x"]), make("Olle Zuppel", ["x"])];
+    const r = await runSearch(await buildWordDb(list), list, st({ q: "zuppel" }), ctx);
+    expect(
+      r.rows.flatMap((x) => (x.kind === "hit" ? [x.hit.entry.wordProperties.berlinerisch] : [])),
+    ).toEqual(["Olle Zuppel", "Olle Zuppel Kiste Dings"]);
+  });
+
+  it("tells hits hidden by filters from no hits", async () => {
+    const r = await runSearch(db, entries, st({ q: "zappel", themes: ["zzz"] }), ctx);
+    expect(r).toMatchObject({ total: 0, unfiltered: 3 });
+  });
+
   it("applies filters to candidates", async () => {
     const r = await runSearch(db, entries, st({ q: "zappel", themes: ["b"] }), ctx);
     expect(r.rows.map((x) => x.kind === "hit" && x.hit.entry.slug)).toEqual(["zappelbude"]);

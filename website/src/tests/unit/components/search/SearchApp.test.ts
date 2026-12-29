@@ -276,6 +276,14 @@ describe("SearchApp", () => {
     ]);
   });
 
+  it("marks what the hits answer, not the articles typed with it", () => {
+    const w = mountApp({
+      result: result(["Aal"], { q: "aal" }),
+      state: state({ q: "ein aal" }),
+    });
+    expect(w.get("mark").text()).toBe("Aal");
+  });
+
   it("a sentence shows its words instead of the empty state, which stays for a similar entry", () => {
     const sentence = [{ hits: [entry("Aalwurm")], term: "aal" }];
     const empty = { sentence, total: 0, unfiltered: 0 };

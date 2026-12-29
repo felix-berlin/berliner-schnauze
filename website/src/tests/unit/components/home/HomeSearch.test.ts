@@ -321,6 +321,43 @@ describe("HomeSearch", () => {
     expect(w.get(".all").text()).toMatch(/^1 Treffer für „ein dummer Mensch“/);
   });
 
+  it("shows the meaning that matched, not the first one", async () => {
+    const twoMeanings = [entry("trottelbert", "Trottelbert", ["Tollpatsch", "dummer Kerl"])];
+    fetchSearchIndex.mockImplementation(() => Promise.resolve(twoMeanings));
+    const w = await mountSearch();
+    await type(w, "ein dummer Kerl");
+    expect(options(w)[0]!.text()).toContain("dummer Kerl");
+    fetchSearchIndex.mockImplementation(() => Promise.resolve(INDEX));
+  });
+
+  it("lists nothing for a query without letters", async () => {
+    const w = await mountSearch();
+    await type(w, "1860");
+    expect(options(w)).toHaveLength(0);
+    expect(w.text()).toContain("Nüscht jefunden");
+  });
+
+  it("drops the answer to an older query that arrives late", async () => {
+    const run = await import("@lib/search/run");
+    const real = run.runSearch;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const spy = vi.spyOn(run, "runSearch").mockImplementationOnce(async (...args) => {
+      await gate;
+      return real(...args);
+    });
+    const w = await mountSearch();
+    await type(w, "schnuppel");
+    await type(w, "zappel");
+    expect(w.get(".all").text()).toContain("„zappel“");
+    release();
+    await flushPromises();
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(options(w)[0]!.attributes("href")).toBe("/wort/zappel0");
+    expect(w.get(".all").text()).toContain("„zappel“");
+    spy.mockRestore();
+  });
+
   it("leads an unknown sentence to its words", async () => {
     const w = await mountSearch();
     await type(w, "Brotkasten xx Saugglocke");

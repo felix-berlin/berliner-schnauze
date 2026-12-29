@@ -94,6 +94,20 @@ describe("wordByWord", () => {
     expect(await find("das xx")).toEqual([]);
   });
 
+  it("lists Berlin words before meanings, stems headwords, but never an article", async () => {
+    const list = [
+      make("Bude", ["Bolle"]),
+      make("Bolle", ["Zwiebel"]),
+      make("kleen", ["winzig"]),
+      make("ein", ["hinein"]),
+    ];
+    const find = async (q: string) =>
+      (await wordByWord(list, q)).map(({ hits, term }) => [term].concat(hits.map((e) => e.slug)));
+    expect(await find("xx bolle")).toEqual([["xx"], ["bolle", "bolle", "bude"]]);
+    expect(await find("xx kleene")).toEqual([["xx"], ["kleene", "kleen"]]);
+    expect(await find("eine bolle")).toEqual([["bolle", "bolle", "bude"]]);
+  });
+
   it("takes no meaning from the first of two adjectives, but from a list", async () => {
     const list = [
       make("Larmstange", ["große, zänkische Frau"]),
@@ -168,8 +182,23 @@ describe("runSearch with a sentence", async () => {
       sentence: [],
       words: ["dusselbert"],
     });
+    expect((await find("een dummer Mensch")).q).toBe("dummer mensch");
     // An article that belongs to the entry still counts.
     expect(await find("der Mensch")).toEqual({ q: "der Mensch", sentence: [], words: ["wat"] });
+  });
+
+  it("ignores entries that only sound like the sentence, with or without its article", async () => {
+    const alike = (word: string, q: string) =>
+      entry(word, { form: { length: 6, soundex: soundex(q), syllables: 2 } });
+    const list = [...entries, alike("Quirlo", "feucht schnabbeln"), alike("Quarlo", "kasten xx")];
+    const ask = async (q: string) =>
+      runSearch(await buildWordDb(list), list, { ...EMPTY_STATE, q }, { trendRanks: new Map() });
+    const plain = await ask("feucht schnabbeln");
+    expect(plain.sentence).toHaveLength(2);
+    expect(plain.suggestions).toEqual([]);
+    const article = await ask("der Kasten xx");
+    expect(article.sentence.map(({ term }) => term)).toEqual(["kasten", "xx"]);
+    expect(article.total).toBe(0);
   });
 
   it("suggests for a misspelled word behind an article as for the word alone", async () => {

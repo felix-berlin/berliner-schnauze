@@ -35,6 +35,16 @@ describe("createSearchTracker", () => {
     expect(counted()).toEqual(["quark"]);
   });
 
+  it("counts the longer query when it was extended after a pause and then cleared", () => {
+    typing(["kiez", "kiezkneipe", ""], SEARCH_SEEN).flush();
+    expect(counted()).toEqual(["kiezkneipe"]);
+  });
+
+  it("counts another case as the same search", () => {
+    typing(["Quark", "quark"], SEARCH_SEEN).flush();
+    expect(counted()).toHaveLength(1);
+  });
+
   it("counts the full query when it is deleted letter by letter, not its rest", () => {
     const tracker = createSearchTracker("Word Search");
     tracker.track("quark", 2);
