@@ -1,5 +1,6 @@
 import { VERSION_HINT } from "bs-shared/cmsFields";
-import { createLocalReq } from "payload";
+import { rm, writeFile } from "node:fs/promises";
+import { createLocalReq, FileUploadError } from "payload";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { Changelogs } from "../src/collections/Changelogs";
@@ -766,6 +767,8 @@ describe("mcp read access", () => {
         "createRedirectsBulk",
         "updateWordsBulk",
         "mergeWords",
+        "createMediaUpload",
+        "updateMediaTexts",
       ])
         expect(flags["payload-mcp-tool"]?.[tool] ?? null).toBe(false);
     } finally {
@@ -1631,6 +1634,14 @@ describe("mcp addPostImages", () => {
 });
 
 describe("mcp media tools", () => {
+  const JPEG = Buffer.from(
+    "/9j/2wBDACgcHiMeGSgjISMtKygwPGRBPDc3PHtYXUlkkYCZlo+AjIqgtObDoKrarYqMyP/L2u71////m8H////6/+b9//j/2wBDASstLTw1PHZBQXb4pYyl+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAL/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAwT/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCQALH/2Q==",
+    "base64",
+  );
+  const WEBP = Buffer.from(
+    "UklGRjIAAABXRUJQVlA4ICYAAABwAQCdASoBAAEABUB8JaACdAFAAAD+lxeHbmyMNfkl6k/KwRAAAA==",
+    "base64",
+  );
   const payloadP = getTestPayload();
   const cleanup = async () => {
     const payload = await payloadP;
@@ -1640,28 +1651,28 @@ describe("mcp media tools", () => {
   beforeAll(cleanup);
   afterAll(cleanup);
 
-  const links = async (...files: object[]) =>
+  const tickets = async (...files: object[]) =>
     JSON.parse(text(await toolCall("createMediaUpload", { files }))).results as {
       ok: boolean;
-      url: string;
+      ticket: string;
       error?: string;
     }[];
-  /** PUTs the bytes to a link's endpoint, as `curl -T` would. */
-  const put = async (url: string, body: Buffer) => {
+  /** PUTs the bytes to the endpoint, as `curl -T` would. */
+  const put = async (ticket: string, body: Buffer) => {
     const payload = await payloadP;
     const endpoint = payload.config.endpoints.find(
       (e) => e.path === "/mcp-media" && e.method === "put",
     )!;
     const req = await createLocalReq({}, payload);
     Object.assign(req, {
-      searchParams: new URL(url).searchParams,
+      headers: new Headers({ "X-Upload-Ticket": ticket }),
       body: new Response(new Uint8Array(body)).body,
     });
     const response = (await endpoint.handler(req)) as Response;
     return { status: response.status, ...((await response.json()) as { id: number }) };
   };
   const upload = async (filename: string, extra: object = {}) =>
-    put((await links({ filename, alt: "Ein Testbild", ...extra }))[0]!.url, PNG);
+    put((await tickets({ filename, alt: "Ein Testbild", ...extra }))[0]!.ticket, PNG);
   const media = async (id: number) => (await payloadP).findByID({ collection: "media", id });
   const setTexts = async (update: object) =>
     JSON.parse(text(await toolCall("updateMediaTexts", { updates: [update] }))).results[0] as {
@@ -1669,14 +1680,13 @@ describe("mcp media tools", () => {
       error?: string;
     };
 
-  it("uploads a file with its texts through the signed link, once", async () => {
-    const [link] = await links({
-      filename: "mcp-up-a.png",
-      alt: "Ein Hecht",
-      caption: "Illustration: BS",
-    });
-    expect(link!.url).toContain("/api/mcp-media?token=");
-    const { id, status } = await put(link!.url, PNG);
+  it("uploads a file with its texts with the signed ticket, once", async () => {
+    const file = { filename: "mcp-up-a.png", alt: "Ein Hecht", caption: "Illustration: BS" };
+    const { url, results } = JSON.parse(
+      text(await toolCall("createMediaUpload", { files: [file] })),
+    );
+    expect(url).toMatch(/^http.*\/api\/mcp-media$/);
+    const { id, status } = await put(results[0].ticket, PNG);
     expect(status).toBe(201);
     expect(await media(id)).toMatchObject({
       alt: "Ein Hecht",
@@ -1684,24 +1694,23 @@ describe("mcp media tools", () => {
       filename: "mcp-up-a.png",
       mimeType: "image/png",
     });
-    expect((await put(link!.url, PNG)).status).toBe(409);
-    expect((await links({ filename: "mcp-up-a.png", alt: "Noch einer" }))[0]).toMatchObject({
+    expect((await put(results[0].ticket, PNG)).status).toBe(409);
+    expect((await tickets({ filename: "mcp-up-a.png", alt: "Noch einer" }))[0]).toMatchObject({
       ok: false,
       error: expect.stringContaining("schon ein Medium"),
     });
   });
 
-  it("refuses a forged, damaged or expired link", async () => {
+  it("refuses a forged, damaged or expired ticket", async () => {
     const payload = await payloadP;
     const { docs } = await payload.find({
       collection: "users",
       where: { email: { equals: EMAIL } },
     });
     const ticket = { alt: "x", exp: Date.now() + 60_000, filename: "mcp-up-b.png", user: 0 };
-    const at = (token: string) => `http://localhost/api/mcp-media?token=${token}`;
     const valid = { ...ticket, user: docs[0]!.id };
     const [body] = signTicket(payload.secret, valid).split(".");
-    for (const token of [
+    for (const bad of [
       "",
       "a.b",
       body!,
@@ -1709,22 +1718,63 @@ describe("mcp media tools", () => {
       signTicket(payload.secret, { ...valid, exp: Date.now() - 1 }),
       signTicket(payload.secret, ticket), // a user that does not exist (any more)
     ])
-      expect((await put(at(token), PNG)).status).toBe(401);
+      expect((await put(bad, PNG)).status).toBe(401);
   });
 
-  it("refuses a wrong type, a wrong extension, an oversized file and a broken image", async () => {
-    const [png, jpg] = await links(
+  it("refuses a wrong type, a wrong extension, an oversized file and a cut-off image", async () => {
+    const [png, jpg] = await tickets(
       { filename: "mcp-up-c.png", alt: "Ein Bild" },
       { filename: "mcp-up-c.jpg", alt: "Ein Bild" },
     );
-    expect((await put(png!.url, Buffer.from("<svg onload='x'/>"))).status).toBe(415);
-    expect((await put(png!.url, Buffer.alloc(0))).status).toBe(415);
-    expect((await put(jpg!.url, PNG)).status).toBe(415);
-    expect((await put(png!.url, Buffer.alloc(10 * 1024 * 1024 + 1))).status).toBe(413);
+    expect((await put(png!.ticket, Buffer.from("<svg onload='x'/>"))).status).toBe(415);
+    expect((await put(png!.ticket, Buffer.alloc(0))).status).toBe(415);
+    expect((await put(png!.ticket, PNG.subarray(0, 40))).status).toBe(415);
+    expect((await put(jpg!.ticket, JPEG.subarray(0, -2))).status).toBe(415);
+    expect((await put(jpg!.ticket, PNG)).status).toBe(415);
+    expect((await put(png!.ticket, Buffer.alloc(10 * 1024 * 1024 + 1))).status).toBe(413);
     const { totalDocs } = await (
       await payloadP
     ).count({ collection: "media", where: { filename: { like: "mcp-up-c" } } });
     expect(totalDocs).toBe(0);
+  });
+
+  it("takes JPEG and WebP", async () => {
+    const [jpg, webp] = await tickets(
+      { filename: "mcp-up-j.jpg", alt: "Ein Bild" },
+      { filename: "mcp-up-j.webp", alt: "Ein Bild" },
+    );
+    expect(await media((await put(jpg!.ticket, JPEG)).id)).toMatchObject({
+      mimeType: "image/jpeg",
+    });
+    expect(await media((await put(webp!.ticket, WEBP)).id)).toMatchObject({
+      mimeType: "image/webp",
+    });
+  });
+
+  it("stores only one of two parallel uploads with the same ticket", async () => {
+    const [file] = await tickets({ filename: "mcp-up-k.png", alt: "Ein Bild" });
+    const both = await Promise.all([put(file!.ticket, PNG), put(file!.ticket, PNG)]);
+    expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
+  });
+
+  it("refuses a name that is still on the disk instead of storing it as another one", async () => {
+    const payload = await payloadP;
+    const path = `${payload.collections.media.config.upload.staticDir}/mcp-up-l.png`;
+    await writeFile(path, PNG);
+    try {
+      expect((await upload("mcp-up-l.png")).status).toBe(409);
+      const where = { filename: { like: "mcp-up-l" } };
+      expect((await payload.count({ collection: "media", where })).totalDocs).toBe(0);
+    } finally {
+      await rm(path);
+    }
+  });
+
+  it("reports a disk failure as a server error, and the name stays free", async () => {
+    const payload = await payloadP;
+    vi.spyOn(payload, "create").mockRejectedValueOnce(new FileUploadError());
+    expect((await upload("mcp-up-m.png")).status).toBe(500);
+    expect((await upload("mcp-up-m.png")).status).toBe(201);
   });
 
   it("refuses names with a path, an unknown type or no alt text", async () => {
@@ -1739,10 +1789,10 @@ describe("mcp media tools", () => {
   });
 
   it("is off with the kill switch", async () => {
-    const [link] = await links({ filename: "mcp-up-e.png", alt: "Ein Bild" });
+    const [file] = await tickets({ filename: "mcp-up-e.png", alt: "Ein Bild" });
     vi.stubEnv("MCP_DISABLED", "true");
     try {
-      expect((await put(link!.url, PNG)).status).toBe(404);
+      expect((await put(file!.ticket, PNG)).status).toBe(404);
     } finally {
       vi.unstubAllEnvs();
     }
@@ -1769,10 +1819,11 @@ describe("mcp media tools", () => {
       data: { berlinerisch: WORD, slug: WORD, _status: "published" } as never,
     });
     const { id: image } = await upload("mcp-up-g.png");
-    const append = async (images: number[]) =>
-      JSON.parse(
-        text(await toolCall("updateWordsBulk", { updates: [{ id: word.id, append: { images } }] })),
-      ).results[0];
+    const { id: second } = await upload("mcp-up-n.png");
+    const update = async (change: object) =>
+      JSON.parse(text(await toolCall("updateWordsBulk", { updates: [{ id: word.id, ...change }] })))
+        .results[0];
+    const append = (images: number[]) => update({ append: { images } });
     const imagesOf = async (draft: boolean) =>
       (await payload.findByID({ collection: "words", id: word.id, depth: 0, draft })).images ?? [];
     expect(await append([image])).toMatchObject({ ok: true, status: "draft" });
@@ -1780,6 +1831,10 @@ describe("mcp media tools", () => {
     expect(await imagesOf(false)).toEqual([]);
     expect(await append([image])).toMatchObject({ ok: true, status: "unchanged", skipped: 1 });
     expect(await append([2_000_000_000])).toMatchObject({ ok: false });
+    await update({ set: { images: [second, image] } });
+    expect(await imagesOf(true)).toEqual([second, image]);
+    await update({ set: { images: [] } });
+    expect(await imagesOf(true)).toEqual([]);
     const audio = await payload.create({
       collection: "media",
       data: {},

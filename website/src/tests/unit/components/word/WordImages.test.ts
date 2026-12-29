@@ -40,9 +40,8 @@ describe("WordImages.astro", () => {
   });
 
   it("shows the credit of the first image as caption, and no caption without credit", async () => {
-    expect(await render({ images: [image(1, "Foto: A, CC BY"), image(2)] })).toContain(
-      "Foto: A, CC BY",
-    );
+    const html = await render({ images: [image(1, "Foto: A, CC BY"), image(2)] });
+    expect(html).toMatch(/<figcaption[^>]*>\s*Foto: A, CC BY\s*<\/figcaption>/);
     expect(await render({ images: [image(1), image(2, "B")] })).not.toContain("<figcaption");
   });
 

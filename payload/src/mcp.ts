@@ -157,7 +157,7 @@ export const mcp = mcpPlugin({
       enabled: { find: true },
       overrideResponse: shortAnswer,
       description: read(
-        'Medien (Bilder, Audio) mit id, filename, alt, caption, mimeType, width, height. Neueste zuerst: sort "-createdAt", z. B. select { filename: true, alt: true }. Hochladen mit createMediaUpload, Texte ändern mit updateMediaTexts',
+        'Medien (Bilder, Audio) mit id, filename, alt, caption, description (Bildnachweis der Wortseite, sonst caption), mimeType, width, height. Neueste zuerst: sort "-createdAt", z. B. select { filename: true, alt: true }. Hochladen mit createMediaUpload, Texte ändern mit updateMediaTexts',
       ),
     },
     // Who played is hidden (visitor, token, player, playerName in collections/BonGames.ts).
