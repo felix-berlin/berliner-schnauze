@@ -129,7 +129,7 @@ export default getViteConfig(
           default: "development",
         }),
         SENTRY_TRACES_SAMPLE_RATE: envField.number({
-          context: "client",
+          context: "server",
           access: "public",
           default: 0.1,
         }),

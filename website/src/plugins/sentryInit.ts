@@ -1,8 +1,10 @@
 import * as Sentry from "@sentry/astro";
-import { SENTRY_DSN, SENTRY_ENVIRONMENT, SENTRY_TRACES_SAMPLE_RATE } from "astro:env/client";
+import { SENTRY_DSN, SENTRY_ENVIRONMENT } from "astro:env/client";
 
 import { version } from "../../package.json";
 
+// Errors only: tracing is left out of the browser build (__SENTRY_TRACING__ in astro.config.mjs). It loads after the
+// page is interactive, so it missed most of what it should measure; the server traces (sentry.server.config.ts).
 Sentry.init({
   // v10's unset sendDefaultPii was restrictive; keep that baseline under v11's dataCollection
   dataCollection: {
@@ -19,16 +21,5 @@ Sentry.init({
 
   environment: SENTRY_ENVIRONMENT,
 
-  // Enable Tracing integration when moving to ssr, replay not realy needed for now
-  // integrations: [Sentry.browserTracingIntegration(), Sentry.replayIntegration()],
   release: version,
-
-  replaysOnErrorSampleRate: 1.0,
-
-  // Capture Replay for 10% of all sessions,
-  // plus for 100% of sessions with an error
-  replaysSessionSampleRate: 0.1,
-
-  tracePropagationTargets: ["localhost", /^https:\/\/berliner-schnauze\.wtf/],
-  tracesSampleRate: SENTRY_TRACES_SAMPLE_RATE,
 });

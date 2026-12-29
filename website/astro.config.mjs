@@ -382,7 +382,7 @@ export default defineConfig({
         access: "public",
       }),
       SENTRY_TRACES_SAMPLE_RATE: envField.number({
-        context: "client",
+        context: "server",
         access: "public",
       }),
       SHOW_TEST_DATA: envField.boolean({
@@ -706,6 +706,8 @@ export default defineConfig({
         ]),
   ],
   vite: {
+    // Tracing runs on the server only: this drops its code from the browser SDK (src/plugins/sentryInit.ts).
+    environments: { client: { define: { __SENTRY_TRACING__: "false" } } },
     resolve: {
       alias: {
         "@styles": fileURLToPath(new URL("./src/styles", import.meta.url)),
