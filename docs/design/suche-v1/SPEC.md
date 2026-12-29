@@ -344,11 +344,14 @@ Block: `--card2`, Rand 1px `--line`, Radius 4, Padding `20px 24px` (mobil 16), �
 
 ### 10.1 Sätze: „Wort für Wort“
 
-Ab zwei Wörtern, wenn kein Eintrag die ganze Eingabe enthält (höchstens ähnlich klingende), wird jedes Wort einzeln nachgeschlagen, in beide Richtungen (`lib/search/wordByWord.ts`, Karte `SentenceWords.vue`). Filter wirken nicht auf den Block; er entfällt nur, wenn ein Filter ähnlich klingende Treffer verdeckt.
+Findet die ganze Eingabe nichts (höchstens ähnlich klingende Einträge), sucht `runSearch` zuerst nochmal ohne Artikel: „ein dummer Mensch“ findet so „dummer Mensch“. Artikel fallen nie vorher weg, denn sie können zu einer Wendung gehören.
+
+Hilft auch das nicht, wird ab zwei Wörtern jedes Wort einzeln nachgeschlagen, in beide Richtungen (`lib/search/wordByWord.ts`, Karte `SentenceWords.vue`). Filter wirken nicht auf den Block. Ähnlich klingende Treffer entfallen dann, ein „Meinste“ gibt es nur bei höchstens zwei Tippfehlern.
 
 - h2 **Wort für Wort** · `Den janzen Satz kenn ick nich, aber diese Wörter daraus:` · je Wort eine Zeile mit Links (Berliner Wort und bis zu 2 Bedeutungen) · am Ende `Nich jefunden: …`.
-- Reihenfolge: Berliner Wort oder andere Schreibweise, dann Bedeutung aus genau diesem Wort, sonst dasselbe für die Grundform („kauft“ → „kaufen“), sonst beides über den Wortstamm. Bei Bedeutung und Wortstamm steht das Berliner Wort vorn, das dem getippten am ähnlichsten ist. Höchstens 3 Einträge je Wort, höchstens die ersten 20 verschiedenen Wörter. Bedeutungen „(in der Wendung »…«)“ zählen nicht.
-- Die Karte ersetzt „Nüscht jefunden“; die bleibt darunter nur stehen, wenn es ein „Meinste“ gibt. Matomo zählt den Satz weiter als Suche ohne Treffer (ähnlich klingende Treffer zählen mit).
+- Reihenfolge: Berliner Wort oder andere Schreibweise, dann Bedeutung aus genau diesem Wort, sonst dasselbe für die Grundform („kauft“ → „kaufen“), sonst beides über den Wortstamm. Bei Bedeutung und Wortstamm steht das Berliner Wort vorn, das dem getippten am ähnlichsten ist. Höchstens 3 Einträge je Wort, höchstens die ersten 20 verschiedenen Wörter. Bedeutungen „(in der Wendung »…«)“ und Beschreibungen mit Nebensatz („einer, der hinkt“) zählen nicht. Artikel werden nur genau nachgeschlagen („das“ → „det“) und stehen nie unter „Nich jefunden“.
+- Die Schnellsuche (§21.3) und die Startseite zeigen den Block nicht, sondern führen mit `Wort für Wort nachschlagen` hierher.
+- Die Karte ersetzt „Nüscht jefunden“; die bleibt darunter nur stehen, wenn es ein „Meinste“ gibt. Matomo zählt den Satz als Suche ohne Treffer.
 
 ---
 
@@ -580,6 +583,7 @@ Gruppen ohne Treffer entfallen. Die erste Zeile der ersten Gruppe ist vorausgew�
 - Kalle `stimmung="nuescht"` (84px), h2 `Nüscht jefunden für „{q}“` (Fira 600, 22px), darunter `Weder im Wort noch in den Bedeutungen.`
 - Label `Meinste` + bis zu 3 Pillen (Soundex).
 - Aktionen:
+  - `Wort für Wort nachschlagen`, Unterzeile `Aber Wörter daraus: {Wörter}`, zuerst und vorausgewählt (nur bei einem Satz mit bekannten Wörtern, §10.1); Ziel ist die Suchseite
   - `Nach Bedeutung suchen: „{q}“`, Unterzeile `Vielleicht passt een Wort, ooch ohne Stichwort. Chrome-KI, lokal in deinem Browser.` (nur mit Chrome-KI)
   - `Wort vorschlagen: „{q}“`, Unterzeile `Wenn’s dit Wort jibt, prüf ick’s und nehm’s uff.`
 - **Bedeutungssuche fertig ohne Treffer** (`kiNone`): statt der Überschrift steht `Nüscht Passendet jefunden` mit `Ooch nach Bedeutung passt keen Wort so richtig. Magste et anders beschreiben?`. Die Meinste-Pillen und „Wort vorschlagen“ bleiben.

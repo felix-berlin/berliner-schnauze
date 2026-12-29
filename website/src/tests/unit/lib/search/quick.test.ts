@@ -141,6 +141,25 @@ describe("quickModel: nothing found", () => {
     expect(titles(m)).toEqual(["Wort vorschlagen: „qxqxqx“"]);
   });
 
+  it("offers an unknown sentence word by word first, without sound-alikes", async () => {
+    const m = await model("ein Zappler Gebäck", { ki: true });
+    expect(m.mode).toBe("none");
+    expect(m.meinste).toEqual([]);
+    expect(m.options).toMatchObject([
+      {
+        action: "sentence",
+        sub: "Aber Wörter daraus: zappler, gebäck",
+        title: "Wort für Wort nachschlagen",
+      },
+      { action: "ki" },
+      { action: "suggest" },
+    ]);
+    expect(keyIntent(m, m.active, { key: "Enter" })).toEqual({
+      href: "/wort?q=ein+Zappler+Geb%C3%A4ck",
+      type: "search-page",
+    });
+  });
+
   it("punctuation only finds nothing and does not list every word", async () => {
     const m = await model("-");
     expect(m.mode).toBe("none");

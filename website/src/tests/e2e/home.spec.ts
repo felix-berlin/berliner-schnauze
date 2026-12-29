@@ -48,6 +48,14 @@ test.describe("Startseite v20 (/)", () => {
     await expect(searchField(page)).toBeFocused();
   });
 
+  test("Suche: ein unbekannter Satz führt zu „Wort für Wort“", async ({ page }) => {
+    await hydrateIslands(page);
+    await searchField(page).fill("ich mag bolle");
+    await page.getByRole("link", { name: "Wort für Wort nachschlagen" }).click();
+    await expect(page).toHaveURL(/\/wort\?q=ich/);
+    await expect(page.getByRole("region", { name: "Wort für Wort" })).toBeVisible();
+  });
+
   test("Suche ohne JS: GET auf /wort", async ({ page }) => {
     const form = page.getByRole("search");
     await expect(form).toHaveAttribute("method", /get/i);

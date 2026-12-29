@@ -20,7 +20,7 @@ const FIELDS: Record<string, (entry: SearchIndexEntry) => string | string[] | un
   wordComponents: (e) => e.wordComponents,
 };
 
-/** Base options of `searchWords` and `similarWords`. */
+/** Base options of `searchWords`. */
 const FULL_TEXT = {
   boost: { alternativeWords: 2.5, berlinerisch: 2.5 },
   fuzzy: 1,
@@ -31,9 +31,6 @@ const FULL_TEXT = {
 
 /** From this many hits with every search word on, hits with only some of them are left out. */
 const ENOUGH_FULL_HITS = 6;
-
-/** More typos than FULL_TEXT allows, for "Meintest du X oder Y?". */
-const SIMILAR_TYPOS = 3;
 
 const tokenize = (text: string): string[] => text.normalize("NFC").split(/[^\p{L}\p{N}]+/u);
 
@@ -71,13 +68,6 @@ export function searchWords(db: WordDb, query: string, { typos = true } = {}): W
       : [...full, ...found.filter((hit) => hit.queryTerms.length < wanted)];
   return hits.map(({ id, score }) => ({ entry: db.entries[id as number]!, score }));
 }
-
-/** Headwords spelled roughly like the query, for a search without hits. */
-export const similarWords = (db: WordDb, query: string, limit: number): SearchIndexEntry[] =>
-  db.index
-    .search(query, { ...FULL_TEXT, fields: ["berlinerisch"], fuzzy: SIMILAR_TYPOS })
-    .slice(0, limit)
-    .map(({ id }) => db.entries[id as number]!);
 
 let pending: null | Promise<WordDb> = null;
 

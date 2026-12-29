@@ -115,7 +115,7 @@
           <HitList
             ref="list"
             :rows="rows"
-            :q="shown.q"
+            :q="result.q"
             :active-index="activeIndex"
             :wotd="wotd"
             :trend-ranks="ctx.trendRanks"
@@ -201,7 +201,6 @@ const update = (patch: Partial<SearchState>): void => {
   set(patch);
 };
 const ctx = {
-  sentences: true,
   trendRanks: new Map((props.trend ?? []).map((slug, i) => [slug, i + 1])),
   wotd: props.wotd,
 };
@@ -212,7 +211,7 @@ const shown = shallowRef<SearchState>(props.state);
 const rows = computed(() => result.value.rows);
 const ssrCount = props.result.rows.length;
 const byFilters = computed(() => isFiltered(shown.value) && result.value.unfiltered > 0);
-const showSentence = computed(() => !byFilters.value && result.value.sentence.length > 0);
+const showSentence = computed(() => result.value.sentence.length > 0);
 // Below the words of a sentence the empty state is only worth its place with a similar entry to offer.
 const showEmpty = computed(
   () => !result.value.total && (!showSentence.value || result.value.suggestions.length > 0),

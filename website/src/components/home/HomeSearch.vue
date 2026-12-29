@@ -58,6 +58,9 @@
           </div>
         </template>
       </div>
+      <a v-if="ai && isDescription(result.q)" class="all" :href="searchUrl(result.q)"
+        ><IconSparkles aria-hidden="true" /> Nach Bedeutung suchen</a
+      >
       <a class="all" :href="searchUrl(result.q)"
         >Alle {{ result.count }} Treffer für „{{ result.q }}“ <IconArrowRight aria-hidden="true"
       /></a>
@@ -77,6 +80,7 @@
       <div v-if="showNoHit && result" class="popup" @mousedown.prevent>
         <p class="none">
           <b>Nüscht jefunden für „{{ result.q }}“</b>
+          <span v-if="result.words.length">Aber Wörter daraus: {{ result.words.join(", ") }}</span>
           <span v-if="result.similar.length"
             >Meintest du
             <template v-for="(word, i) in result.similar" :key="word.slug"
@@ -85,6 +89,12 @@
             >?</span
           >
         </p>
+        <a v-if="result.words.length" class="all" :href="searchUrl(result.q)"
+          >Wort für Wort nachschlagen <IconArrowRight aria-hidden="true"
+        /></a>
+        <a v-if="ai && isDescription(result.q)" class="all" :href="searchUrl(result.q)"
+          ><IconSparkles aria-hidden="true" /> Nach Bedeutung suchen</a
+        >
         <a class="add" :href="suggestUrl(result.q)">
           <IconPlus aria-hidden="true" />
           <span
@@ -101,15 +111,20 @@
 import type { AlternativeHit, HomeHit } from "@utils/homeSearch.ts";
 
 import MarkedText from "@components/search/MarkedText.ts";
+import { useAiAvailability } from "@composables/useAiAvailability";
 import { useSearchTracking } from "@composables/useSearchTracking";
-import { getWordDb, searchWords, similarWords } from "@services/wordSearchDb.ts";
+import { isDescription, terms } from "@lib/search/query";
+import { prepareRanking } from "@lib/search/rank";
+import { runSearch } from "@lib/search/run";
+import { EMPTY_STATE } from "@lib/search/state";
+import { fetchSearchIndex } from "@services/searchIndex.ts";
+import { getWordDb } from "@services/wordSearchDb.ts";
 import { trackEvent } from "@utils/analytics";
 import { isEditableTarget, routeToWord } from "@utils/helpers.ts";
 import {
   ALTERNATIVE_LABEL,
   groupHits,
   highlight,
-  MAX_HITS,
   MIN_QUERY,
   navigate,
   searchUrl,
@@ -124,15 +139,23 @@ import { computed, defineAsyncComponent, ref, shallowRef, useId, useTemplateRef 
 const IconSearch = defineAsyncComponent(() => import("virtual:icons/lucide/search"));
 const IconArrowRight = defineAsyncComponent(() => import("virtual:icons/lucide/arrow-right"));
 const IconPlus = defineAsyncComponent(() => import("virtual:icons/lucide/plus"));
+const IconSparkles = defineAsyncComponent(() => import("virtual:icons/lucide/sparkles"));
 
 type Result = {
   alternative: AlternativeHit[];
   count: number;
   lemma: HomeHit[];
+  /** What the hits answer: the query, maybe without its articles. */
+  marks: string;
   meaning: HomeHit[];
   q: string;
   similar: Pick<HomeHit, "lemma" | "slug">[];
+  /** The words of an unknown sentence that have an entry of their own. */
+  words: string[];
 };
+
+const { ai } = useAiAvailability();
+const NO_CONTEXT = { trendRanks: new Map<string, number>() }; // only the sorts of the search page read it
 
 const field = useTemplateRef("field");
 const inputId = useId();
@@ -195,13 +218,20 @@ const groups = computed(() => {
 
 // Lemma hits mark the lemma, meaning hits mark the meaning (SPEC §8).
 const lemmaParts = (key: string, text: string) =>
-  key === "lemma" ? highlight(text, result.value?.q ?? "") : [{ mark: false, text }];
+  key === "lemma" ? highlight(text, result.value?.marks ?? "") : [{ mark: false, text }];
 const meaningParts = (key: string, text: string) =>
   key === "meaning" || key.startsWith("alt-")
-    ? highlight(text, result.value?.q ?? "")
+    ? highlight(text, result.value?.marks ?? "")
     : [{ mark: false, text }];
 
-async function runSearch(raw: string) {
+/** The index the search page uses, with its ranking prepared in slices; both are built once per page. */
+async function loadIndex() {
+  const [db, entries] = await Promise.all([getWordDb(), fetchSearchIndex()]);
+  await prepareRanking(entries);
+  return { db, entries };
+}
+
+async function answer(raw: string) {
   const q = raw.trim();
   failed.value = false;
   if (q.length < MIN_QUERY) {
@@ -210,18 +240,28 @@ async function runSearch(raw: string) {
     return;
   }
   try {
-    const db = await getWordDb();
-    if (q !== query.value.trim()) return; // a newer input has taken over while the index loaded
-    const found = searchWords(db, q);
-    const similar = found.length
-      ? []
-      : similarWords(db, q, 2).map(({ slug, wordProperties }) => ({
-          lemma: wordProperties.berlinerisch,
-          slug,
-        }));
-    const docs = found.slice(0, MAX_HITS).map(({ entry }) => entry);
-    result.value = { count: found.length, q, similar, ...groupHits(docs, q) };
-    trackSearch(q, found.length);
+    const { db, entries } = await loadIndex();
+    // Without letters the search page lists every word: here that is no hit.
+    const found = terms(q).length
+      ? await runSearch(db, entries, { ...EMPTY_STATE, q }, NO_CONTEXT)
+      : undefined;
+    if (q !== query.value.trim()) return; // a newer input has taken over
+    const hits = (found?.rows ?? []).flatMap((row) => (row.kind === "hit" ? [row.hit] : []));
+    // Only sound-alikes: that is „Meintest du“, like in the header search.
+    const alike = hits.every(({ tier }) => tier === 5);
+    const similar = hits.length ? hits.map(({ entry }) => entry) : (found?.suggestions ?? []);
+    result.value = {
+      count: alike ? 0 : hits.length,
+      marks: found?.q ?? "",
+      q,
+      similar: similar.slice(0, 3).map(({ slug, wordProperties }) => ({
+        lemma: wordProperties.berlinerisch,
+        slug,
+      })),
+      words: (found?.sentence ?? []).flatMap((w) => (w.hits.length ? [w.term] : [])),
+      ...groupHits(alike ? [] : hits, found?.q ?? q),
+    };
+    trackSearch(q, hits.length);
     active.value = -1;
     open.value = document.activeElement === field.value;
   } catch (err) {
@@ -234,11 +274,11 @@ async function runSearch(raw: string) {
   }
 }
 
-watchDebounced(query, (q) => void runSearch(q), { debounce: 150 });
+watchDebounced(query, (q) => void answer(q), { debounce: 150 });
 
 function onFocus() {
   // Lazy: the index loads on first focus, never on mount. Errors surface on the next search.
-  getWordDb().catch((err: unknown) => console.error("[HomeSearch] index preload failed:", err));
+  loadIndex().catch((err: unknown) => console.error("[HomeSearch] index preload failed:", err));
   if (result.value) open.value = true;
 }
 

@@ -249,9 +249,10 @@ Gleiches Verhalten wie v5 §22.10, mit diesen Festlegungen:
   - Gruppe „Berlinerisch“: Treffer im Lemma, Treffer-Teil als `<mark>` (orange, fett)
   - Gruppe „Gefunden über Hochdeutsch“: Treffer in der Bedeutung, Lemma fett, Bedeutung mit `<mark>`
   - höchstens 6 Einträge, der aktive mit Fläche `--card2` und 3px-Orange-Kante links, `kbd Enter`
-  - letzte Zeile: „Alle {n} Treffer für „{q}“ →“
+  - ab 3 Wörtern mit Chrome-KI: „Nach Bedeutung suchen“ (zur Suchseite, dort steht das Angebot oben)
+  - letzte Zeile: „Alle {n} Treffer für „{q}“ →“; Treffer und Zahl kommen aus derselben Suche wie auf der Suchseite (`runSearch`)
   - Fußzeile `↑ ↓ auswählen · Enter öffnen · Esc schließen` (nur Desktop/Tablet)
-- **Kein Treffer** (`role="status"`): „Nüscht jefunden für „{q}““, „Meintest du X oder Y?“, dann gestrichelter Kasten „„{q}“ als Wort vorschlagen“ mit Unterzeile „Kennste dit? Dann trag et ein.“ (Link mit vorausgefülltem Begriff).
+- **Kein Treffer** (`role="status"`): „Nüscht jefunden für „{q}““, bei einem Satz „Aber Wörter daraus: …“, „Meintest du X oder Y?“ (auch für nur ähnlich klingende Wörter), dann bei einem Satz „Wort für Wort nachschlagen →“ und ab 3 Wörtern mit Chrome-KI „Nach Bedeutung suchen“, dann gestrichelter Kasten „„{q}“ als Wort vorschlagen“ mit Unterzeile „Kennste dit? Dann trag et ein.“ (Link mit vorausgefülltem Begriff).
 - Tastatur: `/` fokussiert die Suche, ↑↓ wählt, Enter öffnet die Wortseite (ohne Auswahl: Suchseite), Esc schließt.
 - `TODO(startseite):` klären, ob das bestehende Such-Modal auf der Startseite durch die Inline-Liste ersetzt wird (aus v5 offen).
 

@@ -7,19 +7,19 @@ import type { ListRow, RankedHit, SearchEntry } from "./types";
 import { distance } from "./distance";
 import { facets } from "./facets";
 import { matches } from "./filters";
-import { normalize, terms } from "./query";
+import { isArticle, normalize, terms } from "./query";
 import { rankHits, withDividers } from "./rank";
 import { sortHits } from "./sort";
 import { effectiveSort } from "./state";
 import { type SentenceWord, wordByWord } from "./wordByWord";
 
 export type SearchContext = {
-  /** Look up an unknown sentence word by word (the word list; the quick search does not show it). */
-  sentences?: boolean;
   trendRanks: Map<string, number>;
   wotd?: string;
 };
 export type SearchResult = {
+  /** What the hits answer, for the marks: the query, without its articles if only that found something. */
+  q: string;
   rows: ListRow[];
   total: number;
   /** Hits before the filters: 0 with total 0 means the query itself found nothing. */
@@ -38,10 +38,17 @@ export type SearchResult = {
 
 const SUGGESTIONS = 3;
 
-/** Same sound or within two edits, closest first. Ignores filters: the user typed something unknown. */
-export function didYouMean(entries: SearchEntry[], q: string): SearchEntry[] {
+/**
+ * Same sound (`sounds: false` turns that off) or within two edits, closest first. Ignores filters: the user typed
+ * something unknown.
+ */
+export function didYouMean(
+  entries: SearchEntry[],
+  q: string,
+  { sounds = true } = {},
+): SearchEntry[] {
   const nq = normalize(q);
-  const sx = soundex(nq);
+  const sx = sounds && soundex(nq);
   return entries
     .flatMap((entry) => {
       const word = normalize(entry.wordProperties.berlinerisch);
@@ -55,6 +62,8 @@ export function didYouMean(entries: SearchEntry[], q: string): SearchEntry[] {
     .slice(0, SUGGESTIONS)
     .map(({ entry }) => entry);
 }
+
+const isKnown = (hits: RankedHit[]): boolean => hits.some((h) => h.tier < 5);
 
 function noteOf(hits: RankedHit[], q: string): SearchResult["note"] {
   const word = hits.some((h) => h.tier < 3);
@@ -107,6 +116,7 @@ export async function runSearch(
     return {
       facets: facets(entries, s),
       note: null,
+      q: "",
       rows: sort === "az" ? withLetters(hits) : hits.map((hit) => ({ hit, kind: "hit" })),
       sentence: [],
       suggestions: [],
@@ -117,24 +127,39 @@ export async function runSearch(
 
   // The full-text index only supplies scores for tie-breaking; membership comes from the tiers.
   if (!db) throw new Error("runSearch: a query needs the word db");
-  const scores = new Map(searchWords(db, q).map((h) => [h.entry.slug, h.score]));
-  const ranked = rankHits(entries, q, scores);
+  const rank = (query: string) =>
+    rankHits(entries, query, new Map(searchWords(db, query).map((h) => [h.entry.slug, h.score])));
+  let asked = s.q.trim();
+  let ranked = rank(q);
+  let sentence: SentenceWord[] = [];
+  if (!isKnown(ranked)) {
+    // Only now without the articles: "der Mensch" may well be part of a saying.
+    const words = terms(q);
+    const bare = words.filter((term) => !isArticle(term));
+    const retry = bare.length && bare.length < words.length ? rank(bare.join(" ")) : [];
+    if (isKnown(retry)) {
+      ranked = retry;
+      asked = bare.join(" ");
+    } else {
+      sentence = await wordByWord(entries, q);
+      if (sentence.length) ranked = []; // sound-alikes say nothing about a sentence
+    }
+  }
   const hits = sortHits(
     ranked.filter((h) => matches(h.entry, s)),
     sort,
     ctx,
   );
-  // Sound-alikes say nothing about a sentence.
-  const known = ranked.some((h) => h.tier < 5);
   return {
     facets: facets(
       ranked.map((h) => h.entry),
       s,
     ),
-    note: noteOf(hits, s.q.trim()),
+    note: noteOf(hits, asked),
+    q: asked,
     rows: sort === "beste" ? withDividers(hits) : hits.map((hit) => ({ hit, kind: "hit" })),
-    sentence: ctx.sentences && !known ? await wordByWord(entries, q) : [],
-    suggestions: hits.length ? [] : didYouMean(entries, q),
+    sentence,
+    suggestions: hits.length ? [] : didYouMean(entries, q, { sounds: !sentence.length }),
     total: hits.length,
     unfiltered: ranked.length,
   };

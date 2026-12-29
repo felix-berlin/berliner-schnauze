@@ -1,7 +1,9 @@
+import type { SearchEntry } from "@lib/search/types";
+
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { SearchIndexEntry } from "@/pages/api/search/index.json";
+import { entry as baseEntry } from "../search/fixtures";
 
 // Invented entries, the real full-text search on top of the mocked index fetch.
 const entry = (
@@ -9,29 +11,16 @@ const entry = (
   berlinerisch: string,
   translations: string[],
   alternatives: { kind: "family" | "short" | "spelling" | null; word: string }[] = [],
-): SearchIndexEntry => ({
-  alternatives,
-  berlinerischWordTypes: [],
-  dateTs: 0,
-  modifiedTs: 0,
-  slug,
-  themen: [],
-  wordComponents: [],
-  wordGroup: berlinerisch[0]!.toUpperCase(),
-  wordProperties: {
-    alternativeWords: alternatives.map((a) => a.word),
-    audioBerlinerisch: false,
-    audioExamples: false,
-    berlinerisch,
-    berolinismus: false,
-    characterLength: berlinerisch.length,
-    consonantsCount: 0,
-    multipleMeanings: false,
-    syllablesCount: 0,
-    translations,
-    vowelsCount: 0,
-  },
-});
+): SearchEntry =>
+  baseEntry(berlinerisch, {
+    alternatives,
+    slug,
+    wordProperties: {
+      ...baseEntry(berlinerisch).wordProperties,
+      alternativeWords: alternatives.map((a) => a.word),
+      translations,
+    },
+  });
 
 const INDEX = [
   entry("kroemelkiste", "Krömelkiste", ["Brotkasten"]),
@@ -40,6 +29,12 @@ const INDEX = [
   entry("knatterbeutel", "Knatterbeutel", ["Gebäcktüte"]),
   entry("tueddelkram", "Tüddelkram", ["Krimskrams"], [{ kind: "spelling", word: "Dudelkram" }]),
   entry("puempel", "Pümpel", ["Saugglocke"], [{ kind: null, word: "Pumpelchen" }]),
+  entry("broesling", "Brösling", ["Rest"]),
+  entry("dusselbert", "Dusselbert", ["dummer Mensch"]),
+  {
+    ...entry("schrumpe", "Schrumpe", ["Rest"]),
+    form: { length: 8, soundex: "S651", syllables: 2 },
+  },
   ...Array.from({ length: 8 }, (_, i) => entry(`zappel${i}`, `Zappel${i}`, ["Zappelei"])),
 ];
 
@@ -117,7 +112,7 @@ describe("HomeSearch", () => {
     await flushPromises();
     expect(fetchSearchIndex).not.toHaveBeenCalled();
     await input(w).trigger("focus");
-    expect(fetchSearchIndex).toHaveBeenCalledTimes(1);
+    expect(fetchSearchIndex).toHaveBeenCalled(); // the real one fetches once per page
   });
 
   it("shows no list and fetches nothing below 2 characters", async () => {
@@ -171,7 +166,7 @@ describe("HomeSearch", () => {
       expect.stringContaining("Gefunden über Hochdeutsch"),
     ]);
     expect(groups).toHaveLength(2);
-    expect(groups[0]!.text()).toContain("Krömelkiste");
+    expect(groups[0]!.text()).toContain("Brösling");
     expect(groups[1]!.text()).toContain("Krömelchen");
     expect(groups[1]!.find("mark").text()).toBe("Brö");
     expect(w.text()).toContain("Treffer für „brö“");
@@ -267,15 +262,55 @@ describe("HomeSearch", () => {
 
   it("shows the no-hit state with similar words and a suggestion link", async () => {
     const w = await mountSearch();
-    await type(w, "schnappix");
+    await type(w, "schnupel");
     expect(w.find('[role="listbox"]').exists()).toBe(false);
     const status = w.get('[role="status"]');
-    expect(status.text()).toContain("Nüscht jefunden für „schnappix“");
+    expect(status.text()).toContain("Nüscht jefunden für „schnupel“");
     expect(status.text()).toContain("Meintest du");
     expect(status.get('a[href="/wort/schnuppel"]').text()).toBe("Schnuppel");
-    const add = status.get('a[href="/wort-vorschlagen?wort=schnappix"]');
-    expect(add.text()).toContain("„schnappix“ als Wort vorschlagen");
+    const add = status.get('a[href="/wort-vorschlagen?wort=schnupel"]');
+    expect(add.text()).toContain("„schnupel“ als Wort vorschlagen");
     expect(add.text()).toContain("Kennste dit? Dann trag et ein.");
+  });
+
+  it("names a word that only sounds alike as did-you-mean, not as a hit", async () => {
+    const w = await mountSearch();
+    await type(w, "schrumpö");
+    expect(options(w)).toHaveLength(0);
+    expect(w.get('[role="status"]').text()).toContain("Meintest du Schrumpe?");
+  });
+
+  it("counts and lists what the search page does, without the articles if need be", async () => {
+    const w = await mountSearch();
+    await type(w, "ein dummer Mensch");
+    expect(options(w).map((o) => o.attributes("href"))).toEqual(["/wort/dusselbert"]);
+    expect(w.get('[role="group"] .label').text()).toBe("Gefunden über Hochdeutsch");
+    expect(w.get("mark").text()).toBe("dummer Mensch");
+    expect(w.get(".all").text()).toContain("Alle 1 Treffer für „ein dummer Mensch“");
+  });
+
+  it("leads an unknown sentence to its words", async () => {
+    const w = await mountSearch();
+    await type(w, "Brotkasten xx Saugglocke");
+    const status = w.get('[role="status"]');
+    expect(status.text()).toContain("Aber Wörter daraus: brotkasten, saugglocke");
+    const link = status.get(".all");
+    expect(link.text()).toBe("Wort für Wort nachschlagen");
+    expect(link.attributes("href")).toBe("/wort?q=Brotkasten%20xx%20Saugglocke");
+    expect(status.text()).not.toContain("Nach Bedeutung suchen");
+  });
+
+  it("offers the meaning search from 3 words on, with Chrome's AI only", async () => {
+    vi.stubGlobal("LanguageModel", { availability: () => Promise.resolve("available") });
+    const w = await mountSearch();
+    await vi.dynamicImportSettled();
+    await type(w, "ein dummer Mensch");
+    expect(w.text()).toContain("Nach Bedeutung suchen");
+    await type(w, "Brotkasten xx Saugglocke");
+    expect(w.get('[role="status"]').text()).toContain("Nach Bedeutung suchen");
+    await type(w, "zappel");
+    expect(w.text()).not.toContain("Nach Bedeutung suchen");
+    vi.unstubAllGlobals();
   });
 
   it("omits the did-you-mean line without close lemmas", async () => {

@@ -27,7 +27,7 @@ const state = parseState(Astro.url.searchParams, {
   pos,
   themes: themes.map((t) => t.slug),
 });
-const ctx = { sentences: true, trendRanks, wotd: pickWordOfTheDay(entries, new Date())?.slug };
+const ctx = { trendRanks, wotd: pickWordOfTheDay(entries, new Date())?.slug };
 // Only a typed query needs the full-text index; the plain list and the filters do not.
 const db = state.q ? await getServerWordDb(entries) : undefined;
 const result = await runSearch(db, entries, state, ctx);

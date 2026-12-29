@@ -74,7 +74,6 @@ const entriesDb = async (entries: SearchIndexEntry[]) => {
   return {
     find: (query: string, options?: { typos?: boolean }) =>
       module.searchWords(db, query, options).map((hit) => hit.entry.slug),
-    similar: (query: string) => module.similarWords(db, query, 2).map((e) => e.slug),
   };
 };
 
@@ -147,14 +146,5 @@ describe("searchWords", () => {
     const old = entry("olle", "Olle", ["Alte"]);
     delete (old.wordProperties as Partial<typeof old.wordProperties>).alternativeWords;
     expect((await entriesDb([old])).find("olle")).toEqual(["olle"]);
-  });
-});
-
-describe("similarWords", () => {
-  it("allows more typos than the search, in the headword only", async () => {
-    const { find, similar } = await entriesDb(INDEX);
-    expect(find("schnappix")).toEqual([]);
-    expect(similar("schnappix")).toEqual(["schnuppel"]);
-    expect(similar("Gebäck")).toEqual([]);
   });
 });

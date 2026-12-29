@@ -4,7 +4,7 @@ import { inSlices } from "@utils/inSlices.ts";
 import type { SearchEntry } from "./types";
 
 import { distance } from "./distance";
-import { fold, normalize, terms } from "./query";
+import { fold, isArticle, normalize, terms } from "./query";
 import { fieldsOf } from "./rank";
 
 /** One word of a sentence with the entries it stands for, in either direction; `hits` is empty when none is known. */
@@ -29,6 +29,10 @@ const add = (map: Map<string, SearchEntry[]>, key: string, entry: SearchEntry) =
 
 const LEAD = /^(?:der|die|das|ein|eine|sich) (?=\S+$)/;
 
+/** "einer, der hinkt" describes someone: neither "einer" nor "hinkt" is a meaning. The verb at the end tells it from "der Bruder". */
+const DESCRIBED =
+  /[^,;/]+,\s+(?:der|die|das|dem|den|dessen|deren)\s(?:[^,;/]*\s)?\p{Ll}[^\s,;/]*\s*(?=[,;/]|$)/gu;
+
 /**
  * The single words a meaning consists of: "schauen, gucken" gives both, "der Kuchen" gives "kuchen". A meaning that only
  * holds in a phrase ("aus (in der Wendung »…«)") says nothing about the word alone.
@@ -38,6 +42,7 @@ const singleMeanings = (meaning: string): string[] =>
     ? []
     : meaning
         .replaceAll(/\([^)]*\)/g, " ")
+        .replaceAll(DESCRIBED, " ")
         .split(/[,;/]/)
         .flatMap((part) => {
           const words = terms(fold(normalize(part).replace(LEAD, "")));
@@ -83,7 +88,7 @@ const byLikeness = (term: string, entries: SearchEntry[]): SearchEntry[] =>
 /** "kauft" → "kaufen": the stemmer leaves this ending on. */
 const infinitive = (term: string): string => term.replace(/(?<=..)t$/, "en");
 
-/** Looks up every word of a sentence on its own. [] for a single word, or when no word is known. */
+/** Looks up every word of a sentence on its own; an unknown article is left out. [] for a single word, or when no word is known. */
 export async function wordByWord(entries: SearchEntry[], q: string): Promise<SentenceWord[]> {
   const words = [...new Set(terms(q))];
   if (words.length < 2) return [];
@@ -98,6 +103,7 @@ export async function wordByWord(entries: SearchEntry[], q: string): Promise<Sen
     const key = fold(term);
     // One step at a time: "bett" is no "beten" as long as it is known itself.
     let hits = exact(key);
+    if (isArticle(key)) return { hits: [...new Set(hits)].slice(0, HITS_PER_WORD), term };
     if (!hits.length) hits = exact(infinitive(key));
     if (!hits.length) {
       const root = stem(key);
@@ -105,5 +111,7 @@ export async function wordByWord(entries: SearchEntry[], q: string): Promise<Sen
     }
     return { hits: [...new Set(hits)].slice(0, HITS_PER_WORD), term };
   });
-  return found.some(({ hits }) => hits.length) ? found : [];
+  const known = found.filter(({ hits, term }) => hits.length || !isArticle(term));
+  // "das" alone ("det") explains no sentence.
+  return known.some(({ hits, term }) => hits.length && !isArticle(term)) ? known : [];
 }

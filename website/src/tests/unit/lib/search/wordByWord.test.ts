@@ -75,6 +75,25 @@ describe("wordByWord", () => {
     expect(await wordByWord(list, `${many} knüss`)).toEqual([]);
   });
 
+  it("takes no word from a described person, and leaves out an unknown article", async () => {
+    const list = [
+      make("Hinkebeen", ["einer, der hinkt"]),
+      make("Hirnie", ["Blödkopf, Mensch, der Unsinn im Kopf hat"]),
+      make("Keule", ["Schwester, der eigene Bruder"]),
+      make("det", ["das"]),
+    ];
+    const find = async (q: string) =>
+      (await wordByWord(list, q)).map(({ hits, term }) => [term].concat(hits.map((e) => e.slug)));
+    expect(await find("ein Mensch")).toEqual([]);
+    expect(await find("ein Blödkopf")).toEqual([["blödkopf", "hirnie"]]);
+    expect(await find("das xx Schwester")).toEqual([
+      ["das", "det"],
+      ["xx"],
+      ["schwester", "keule"],
+    ]);
+    expect(await find("das xx")).toEqual([]);
+  });
+
   it("looks up nothing for a single word, and each word of a sentence once", async () => {
     expect(await lookup("Kasten")).toEqual([]);
     expect(await lookup("umme umme Umme xx")).toEqual([["umme", "umme"], ["xx"]]);
@@ -83,8 +102,8 @@ describe("wordByWord", () => {
 
 describe("runSearch with a sentence", async () => {
   const db = await buildWordDb(entries);
-  const run = (q: string, sentences = true) =>
-    runSearch(db, entries, { ...EMPTY_STATE, q }, { sentences, trendRanks: new Map() });
+  const run = (q: string) =>
+    runSearch(db, entries, { ...EMPTY_STATE, q }, { trendRanks: new Map() });
 
   it("goes word by word when no entry holds the sentence", async () => {
     const r = await run("feucht schnabbeln");
@@ -92,7 +111,7 @@ describe("runSearch with a sentence", async () => {
     expect(r.sentence.map(({ term }) => term)).toEqual(["feucht", "schnabbeln"]);
   });
 
-  it("goes word by word when an entry only sounds alike", async () => {
+  it("goes word by word when an entry only sounds alike, and drops that entry", async () => {
     const q = "feucht schnabbeln";
     const alike = entry("Fechtschnabbeln", {
       form: { length: 15, soundex: soundex(q), syllables: 4 },
@@ -102,14 +121,31 @@ describe("runSearch with a sentence", async () => {
       await buildWordDb(list),
       list,
       { ...EMPTY_STATE, q },
-      { sentences: true, trendRanks: new Map() },
+      { trendRanks: new Map() },
     );
-    expect(r.rows.flatMap((x) => (x.kind === "hit" ? [x.hit.tier] : []))).toEqual([5]);
+    expect(r).toMatchObject({ rows: [], total: 0, unfiltered: 0 });
     expect(r.sentence).toHaveLength(2);
   });
 
-  it("does not where nobody shows it (quick search)", async () => {
-    expect((await run("feucht schnabbeln", false)).sentence).toEqual([]);
+  it("tries again without the articles before it goes word by word", async () => {
+    const list = [...entries, make("Dusselbert", ["dummer Mensch"]), make("Wat", ["der Mensch"])];
+    const find = async (q: string) => {
+      const r = await runSearch(
+        await buildWordDb(list),
+        list,
+        { ...EMPTY_STATE, q },
+        { trendRanks: new Map() },
+      );
+      const words = r.rows.flatMap((x) => (x.kind === "hit" ? [x.hit.entry.slug] : []));
+      return { q: r.q, sentence: r.sentence, words };
+    };
+    expect(await find("ein dummer Mensch")).toEqual({
+      q: "dummer mensch",
+      sentence: [],
+      words: ["dusselbert"],
+    });
+    // An article that belongs to the entry still counts.
+    expect(await find("der Mensch")).toEqual({ q: "der Mensch", sentence: [], words: ["wat"] });
   });
 
   it("does not when an entry holds it", async () => {

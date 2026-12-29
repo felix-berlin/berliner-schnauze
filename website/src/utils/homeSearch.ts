@@ -2,11 +2,14 @@
 export const MIN_QUERY = 2;
 export const MAX_HITS = 6;
 
-/** The part of a search index entry the start page reads (a SearchIndexEntry fits). */
-type HitDoc = {
-  alternatives?: { kind: AlternativeKind | null; word: string }[];
-  slug: string;
-  wordProperties: { berlinerisch: string; translations: string[] };
+/** The part of a ranked hit the start page reads (a RankedHit fits). */
+type Hit = {
+  entry: {
+    alternatives?: { kind: AlternativeKind | null; word: string }[];
+    slug: string;
+    wordProperties: { berlinerisch: string; translations: string[] };
+  };
+  tier: number;
 };
 
 export type AlternativeKind = "family" | "short" | "spelling";
@@ -39,23 +42,26 @@ export function highlight(text: string, query: string): TextPart[] {
 }
 
 /**
- * The first MAX_HITS docs (best first), split into "Berlinerisch" (lemma hits, also fuzzy ones
- * without a literal match) and "Gefunden über Hochdeutsch" (only a meaning contains the query,
- * shown as the meaning), then the hits found only through an alternative word (shown as that word, grouped by its kind).
+ * The first MAX_HITS hits (best first), split into "Berlinerisch" (lemma hits, also sound-alikes) and "Gefunden über
+ * Hochdeutsch" (tiers 3 and 4: only a meaning matches; the one with the query, else the first), then the hits found only through an alternative word (shown as that word, grouped by its kind).
  */
-export function groupHits(docs: HitDoc[], query: string) {
+export function groupHits(hits: Hit[], query: string) {
   const q = query.trim();
   const lemma: HomeHit[] = [];
   const meaning: HomeHit[] = [];
   const alternative: AlternativeHit[] = [];
-  for (const { alternatives = [], slug, wordProperties } of docs.slice(0, MAX_HITS)) {
+  for (const { entry, tier } of hits.slice(0, MAX_HITS)) {
+    const { alternatives = [], slug, wordProperties } = entry;
     const { berlinerisch, translations } = wordProperties;
-    const literal = contains(berlinerisch, q);
-    const found = literal ? undefined : translations.find((t) => contains(t, q));
-    const alt = literal || found ? undefined : alternatives.find((a) => contains(a.word, q));
-    if (found) meaning.push({ lemma: berlinerisch, meaning: found, slug });
-    else if (alt)
-      alternative.push({ kind: alt.kind, lemma: berlinerisch, meaning: alt.word, slug });
+    if (tier === 3 || tier === 4) {
+      const found = translations.find((t) => contains(t, q)) ?? translations[0]!;
+      meaning.push({ lemma: berlinerisch, meaning: found, slug });
+      continue;
+    }
+    const alt = contains(berlinerisch, q)
+      ? undefined
+      : alternatives.find((a) => contains(a.word, q));
+    if (alt) alternative.push({ kind: alt.kind, lemma: berlinerisch, meaning: alt.word, slug });
     else lemma.push({ lemma: berlinerisch, meaning: translations[0] ?? "", slug });
   }
   return { alternative, lemma, meaning };

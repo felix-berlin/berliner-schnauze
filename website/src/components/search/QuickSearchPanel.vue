@@ -267,7 +267,7 @@ async function run(q = query.value): Promise<QuickModel | undefined> {
     runError.value = false;
     model.value = next;
     active.value = next.active;
-    track(q, next.total); // before the empty early return: the tracker ignores "" and resets its repeat guard
+    track(q, next.total); // before the empty early return: "" ends the search
     if (!q) return next;
     void announce(
       next.mode === "none" ? "Keene Treffer" : `${next.total.toLocaleString("de")} Treffer`,

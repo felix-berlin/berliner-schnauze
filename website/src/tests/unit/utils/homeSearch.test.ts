@@ -4,8 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SearchIndexEntry } from "@/pages/api/search/index.json";
 
 // Invented entries: only the fields the helpers read.
-const doc = (slug: string, berlinerisch: string, translations: string[]) =>
-  ({ slug, wordProperties: { berlinerisch, translations } }) as SearchIndexEntry;
+const doc = (slug: string, berlinerisch: string, translations: string[], tier = 0) => ({
+  entry: { slug, wordProperties: { berlinerisch, translations } } as SearchIndexEntry,
+  tier,
+});
 
 describe("highlight", () => {
   it("marks the query case-insensitively", () => {
@@ -36,9 +38,9 @@ describe("groupHits", () => {
   it("splits lemma hits from meaning hits and shows the matching meaning", () => {
     const groups = groupHits(
       [
-        doc("schrippe", "Schrippe", ["Brötchen"]),
+        doc("schrippe", "Schrippe", ["Brötchen"], 3),
         doc("broesel", "Brösel", ["Krümel"]),
-        doc("knueppel", "Knüppel", ["Stock", "längliches Brötchen"]),
+        doc("knueppel", "Knüppel", ["Stock", "längliches Brötchen"], 4),
       ],
       "brö",
     );
@@ -46,6 +48,14 @@ describe("groupHits", () => {
     expect(groups.meaning).toEqual([
       { lemma: "Schrippe", meaning: "Brötchen", slug: "schrippe" },
       { lemma: "Knüppel", meaning: "längliches Brötchen", slug: "knueppel" },
+    ]);
+  });
+
+  it("shows the first meaning when the words stand apart in it", () => {
+    const groups = groupHits([doc("dussel", "Dussel", ["Mensch, dummer"], 4)], "dummer mensch");
+    expect(groups.lemma).toEqual([]);
+    expect(groups.meaning).toEqual([
+      { lemma: "Dussel", meaning: "Mensch, dummer", slug: "dussel" },
     ]);
   });
 
@@ -67,7 +77,10 @@ describe("groupHits alternative words", () => {
     slug: string,
     lemma: string,
     alternatives: { kind: "family" | "short" | "spelling" | null; word: string }[],
-  ) => ({ ...doc(slug, lemma, ["x"]), alternatives }) as SearchIndexEntry;
+  ) => {
+    const { entry, tier } = doc(slug, lemma, ["x"]);
+    return { entry: { ...entry, alternatives } as SearchIndexEntry, tier };
+  };
 
   it("puts a hit found only through an alternative word in its own group with the kind", () => {
     const groups = groupHits(
