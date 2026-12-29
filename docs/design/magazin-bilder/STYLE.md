@@ -30,20 +30,32 @@ product next to it.
 - Palette (DESIGN.md): ink `#2b333b` (structural only), Currywurst orange `#cf5736` (ramp `#fcead7`, `#f0ac85`,
   `#b23b27`), Berlin red `#cf3018` rare, gold `#e1b125` sparingly.
 
-## Prompt v1 (the one that produced the accepted results)
+## Prompt
 
-Attach a style reference (the footer bear; see "Open points"). Replace `<MOTIV>`.
+Copy the block, replace `<MOTIV>`, attach nothing: the text is the complete style definition. The reference is a public
+link to a published magazine image, because a prompt that names an attachment makes the generator stop and ask for it.
+For several images in one run, list them under the subject heading, each with its own file name.
+
+Based on the prompt of the accepted results (2026-12-14, "Results" below). Changed since and not yet judged on results:
+the reference link, subject size, margins, the loose edge and the gold mustard.
 
 ```
 Editorial illustration for the Berlin dialect magazine "Berliner Schnauze".
-Original artwork. Use the attached bear drawing as the style reference for
-the line quality (ink line work with a few red accents). Match the line
-quality, do NOT copy the bear.
+Original artwork.
+
+REFERENCE (optional)
+https://cms.berliner-schnauze.wtf/api/media/file/zille-hinterhoffenster.png
+If you can open it, match its line weight, palette and grain, NOT its subject.
+Where it differs from the text below, the text wins.
+If you cannot, do not ask for it: the text below is the complete style
+definition, go ahead and create the image.
 
 FORMAT
-1600x840 px, landscape. Subject slightly off-centre, fills about 70% of the
-canvas width. Nothing important within 140 px of the left or right edge and
-at least 80 px of clear margin at the top and bottom edge.
+1600x840 px, landscape. Subject slightly off-centre, fills about 75-80% of the
+canvas width (a tall object such as a column may fill the full height inside
+the margins). Nothing important within 140 px of the left or right edge and at
+least 80 px of clear margin at the top and bottom edge: finials, steam, shadows
+and ground hatching included.
 No text, letters, numbers, logos or readable signs. Signs, posters and
 labels are blank shapes.
 
@@ -59,7 +71,8 @@ STYLE (historical pen-and-ink print, like an old Berlin newspaper or lexicon pla
   register, with uneven coverage and small unprinted gaps.
 - Two spot colours only: ink #2b333b and Currywurst orange #cf5736, plus
   lighter tints of orange (#f0ac85, #fcead7). Deep orange #b23b27 for tiny
-  accents. Berlin red #cf3018 as a single small accent, max 3%.
+  accents. Berlin red #cf3018 as a single small accent, max 3%. Mustard is
+  gold #e1b125, not red; no other use of gold.
 - No brown, copper or sepia tones. No gradients, no glow, no 3D, no
   photorealism, no glossy AI look, no cartoon or comic style, no vector-icon look.
 - NO people, NO faces, NO caricature: the picture shows objects and places only.
@@ -72,6 +85,8 @@ Nothing perfectly straight, nothing perfectly symmetrical.
 COMPOSITION
 One clear main subject, simple background, at most one or two small
 supporting elements. Not everything resolved: leave some areas rough.
+The drawing ends in a loose, irregular edge that fades out: no vignette, no
+straight cut lines.
 Balance ~65% paper, 20% orange, 15% ink.
 
 SUBJECT OF THIS IMAGE
@@ -96,20 +111,9 @@ than the earlier cartoon candidates. Observed from the images, not measured:
   shadow about 40 px from the bottom: the 80 px margin was not kept.
 - Budike ends in a vignette with a hard vertical cut on the right and a scribbled top edge: looks slightly artificial.
 - Bulette: mustard was asked for, the result is a red-orange dollop that reads as ketchup. Dark crust pushes the ink share up.
-- The generator said it never received the bear reference, so the line quality came from the text alone.
+- The generator said it never received the footer bear that the prompt named as an attachment, so the line quality came
+  from the text alone. The bear is an inline SVG, not a file, so the prompt no longer asks for it.
 - Local preview (mirror of the live CSS, images inserted by hand): cards and article head work in light and dark.
-
-## Prompt v2: changes to try (untested)
-
-```
-Subject fills about 75-80% of the canvas width (a tall object such as a column
-may fill the full height inside the 80 px margins).
-Keep at least 80 px of clear margin at the top and bottom edge: finials, steam,
-shadows and ground hatching included.
-No vignette: the drawing ends in a loose, irregular edge that fades out; no
-straight cut lines.
-Mustard is gold #e1b125, not red.
-```
 
 ## How to judge a result
 
@@ -138,14 +142,12 @@ Common failure of all of them: they said "cheerful Berlin cartoon" while the sit
 - Describe where the imperfection comes from (nib pen, hand-pressed block), not "rough"/"handmade" repeated.
 - No quality words ("highly detailed", "4k", "masterpiece").
 - Slightly off-centre, one deliberately empty area, nothing fully resolved.
-- Same reference image and same prompt file for every picture; review the same list of tells every time.
+- Same reference link and same prompt for every picture; review the same list of tells every time.
 - Optional after export: one shared fine grain layer at low opacity so the series looks like one print run.
 
 ## Open points (owner)
 
 - **AI disclosure:** whether and how generated images are labelled is the owner's call; not researched here.
-- **Reference image:** attach a crop of the footer bear and, once chosen, one approved result, so later runs match.
-  The bear is an inline SVG (`website/src/components/kalle/BerlinerBaer.vue`); a screenshot crop works.
 - **Rights and storage:** the candidate PNGs live only in the git-ignored `.orca/drops/`; decide where approved
   images are kept (Payload media) before publishing.
 - **Dark mode:** the cream print on navy; confirm in the real layout.
