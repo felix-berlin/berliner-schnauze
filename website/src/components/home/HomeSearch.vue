@@ -13,7 +13,7 @@
       :aria-controls="listId"
       :aria-expanded="showList"
       :aria-activedescendant="activeId"
-      placeholder="Wat suchste? Wort, Satz oder Bedeutung"
+      :placeholder="placeholder"
       autocomplete="off"
       autocapitalize="none"
       spellcheck="false"
@@ -132,7 +132,7 @@ import {
   suggestUrl,
 } from "@utils/homeSearch.ts";
 import { reportError } from "@utils/reportError.ts";
-import { useEventListener, watchDebounced } from "@vueuse/core";
+import { useEventListener, useMediaQuery, useMounted, watchDebounced } from "@vueuse/core";
 import { computed, defineAsyncComponent, ref, shallowRef, useId, useTemplateRef } from "vue";
 
 // TODO(startseite): the header search modal stays as is; whether this list replaces it on the start page is open (docs/design/startseite-v20/SPEC.md §8).
@@ -162,6 +162,13 @@ const field = useTemplateRef("field");
 const inputId = useId();
 const listId = `${inputId}-list`;
 const optionId = (index: number) => `${listId}-${index}`;
+
+// The server renders the short one, the long one only after hydration (no mismatch), like the search page.
+const mounted = useMounted();
+const wide = useMediaQuery("(min-width: 808px)");
+const placeholder = computed(() =>
+  mounted.value && wide.value ? "Wat suchste? Wort, Satz oder Bedeutung" : "Wort oder Satz",
+);
 
 const query = ref("");
 const open = ref(false);

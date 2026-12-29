@@ -242,7 +242,7 @@ Rechts oben im Kopf: Link „Alle Themen“.
 Gleiches Verhalten wie v5 §22.10, mit diesen Festlegungen:
 
 - `form role="search"`, GET auf `/suche?q=…` (funktioniert ohne JS). Unsichtbares Label „Wort suchen“.
-- Feld: Lupe links (`--t3`), `input type="search"` 1.25rem, Platzhalter „Wat suchste? Wort, Satz oder Bedeutung“, Button „Suchen“ (`--orange-600`, min. 52px, Icon + Text, mobil nur Icon mit `aria-label`).
+- Feld: Lupe links (`--t3`), `input type="search"` 1.25rem, Platzhalter „Wat suchste? Wort, Satz oder Bedeutung“ (unter 808px „Wort oder Satz“), Button „Suchen“ (`--orange-600`, min. 52px, Icon + Text, mobil nur Icon mit `aria-label`).
 - **Lösch-Kreuz:** Das Browser-Kreuz ist aus (`::-webkit-search-cancel-button { appearance: none; display: none }`). Stattdessen `button.h20__clr` 36px rund, Kreuz 16px aus zwei Strichen, `--t3`, Hover `--card2` + `--color-ink-strong`, `aria-label="Eingabe löschen"`. Nur sichtbar, wenn das Feld Text hat. Klick: Feld leeren, Liste schließen, Fokus bleibt im Feld.
 - **Fokus:** `box-shadow: 0 0 0 3px` Orange 45 % + `--paper-lift`.
 - **Vorschlagsliste** (Combobox, ab 2 Zeichen, 150ms Debounce), 8px unter dem Feld, `z-index: 20`:

@@ -107,6 +107,16 @@ describe("HomeSearch", () => {
     expect(w.get('button[type="submit"]').attributes("aria-label")).toBe("Suchen");
   });
 
+  it("shows a short placeholder below tablet width", async () => {
+    vi.stubGlobal("matchMedia", (media: string) =>
+      Object.assign(new EventTarget(), { matches: false, media }),
+    );
+    const w = await mountSearch();
+    await flushPromises();
+    expect(input(w).attributes("placeholder")).toBe("Wort oder Satz");
+    vi.unstubAllGlobals();
+  });
+
   it("does not fetch the index on mount, only on first focus", async () => {
     const w = await mountSearch();
     await flushPromises();
