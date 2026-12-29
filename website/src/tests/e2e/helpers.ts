@@ -63,8 +63,9 @@ export const hydrateIslands = async (page: Page): Promise<void> => {
   await page.evaluate(async () => {
     for (const island of document.querySelectorAll("astro-island[ssr]")) {
       (island.firstElementChild ?? island).scrollIntoView({ behavior: "instant", block: "center" });
-      // Stay until it hydrated: an observer callback that arrives after scrolling on never fires again.
-      for (let i = 0; i < 60 && island.hasAttribute("ssr"); i++)
+      // Stay until it hydrated: an observer callback that arrives after scrolling on never fires again. Up to 10 s: on a
+      // busy runner WebKit takes over 3 s for that callback right after the page has loaded.
+      for (let i = 0; i < 200 && island.hasAttribute("ssr"); i++)
         // oxlint-disable-next-line no-await-in-loop -- one island after another
         await new Promise((r) => setTimeout(r, 50));
     }
