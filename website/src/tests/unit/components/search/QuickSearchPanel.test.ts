@@ -464,11 +464,13 @@ describe("QuickSearchPanel: typing (SPEC §21.2, §23)", () => {
   it("mobile: Abbrechen instead of esc, short placeholder", async () => {
     const w = mountPanel({ wide: false });
     await settle();
-    expect(field(w).attributes("placeholder")).toBe("Wort oder Bedeutung");
+    expect(field(w).attributes("placeholder")).toBe("Wort, Satz oder Bedeutung");
     await buttonByText(w, "Abbrechen").trigger("click");
     expect(w.emitted("close")).toHaveLength(1);
     const desk = mountPanel();
-    expect(field(desk).attributes("placeholder")).toBe("Such ’n Wort oder wat et bedeutet");
+    expect(field(desk).attributes("placeholder")).toBe(
+      "Such ’n Wort, ’n Satz oder wat et bedeutet",
+    );
     expect(desk.findAll("button").some((b) => b.text() === "esc Schließen")).toBe(true);
   });
 });

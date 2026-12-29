@@ -317,7 +317,7 @@ test.describe("quick search, mobile 390", () => {
     const full = await dialog(page).boundingBox();
     expect(box!.width).toBe(full!.width);
     expect(full!.width).toBeGreaterThanOrEqual(375);
-    await expect(field(page)).toHaveAttribute("placeholder", "Wort oder Bedeutung");
+    await expect(field(page)).toHaveAttribute("placeholder", "Wort, Satz oder Bedeutung");
     expect(await axe(page)).toEqual([]);
     expect(await smallText(page)).toEqual([]);
     await search(page, "anmach");

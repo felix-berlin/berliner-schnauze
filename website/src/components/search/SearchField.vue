@@ -73,8 +73,8 @@ const mounted = useMounted();
 const wide = useMediaQuery("(min-width: 808px)");
 const placeholder = computed(() =>
   mounted.value && wide.value
-    ? "Such ’n Wort oder wat et bedeutet, z. B. Schrippe oder Brötchen"
-    : "Wort oder Bedeutung",
+    ? "Such ’n Wort, ’n Satz oder wat et bedeutet"
+    : "Wort, Satz oder Bedeutung",
 );
 
 const focus = () => input.value?.focus();

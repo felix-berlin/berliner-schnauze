@@ -99,7 +99,7 @@ describe("HomeSearch", () => {
     expect(form.attributes()).toMatchObject({ action: "/wort", method: "get", role: "search" });
     expect(input(w).attributes()).toMatchObject({
       name: "q",
-      placeholder: "Wat suchste? Berlinerisch oder Hochdeutsch",
+      placeholder: "Wat suchste? Wort, Satz oder Bedeutung",
       role: "combobox",
       type: "search",
     });
@@ -286,7 +286,7 @@ describe("HomeSearch", () => {
     expect(options(w).map((o) => o.attributes("href"))).toEqual(["/wort/dusselbert"]);
     expect(w.get('[role="group"] .label').text()).toBe("Gefunden über Hochdeutsch");
     expect(w.get("mark").text()).toBe("dummer Mensch");
-    expect(w.get(".all").text()).toContain("Alle 1 Treffer für „ein dummer Mensch“");
+    expect(w.get(".all").text()).toMatch(/^1 Treffer für „ein dummer Mensch“/);
   });
 
   it("leads an unknown sentence to its words", async () => {

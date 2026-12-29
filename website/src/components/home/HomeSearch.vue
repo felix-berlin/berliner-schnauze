@@ -13,7 +13,7 @@
       :aria-controls="listId"
       :aria-expanded="showList"
       :aria-activedescendant="activeId"
-      placeholder="Wat suchste? Berlinerisch oder Hochdeutsch"
+      placeholder="Wat suchste? Wort, Satz oder Bedeutung"
       autocomplete="off"
       autocapitalize="none"
       spellcheck="false"
@@ -62,7 +62,8 @@
         ><IconSparkles aria-hidden="true" /> Nach Bedeutung suchen</a
       >
       <a class="all" :href="searchUrl(result.q)"
-        >Alle {{ result.count }} Treffer für „{{ result.q }}“ <IconArrowRight aria-hidden="true"
+        >{{ result.count === 1 ? "1" : `Alle ${result.count}` }} Treffer für „{{ result.q }}“
+        <IconArrowRight aria-hidden="true"
       /></a>
       <p class="keys" aria-hidden="true">
         <kbd>↑</kbd><kbd>↓</kbd> auswählen · <kbd>Enter</kbd> öffnen · <kbd>Esc</kbd> schließen

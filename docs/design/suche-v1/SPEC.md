@@ -140,7 +140,7 @@ Palette v13 wie in Startseite v20 §4 und Wortseite v18 §4. Hier verwendet:
 ## 5. Suchfeld
 
 - `<input type="search">` mit `role="combobox"`, `aria-controls="treffer"` und `aria-activedescendant` auf die aktive Zeile. Ein unsichtbares `<label>`: „Wort oder Bedeutung suchen“.
-- **Platzhalter:** Desktop `Such ’n Wort oder wat et bedeutet, z. B. Schrippe oder Brötchen`, mobil `Wort oder Bedeutung`.
+- **Platzhalter:** Desktop `Such ’n Wort, ’n Satz oder wat et bedeutet`, mobil `Wort, Satz oder Bedeutung`.
 - **Rechts im Feld**, von außen nach innen:
   - leer: `/`-Kürzel (Desktop)
   - mit Text: X-Button „Suche leeren“ (44px) und der **KI-Knopf** „Nach Bedeutung“ (§8.2)
@@ -545,7 +545,7 @@ Die Zustände einzeln liegen unter `assets/schnellsuche/zustaende/*.jpg`. Die Se
 | Liste | scrollt innen, `overscroll-behavior: contain`, Padding `6px 0 10px` | ebenso |
 | Fuß | 1px Linie oben, Padding `10px 16px 10px 20px`, 13px `--t3` | Links ohne Icons, 13px, `nowrap`, `env(safe-area-inset-bottom)` |
 
-**Platzhalter:** Desktop `Such ’n Wort oder wat et bedeutet`, mobil `Wort oder Bedeutung`.
+**Platzhalter:** Desktop `Such ’n Wort, ’n Satz oder wat et bedeutet`, mobil `Wort, Satz oder Bedeutung`.
 
 **Tablet:** Der Dialog sieht aus wie auf Desktop. Die Tastenkürzel im Fuß gibt es nur bei `hover: hover`.
 
