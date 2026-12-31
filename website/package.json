@@ -42,7 +42,7 @@
     "@nanostores/vue": "^1.1.0",
     "@orama/stemmers": "^3.1.18",
     "@sentry/astro": "~11.23.0",
-    "@takumi-rs/core": "2.24.1",
+    "@takumi-rs/core": "2.24.2",
     "@vueuse/core": "^15.0.0",
     "astro": "^7.5.2",
     "astro-breadcrumbs": "^3.4.2",
