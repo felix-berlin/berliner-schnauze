@@ -346,11 +346,11 @@ importers:
         specifier: 4.0.0
         version: 4.0.0(sass@2.2.0)
       '@fontsource/fira-sans':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.2
       '@fontsource/fira-sans-extra-condensed':
-        specifier: ^5.3.0
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.2
       '@iconify-json/lucide':
         specifier: ^1.2.168
         version: 1.2.170
@@ -2410,11 +2410,11 @@ packages:
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
-  '@fontsource/fira-sans-extra-condensed@5.3.1':
-    resolution: {integrity: sha512-cEfOolGP373Da91K7VNDv0sDEuo39KSMko3nkZYKo+uSRpnzl5VktPe6khTMttyXlSShVkZMyNAGVKYIMr+nuQ==}
+  '@fontsource/fira-sans-extra-condensed@6.0.2':
+    resolution: {integrity: sha512-VhPEq3FZ6I1obOmtm75tIw/08Et44ZcfD0GHrAjgQRmd+T0WLnczBtGdNvm3PpF4aB45bW+8VPmI9VPZ1LKmHA==}
 
-  '@fontsource/fira-sans@5.3.1':
-    resolution: {integrity: sha512-sBUso9lfQLENKKZXRPOesCtp7t/JmiivYGGI0lmK2s4eVneQxD1gkDcu8MoU39ovpJilcfU0VYraKLBMa2MHZA==}
+  '@fontsource/fira-sans@6.0.2':
+    resolution: {integrity: sha512-yo5rDw2MUr9Px5nf9DW1I355m576kS0yf3vaO633E4U0Awu8daggYR3Mm5X97qYMCs/eEusqGh9+z3SO8CJa+Q==}
 
   '@hono/node-server@2.1.13':
     resolution: {integrity: sha512-/GunSCimhJKMmv3jREzs5qk1DlWxjETtyxlqsQBSEsG7LUUeVpD2VEwrDsCqU4jdedRodnhJpOHW/64iugnQiw==}
@@ -11756,9 +11756,9 @@ snapshots:
 
   '@floating-ui/utils@0.2.13': {}
 
-  '@fontsource/fira-sans-extra-condensed@5.3.1': {}
+  '@fontsource/fira-sans-extra-condensed@6.0.2': {}
 
-  '@fontsource/fira-sans@5.3.1': {}
+  '@fontsource/fira-sans@6.0.2': {}
 
   '@hono/node-server@2.1.13(hono@4.13.27)':
     dependencies:
